@@ -17,14 +17,15 @@ class ShimmerBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Shimmer.fromColors(
-      baseColor: LaniOcean.shimmer,
-      highlightColor: LaniColors.surface,
+      baseColor: scheme.surfaceContainerHighest,
+      highlightColor: scheme.surfaceContainerLowest,
       child: Container(
         height: height,
         width: width,
         decoration: BoxDecoration(
-          color: LaniOcean.shimmer,
+          color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(radius),
         ),
       ),

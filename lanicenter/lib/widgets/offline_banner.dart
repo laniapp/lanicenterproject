@@ -14,7 +14,7 @@ class OfflineBanner extends ConsumerWidget {
     if (online != false) return const SizedBox.shrink();
     final s = ref.watch(stringsProvider);
     return Material(
-      color: LaniColors.danger.withValues(alpha: 0.92),
+      color: Theme.of(context).colorScheme.error.withValues(alpha: 0.92),
       child: SafeArea(
         bottom: false,
         child: Padding(

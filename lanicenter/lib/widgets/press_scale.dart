@@ -72,7 +72,7 @@ class GlassIconButton extends StatelessWidget {
                 Icon(
                   icon,
                   size: 22,
-                  color: active ? tint : LaniOcean.ink,
+                  color: active ? tint : Theme.of(context).colorScheme.onSurface,
                 ),
           ),
         ),
