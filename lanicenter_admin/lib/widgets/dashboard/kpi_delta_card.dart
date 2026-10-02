@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+import 'package:lanicenter_admin/core/theme/app_theme.dart';
+
+class KpiDeltaCard extends StatelessWidget {
+  const KpiDeltaCard({
+    super.key,
+    required this.label,
+    required this.value,
+    this.deltaPct,
+    this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final double? deltaPct;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.theme.colors;
+    final d = deltaPct;
+    final up = d != null && d > 0.05;
+    final down = d != null && d < -0.05;
+    final deltaColor = up
+        ? LaniOcean.success
+        : down
+            ? colors.destructive
+            : colors.mutedForeground;
+
+    return LaniPanel(
+      padding: EdgeInsets.zero,
+      child: LaniSpringTap(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 28,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: LaniStaff.primary,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.mutedForeground,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: colors.foreground,
+                  ),
+                ),
+                if (d != null) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        up
+                            ? FLucideIcons.trendingUp
+                            : down
+                                ? FLucideIcons.trendingDown
+                                : FLucideIcons.minus,
+                        size: 16,
+                        color: deltaColor,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)}%',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: deltaColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+    );
+  }
+}
+
+

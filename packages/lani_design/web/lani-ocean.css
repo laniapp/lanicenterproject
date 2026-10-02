@@ -1,0 +1,233 @@
+/**
+ * Lani Design Pack — Ocean web tokens + chrome primitives
+ * Mirrors packages/lani_design (buyer app). Include on any Lani web surface.
+ *
+ *   <link rel="stylesheet" href="/path/to/lani-ocean.css" />
+ */
+
+:root {
+  /* Brand */
+  --lani-primary: #2563eb;
+  --lani-primary-deep: #1d4ed8;
+  --lani-primary-pressed: #1e40af;
+  --lani-primary-soft: #eff6ff;
+  --lani-primary-soft2: #dbeafe;
+  --lani-on-primary: #ffffff;
+  --lani-accent: #0ea5e9;
+
+  /* Neutrals */
+  --lani-ink: #0f172a;
+  --lani-ink2: #1e293b;
+  --lani-muted: #64748b;
+  --lani-muted-soft: #94a3b8;
+  --lani-line: #e2e8f0;
+  --lani-line-strong: #cbd5e1;
+  --lani-canvas: #f3f6fb;
+  --lani-surface: #ffffff;
+  --lani-surface2: #f8fafc;
+
+  /* Semantic */
+  --lani-success: #059669;
+  --lani-warning: #d97706;
+  --lani-danger: #dc2626;
+  --lani-info: #1d4ed8;
+
+  /* Rail / dark */
+  --lani-rail-bg: #0f172a;
+  --lani-rail-text: #f1f5f9;
+  --lani-dark-canvas: #0b1220;
+  --lani-dark-surface: #111827;
+  --lani-dark-line: #1f2937;
+
+  /* Layout */
+  --lani-radius-sm: 8px;
+  --lani-radius: 14px;
+  --lani-radius-xl: 16px;
+  --lani-radius-pill: 999px;
+  --lani-space-sm: 8px;
+  --lani-space: 16px;
+  --lani-space-lg: 24px;
+  --lani-font: "Nunito Sans", "Sora", "Vazirmatn", system-ui, sans-serif;
+  --lani-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+  --lani-shadow-primary: 0 10px 24px rgba(37, 99, 235, 0.28);
+  --lani-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lani-dur: 180ms;
+
+  /* Admin / seller panel aliases (lock Ocean) */
+  --tb-primary: var(--lani-primary);
+  --tb-primary-hover: var(--lani-primary-deep);
+  --tb-primary-mid: var(--lani-primary-deep);
+  --tb-primary-soft: rgba(37, 99, 235, 0.12);
+  --tb-primary-foreground: var(--lani-on-primary);
+  --tb-accent: var(--lani-accent);
+  --tb-body-bg: var(--lani-canvas);
+  --tb-card-bg: var(--lani-surface);
+  --tb-text-primary: var(--lani-ink);
+  --tb-text-secondary: var(--lani-muted);
+  --tb-border-color: var(--lani-line);
+}
+
+/* —— Buttons (buyer kit) —— */
+.lani-btn,
+.lani-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--lani-primary);
+  color: var(--lani-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--lani-shadow-primary);
+  transition: transform var(--lani-dur) var(--lani-ease), background var(--lani-dur) ease;
+  text-decoration: none;
+}
+.lani-btn:hover { background: var(--lani-primary-deep); }
+.lani-btn:active { transform: scale(0.97); }
+.lani-btn:disabled { opacity: 0.55; pointer-events: none; }
+
+.lani-btn-outline {
+  background: transparent;
+  color: var(--lani-ink);
+  border: 1px solid var(--lani-line);
+  box-shadow: none;
+}
+.lani-btn-outline:hover {
+  background: var(--lani-primary-soft);
+  border-color: color-mix(in srgb, var(--lani-primary) 35%, var(--lani-line));
+  color: var(--lani-primary-deep);
+}
+
+.lani-btn-ghost {
+  background: transparent;
+  color: var(--lani-ink);
+  border: 1px solid var(--lani-line);
+  box-shadow: none;
+}
+
+.lani-btn-destructive {
+  background: var(--lani-danger);
+  box-shadow: 0 10px 24px rgba(220, 38, 38, 0.28);
+}
+
+/* —— Fields —— */
+.lani-field {
+  display: grid;
+  gap: 0.25rem;
+}
+.lani-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--lani-ink);
+}
+.lani-field input,
+.lani-field select,
+.lani-field textarea,
+.lani-input,
+.lani-select {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--lani-line);
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  background: var(--lani-surface);
+  color: var(--lani-ink);
+  font: inherit;
+  transition: border-color var(--lani-dur) ease, box-shadow var(--lani-dur) ease;
+}
+.lani-field textarea { min-height: 6.5rem; resize: vertical; }
+.lani-field input:focus,
+.lani-field select:focus,
+.lani-field textarea:focus,
+.lani-input:focus,
+.lani-select:focus {
+  outline: none;
+  border-color: var(--lani-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+}
+
+/* —— Switch —— */
+.lani-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+}
+.lani-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.lani-switch-track {
+  width: 2.75rem;
+  height: 1.55rem;
+  border-radius: var(--lani-radius-pill);
+  background: #cbd5e1;
+  position: relative;
+  transition: background var(--lani-dur) ease;
+  flex-shrink: 0;
+}
+.lani-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 0.18rem;
+  inset-inline-start: 0.18rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+  transition: transform var(--lani-dur) var(--lani-ease);
+}
+.lani-switch input:checked + .lani-switch-track { background: var(--lani-primary); }
+.lani-switch input:checked + .lani-switch-track::after { transform: translateX(1.2rem); }
+[dir="rtl"] .lani-switch input:checked + .lani-switch-track::after { transform: translateX(-1.2rem); }
+
+/* —— Chips / panels —— */
+.lani-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--lani-radius-pill);
+  border: 1px solid var(--lani-line);
+  background: var(--lani-surface);
+  color: var(--lani-ink);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background var(--lani-dur) ease, border-color var(--lani-dur) ease, transform var(--lani-dur) ease;
+}
+.lani-chip:hover,
+.lani-chip.is-active {
+  background: var(--lani-primary-soft2);
+  border-color: color-mix(in srgb, var(--lani-primary) 40%, var(--lani-line));
+  color: var(--lani-primary-deep);
+}
+.lani-chip:active { transform: scale(0.97); }
+
+.lani-panel {
+  background: var(--lani-surface);
+  border: 1px solid var(--lani-line);
+  border-radius: var(--lani-radius);
+  padding: var(--lani-space);
+  box-shadow: var(--lani-shadow);
+}
+
+.lani-check,
+.lani-radio {
+  accent-color: var(--lani-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lani-btn,
+  .lani-chip,
+  .lani-switch-track,
+  .lani-switch-track::after { transition: none; }
+  .lani-btn:active,
+  .lani-chip:active { transform: none; }
+}

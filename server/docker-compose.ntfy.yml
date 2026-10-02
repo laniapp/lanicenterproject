@@ -1,0 +1,24 @@
+# Self-hosted ntfy (free push — no Firebase).
+# Usage: docker compose -f docker-compose.ntfy.yml up -d
+#
+# Then in server/.env:
+#   NTFY_ENABLED=1
+#   NTFY_BASE_URL=http://127.0.0.1:2586
+#   NTFY_PUBLIC_URL=https://ntfy.lanicenter.com   # tunnel this host
+#   NTFY_FALLBACK_FCM=0
+
+services:
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    container_name: lanicenter-ntfy
+    command: serve
+    ports:
+      - '2586:80'
+    volumes:
+      - ./data/ntfy-cache:/var/cache/ntfy
+      - ./data/ntfy-etc:/etc/ntfy
+    environment:
+      NTFY_BASE_URL: http://127.0.0.1:2586
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_BEHIND_PROXY: 'true'
+    restart: unless-stopped

@@ -1,0 +1,43 @@
+# Cloudflare Tunnel ingress (reference copy)
+#
+# Production uses token-based cloudflared (`/etc/cloudflared/token`).
+# Edit matching rules in Zero Trust → Networks → Tunnels → Public Hostname.
+#
+# POS sync is NOT a separate hostname. Use api.lanicenter.com only:
+#   https://api.lanicenter.com/api/pos/*  →  http://127.0.0.1:3000  (via main API proxy)
+#
+# Do NOT add pos-api.lanicenter.com — retired.
+
+ingress:
+  - hostname: api.lanicenter.com
+    service: http://127.0.0.1:3010
+  # Desk gate + help portal live on the API (proxies Chatwoot :3020 for /app).
+  # Do NOT point this hostname at :3020 directly — public / and /help would 502 when Chatwoot is down.
+  - hostname: support.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: download.lanicenter.com
+    service: http://127.0.0.1:3010
+  # Legacy ops hosts (closed / redirect targets). Prefer download.lanicenter.com.
+  - hostname: supplier.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: sellers.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: admin.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: staff.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: app.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: m.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: docs.lanicenter.com
+    service: http://127.0.0.1:3010
+  - hostname: mail.lanicenter.com
+    service: http://127.0.0.1:8888
+  - hostname: ntfy.lanicenter.com
+    service: http://127.0.0.1:2586
+  - hostname: "*.lanicenter.com"
+    service: http://127.0.0.1:3010
+  - service: http_status:404

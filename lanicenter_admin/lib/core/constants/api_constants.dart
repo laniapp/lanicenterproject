@@ -1,0 +1,204 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+/// Platform Operator API â€” marketplace admin only (`/api/platform/*`).
+/// Apps talk to the public HTTPS API only â€” no DB / filesystem paths.
+class ApiConstants {
+  ApiConstants._();
+
+  /// Shown in User-Agent / update checks. Keep in sync with pubspec.
+  static const String appVersion = '1.0.41+46';
+
+  static const String health = '/api/health';
+
+  static const String productionApiBase = 'https://api.lanicenter.com';
+
+  /// Public installer host for APK / version JSON (no trailing slash).
+  /// Prefer [RELEASES_HOST] / [DOWNLOAD_HOST]; falls back to download.lanicenter.com.
+  static String get releasesHost {
+    final fromEnv = (dotenv.env['RELEASES_HOST'] ??
+            dotenv.env['DOWNLOAD_HOST'] ??
+            dotenv.env['STAFF_WEB_HOST'] ??
+            '')
+        .trim()
+        .replaceAll(RegExp(r'/$'), '');
+    if (fromEnv.isNotEmpty) return fromEnv;
+    return 'https://download.lanicenter.com';
+  }
+
+  static bool _isLoopbackOrLan(Uri uri) {
+    final h = uri.host.toLowerCase();
+    if (h == 'localhost' || h == '127.0.0.1' || h == '::1' || h == '0.0.0.0') {
+      return true;
+    }
+    if (h.startsWith('10.') || h.startsWith('192.168.')) return true;
+    return RegExp(r'^172\.(1[6-9]|2\d|3[0-1])\.').hasMatch(h);
+  }
+
+  static String get baseUrl {
+    final fromEnv = (dotenv.env['API_BASE'] ?? '').trim().replaceAll(
+      RegExp(r'/$'),
+      '',
+    );
+    if (fromEnv.isEmpty) {
+      throw StateError(
+        'API_BASE missing. Create a `.env` in the project root (see .env.example).',
+      );
+    }
+    final uri = Uri.tryParse(fromEnv);
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http') ||
+        uri.host.isEmpty) {
+      throw StateError(
+        'API_BASE must be an http(s) API URL (got "$fromEnv"). '
+        'Flutter apps must not use file paths or database URLs.',
+      );
+    }
+    // Never ship LAN/loopback API hosts in release builds (common desktop misconfig).
+    if (kReleaseMode && _isLoopbackOrLan(uri)) {
+      return productionApiBase;
+    }
+    return fromEnv;
+  }
+
+  static const String platformLogin = '/api/platform/login';
+  static const String platformLogout = '/api/platform/logout';
+  static const String platformMe = '/api/platform/me';
+  static const String platformChangePassword = '/api/platform/change-password';
+  static const String platformSendLoginOtp = '/api/platform/auth/send-login-otp';
+  static const String platformVerifyLoginOtp =
+      '/api/platform/auth/verify-login-otp';
+  static const String platformVerifyLoginMfa =
+      '/api/platform/auth/verify-login-mfa';
+  static const String platformSendSignupOtp =
+      '/api/platform/auth/send-signup-otp';
+  static const String phoneVerifyComplete = '/api/auth/phone-verify/complete';
+  static const String platformDashboard = '/api/platform/dashboard';
+  static const String platformSearch = '/api/platform/search';
+  static const String platformAuditLogs = '/api/platform/audit-logs';
+  static const String platformOrganizations = '/api/platform/organizations';
+  static String platformOrganization(String id) =>
+      '/api/platform/organizations/$id';
+  static String platformOrganizationActive(String id) =>
+      '/api/platform/organizations/$id/active';
+  static String platformOrganizationOwners(String id) =>
+      '/api/platform/organizations/$id/owners';
+  static String platformOrganizationFinance(String id) =>
+      '/api/platform/organizations/$id/finance';
+  static const String platformFinanceSummary = '/api/platform/finance/summary';
+  static const String platformSettlements = '/api/platform/settlements';
+  static String platformSettlementRelease(String id) =>
+      '/api/platform/settlements/$id/release';
+  static const String platformPayouts = '/api/platform/payouts';
+  static String platformPayoutMarkPaid(String id) =>
+      '/api/platform/payouts/$id/mark-paid';
+  static const String platformOwners = '/api/platform/owners';
+  static String platformOwner(String id) => '/api/platform/owners/$id';
+  static String platformOwnerActive(String id) =>
+      '/api/platform/owners/$id/active';
+  static String platformOwnerResetPassword(String id) =>
+      '/api/platform/owners/$id/reset-password';
+
+  static const String platformCategories = '/api/platform/categories';
+  static const String platformCategoriesSeedStandard =
+      '/api/platform/categories/seed-standard';
+  static const String platformCategoriesTranslate =
+      '/api/platform/categories/translate';
+  static String platformCategory(String id) =>
+      '/api/platform/categories/$id';
+  static String platformCategoryAttributes(String id) =>
+      '/api/platform/categories/$id/attributes';
+  static String platformCategoryAttribute(String id, String attrId) =>
+      '/api/platform/categories/$id/attributes/$attrId';
+
+  static const String platformSupplierApplications =
+      '/api/platform/supplier-applications';
+  static String platformSupplierApplication(String id) =>
+      '/api/platform/supplier-applications/$id';
+
+  static const String platformSecurityAudit = '/api/platform/security-audit';
+  static const String platformSecurityUrl = '/api/platform/security-audit/url';
+  static const String platformSecuritySelf = '/api/platform/security-audit/self';
+  static const String platformSecurityTargets =
+      '/api/platform/security-audit/targets';
+  static const String platformSecuritySchedule =
+      '/api/platform/security-audit/schedule';
+  static const String platformSecurityHistory =
+      '/api/platform/security-audit/history';
+  static String platformSecurityJob(String id) =>
+      '/api/platform/security-audit/jobs/$id';
+  static String platformSecurityScan(String id) =>
+      '/api/platform/security-audit/$id';
+  static String platformSecurityRescan(String id) =>
+      '/api/platform/security-audit/$id/rescan';
+
+  static const String platformOrders = '/api/platform/orders';
+  static String platformOrder(String id) => '/api/platform/orders/$id';
+  static String platformOrderAction(String id) =>
+      '/api/platform/orders/$id/action';
+  static const String platformBuyers = '/api/platform/buyers';
+  static String platformBuyer(String id) => '/api/platform/buyers/$id';
+  static String platformBuyerActive(String id) =>
+      '/api/platform/buyers/$id/active';
+  static const String platformQueues = '/api/platform/queues';
+  static const String platformHealthOps = '/api/platform/health-ops';
+  static const String platformInquiries = '/api/platform/inquiries';
+  static const String platformProducts = '/api/platform/products';
+  static String platformProductHide(String id) =>
+      '/api/platform/products/$id/hide';
+  static const String platformDropshipProducts =
+      '/api/platform/dropship/products';
+  static String platformDropshipProduct(String id) =>
+      '/api/platform/dropship/products/$id';
+  static const String platformDropshipImport = '/api/platform/dropship/import';
+  static const String platformDropshipImportAi =
+      '/api/platform/dropship/import-ai';
+  static const String platformDropshipExplore = '/api/platform/dropship/explore';
+  static const String platformDropshipAddFromUrl =
+      '/api/platform/dropship/add-from-url';
+  static const String platformDropshipJobs = '/api/platform/dropship/jobs';
+  static String platformDropshipJobRetry(String id) =>
+      '/api/platform/dropship/jobs/$id/retry';
+  static const String platformDropshipProcess =
+      '/api/platform/dropship/process';
+  static const String platformDropshipRepairTitlesBulk =
+      '/api/platform/dropship/repair-titles-bulk';
+  static const String platformSettings = '/api/platform/settings';
+  static const String platformLedger = '/api/platform/ledger';
+  static const String platformSettlementsBulkRelease =
+      '/api/platform/settlements/bulk-release';
+  static String platformSupplierApplicationProvision(String id) =>
+      '/api/platform/supplier-applications/$id/provision';
+  static String platformSupplierFlags(String id) =>
+      '/api/platform/suppliers/$id/flags';
+  static const String platformFeatureFlags =
+      '/api/platform/marketplace/feature-flags';
+  static const String platformAuditExport = '/api/platform/audit-logs/export';
+  static const String platformTotpSetup = '/api/platform/totp/setup';
+  static const String platformTotpConfirm = '/api/platform/totp/confirm';
+  static const String platformTotpDisable = '/api/platform/totp/disable';
+  static String platformOrganizationRisk(String id) =>
+      '/api/platform/organizations/$id/risk';
+  static String platformOrganizationOpsSummary(String id) =>
+      '/api/platform/organizations/$id/ops-summary';
+  static String platformOrganizationStoreSettings(String id) =>
+      '/api/platform/organizations/$id/store-settings';
+  static String platformOrganizationTenantAudit(String id) =>
+      '/api/platform/organizations/$id/tenant-audit';
+
+  static const String platformMonetizationSettings =
+      '/api/platform/monetization/settings';
+  static const String platformMonetizationPromotions =
+      '/api/platform/monetization/promotions';
+  static const String platformMonetizationMemberships =
+      '/api/platform/monetization/memberships';
+  static const String platformCoupons = '/api/platform/coupons';
+  static const String platformSupportDeskInvites =
+      '/api/platform/support-desk/invites';
+  static String platformSupportDeskInviteRevoke(String id) =>
+      '/api/platform/support-desk/invites/$id/revoke';
+  static const String platformInstallInvites = '/api/platform/install-invites';
+  static const String platformSelfUpdateLink = '/api/platform/self-update-link';
+  static String platformInstallInviteRevoke(String id) =>
+      '/api/platform/install-invites/$id/revoke';
+}

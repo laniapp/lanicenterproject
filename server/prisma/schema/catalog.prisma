@@ -1,0 +1,219 @@
+// Catalog: SPU/SKU, colors, platform category taxonomy.
+model Product {
+  id                String           @id @default(uuid())
+  nameEn            String
+  nameCkb           String
+  nameAr            String?
+  /// Category name string (legacy / search). Prefer [categoryId] when set.
+  category          String
+  /// Leaf category FK (dynamic attributes attach here).
+  categoryId        String?
+  categoryRef       Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand             String
+  /// Optional SPU-level option hints (e.g. color chips / size text) used to build variant matrices.
+  colors            String?
+  /// Rich color selections: [{ slug, nameEn, nameCkb, nameAr, hex, imageUrl? }] max 12.
+  colorOptions      Json?
+  productType       String?
+  productModel      String?
+  size              String?
+  /// Attribute axes for variants, e.g. { "Color": ["red","blue"], "Size": ["S","M"] }.
+  attributeOptions  Json?
+  summary           String?
+  wholesaleMoq      Int              @default(1)
+  dividerMoq        Int              @default(1)
+  /// Shared MOQ price list for all SKUs: [{ "moq": 1, "price": 15000 }, ...] max 5. Empty entries ignored.
+  priceTiers        Json?
+  isAvailable       Boolean          @default(true)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  image             String?
+  /// Extra gallery paths (JSON string[]), max 5 including primary `image`.
+  images            Json?
+  /// Optional product video path under /uploads/… (10s silent clip).
+  videoUrl          String?
+  /// Public search text (names/aliases/summary) — no cost/wholesale.
+  searchDocument    String?
+  /// Gemini embedding vector (JSON number[]) for semantic search.
+  searchEmbedding   Json?
+  /// NEW | NEW_OTHER | PRE_OWNED | REFURBISHED
+  condition         String           @default("NEW")
+  /// Compare-at / list price in IQD (strikethrough).
+  listPrice         Decimal?         @db.Decimal(12, 2)
+  /// Optional explicit sale price IQD; else variant retailPrice wins.
+  salePrice         Decimal?         @db.Decimal(12, 2)
+  laniChoice        Boolean          @default(false)
+  fastShipHours     Int?
+  sampleAvailable   Boolean          @default(false)
+  soldCount         Int              @default(0)
+  reorderRate       Float?
+  inTheBox          String?
+  warrantyText      String?
+  /// [{ labelEn, labelCkb, labelAr, valueEn, valueCkb, valueAr }]
+  keyAttributes     Json?
+  /// { full, minor, odm, notes }
+  customization     Json?
+  dealEndsAt        DateTime?
+  /// Optional product-level cost (IQD) for seller analytics — not exposed to buyers.
+  costPrice         Decimal?         @db.Decimal(12, 2)
+  /// Optional SPU barcode / GTIN (search/display); SKU barcodes live on variants.
+  barcode           String?
+  /// STOCK = local inventory; DROPSHIP = platform buys from external store.
+  fulfillmentMode   String           @default("STOCK")
+  /// AMAZON | EBAY | ALIEXPRESS | OTHER (when DROPSHIP).
+  sourceStore       String?
+  sourceUrl         String?
+  sourceExternalId  String?
+  sourceCurrency    String?
+  sourceCostIqd     Decimal?         @db.Decimal(12, 2)
+  /// READY | PAUSED | ERROR
+  dropshipStatus    String           @default("READY")
+  sellerId          String?
+  seller            Seller?          @relation(fields: [sellerId], references: [id])
+  reviews           ProductReview[]
+  variants          ProductVariant[]
+  inquiries         Inquiry[]
+  questions         ProductQuestion[]
+  attributeValues   ProductAttributeValue[]
+  cartItems         CartItem[]
+  wishlistItems     WishlistItem[]
+  orderLines        OrderLine[]
+  promotions        ListingPromotion[]
+  insightEvents     ProductInsightEvent[]
+  dropshipFulfillments DropshipFulfillment[]
+
+  @@index([categoryId])
+  @@index([fulfillmentMode, sourceStore])
+  @@map("products")
+}
+
+/// Global marketplace color catalog (shared by all suppliers).
+model ProductColor {
+  id         String   @id @default(uuid())
+  slug       String   @unique
+  nameEn     String
+  nameCkb    String
+  nameAr     String
+  hex        String
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("product_colors")
+}
+
+/// SKU-level sellable unit under an SPU (`Product`). Prices are IQD.
+model ProductVariant {
+  id              String   @id @default(uuid())
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku             String   @unique
+  /// e.g. { "Color": "Red", "Size": "M" }
+  attributes      Json
+  /// Optional per-SKU titles; empty → inherit Product names in UI.
+  titleEn         String?
+  titleCkb        String?
+  titleAr         String?
+  /// Optional per-SKU description / notes; empty → inherit product summary.
+  description     String?
+  customText      String?
+  imageUrl        String?
+  retailPrice     Decimal  @db.Decimal(12, 2)
+  wholesalePrice  Decimal? @db.Decimal(12, 2)
+  dividerPrice    Decimal? @db.Decimal(12, 2)
+  /// Optional SKU override of product priceTiers. Empty → inherit Product.priceTiers.
+  priceTiers      Json?
+  stock           Int      @default(0)
+  /// Soft reservation for checkout (not exposed as a warehouse).
+  stockReserved   Int      @default(0)
+  isAvailable     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  cartItems       CartItem[]
+  orderLines      OrderLine[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model Category {
+  id        String     @id @default(uuid())
+  nameEn    String
+  nameCkb   String
+  nameAr    String?
+  /// URL-safe unique key for the platform taxonomy.
+  slug      String     @default("")
+  /// Nesting depth: 1 = root … max 4.
+  level     Int        @default(1)
+  /// True when the category has no children (products attach only here).
+  isLeaf    Boolean    @default(true)
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
+  /// Null = platform-owned shared taxonomy. Legacy seller-owned rows are migrated away.
+  sellerId  String?
+  seller    Seller?    @relation(fields: [sellerId], references: [id])
+  products  Product[]
+  attributes CategoryAttribute[]
+  ancestorOf  CategoryClosure[] @relation("ClosureAncestor")
+  descendantOf CategoryClosure[] @relation("ClosureDescendant")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@unique([slug])
+  @@index([sellerId, parentId])
+  @@index([isLeaf])
+  @@map("categories")
+}
+
+/// Closure table for O(1) subtree / ancestor queries (no recursive CTE).
+model CategoryClosure {
+  ancestorId   String
+  descendantId String
+  depth        Int
+  ancestor     Category @relation("ClosureAncestor", fields: [ancestorId], references: [id], onDelete: Cascade)
+  descendant   Category @relation("ClosureDescendant", fields: [descendantId], references: [id], onDelete: Cascade)
+
+  @@id([ancestorId, descendantId])
+  @@index([descendantId])
+  @@index([ancestorId, depth])
+  @@map("category_closure")
+}
+
+/// Dynamic attributes defined on a leaf category (RAM, shoe size, …).
+model CategoryAttribute {
+  id            String   @id @default(uuid())
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  /// Display / API key label.
+  attributeName String
+  /// select | multiselect | number | text
+  attributeType String
+  isRequired    Boolean  @default(false)
+  /// Dropdown options as JSON array, e.g. ["16GB","32GB"] or [{label,value}].
+  options       Json?
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  values        ProductAttributeValue[]
+
+  @@index([categoryId, sortOrder])
+  @@map("category_attributes")
+}
+
+/// Product values for leaf-category attributes (strict JSONB).
+model ProductAttributeValue {
+  productId   String
+  attributeId String
+  product     Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attribute   CategoryAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  value       Json
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@id([productId, attributeId])
+  @@index([attributeId])
+  @@map("product_attribute_values")
+}

@@ -1,0 +1,337 @@
+// Marketplace engagement: inquiries, RFQ, deals, shipping, coupons, notifs.
+/// In-app notification inbox for seller staff / org.
+model SellerNotification {
+  id        String       @id @default(uuid())
+  sellerId  String
+  seller    Seller       @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  staffId   String?
+  staff     SellerStaff? @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  type      String
+  title     String
+  body      String
+  payload   Json?
+  readAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([sellerId, createdAt])
+  @@index([staffId, readAt])
+  @@map("seller_notifications")
+}
+
+model ProductInsightEvent {
+  id        String   @id @default(uuid())
+  sellerId  String
+  seller    Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type      String
+  buyerId   String?
+  createdAt DateTime @default(now())
+
+  @@index([sellerId, createdAt])
+  @@index([productId, type])
+  @@map("product_insight_events")
+}
+
+/// Buyer marketplace funnel events (Master Plan / Top-100 #1–4).
+/// Anonymous + optional buyerId. No PII in props.
+model FunnelEvent {
+  id           String   @id @default(uuid())
+  name         String
+  sessionId    String?
+  buyerId      String?
+  source       String?
+  utmSource    String?
+  utmMedium    String?
+  utmCampaign  String?
+  creatorCode  String?
+  sellerId     String?
+  productId    String?
+  categoryId   String?
+  paymentMethod String?
+  locale       String?
+  platform     String?
+  appVersion   String?
+  orderId      String?
+  props        Json?
+  createdAt    DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([buyerId, createdAt])
+  @@index([creatorCode, createdAt])
+  @@index([createdAt])
+  @@map("funnel_events")
+}
+
+/// Lead magnet opens / OTP unlocks (Top-100 #5–9). Phone stored as hash only.
+model LeadMagnetCapture {
+  id           String    @id @default(uuid())
+  slug         String
+  phoneHash    String?
+  buyerId      String?
+  source       String?
+  creatorCode  String?
+  locale       String?
+  mode         String?   // login | register | open
+  deliveredAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([slug, createdAt])
+  @@index([phoneHash, createdAt])
+  @@index([creatorCode, createdAt])
+  @@map("lead_magnet_captures")
+}
+
+/// Buyer → seller inquiry ticket (no chat).
+model Inquiry {
+  id          String   @id @default(uuid())
+  sellerId    String
+  seller      Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  buyerId     String?
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  qty         Int?
+  city        String?
+  message     String
+  status      String   @default("OPEN")
+  sellerReply String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sellerId, createdAt])
+  @@index([buyerId])
+  @@map("inquiries")
+}
+
+model Rfq {
+  id        String     @id @default(uuid())
+  buyerId   String?
+  buyer     Buyer?     @relation(fields: [buyerId], references: [id], onDelete: SetNull)
+  title     String
+  details   String
+  qty       Int?
+  city      String?
+  deadline  DateTime?
+  status    String     @default("OPEN")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  quotes    RfqQuote[]
+
+  @@map("rfqs")
+}
+
+model RfqQuote {
+  id           String   @id @default(uuid())
+  rfqId        String
+  rfq          Rfq      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  sellerId     String
+  seller       Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  unitPriceIqd Decimal? @db.Decimal(12, 2)
+  message      String?
+  status       String   @default("PENDING")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([rfqId])
+  @@index([sellerId])
+  @@map("rfq_quotes")
+}
+
+model SavedSeller {
+  id        String   @id @default(uuid())
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId  String
+  seller    Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([buyerId, sellerId])
+  @@map("saved_sellers")
+}
+
+model ProductQuestion {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sellerId  String
+  seller    Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  buyerId   String?
+  question  String
+  answer    String?
+  status    String   @default("OPEN")
+  upvotes    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+  @@map("product_questions")
+}
+
+model DealCampaign {
+  id        String   @id @default(uuid())
+  sellerId  String?
+  seller    Seller?  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  titleEn   String
+  titleCkb  String?
+  titleAr   String?
+  startsAt  DateTime
+  endsAt    DateTime
+  isActive  Boolean  @default(true)
+  bannerUrl String?
+  /// Optional inventory slot key (e.g. home_hero, deals_tab).
+  slot      String?
+  priority  Int      @default(0)
+  paidUntil DateTime?
+  priceIqd  Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  promotions ListingPromotion[]
+
+  @@index([isActive, priority])
+  @@map("deal_campaigns")
+}
+
+/// Paid placements: sponsored feed/search, pins, hero, deals, bumps, video ads.
+model ListingPromotion {
+  id             String        @id @default(uuid())
+  sellerId       String
+  seller         Seller        @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  categoryId     String?
+  dealCampaignId String?
+  dealCampaign   DealCampaign? @relation(fields: [dealCampaignId], references: [id], onDelete: SetNull)
+  /// FEED_SPONSORED | SEARCH_SPONSORED | CATEGORY_PIN | HERO_BANNER | DEALS_SLOT | BUMP | VIDEO_FEED | CITY_BOOST
+  kind           String
+  startsAt       DateTime
+  endsAt         DateTime
+  amountIqd      Int           @default(0)
+  priority       Int           @default(0)
+  isActive       Boolean       @default(true)
+  /// bannerUrl, city, title, image, etc.
+  payload        Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([kind, isActive, endsAt])
+  @@index([productId])
+  @@index([categoryId])
+  @@index([sellerId, createdAt])
+  @@map("listing_promotions")
+}
+
+/// Seller promo/badge purchase lifecycle (wallet + online methods).
+model SellerMonetizationPurchase {
+  id                String    @id @default(uuid())
+  sellerId          String
+  seller            Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  /// PROMO | BADGE
+  skuType           String
+  /// promo kind OR verified|fast
+  skuId             String
+  productId         String?
+  categoryId        String?
+  amountIqd         Int
+  durationHours     Int?
+  /// WALLET | FIB | FASTPAY | ZAIN | QI | ASIAPAY
+  paymentMethod     String
+  /// PENDING | PAID | FAILED | CANCELLED | EXPIRED
+  paymentStatus     String    @default("PENDING")
+  promotionId       String?
+  externalPaymentId String?
+  reservedUntil     DateTime?
+  paymentMeta       Json?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([sellerId, createdAt])
+  @@index([externalPaymentId])
+  @@index([paymentStatus])
+  @@map("seller_monetization_purchases")
+}
+
+model ShippingZone {
+  id           String   @id @default(uuid())
+  sellerId     String
+  seller       Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  governorate  String
+  district     String?
+  feeIqd       Int      @default(0)
+  etaHoursMin  Int?
+  etaHoursMax  Int?
+  codAllowed   Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([sellerId, governorate])
+  @@map("shipping_zones")
+}
+
+model LoyaltyAccount {
+  id        String   @id @default(uuid())
+  buyerId   String   @unique
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  points    Int      @default(0)
+  tier      String   @default("BRONZE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("loyalty_accounts")
+}
+
+model MarketplaceFeatureFlag {
+  key       String   @id
+  enabled   Boolean  @default(false)
+  payload   Json?
+  updatedAt DateTime @updatedAt
+
+  @@map("marketplace_feature_flags")
+}
+
+model Coupon {
+  id          String    @id @default(uuid())
+  /// null = platform-funded coupon
+  sellerId    String?
+  seller      Seller?   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  code        String
+  type        String    // PERCENT | FIXED_IQD
+  value       Int
+  minOrderIqd Int       @default(0)
+  maxUses     Int?
+  usedCount   Int       @default(0)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  isActive    Boolean   @default(true)
+  /// SELLER | PLATFORM
+  fundedBy    String    @default("SELLER")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([sellerId, code])
+  @@index([sellerId, isActive])
+  @@index([code, isActive])
+  @@map("coupons")
+}
+
+/// Public “become a supplier” applications from the customer app / site.
+model SupplierApplication {
+  id           String   @id @default(uuid())
+  contactName  String
+  businessName String
+  phone        String
+  email        String?
+  city         String?
+  categories   String
+  message      String?
+  /// JWMLA_SELLER | DIVIDER — retail (MWFRED) applications are rejected.
+  businessType String   @default("JWMLA_SELLER")
+  status       String   @default("PENDING") // PENDING | REVIEWING | APPROVED | REJECTED
+  adminNote    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([phone])
+  @@map("supplier_applications")
+}

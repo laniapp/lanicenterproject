@@ -1,0 +1,124 @@
+/* Lani Center product brand system — Customer / Supplier / Admin
+ * UI chrome primary is Ocean everywhere; product marks may still use
+ * distinct SVGs under logos/ but --brand-* chrome vars are Ocean.
+ */
+:root {
+  --brand-chrome: #2563EB;
+  --brand-chrome-deep: #1D4ED8;
+  --brand-customer: #2563EB;
+  --brand-customer-deep: #1D4ED8;
+  /* Chrome primary (Ocean) — mark-only accents kept as soft aliases */
+  --brand-supplier: #2563EB;
+  --brand-supplier-bright: #3B82F6;
+  --brand-supplier-mark: #0F766E;
+  --brand-admin: #2563EB;
+  --brand-admin-deep: #1D4ED8;
+  --brand-admin-mark: #E11D48;
+}
+
+/*
+ * The SVGs under logos/ are the single source of truth for mark geometry.
+ * CSS renders them as images so the two can never drift apart.
+ */
+.mark-customer,
+.mark-supplier,
+.mark-admin {
+  width: 36px;
+  height: 36px;
+  position: relative;
+  flex-shrink: 0;
+  overflow: visible;
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+
+/* Neutralise the generic .mark bars from the component library */
+.mark-customer::before,
+.mark-supplier::before,
+.mark-admin::before,
+.mark-customer::after,
+.mark-supplier::after,
+.mark-admin::after {
+  content: none;
+}
+
+.mark-customer > i,
+.mark-supplier > i,
+.mark-admin > i,
+.mark-customer .badge,
+.mark-supplier .badge,
+.mark-admin .badge {
+  display: none;
+}
+
+.mark-customer,
+.mark.mark-customer { background-image: url("logos/customer/mark.svg"); }
+.mark-supplier,
+.mark.mark-supplier { background-image: url("logos/supplier/mark.svg"); }
+.mark-admin,
+.mark.mark-admin { background-image: url("logos/admin/mark.svg"); }
+
+.mark-customer.is-mono,
+.mark.mark-customer.is-mono { background-image: url("logos/customer/mark-mono.svg"); }
+.mark-supplier.is-mono,
+.mark.mark-supplier.is-mono { background-image: url("logos/supplier/mark-mono.svg"); }
+.mark-admin.is-mono,
+.mark.mark-admin.is-mono { background-image: url("logos/admin/mark-mono.svg"); }
+
+/* Micro (<=24px): same exact L (no badge dots).
+ * Apply .is-micro explicitly — viewport media queries cannot detect element size.
+ */
+.mark-customer.is-micro,
+.mark.mark-customer.is-micro { background-image: url("logos/customer/mark-micro.svg"); }
+.mark-supplier.is-micro,
+.mark.mark-supplier.is-micro { background-image: url("logos/supplier/mark-micro.svg"); }
+.mark-admin.is-micro,
+.mark.mark-admin.is-micro { background-image: url("logos/admin/mark-micro.svg"); }
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-lockup .copy strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.brand-lockup .copy span {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.brand-lockup.customer .copy span { color: var(--brand-customer); }
+.brand-lockup.supplier .copy span { color: var(--brand-supplier); }
+.brand-lockup.admin .copy span { color: var(--brand-admin); }
+
+/* A bare .mark inside a lockup adopts that product's icon */
+.brand-lockup.customer .mark,
+.brand-lockup.supplier .mark,
+.brand-lockup.admin .mark {
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+.brand-lockup.customer .mark::before,
+.brand-lockup.supplier .mark::before,
+.brand-lockup.admin .mark::before,
+.brand-lockup.customer .mark::after,
+.brand-lockup.supplier .mark::after,
+.brand-lockup.admin .mark::after { content: none; }
+
+.brand-lockup.customer .mark { background-image: url("logos/customer/mark.svg"); }
+.brand-lockup.supplier .mark { background-image: url("logos/supplier/mark.svg"); }
+.brand-lockup.admin .mark { background-image: url("logos/admin/mark.svg"); }

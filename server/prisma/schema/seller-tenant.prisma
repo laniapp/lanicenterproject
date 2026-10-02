@@ -1,0 +1,378 @@
+// Seller tenant, staff RBAC, settings, API keys, OTP, audits.
+// Seller = vendor/business. SellerStaff = panel logins. Not buyers / not platform operators.
+
+model Seller {
+  id                   String         @id @default(uuid())
+  name                 String         @unique
+  businessType         BusinessType   @default(JWMLA_SELLER)
+  phone                String
+  isActive             Boolean        @default(true)
+  suspendedAt          DateTime?
+  suspendedReason      String?
+  suspendedByOperatorId String?
+  /// Platform fee retained from each order (e.g. 8 → supplier gets 92%).
+  platformFeePercent   Decimal        @default(8) @db.Decimal(5, 2)
+  /// ON_DELIVERED | SCHEDULED | BOTH
+  settlementMode       String         @default("ON_DELIVERED")
+  settlementScheduleCron String?
+  settlementDelayDays  Int            @default(0)
+  payoutMinIqd         Int            @default(0)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  staff                SellerStaff[]
+  products             Product[]
+  categories           Category[]
+  apiKeys              ApiKey[]
+  orders               Order[]
+  permissions          Permission[]
+  roles                SellerRole[]
+  coupons              Coupon[]
+  reviews              SellerReview[]
+  inquiries            Inquiry[]
+  rfqQuotes            RfqQuote[]
+  savedByBuyers        SavedSeller[]
+  productQuestions     ProductQuestion[]
+  dealCampaigns        DealCampaign[]
+  listingPromotions    ListingPromotion[]
+  monetizationPurchases SellerMonetizationPurchase[]
+  shippingZones        ShippingZone[]
+  walletLedger         WalletLedgerEntry[]
+  settlements          OrderSettlement[]
+  platformLedger       PlatformLedgerEntry[]
+  payoutRequests       PayoutRequest[]
+  notifications        SellerNotification[]
+  insightEvents        ProductInsightEvent[]
+  orderThreads         OrderThread[]
+  securityScans        SecurityScan[]
+  dropshipFulfillments DropshipFulfillment[]
+
+  @@map("sellers")
+}
+
+/// Seller panel staff — not app buyers, not platform operators.
+model SellerStaff {
+  id            String                  @id @default(uuid())
+  email         String                  @unique
+  passwordHash  String
+  name          String
+  username      String?                 @unique
+  avatarUrl     String?
+  role          Role                    @default(SUPPORT_AGENT)
+  mfaSecret     String?
+  mfaEnabled    Boolean                 @default(false)
+  isActive      Boolean                 @default(true)
+  status        StaffStatus             @default(ACTIVE)
+  bannedUntil   DateTime?
+  banReason     String?
+  bannedAt      DateTime?
+  bannedById    String?
+  /// Failed password/MFA/device attempts in the current window.
+  failedLoginCount Int                  @default(0)
+  /// Start of the current failure window (reset after success).
+  failedLoginWindowAt DateTime?
+  /// Temporary lockout until this time.
+  lockoutUntil  DateTime?
+  /// After this timestamp, MFA/passkey enrollment is mandatory (grace set at first password login without MFA).
+  mfaRequiredAfter DateTime?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  phoneNumber   String?                 @unique
+  phoneVerified Boolean                 @default(false)
+  sellerId      String?
+  seller        Seller?                 @relation(fields: [sellerId], references: [id])
+  sellerRoleId  String?
+  sellerRole    SellerRole?             @relation("StaffSellerRole", fields: [sellerRoleId], references: [id], onDelete: SetNull)
+  auditLogs     AuditLog[]
+  permissions   SellerStaffPermission[]
+  passkeys      Passkey[]
+  deviceTokens  SellerDeviceToken[]
+  notifications SellerNotification[]
+  securitySessions SellerSecuritySession[]
+  trustedDevices SellerTrustedDevice[]
+  authChallenges SellerAuthChallenge[]
+  notifPrefsJson String?
+
+  @@index([lockoutUntil])
+  @@index([mfaRequiredAfter])
+  @@map("seller_staff")
+}
+
+/// FCM device tokens for seller-staff order alarms.
+model SellerDeviceToken {
+  id            String      @id @default(uuid())
+  sellerStaffId String
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  token         String      @unique
+  platform      String      @default("unknown")
+  lang          String      @default("ckb")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([sellerStaffId])
+  @@map("seller_device_tokens")
+}
+
+model Passkey {
+  id            String      @id @default(uuid())
+  sellerStaffId String
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  credentialId  String      @unique
+  publicKey     String
+  counter       Int         @default(0)
+  deviceType    String?
+  backedUp      Boolean     @default(false)
+  transports    String[]    @default([])
+  label         String?
+  createdAt     DateTime    @default(now())
+  lastUsedAt    DateTime?
+
+  @@map("passkeys")
+}
+
+/// Revocable seller panel / Flutter sessions. Cookie and JWT both bind to sessionIdHash.
+/// Only SHA-256 hashes of the opaque session id and CSRF secret are stored.
+model SellerSecuritySession {
+  id               String      @id @default(uuid())
+  sellerStaffId    String
+  sellerStaff      SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  sellerId         String?
+  /// SHA-256 of opaque session id (cookie / JWT jti).
+  sessionIdHash    String      @unique
+  /// SHA-256 of CSRF synchronizer secret (web cookie sessions).
+  csrfSecretHash   String?
+  /// SHA-256 of client device id when present.
+  deviceIdHash     String?
+  deviceLabel      String?
+  ipAddress        String?
+  userAgent        String?
+  mfaVerifiedAt    DateTime?
+  deviceVerifiedAt DateTime?
+  absoluteExpiresAt DateTime
+  idleExpiresAt    DateTime
+  lastSeenAt       DateTime    @default(now())
+  revokedAt        DateTime?
+  revokeReason     String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([sellerStaffId, revokedAt])
+  @@index([deviceIdHash])
+  @@index([idleExpiresAt])
+  @@index([absoluteExpiresAt])
+  @@map("seller_security_sessions")
+}
+
+/// Trusted browser/app devices after new-device email verification.
+model SellerTrustedDevice {
+  id            String      @id @default(uuid())
+  sellerStaffId String
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  /// SHA-256 of client-persistent random device id.
+  deviceIdHash  String
+  label         String?
+  ipAddress     String?
+  userAgent     String?
+  trustedUntil  DateTime
+  lastSeenAt    DateTime    @default(now())
+  revokedAt     DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([sellerStaffId, deviceIdHash])
+  @@index([trustedUntil])
+  @@map("seller_trusted_devices")
+}
+
+/// One-time auth challenges (MFA login, new-device email OTP, WebAuthn, TOTP enroll).
+/// Only hashed secrets/codes are stored.
+model SellerAuthChallenge {
+  id            String                  @id @default(uuid())
+  sellerStaffId String?
+  sellerStaff   SellerStaff?            @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  purpose       SellerAuthChallengeKind
+  /// Opaque challenge id returned to client (lookup key).
+  challengeKey  String                  @unique
+  /// SHA-256 of OTP / WebAuthn challenge JSON / TOTP setup secret.
+  secretHash    String
+  /// Optional JSON metadata (methods, pending phone, rpID, etc.).
+  meta          Json?
+  attempts      Int                     @default(0)
+  maxAttempts   Int                     @default(5)
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([sellerStaffId, purpose])
+  @@index([expiresAt])
+  @@map("seller_auth_challenges")
+}
+
+enum SellerAuthChallengeKind {
+  MFA_LOGIN
+  NEW_DEVICE
+  PASSKEY_REG
+  PASSKEY_AUTH
+  TOTP_ENROLL
+  PHONE_CHANGE
+  ENABLE_2FA
+}
+
+model Permission {
+  id        String                  @id @default(uuid())
+  key       String
+  sellerId  String
+  seller    Seller                  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  staff     SellerStaffPermission[]
+  roles     RolePermission[]
+  createdAt DateTime                @default(now())
+
+  @@unique([sellerId, key])
+  @@map("permissions")
+}
+
+model SellerStaffPermission {
+  sellerStaffId String
+  permissionId  String
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  permission    Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([sellerStaffId, permissionId])
+  @@map("seller_staff_permissions")
+}
+
+model SellerRole {
+  id          String           @id @default(uuid())
+  name        String
+  fullAccess  Boolean          @default(false)
+  sellerId    String
+  seller      Seller           @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  permissions RolePermission[]
+  staff       SellerStaff[]    @relation("StaffSellerRole")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([sellerId, name])
+  @@map("seller_roles")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         SellerRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model ApiKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  sellerId  String
+  seller    Seller   @relation(fields: [sellerId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@map("api_keys")
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+// Phone OTP challenges — only SHA-256 hashes are stored, never plaintext codes.
+model PhoneOtp {
+  phone     String   @id
+  codeHash  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+  @@map("phone_otps")
+}
+
+/// VerifySpeed deeplink sessions — survives API restart / multi-instance.
+model VerifySpeedPending {
+  verificationKey String   @id
+  expectedPhone   String
+  methodName      String
+  language        String   @default("en")
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("verifyspeed_pending")
+}
+
+/// Baghdad-day abuse counters for OTP / VerifySpeed starts (ip | phone | device).
+model DailyAbuseCounter {
+  id        String   @id @default(uuid())
+  /// YYYY-MM-DD in Asia/Baghdad
+  day       String
+  action    String
+  /// ip | phone | device
+  keyType   String
+  keyHash   String
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([day, action, keyType, keyHash])
+  @@index([day, action])
+  @@map("daily_abuse_counters")
+}
+
+model AuditLog {
+  id            String      @id @default(uuid())
+  sellerStaffId String
+  action        String
+  metadata      Json
+  ipAddress     String
+  timestamp     DateTime    @default(now())
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}
+
+/// Seller-scoped defensive security audit history (URL scan or self-check).
+/// Platform-wide scans use `sellerId = null` (formerly sentinel `__platform__`).
+model SecurityScan {
+  id               String   @id @default(uuid())
+  sellerId         String?
+  seller           Seller?  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  type             String
+  target           String
+  score            Int      @default(0)
+  findings         Json
+  meta             Json?
+  createdByStaffId String?
+  createdAt        DateTime @default(now())
+
+  @@index([sellerId, createdAt])
+  @@map("security_scans")
+}
+
+enum BusinessType {
+  JWMLA_SELLER
+  MWFRED_SELLER
+  DIVIDER
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  WAREHOUSE_STAFF
+  LOGISTICS_DRIVER
+  SUPPORT_AGENT
+}
+
+enum StaffStatus {
+  ACTIVE
+  TEMP_BANNED
+  PERM_BANNED
+  REMOVED
+}

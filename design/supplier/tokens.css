@@ -1,0 +1,177 @@
+/* Lani Center Supplier Design System — shared web/mobile foundations */
+:root {
+  --color-bg-page: #f3f6fb;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f8fafc;
+  --color-bg-elevated: #ffffff;
+  --color-bg-brand: #2563eb;
+  --color-bg-brand-hover: #1d4ed8;
+  --color-bg-brand-pressed: #1e40af;
+  --color-bg-info: #0ea5e9;
+  --color-bg-success: #10b981;
+  --color-bg-warning: #f59e0b;
+  --color-bg-danger: #ef4444;
+  --color-bg-wash: #e8eef7;
+  --color-bg-overlay: rgba(15, 23, 42, 0.56);
+
+  --color-text-primary: #1e293b;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #94a3b8;
+  --color-text-disabled: #a8b3c2;
+  --color-text-on-brand: #ffffff;
+  --color-text-brand: #2563eb;
+  --color-text-success: #047857;
+  --color-text-warning: #a16207;
+  --color-text-danger: #dc2626;
+
+  --color-border-default: #e8edf4;
+  --color-border-input: #d0d7e2;
+  --color-border-brand: #2563eb;
+  --color-border-strong: #94a3b8;
+
+  --color-icon-default: #475569;
+  --color-icon-brand: #2563eb;
+
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-500: #64748b;
+  --slate-700: #334155;
+  --slate-900: #0f172a;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-full: 9999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-panel: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 8px 24px -4px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-fab: 0 6px 16px -2px rgba(37, 99, 235, 0.28);
+  --shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+
+  /* Liquid glass */
+  --glass-bg: rgba(255, 255, 255, 0.52);
+  --glass-bg-strong: rgba(255, 255, 255, 0.74);
+  --glass-bg-soft: rgba(255, 255, 255, 0.34);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-border-subtle: rgba(148, 163, 184, 0.3);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --glass-sheen: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.14) 34%, rgba(255,255,255,0) 56%);
+  --glass-bloom: radial-gradient(130% 95% at 0% 0%, rgba(255,255,255,.5), transparent 62%);
+  --glass-shadow: 0 18px 48px rgba(30, 64, 175, 0.09), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --glass-shadow-hover: 0 24px 60px rgba(37, 99, 235, 0.15), 0 4px 12px rgba(15, 23, 42, 0.08);
+  --glass-blur: 24px;
+  --glass-saturate: 165%;
+
+  --font: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 36px;
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+  --touch: 44px;
+  --sidebar-w: 260px;
+  --phone-w: 390px;
+  --phone-h: 844px;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --color-bg-page: #040914;
+  --color-bg-surface: #0c111d;
+  --color-bg-subtle: #111827;
+  --color-bg-elevated: #141c2b;
+  --color-bg-brand: #3b82f6;
+  --color-bg-brand-hover: #60a5fa;
+  --color-bg-brand-pressed: #2563eb;
+  --color-bg-info: #38bdf8;
+  --color-bg-success: #34d399;
+  --color-bg-warning: #fbbf24;
+  --color-bg-danger: #f87171;
+  --color-bg-wash: #0a1220;
+  --color-bg-overlay: rgba(0, 0, 0, 0.72);
+
+  --color-text-primary: #eef6ff;
+  --color-text-secondary: #97a8c2;
+  --color-text-muted: #7b8da8;
+  --color-text-disabled: #5c6d86;
+  --color-text-on-brand: #ffffff;
+  --color-text-brand: #60a5fa;
+  --color-text-success: #6ee7b7;
+  --color-text-warning: #fde68a;
+  --color-text-danger: #fca5a5;
+
+  --color-border-default: rgba(148, 178, 232, 0.2);
+  --color-border-input: rgba(148, 178, 232, 0.33);
+  --color-border-brand: #3b82f6;
+  --color-border-strong: #64748b;
+
+  --color-icon-default: #97a8c2;
+  --color-icon-brand: #60a5fa;
+  --shadow-panel: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.18);
+  --shadow-modal: 0 18px 48px rgba(0,0,0,.45);
+  --glass-bg: rgba(16, 24, 41, 0.56);
+  --glass-bg-strong: rgba(16, 24, 41, 0.78);
+  --glass-bg-soft: rgba(24, 34, 54, 0.44);
+  --glass-border: rgba(190, 214, 255, 0.26);
+  --glass-border-subtle: rgba(148, 178, 232, 0.22);
+  --glass-highlight: rgba(238, 246, 255, 0.12);
+  --glass-sheen: linear-gradient(135deg, rgba(226,240,255,.16), rgba(226,240,255,.04) 34%, rgba(255,255,255,0) 56%);
+  --glass-bloom: radial-gradient(130% 95% at 0% 0%, rgba(147,197,253,.16), transparent 62%);
+  --glass-shadow: 0 20px 56px rgba(0, 0, 0, 0.36), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --glass-shadow-hover: 0 26px 68px rgba(0, 0, 0, 0.46), 0 4px 14px rgba(59, 130, 246, 0.12);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  font-family: var(--font);
+  background:
+    radial-gradient(circle at 8% -5%, rgba(96, 165, 250, 0.20), transparent 34rem),
+    radial-gradient(circle at 92% 5%, rgba(14, 165, 233, 0.14), transparent 30rem),
+    radial-gradient(circle at 55% 105%, rgba(99, 102, 241, 0.10), transparent 38rem),
+    var(--color-bg-page);
+  background-attachment: fixed;
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  line-height: var(--leading-normal);
+}
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 0; box-shadow: var(--shadow-focus); }
+::selection { background: var(--blue-100); color: var(--slate-900); }
+img, svg { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+[dir="rtl"] { direction: rtl; }
+[dir="ltr"] { direction: ltr; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

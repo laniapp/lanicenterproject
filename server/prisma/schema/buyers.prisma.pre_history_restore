@@ -1,0 +1,54 @@
+// Website / app customers (buyers) — not seller staff, not marketplace ops.
+model Buyer {
+  id            String              @id @default(uuid())
+  email         String?             @unique
+  phone         String?             @unique
+  name          String
+  passwordHash  String?
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  wishlist      WishlistItem[]
+  cartItems     CartItem[]
+  refreshTokens BuyerRefreshToken[]
+
+  @@map("buyers")
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  productId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([buyerId, productId])
+  @@index([buyerId])
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid())
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  productId String
+  createdAt DateTime @default(now())
+
+  @@unique([buyerId, productId])
+  @@index([buyerId])
+  @@map("wishlist_items")
+}
+
+model BuyerRefreshToken {
+  id        String   @id @default(uuid())
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([buyerId])
+  @@map("buyer_refresh_tokens")
+}

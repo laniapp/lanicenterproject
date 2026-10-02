@@ -1,0 +1,10 @@
+# Optional: publish API on localhost for testing without Cloudflare Tunnel.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.localdev.yml up -d --build
+
+services:
+  api:
+    ports:
+      - "3000:3000"
+  db:
+    ports:
+      - "5432:5432"

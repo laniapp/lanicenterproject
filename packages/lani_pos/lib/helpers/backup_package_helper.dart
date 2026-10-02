@@ -1,0 +1,278 @@
+import 'dart:io';
+import 'package:archive/archive_io.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'app_paths.dart';
+import 'database_helper.dart';
+
+/// Packs / unpacks DB + product images so phone ↔ PC cloud backup keeps photos.
+class BackupPackageHelper {
+  BackupPackageHelper._();
+
+  /// Zip entry name for new packages. Legacy zips may still use `sana_center.db`
+  /// (accepted on import via `.db` suffix / legacy allow-list).
+  static const dbEntryName = 'lanicenter_pos.db';
+  static const imagesFolderInZip = 'product_images';
+  /// Legacy DB entry names still accepted when unpacking old backups.
+  static const _legacyDbEntryNames = <String>['sana_center.db'];
+
+  /// Build a zip: database + all files under product_images/.
+  static Future<File> createCloudPackage() async {
+    final dbPath = await DatabaseHelper.getDbPath();
+    final dbFile = File(dbPath);
+    if (!await dbFile.exists()) {
+      throw Exception('Database file not found!');
+    }
+
+    // Flush WAL so the copied DB is complete.
+    try {
+      final db = await DatabaseHelper().database;
+      await db.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    } catch (_) {}
+    try {
+      await DatabaseHelper().closeDatabase();
+    } catch (_) {}
+
+    final tempDir = await getTemporaryDirectory();
+    final zipPath = p.join(
+      tempDir.path,
+      'lani_pos_cloud_${DateTime.now().millisecondsSinceEpoch}.zip',
+    );
+    final encoder = ZipFileEncoder();
+    encoder.create(zipPath);
+    encoder.addFile(dbFile, dbEntryName);
+
+    final imagesDirPath = await AppPaths.productImagesDir();
+    final imagesDir = Directory(imagesDirPath);
+    if (await imagesDir.exists()) {
+      await for (final entity in imagesDir.list(followLinks: false)) {
+        if (entity is File) {
+          final name = p.basename(entity.path);
+          encoder.addFile(entity, '$imagesFolderInZip/$name');
+        }
+      }
+    }
+    encoder.close();
+    debugPrint('BackupPackage: created $zipPath');
+    return File(zipPath);
+  }
+
+  /// Unpack cloud file (.zip or legacy .db) into [dbDestPath] + local images.
+  /// Remaps image columns to portable basenames under product_images/.
+  /// Set [closeLiveDatabase] false when unpacking to a temp import DB (keeps POS open).
+  static Future<bool> applyCloudPackage({
+    required String downloadedPath,
+    required String dbDestPath,
+    bool closeLiveDatabase = true,
+  }) async {
+    final source = File(downloadedPath);
+    if (!await source.exists()) return false;
+
+    final lower = downloadedPath.toLowerCase();
+    if (lower.endsWith('.zip')) {
+      return _applyZip(source, dbDestPath, closeLiveDatabase: closeLiveDatabase);
+    }
+    // Legacy: plain database only.
+    if (closeLiveDatabase) {
+      await DatabaseHelper().closeDatabase();
+    }
+    await source.copy(dbDestPath);
+    await remapImagePathsInDatabase(dbDestPath);
+    return true;
+  }
+
+  static Future<bool> _applyZip(
+    File zipFile,
+    String dbDestPath, {
+    bool closeLiveDatabase = true,
+  }) async {
+    final bytes = await zipFile.readAsBytes();
+    final archive = ZipDecoder().decodeBytes(bytes);
+
+    final tempDir = await getTemporaryDirectory();
+    final extractRoot = Directory(
+      p.join(tempDir.path, 'lani_pos_restore_${DateTime.now().millisecondsSinceEpoch}'),
+    );
+    await extractRoot.create(recursive: true);
+
+    File? extractedDb;
+    final imagesDest = await AppPaths.productImagesDir();
+
+    for (final file in archive) {
+      if (!file.isFile) continue;
+      final name = file.name.replaceAll('\\', '/');
+      final data = file.content as List<int>;
+      final baseName = p.basename(name);
+
+      final isDbEntry = name == dbEntryName ||
+          name.endsWith('/$dbEntryName') ||
+          _legacyDbEntryNames.any((n) => name == n || name.endsWith('/$n')) ||
+          baseName.endsWith('.db');
+      if (isDbEntry) {
+        extractedDb = File(p.join(extractRoot.path, dbEntryName));
+        await extractedDb.writeAsBytes(data);
+        continue;
+      }
+
+      if (name.contains(imagesFolderInZip)) {
+        final base = p.basename(name);
+        if (base.isEmpty || base == imagesFolderInZip) continue;
+        final out = File(p.join(imagesDest, base));
+        await out.parent.create(recursive: true);
+        await out.writeAsBytes(data);
+      }
+    }
+
+    if (extractedDb == null || !await extractedDb.exists()) {
+      debugPrint('BackupPackage: zip missing database');
+      return false;
+    }
+
+    if (closeLiveDatabase) {
+      await DatabaseHelper().closeDatabase();
+    }
+    await extractedDb.copy(dbDestPath);
+    await remapImagePathsInDatabase(dbDestPath);
+
+    try {
+      await extractRoot.delete(recursive: true);
+    } catch (_) {}
+    return true;
+  }
+
+  /// Rewrite absolute phone/PC paths → basenames so photos resolve locally.
+  static Future<void> remapImagePathsInDatabase(String dbPath) async {
+    late final sqflite.Database db;
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      db = await databaseFactoryFfi.openDatabase(dbPath);
+    } else {
+      db = await sqflite.openDatabase(dbPath);
+    }
+
+    try {
+      final products = await db.query('products');
+      for (final row in products) {
+        final id = row['id'];
+        final imagePath = _toBasename(row['imagePath']?.toString());
+        final imagesJson = _remapPipeList(row['imagesJson']?.toString());
+        final values = <String, Object?>{
+          if (imagePath != null) 'imagePath': imagePath,
+          if (imagesJson != null) 'imagesJson': imagesJson,
+        };
+        if (values.isEmpty) continue;
+        await db.update(
+          'products',
+          values,
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+
+      try {
+        final items = await db.query('sale_invoice_items');
+        for (final row in items) {
+          final selected = row['selectedImagePath']?.toString();
+          final base = _toBasename(selected);
+          if (base == null || base == selected) continue;
+          await db.update(
+            'sale_invoice_items',
+            {'selectedImagePath': base},
+            where: 'id = ?',
+            whereArgs: [row['id']],
+          );
+        }
+      } catch (_) {}
+    } finally {
+      await db.close();
+    }
+  }
+
+  /// Copy image files referenced by a backup DB into local product_images,
+  /// and return product rows with remapped basenames (for import-products).
+  static Future<List<Map<String, Object?>>> prepareProductRowsFromBackupDb(
+    String backupDbPath, {
+    String? imagesSourceDir,
+  }) async {
+    late final sqflite.Database backupDb;
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      backupDb = await databaseFactoryFfi.openDatabase(
+        backupDbPath,
+        options: OpenDatabaseOptions(readOnly: true),
+      );
+    } else {
+      backupDb = await sqflite.openDatabase(backupDbPath, readOnly: true);
+    }
+
+    List<Map<String, Object?>> rows;
+    try {
+      rows = await backupDb.query('products');
+    } finally {
+      await backupDb.close();
+    }
+
+    final localImages = await AppPaths.productImagesDir();
+    final out = <Map<String, Object?>>[];
+
+    for (final row in rows) {
+      final data = Map<String, Object?>.from(row);
+      final refs = <String>[];
+      final json = data['imagesJson']?.toString();
+      if (json != null && json.trim().isNotEmpty) {
+        refs.addAll(json.split('|').map((e) => e.trim()).where((e) => e.isNotEmpty));
+      } else {
+        final single = data['imagePath']?.toString();
+        if (single != null && single.trim().isNotEmpty) refs.add(single.trim());
+      }
+
+      final stored = <String>[];
+      for (final ref in refs) {
+        final base = p.basename(ref);
+        final candidates = <String>[
+          if (imagesSourceDir != null) p.join(imagesSourceDir, base),
+          if (p.isAbsolute(ref)) ref,
+          p.join(localImages, base),
+        ];
+        for (final c in candidates) {
+          final f = File(c);
+          if (await f.exists()) {
+            final dest = File(p.join(localImages, base));
+            if (p.normalize(f.path) != p.normalize(dest.path)) {
+              await dest.parent.create(recursive: true);
+              await f.copy(dest.path);
+            }
+            stored.add(base);
+            break;
+          }
+        }
+      }
+
+      data['imagePath'] = stored.isEmpty ? null : stored.first;
+      data['imagesJson'] = stored.isEmpty ? null : stored.join('|');
+      out.add(data);
+    }
+    return out;
+  }
+
+  static String? _toBasename(String? value) {
+    if (value == null) return null;
+    final t = value.trim();
+    if (t.isEmpty) return null;
+    return p.basename(t);
+  }
+
+  static String? _remapPipeList(String? value) {
+    if (value == null) return null;
+    final parts = value
+        .split('|')
+        .map((e) => _toBasename(e))
+        .whereType<String>()
+        .toList();
+    if (parts.isEmpty) return null;
+    return parts.join('|');
+  }
+}

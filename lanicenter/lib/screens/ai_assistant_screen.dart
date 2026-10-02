@@ -1,0 +1,515 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/api_errors.dart';
+import 'package:lanicenter/l10n/app_locale.dart';
+import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/services/ai_assistant_service.dart';
+import 'package:lanicenter/services/marketplace_api.dart';
+import 'package:lanicenter/services/telemetry.dart';
+class _Bubble {
+  _Bubble({
+    required this.role,
+    required this.text,
+    this.productIds = const [],
+    this.suggestions = const [],
+    this.actions = const [],
+    this.searchQuery,
+  });
+
+  final String role;
+  final String text;
+  final List<String> productIds;
+  final List<String> suggestions;
+  final List<AiChatAction> actions;
+  final String? searchQuery;
+}
+
+/// AI shopping assistant — separate from classical product search.
+class AiAssistantScreen extends ConsumerStatefulWidget {
+  const AiAssistantScreen({super.key});
+
+  @override
+  ConsumerState<AiAssistantScreen> createState() => _AiAssistantScreenState();
+}
+
+class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
+  final _composer = TextEditingController();
+  final _scroll = ScrollController();
+  final List<_Bubble> _messages = [];
+  CancelToken? _cancel;
+  bool _sending = false;
+  int? _remaining;
+  int? _limit;
+  bool _plusActive = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final s = ref.read(stringsProvider);
+      setState(() {
+        _messages.add(
+          _Bubble(
+            role: 'assistant',
+            text: s.tr('ai_assistant_welcome'),
+            suggestions: [
+              s.tr('ai_assistant_chip_find'),
+              s.tr('ai_assistant_chip_cod'),
+              s.tr('ai_assistant_chip_orders'),
+            ],
+          ),
+        );
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _cancel?.cancel('dispose');
+    _composer.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent + 80,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  List<AiChatTurn> _historyPayload() {
+    return _messages
+        .where((m) => m.role == 'user' || m.role == 'assistant')
+        .where((m) => m.text.trim().isNotEmpty)
+        .map((m) => AiChatTurn(role: m.role, content: m.text))
+        .toList();
+  }
+
+  Future<void> _send(String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty || _sending) return;
+    final s = ref.read(stringsProvider);
+    final locale = ref.read(localeProvider);
+
+    setState(() {
+      _messages.add(_Bubble(role: 'user', text: text));
+      _sending = true;
+    });
+    _composer.clear();
+    _scrollToEnd();
+
+    _cancel?.cancel('superseded');
+    final token = CancelToken();
+    _cancel = token;
+
+    try {
+      final history = _historyPayload();
+      // Exclude the message we just added from history (API gets it as `message`).
+      final prior = history.length > 1
+          ? history.sublist(0, history.length - 1)
+          : <AiChatTurn>[];
+      final reply = await AiAssistantService(ref.read(apiClientProvider)).chat(
+        message: text,
+        locale: locale.code,
+        history: prior,
+        cancelToken: token,
+      );
+      if (!mounted || token.isCancelled) return;
+      setState(() {
+        _remaining = reply.remaining;
+        _limit = reply.limit;
+        _plusActive = reply.plusActive;
+        _messages.add(
+          _Bubble(
+            role: 'assistant',
+            text: reply.reply.isNotEmpty
+                ? reply.reply
+                : s.tr('ai_assistant_empty'),
+            productIds: reply.productIds,
+            suggestions: reply.suggestions,
+            actions: reply.actions,
+            searchQuery: reply.searchQuery,
+          ),
+        );
+        _sending = false;
+      });
+      _scrollToEnd();
+      unawaited(
+        Telemetry.instance.logEvent('ai_chat', {
+          'modelUsed': reply.modelUsed,
+          'nProducts': reply.productIds.length,
+          'tookMs': reply.tookMs,
+          'remaining': reply.remaining,
+          'plusActive': reply.plusActive,
+        }),
+      );
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel || !mounted) return;
+      final data = e.response?.data;
+      final errorKey = data is Map ? '${data['errorKey'] ?? ''}' : '';
+      final isQuota =
+          e.response?.statusCode == 429 ||
+          errorKey == 'err_ai_quota' ||
+          errorKey == 'err_ai_plus_required';
+      setState(() {
+        if (data is Map && data['remaining'] != null) {
+          _remaining = data['remaining'] is num
+              ? (data['remaining'] as num).toInt()
+              : int.tryParse('${data['remaining']}');
+        }
+        if (data is Map && data['limit'] != null) {
+          _limit = data['limit'] is num
+              ? (data['limit'] as num).toInt()
+              : int.tryParse('${data['limit']}');
+        }
+        if (data is Map) {
+          _plusActive = data['plusActive'] == true;
+        }
+        _messages.add(
+          _Bubble(
+            role: 'assistant',
+            text: isQuota
+                ? s.tr(
+                    errorKey == 'err_ai_plus_required'
+                        ? 'ai_assistant_quota_plus'
+                        : 'ai_assistant_quota',
+                  )
+                : ApiErrors.message(e, s.valueOrNull),
+            actions: [
+              if (isQuota && !_plusActive) AiChatAction(type: 'open_plus'),
+              AiChatAction(type: 'open_support'),
+            ],
+          ),
+        );
+        _sending = false;
+      });
+      _scrollToEnd();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _messages.add(
+          _Bubble(
+            role: 'assistant',
+            text: s.tr('ai_assistant_unavailable'),
+            actions: [AiChatAction(type: 'open_support')],
+          ),
+        );
+        _sending = false;
+      });
+      _scrollToEnd();
+    }
+  }
+
+  void _runAction(AiChatAction action) {
+    switch (action.type) {
+      case 'open_search':
+        final q = (action.query ?? '').trim();
+        context.push(
+          q.isEmpty ? '/search' : '/search?q=${Uri.encodeQueryComponent(q)}',
+        );
+        break;
+      case 'open_product':
+        final id = (action.productId ?? '').trim();
+        if (id.isNotEmpty) context.push('/product/$id');
+        break;
+      case 'open_cart':
+        context.go('/cart');
+        break;
+      case 'open_orders':
+        context.push('/orders');
+        break;
+      case 'open_support':
+        context.push(
+          Uri(
+            path: '/support/chat',
+            queryParameters: {'source': 'ai_assistant'},
+          ).toString(),
+        );
+        break;
+      case 'open_wishlist':
+        context.push('/wishlist');
+        break;
+      case 'open_plus':
+        unawaited(_buyPlus());
+        break;
+      default:
+        break;
+    }
+  }
+
+  Future<void> _buyPlus() async {
+    final s = ref.read(stringsProvider);
+    try {
+      final api = MarketplaceApi(ref.read(apiClientProvider).dio);
+      final data = await api.checkoutPlus(
+        planId: 'plus_30',
+        paymentMethod: 'COD',
+      );
+      if (!mounted) return;
+      final ok = data['ok'] == true || data['membership'] != null;
+      showLaniToast(
+        context,
+        title: ok
+            ? s.tr('ai_assistant_plus_started')
+            : s.tr('ai_assistant_plus_failed'),
+      );
+      if (ok) setState(() => _plusActive = true);
+    } catch (e) {
+      if (!mounted) return;
+      showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));
+    }
+  }
+
+  void _openProducts(List<String> ids, String? searchQuery) {
+    if (ids.isNotEmpty) {
+      ref
+          .read(filterProvider.notifier)
+          .setAiResult(
+            query: (searchQuery ?? '').trim().isEmpty
+                ? 'AI picks'
+                : searchQuery!.trim(),
+            ids: ids,
+            related: false,
+          );
+      context.push('/search');
+      return;
+    }
+    final q = (searchQuery ?? '').trim();
+    context.push(
+      q.isEmpty ? '/search' : '/search?q=${Uri.encodeQueryComponent(q)}',
+    );
+  }
+
+  String _actionLabel(AiChatAction a, AsyncValue<AppStrings> s) {
+    switch (a.type) {
+      case 'open_search':
+        return s.tr('ai_assistant_action_search');
+      case 'open_product':
+        return s.tr('ai_assistant_action_product');
+      case 'open_cart':
+        return s.tr('ai_assistant_action_cart');
+      case 'open_orders':
+        return s.tr('ai_assistant_action_orders');
+      case 'open_support':
+        return s.tr('support_talk_human');
+      case 'open_wishlist':
+        return s.tr('ai_assistant_action_wishlist');
+      case 'open_plus':
+        return s.tr('ai_assistant_action_plus');
+      default:
+        return a.type;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
+    final pad = MediaQuery.paddingOf(context);
+
+    return Scaffold(
+      backgroundColor: LaniOcean.canvas,
+      appBar: LaniCompactBar.of(
+        context,
+        title: s.tr('ai_assistant_title'),
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/');
+          }
+        },
+        actions: [
+          if (_remaining != null && _limit != null)
+            Center(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: Text(
+                  s.tr('ai_assistant_remaining', {
+                    'remaining': '$_remaining',
+                    'limit': '$_limit',
+                  }),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: LaniColors.textMuted,
+                      ),
+                ),
+              ),
+            ),
+          LaniBarIcon(
+            tooltip: s.tr('search_page_title'),
+            icon: FLucideIcons.search,
+            onTap: () => context.push('/search'),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              controller: _scroll,
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + pad.bottom),
+              itemCount: _messages.length + (_sending ? 1 : 0),
+              itemBuilder: (context, i) {
+                if (_sending && i == _messages.length) {
+                  return Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LaniOcean.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: LaniSurfaces.elevationSoft,
+                      ),
+                      child: Text(
+                        s.tr('ai_assistant_thinking'),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  );
+                }
+                final m = _messages[i];
+                final mine = m.role == 'user';
+                return Align(
+                  alignment: mine
+                      ? AlignmentDirectional.centerEnd
+                      : AlignmentDirectional.centerStart,
+                  child: Container(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.88,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: mine ? LaniOcean.primary : LaniOcean.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: LaniSurfaces.elevationSoft,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          m.text,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: mine
+                                    ? LaniOcean.onPrimary
+                                    : LaniColors.text,
+                              ),
+                        ),
+                        if (!mine &&
+                            (m.productIds.isNotEmpty ||
+                                (m.searchQuery ?? '').trim().isNotEmpty)) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              LaniSelectChip(
+                                label: m.productIds.isEmpty
+                                    ? s.tr('ai_assistant_action_search')
+                                    : s.tr('ai_assistant_show_products', {
+                                        'count': '${m.productIds.length}',
+                                      }),
+                                selected: false,
+                                compact: true,
+                                onTap: () => _openProducts(
+                                  m.productIds,
+                                  m.searchQuery,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (!mine && m.actions.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: m.actions
+                                .map(
+                                  (a) => LaniSelectChip(
+                                    label: _actionLabel(a, s),
+                                    selected: false,
+                                    compact: true,
+                                    onTap: () => _runAction(a),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                        if (!mine && m.suggestions.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: m.suggestions
+                                .map(
+                                  (chip) => LaniSelectChip(
+                                    label: chip,
+                                    selected: false,
+                                    compact: true,
+                                    enabled: !_sending,
+                                    onTap: () => unawaited(_send(chip)),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: LaniTextField(
+                      controller: _composer,
+                      hint: s.tr('ai_assistant_hint'),
+                      maxLines: 4,
+                      enabled: !_sending,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (v) => unawaited(_send(v)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  LaniPrimaryIconButton(
+                    icon: FLucideIcons.send,
+                    size: 48,
+                    iconSize: 22,
+                    borderRadius: LaniSpace.radiusMd,
+                    busy: _sending,
+                    onPress: _sending
+                        ? null
+                        : () => unawaited(_send(_composer.text)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

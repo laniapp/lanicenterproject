@@ -1,0 +1,347 @@
+// File: lib/providers/auth_providers.dart
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter/l10n/app_locale.dart';
+import 'package:lanicenter/models/buyer.dart';
+import 'package:lanicenter/providers/core_providers.dart';
+import 'package:lanicenter/services/app_functions_session.dart';
+import 'package:lanicenter/services/auth_service.dart';
+import 'package:lanicenter/services/cart_service.dart';
+import 'package:lanicenter/services/google_sign_in_service.dart';
+
+class AuthState {
+  const AuthState({
+    this.buyer,
+    this.loading = true,
+    this.error,
+    this.mfaToken,
+  });
+
+  final Buyer? buyer;
+  final bool loading;
+  final String? error;
+  /// Pending authenticator challenge after password/phone step.
+  final String? mfaToken;
+
+  bool get isAuthenticated => buyer != null;
+  bool get requires2FA => mfaToken != null && mfaToken!.isNotEmpty;
+
+  AuthState copyWith({
+    Buyer? buyer,
+    bool? loading,
+    String? error,
+    String? mfaToken,
+    bool clearBuyer = false,
+    bool clearError = false,
+    bool clearMfa = false,
+  }) {
+    return AuthState(
+      buyer: clearBuyer ? null : (buyer ?? this.buyer),
+      loading: loading ?? this.loading,
+      error: clearError ? null : (error ?? this.error),
+      mfaToken: clearMfa ? null : (mfaToken ?? this.mfaToken),
+    );
+  }
+}
+
+class AuthNotifier extends StateNotifier<AuthState> {
+  AuthNotifier(this._auth, this._cart, this._ref) : super(const AuthState()) {
+    restore();
+  }
+
+  final AuthService _auth;
+  final CartService _cart;
+  final Ref _ref;
+
+  AppStrings? get _strings => _ref.read(stringsProvider).asData?.value;
+
+  Future<void> restore() async {
+    state = state.copyWith(loading: true, clearError: true);
+    final cached = await _auth.loadCachedProfile();
+    if (cached != null) {
+      state = AuthState(buyer: cached, loading: true);
+      final token = await _ref.read(tokenStorageProvider).accessToken;
+      await AppFunctionsSession.sync(accessToken: token, buyer: cached);
+    }
+    final buyer = await _auth.me();
+    state = AuthState(buyer: buyer, loading: false);
+  }
+
+  /// Pull-to-refresh / foreground sync — updates local cache from server.
+  Future<void> syncProfile() => restore();
+
+  Future<bool> login(String identifier, String password) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final guest = await _cart.loadGuestCart();
+      final guestWish = await _cart.loadGuestWishlist();
+      final result = await _auth.login(
+        identifier: identifier,
+        password: password,
+      );
+      if (result.requires2FA) {
+        state = AuthState(
+          buyer: null,
+          loading: false,
+          error: null,
+          mfaToken: result.mfaToken,
+        );
+        return false;
+      }
+      if (guest.isNotEmpty) {
+        await _cart.syncGuestCartToServer(guest);
+      }
+      if (guestWish.isNotEmpty) {
+        await _cart.syncGuestWishlistToServer(guestWish);
+      }
+      state = AuthState(buyer: result.session!.buyer, loading: false);
+      return true;
+    } catch (e) {
+      state = AuthState(
+        buyer: null,
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      );
+      return false;
+    }
+  }
+
+  /// Google ID-token sign-in. Returns true on success; false on MFA, cancel, or error.
+  Future<bool> loginWithGoogle() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final google = GoogleSignInService.instance;
+      if (!google.isAvailable) {
+        state = AuthState(
+          buyer: null,
+          loading: false,
+          error: _strings?.t('err_google_login_disabled') ??
+              'Google Sign-In is not available.',
+        );
+        return false;
+      }
+      final idToken = await google.signInIdToken();
+      if (idToken == null) {
+        // User cancelled the Google sheet — soft no-op.
+        state = state.copyWith(loading: false, clearError: true);
+        return false;
+      }
+      final guest = await _cart.loadGuestCart();
+      final guestWish = await _cart.loadGuestWishlist();
+      final result = await _auth.loginWithGoogle(idToken: idToken);
+      if (result.requires2FA) {
+        state = AuthState(
+          buyer: null,
+          loading: false,
+          error: null,
+          mfaToken: result.mfaToken,
+        );
+        return false;
+      }
+      if (guest.isNotEmpty) {
+        await _cart.syncGuestCartToServer(guest);
+      }
+      if (guestWish.isNotEmpty) {
+        await _cart.syncGuestWishlistToServer(guestWish);
+      }
+      state = AuthState(buyer: result.session!.buyer, loading: false);
+      return true;
+    } catch (e) {
+      state = AuthState(
+        buyer: null,
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      );
+      return false;
+    }
+  }
+
+  /// Phone sign-in via OTPIQ (Telegram → WhatsApp). Returns true when code was sent.
+  Future<bool> sendPhoneLoginOtp({
+    required String phone,
+    required String provider,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _auth.startPhoneLogin(phone: phone, provider: provider);
+      state = state.copyWith(loading: false);
+      return true;
+    } catch (e) {
+      state = AuthState(
+        buyer: null,
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      );
+      return false;
+    }
+  }
+
+  /// Complete phone OTP sign-in.
+  Future<bool> verifyPhoneLoginOtp({
+    required String phone,
+    required String code,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final guest = await _cart.loadGuestCart();
+      final guestWish = await _cart.loadGuestWishlist();
+      final result = await _auth.verifyLoginOtp(phone: phone, code: code);
+      if (result.requires2FA) {
+        state = AuthState(
+          buyer: null,
+          loading: false,
+          mfaToken: result.mfaToken,
+        );
+        return false;
+      }
+      if (guest.isNotEmpty) {
+        await _cart.syncGuestCartToServer(guest);
+      }
+      if (guestWish.isNotEmpty) {
+        await _cart.syncGuestWishlistToServer(guestWish);
+      }
+      state = AuthState(buyer: result.session!.buyer, loading: false);
+      return true;
+    } catch (e) {
+      state = AuthState(
+        buyer: null,
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      );
+      return false;
+    }
+  }
+
+  @Deprecated('Use sendPhoneLoginOtp + verifyPhoneLoginOtp')
+  Future<bool> loginWithPhone({
+    required String phone,
+    required String provider,
+  }) =>
+      sendPhoneLoginOtp(phone: phone, provider: provider);
+
+  Future<bool> verifyLogin2fa(String code) async {
+    final token = state.mfaToken;
+    if (token == null || token.isEmpty) return false;
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final guest = await _cart.loadGuestCart();
+      final guestWish = await _cart.loadGuestWishlist();
+      final session = await _auth.verifyLogin2fa(mfaToken: token, code: code);
+      if (guest.isNotEmpty) {
+        await _cart.syncGuestCartToServer(guest);
+      }
+      if (guestWish.isNotEmpty) {
+        await _cart.syncGuestWishlistToServer(guestWish);
+      }
+      state = AuthState(buyer: session.buyer, loading: false);
+      return true;
+    } catch (e) {
+      state = AuthState(
+        buyer: null,
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+        mfaToken: token,
+      );
+      return false;
+    }
+  }
+
+  void clearMfaChallenge() {
+    if (state.mfaToken == null) return;
+    state = state.copyWith(clearMfa: true);
+  }
+
+  Future<bool> register({
+    required String name,
+    String? email,
+    String? phone,
+    required String password,
+    required String code,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final guest = await _cart.loadGuestCart();
+      final guestWish = await _cart.loadGuestWishlist();
+      final session = await _auth.register(
+        name: name,
+        email: email,
+        phone: phone,
+        password: password,
+        code: code,
+      );
+      if (guest.isNotEmpty) {
+        await _cart.syncGuestCartToServer(guest);
+      }
+      if (guestWish.isNotEmpty) {
+        await _cart.syncGuestWishlistToServer(guestWish);
+      }
+      state = AuthState(buyer: session.buyer, loading: false);
+      return true;
+    } catch (e) {
+      state = AuthState(
+        buyer: null,
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      );
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    await _auth.logout();
+    state = const AuthState(loading: false);
+  }
+
+  Future<bool> updateProfile({
+    required String name,
+    String? email,
+    String? phone,
+    String? password,
+    String? currentPassword,
+    String? avatarUrl,
+    List<int>? avatarBytes,
+  }) async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      final buyer = await _auth.updateMe(
+        name: name,
+        email: email,
+        phone: phone,
+        password: password,
+        currentPassword: currentPassword,
+        avatarUrl: avatarUrl,
+        avatarBytes: avatarBytes,
+      );
+      state = AuthState(buyer: buyer, loading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      );
+      return false;
+    }
+  }
+
+  Future<bool> deleteAccount() async {
+    state = state.copyWith(loading: true, clearError: true);
+    try {
+      await _auth.deleteAccount();
+      state = const AuthState(loading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      );
+      return false;
+    }
+  }
+}
+
+final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
+  return AuthNotifier(
+    ref.watch(authServiceProvider),
+    ref.watch(cartServiceProvider),
+    ref,
+  );
+});

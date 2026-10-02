@@ -1,0 +1,610 @@
+// File: server/src/modules/paymentWebhookController.ts
+import type { Request, Response } from 'express';
+import { ENV } from '../config/env.js';
+import { prisma } from '../db.js';
+import {
+  credentialsFor,
+  getProvider,
+  isOnlineMethod,
+  loadOrgSettingsMap,
+  markOrderFailedOrExpired,
+  markOrderPaid,
+  toIntegerIqd
+} from '../services/payments/index.js';
+import { verifyZainRedirectToken } from '../services/payments/providers/zain.js';
+import { markMembershipFailedOrExpired, markMembershipPaid, markSellerMonetizationFailedOrExpired, markSellerMonetizationPaid } from '../services/promotions.js';
+import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
+
+function assertOptionalWebhookSecret(req: Request, res: Response): boolean {
+  const expected = String(process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
+  if (!expected) return true;
+  const got = String(
+    req.get('x-webhook-secret') ||
+      req.get('x-payment-secret') ||
+      req.query?.whsec ||
+      ''
+  ).trim();
+  if (got && got === expected) return true;
+  res.status(401).json({ error: 'Unauthorized webhook' });
+  return false;
+}
+
+async function findOrderByExternalId(externalPaymentId: string) {
+  return (prisma as any).order.findFirst({
+    where: { externalPaymentId: String(externalPaymentId) }
+  });
+}
+
+async function findMembershipPurchaseByExternalId(externalPaymentId: string) {
+  return (prisma as any).membershipPurchase.findFirst({
+    where: { externalPaymentId: String(externalPaymentId) }
+  });
+}
+
+async function findSellerMonetizationByExternalId(externalPaymentId: string) {
+  return (prisma as any).sellerMonetizationPurchase.findFirst({
+    where: { externalPaymentId: String(externalPaymentId) }
+  });
+}
+
+async function confirmViaProvider(
+  order: any,
+  opts?: { persistFailure?: boolean }
+) {
+  if (!isOnlineMethod(order.paymentMethod)) {
+    return { ok: false as const, reason: 'not_online' };
+  }
+  if (!order.sellerId || !order.externalPaymentId) {
+    return { ok: false as const, reason: 'missing_refs' };
+  }
+  const settings = await loadOrgSettingsMap(order.sellerId);
+  const creds = credentialsFor(order.paymentMethod, settings);
+  if (!creds) return { ok: false as const, reason: 'no_credentials' };
+
+  const provider = getProvider(order.paymentMethod);
+  // Prefer orderId for FastPay validate (we set externalPaymentId to order id for FP)
+  const lookupId =
+    order.paymentMethod === 'FASTPAY' || order.paymentMethod === 'ASIAPAY'
+      ? order.id
+      : String(order.externalPaymentId);
+  const status = await provider.getStatus(lookupId, creds);
+  if (status.status === 'PAID') {
+    return markOrderPaid(order.id, status.amountIqd);
+  }
+  if (status.status === 'FAILED' || status.status === 'EXPIRED') {
+    if (opts?.persistFailure !== false) {
+      await markOrderFailedOrExpired(order.id, status.status);
+    }
+    return { ok: false as const, reason: status.status.toLowerCase() };
+  }
+  return { ok: false as const, reason: 'still_pending' };
+}
+
+/** Market Plus purchases always use storefront-org credentials (single-tenant wallets). */
+async function confirmMembershipViaProvider(purchase: any) {
+  if (!isOnlineMethod(purchase.paymentMethod)) {
+    return { ok: false as const, reason: 'not_online' };
+  }
+  if (!purchase.externalPaymentId) {
+    return { ok: false as const, reason: 'missing_refs' };
+  }
+  const sellerId = await resolveStorefrontOrgId();
+  if (!sellerId) return { ok: false as const, reason: 'no_storefront_org' };
+  const settings = await loadOrgSettingsMap(sellerId);
+  const creds = credentialsFor(purchase.paymentMethod, settings);
+  if (!creds) return { ok: false as const, reason: 'no_credentials' };
+
+  const provider = getProvider(purchase.paymentMethod);
+  const lookupId =
+    purchase.paymentMethod === 'FASTPAY' || purchase.paymentMethod === 'ASIAPAY'
+      ? purchase.id
+      : String(purchase.externalPaymentId);
+  const status = await provider.getStatus(lookupId, creds);
+  if (status.status === 'PAID') {
+    return markMembershipPaid(purchase.id, status.amountIqd);
+  }
+  if (status.status === 'FAILED' || status.status === 'EXPIRED') {
+    await markMembershipFailedOrExpired(purchase.id, status.status);
+    return { ok: false as const, reason: status.status.toLowerCase() };
+  }
+  return { ok: false as const, reason: 'still_pending' };
+}
+
+/** Seller promo/badge purchases also use storefront-org credentials. */
+async function confirmSellerMonetizationViaProvider(purchase: any) {
+  if (!isOnlineMethod(purchase.paymentMethod)) {
+    return { ok: false as const, reason: 'not_online' };
+  }
+  if (!purchase.externalPaymentId) {
+    return { ok: false as const, reason: 'missing_refs' };
+  }
+  const sellerId = await resolveStorefrontOrgId();
+  if (!sellerId) return { ok: false as const, reason: 'no_storefront_org' };
+  const settings = await loadOrgSettingsMap(sellerId);
+  const creds = credentialsFor(purchase.paymentMethod, settings);
+  if (!creds) return { ok: false as const, reason: 'no_credentials' };
+
+  const provider = getProvider(purchase.paymentMethod);
+  const lookupId =
+    purchase.paymentMethod === 'FASTPAY' || purchase.paymentMethod === 'ASIAPAY'
+      ? purchase.id
+      : String(purchase.externalPaymentId);
+  const status = await provider.getStatus(lookupId, creds);
+  if (status.status === 'PAID') {
+    return markSellerMonetizationPaid(purchase.id, status.amountIqd);
+  }
+  if (status.status === 'FAILED' || status.status === 'EXPIRED') {
+    await markSellerMonetizationFailedOrExpired(purchase.id, status.status);
+    return { ok: false as const, reason: status.status.toLowerCase() };
+  }
+  return { ok: false as const, reason: 'still_pending' };
+}
+
+export class PaymentWebhookController {
+  /** FIB callback — never trust body alone; re-fetch status from FIB. */
+  static async fibWebhook(req: Request, res: Response) {
+    try {
+      if (!assertOptionalWebhookSecret(req, res)) return;
+      const paymentId = String(req.body?.id || req.body?.paymentId || '').trim();
+      if (!paymentId) return res.status(400).json({ error: 'payment id required' });
+      const order = await findOrderByExternalId(paymentId);
+      if (order) {
+        const result = await confirmViaProvider(order);
+        return res.json({ status: 'ok', result });
+      }
+      const purchase = await findMembershipPurchaseByExternalId(paymentId);
+      if (purchase) {
+        const result = await confirmMembershipViaProvider(purchase);
+        return res.json({ status: 'ok', result });
+      }
+      const sellerPurchase = await findSellerMonetizationByExternalId(paymentId);
+      if (sellerPurchase) {
+        const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
+        return res.json({ status: 'ok', result });
+      }
+      res.status(404).json({ error: 'order not found' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'FIB webhook failed' });
+    }
+  }
+
+  /** FastPay IPN — validate via FastPay API before PAID. */
+  static async fastpayIpn(req: Request, res: Response) {
+    try {
+      if (!assertOptionalWebhookSecret(req, res)) return;
+      const merchantOrderId = String(
+        req.body?.merchant_order_id || req.body?.order_id || ''
+      ).trim();
+      if (!merchantOrderId) return res.status(400).json({ error: 'order id required' });
+      const order =
+        (await (prisma as any).order.findUnique({ where: { id: merchantOrderId } })) ||
+        (await findOrderByExternalId(merchantOrderId));
+      if (order) {
+        const result = await confirmViaProvider(order);
+        return res.json({ status: 'ok', result });
+      }
+      const purchase =
+        (await (prisma as any).membershipPurchase.findUnique({ where: { id: merchantOrderId } })) ||
+        (await findMembershipPurchaseByExternalId(merchantOrderId));
+      if (purchase) {
+        const result = await confirmMembershipViaProvider(purchase);
+        return res.json({ status: 'ok', result });
+      }
+      const sellerPurchase =
+        (await (prisma as any).sellerMonetizationPurchase.findUnique({
+          where: { id: merchantOrderId }
+        })) || (await findSellerMonetizationByExternalId(merchantOrderId));
+      if (sellerPurchase) {
+        const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
+        return res.json({ status: 'ok', result });
+      }
+      res.status(404).json({ error: 'order not found' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'FastPay IPN failed' });
+    }
+  }
+
+  /** ZainCash redirect/callback — verify JWT (v2 or legacy) with merchant secret. */
+  static async zainCallback(req: Request, res: Response) {
+    const wantsHtml =
+      req.method === 'GET' &&
+      (String(req.headers.accept || '').includes('text/html') ||
+        String(req.headers.accept || '').includes('*/*') ||
+        String(req.headers['sec-fetch-dest'] || '').toLowerCase() === 'document' ||
+        !String(req.headers.accept || '').includes('application/json'));
+    const finish = (ok: boolean, detail?: string) => {
+      if (wantsHtml) {
+        // Keep this page minimal — the app WebView closes itself on this URL.
+        const title = ok ? 'Payment received' : 'Returning to app';
+        const body = ok
+          ? 'You can return to the Lani Center app.'
+          : 'Return to the Lani Center app — we will update your order status.';
+        return res
+          .status(200)
+          .type('html')
+          .send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>html,body{margin:0;background:#f8fafc;font-family:system-ui,sans-serif;color:#0f172a}
+main{max-width:28rem;margin:0 auto;padding:2.5rem 1.25rem;text-align:center}
+h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}</style></head>
+<body><main><h1>${title}</h1><p>${body}</p></main>
+<script>try{document.title=${JSON.stringify(ok ? 'lani-pay-ok' : 'lani-pay-return')}}catch(e){}</script>
+</body></html>`);
+      }
+      if (ok) return res.json({ status: 'ok', ...(detail ? { detail } : {}) });
+      return res.status(400).json({ error: detail || 'Unable to verify ZainCash token.', errorKey: 'err_zaincash_token' });
+    };
+
+    try {
+      const token = String(
+        req.query?.token ||
+          req.query?.Token ||
+          req.body?.token ||
+          req.body?.Token ||
+          ''
+      ).trim();
+      if (!token) return finish(false, 'token required');
+
+      let verified: ReturnType<typeof verifyZainRedirectToken>;
+      try {
+        // Secret list is tried inside verifyZainRedirectToken.
+        verified = verifyZainRedirectToken(token, String(ENV.ZAINCASH_CLIENT_SECRET || ENV.ZAINCASH_SECRET || ''));
+      } catch {
+        return finish(false, 'invalid token');
+      }
+
+      const matchOrder = async () => {
+        if (verified.orderId) {
+          const byId = await (prisma as any).order.findUnique({ where: { id: verified.orderId } });
+          if (byId && byId.paymentMethod === 'ZAIN') return byId;
+        }
+        if (verified.transactionId) {
+          const byTx = await (prisma as any).order.findFirst({
+            where: {
+              paymentMethod: 'ZAIN',
+              OR: [
+                { externalPaymentId: verified.transactionId },
+                { paymentMeta: { path: ['providerPaymentId'], equals: verified.transactionId } }
+              ]
+            },
+            orderBy: { createdAt: 'desc' }
+          });
+          if (byTx) return byTx;
+        }
+        return null;
+      };
+
+      const order = await matchOrder();
+      if (order) {
+        if (order.paymentStatus === 'PAID') return finish(true, 'already_paid');
+
+        const settings = order.sellerId
+          ? await loadOrgSettingsMap(order.sellerId)
+          : new Map();
+        const creds =
+          credentialsFor('ZAIN', settings) ||
+          credentialsFor('ZAIN', new Map());
+
+        let status = verified.status;
+        const txId = verified.transactionId || order.externalPaymentId;
+        // Always inquire for v2 — redirect JWT status fields vary.
+        if (creds && txId) {
+          try {
+            const inquired = await getProvider('ZAIN').getStatus(txId, creds);
+            if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
+              status = inquired.status;
+            }
+          } catch {
+            /* keep JWT status */
+          }
+        }
+
+        if (status === 'PAID') {
+          await markOrderPaid(order.id, verified.amountIqd);
+          return finish(true);
+        }
+        if (status === 'FAILED' || status === 'EXPIRED') {
+          await markOrderFailedOrExpired(order.id, status === 'EXPIRED' ? 'EXPIRED' : 'FAILED');
+          // Must not HTML-success — in-app WebView treats lani-pay-ok as paid.
+          return finish(false, 'failed');
+        }
+        // Still pending — close WebView without a success chrome; app poll finalizes.
+        return finish(false, 'pending');
+      }
+
+      // Membership purchases
+      const sellerId = await resolveStorefrontOrgId();
+      const creds = sellerId
+        ? credentialsFor('ZAIN', await loadOrgSettingsMap(sellerId))
+        : credentialsFor('ZAIN', new Map());
+      if (creds) {
+        let purchase: any = null;
+        if (verified.orderId) {
+          purchase = await (prisma as any).membershipPurchase.findUnique({
+            where: { id: verified.orderId }
+          });
+        }
+        if (!purchase && verified.transactionId) {
+          purchase = await (prisma as any).membershipPurchase.findFirst({
+            where: {
+              paymentMethod: 'ZAIN',
+              OR: [
+                { externalPaymentId: verified.transactionId },
+                { paymentMeta: { path: ['providerPaymentId'], equals: verified.transactionId } }
+              ]
+            },
+            orderBy: { createdAt: 'desc' }
+          });
+        }
+        if (purchase) {
+          if (purchase.paymentStatus === 'PAID') return finish(true, 'already_paid');
+          let status = verified.status;
+          const txId = verified.transactionId || purchase.externalPaymentId;
+          if (txId) {
+            try {
+              const inquired = await getProvider('ZAIN').getStatus(txId, creds);
+              if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
+                status = inquired.status;
+              }
+            } catch {
+              /* keep */
+            }
+          }
+          if (status === 'PAID') {
+            await markMembershipPaid(purchase.id, verified.amountIqd);
+            return finish(true);
+          }
+          if (status === 'FAILED' || status === 'EXPIRED') {
+            await markMembershipFailedOrExpired(
+              purchase.id,
+              status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
+            );
+            return finish(false, 'failed');
+          }
+          return finish(false, 'pending');
+        }
+
+        // Seller promo/badge monetization purchases
+        let sellerPurchase: any = null;
+        if (verified.orderId) {
+          sellerPurchase = await (prisma as any).sellerMonetizationPurchase.findUnique({
+            where: { id: verified.orderId }
+          });
+        }
+        if (!sellerPurchase && verified.transactionId) {
+          sellerPurchase = await (prisma as any).sellerMonetizationPurchase.findFirst({
+            where: {
+              paymentMethod: 'ZAIN',
+              OR: [
+                { externalPaymentId: verified.transactionId },
+                { paymentMeta: { path: ['providerPaymentId'], equals: verified.transactionId } }
+              ]
+            },
+            orderBy: { createdAt: 'desc' }
+          });
+        }
+        if (sellerPurchase) {
+          if (sellerPurchase.paymentStatus === 'PAID') return finish(true, 'already_paid');
+          let status = verified.status;
+          const txId = verified.transactionId || sellerPurchase.externalPaymentId;
+          if (txId) {
+            try {
+              const inquired = await getProvider('ZAIN').getStatus(txId, creds);
+              if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
+                status = inquired.status;
+              }
+            } catch {
+              /* keep */
+            }
+          }
+          if (status === 'PAID') {
+            await markSellerMonetizationPaid(sellerPurchase.id, verified.amountIqd);
+            return finish(true);
+          }
+          if (status === 'FAILED' || status === 'EXPIRED') {
+            await markSellerMonetizationFailedOrExpired(
+              sellerPurchase.id,
+              status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
+            );
+            return finish(false, 'failed');
+          }
+          return finish(false, 'pending');
+        }
+      }
+
+      // Last resort: pending ZAIN orders + inquiry by external id from token
+      if (verified.transactionId && creds) {
+        const pending = await (prisma as any).order.findMany({
+          where: { paymentMethod: 'ZAIN', paymentStatus: 'PENDING' },
+          orderBy: { createdAt: 'desc' },
+          take: 20
+        });
+        for (const o of pending) {
+          const tx = o.externalPaymentId || (o.paymentMeta as any)?.providerPaymentId;
+          if (tx && tx === verified.transactionId) {
+            try {
+              const inquired = await getProvider('ZAIN').getStatus(tx, creds);
+              if (inquired.status === 'PAID') {
+                await markOrderPaid(o.id, verified.amountIqd ?? inquired.amountIqd);
+                return finish(true);
+              }
+            } catch {
+              /* next */
+            }
+          }
+        }
+      }
+
+      // Close WebView without success chrome; client poll will resolve status.
+      return finish(false, 'unmatched');
+    } catch (err: any) {
+      if (wantsHtml) {
+        return res
+          .status(200)
+          .type('html')
+          .send(`<!doctype html><html><body><h1>Returning to app</h1><p>Close this screen in Lani Center.</p>
+<script>try{document.title='lani-pay-return'}catch(e){}</script></body></html>`);
+      }
+      res.status(500).json({ error: err.message || 'ZainCash callback failed' });
+    }
+  }
+
+  /** Qi webhook — re-fetch status from Qi API. */
+  static async qiWebhook(req: Request, res: Response) {
+    try {
+      if (!assertOptionalWebhookSecret(req, res)) return;
+      const paymentId = String(req.body?.paymentId || req.body?.id || '').trim();
+      if (!paymentId) return res.status(400).json({ error: 'payment id required' });
+      const order = await findOrderByExternalId(paymentId);
+      if (order) {
+        const result = await confirmViaProvider(order);
+        return res.json({ status: 'ok', result });
+      }
+      const purchase = await findMembershipPurchaseByExternalId(paymentId);
+      if (purchase) {
+        const result = await confirmMembershipViaProvider(purchase);
+        return res.json({ status: 'ok', result });
+      }
+      const sellerPurchase = await findSellerMonetizationByExternalId(paymentId);
+      if (sellerPurchase) {
+        const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
+        return res.json({ status: 'ok', result });
+      }
+      res.status(404).json({ error: 'order not found' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'Qi webhook failed' });
+    }
+  }
+
+  /** AsiaPay notify_url — confirm via queryOrder (never trust body alone). */
+  static async asiapayWebhook(req: Request, res: Response) {
+    try {
+      if (!assertOptionalWebhookSecret(req, res)) return;
+      const biz = req.body?.biz_content || {};
+      const merchOrderId = String(
+        biz.merch_order_id ||
+          req.body?.merch_order_id ||
+          req.body?.merchant_order_id ||
+          ''
+      ).trim();
+      if (!merchOrderId) {
+        return res.status(400).json({ error: 'merch_order_id required' });
+      }
+      const order =
+        (await (prisma as any).order.findUnique({ where: { id: merchOrderId } })) ||
+        (await findOrderByExternalId(merchOrderId));
+      if (order) {
+        const result = await confirmViaProvider(order);
+        return res.json({ status: 'ok', result });
+      }
+      const purchase =
+        (await (prisma as any).membershipPurchase.findUnique({
+          where: { id: merchOrderId }
+        })) || (await findMembershipPurchaseByExternalId(merchOrderId));
+      if (purchase) {
+        const result = await confirmMembershipViaProvider(purchase);
+        return res.json({ status: 'ok', result });
+      }
+      const sellerPurchase =
+        (await (prisma as any).sellerMonetizationPurchase.findUnique({
+          where: { id: merchOrderId }
+        })) || (await findSellerMonetizationByExternalId(merchOrderId));
+      if (sellerPurchase) {
+        const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
+        return res.json({ status: 'ok', result });
+      }
+      res.status(404).json({ error: 'order not found' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'AsiaPay webhook failed' });
+    }
+  }
+
+  /** Qi browser return — confirm with provider before showing success copy. */
+  static async qiReturnPage(req: Request, res: Response) {
+    const finish = (ok: boolean) => {
+      const title = ok ? 'Payment received' : 'Returning to app';
+      const body = ok
+        ? 'You can return to the Lani Center app.'
+        : 'Return to the Lani Center app — we will update your order status.';
+      return res
+        .status(200)
+        .type('html')
+        .send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>html,body{margin:0;background:#f8fafc;font-family:system-ui,sans-serif;color:#0f172a}
+main{max-width:28rem;margin:0 auto;padding:2.5rem 1.25rem;text-align:center}
+h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}</style></head>
+<body><main><h1>${title}</h1><p>${body}</p></main>
+<script>try{document.title=${JSON.stringify(ok ? 'lani-pay-ok' : 'lani-pay-return')}}catch(e){}</script>
+</body></html>`);
+    };
+
+    try {
+      const orderId = String(req.query.orderId || '').trim();
+      const paymentId = String(
+        req.query.paymentId || req.query.id || req.query.payment_id || ''
+      ).trim();
+
+      let order =
+        orderId
+          ? await (prisma as any).order.findUnique({ where: { id: orderId } })
+          : null;
+      if (!order && paymentId) {
+        order = await findOrderByExternalId(paymentId);
+      }
+      if (!order) return finish(false);
+
+      await confirmViaProvider(order, { persistFailure: true });
+      const refreshed = await (prisma as any).order.findUnique({
+        where: { id: order.id }
+      });
+      const paid = refreshed?.paymentStatus === 'PAID';
+      const failed = refreshed?.paymentStatus === 'FAILED';
+      if (failed) {
+        return res.status(200).type('html').send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment not completed</title>
+<style>html,body{margin:0;background:#f8fafc;font-family:system-ui,sans-serif;color:#0f172a}
+main{max-width:28rem;margin:0 auto;padding:2.5rem 1.25rem;text-align:center}
+h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0;font-size:14px}</style></head>
+<body><main><h1>Payment not completed</h1><p>Card payment was not confirmed. Return to Lani Center and try again with the sandbox test card (5213720304238582, CVV 642, exp 01/32).</p></main>
+<script>try{document.title='lani-pay-return'}catch(e){}</script></body></html>`);
+      }
+      return finish(paid);
+    } catch {
+      return finish(false);
+    }
+  }
+
+  /** Shared confirm helper used by storefront poll. */
+  static async confirmOrderPayment(
+    order: any,
+    opts?: { persistFailure?: boolean }
+  ) {
+    if (order.paymentStatus === 'PAID') return { ok: true as const, already: true };
+    if (order.reservedUntil && new Date(order.reservedUntil).getTime() < Date.now()) {
+      await markOrderFailedOrExpired(order.id, 'EXPIRED');
+      return { ok: false as const, reason: 'expired' };
+    }
+    return confirmViaProvider(order, opts);
+  }
+
+  /** Shared confirm helper used by the Market Plus purchase-status poll. */
+  static async confirmMembershipPayment(purchase: any) {
+    if (purchase.paymentStatus === 'PAID') return { ok: true as const, already: true };
+    if (purchase.reservedUntil && new Date(purchase.reservedUntil).getTime() < Date.now()) {
+      await markMembershipFailedOrExpired(purchase.id, 'EXPIRED');
+      return { ok: false as const, reason: 'expired' };
+    }
+    return confirmMembershipViaProvider(purchase);
+  }
+
+  /** Shared confirm helper used by the seller promo/badge purchase-status poll. */
+  static async confirmSellerMonetizationPayment(purchase: any) {
+    if (purchase.paymentStatus === 'PAID') return { ok: true as const, already: true };
+    if (purchase.reservedUntil && new Date(purchase.reservedUntil).getTime() < Date.now()) {
+      await markSellerMonetizationFailedOrExpired(purchase.id, 'EXPIRED');
+      return { ok: false as const, reason: 'expired' };
+    }
+    return confirmSellerMonetizationViaProvider(purchase);
+  }
+}
+
+// silence unused import warning in some builds
+void toIntegerIqd;

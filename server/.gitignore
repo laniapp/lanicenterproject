@@ -1,0 +1,29 @@
+# Dependencies / deploy artifacts
+node_modules/
+dist/
+.cache/
+.vercel
+deploy/run/
+*.log
+
+# Secrets — only server/.env (never commit)
+.env
+.env.local
+!.env.example
+secrets/*
+!secrets/.gitkeep
+
+# Mail server secrets / mailbox passwords
+deploy/mail/mail.secrets.env
+deploy/mail/secrets/*
+!deploy/mail/secrets/README.md
+# Legacy paths (if any leftover at mail root)
+deploy/mail/contact-password.txt
+deploy/mail/noreply-password.txt
+deploy/mail/webmail-password.txt
+deploy/mail/config/ssl/**/cakey.pem
+deploy/mail/config/ssl/**/*-key.pem
+
+# Runtime mail quota counters (UTC day)
+data/mail-quota.json
+.support-desk-entry.url

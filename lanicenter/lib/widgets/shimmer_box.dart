@@ -1,0 +1,136 @@
+// File: lib/widgets/shimmer_box.dart
+import 'package:flutter/material.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:shimmer/shimmer.dart';
+
+class ShimmerBox extends StatelessWidget {
+  const ShimmerBox({
+    super.key,
+    this.height = 16,
+    this.width,
+    this.radius = AppTheme.radiusSm,
+  });
+
+  final double height;
+  final double? width;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer.fromColors(
+      baseColor: LaniOcean.shimmer,
+      highlightColor: LaniColors.surface,
+      child: Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          color: LaniOcean.shimmer,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft page placeholder — prefer over full-screen spinners.
+class PageSkeleton extends StatelessWidget {
+  const PageSkeleton({
+    super.key,
+    this.padding = const EdgeInsets.all(16),
+    this.lines = 6,
+  });
+
+  final EdgeInsetsGeometry padding;
+  final int lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: LaniOcean.canvas,
+      child: ListView(
+        padding: padding,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          const ShimmerBox(height: 22, width: 160, radius: 10),
+          const SizedBox(height: 16),
+          const ShimmerBox(height: 120, radius: 16),
+          const SizedBox(height: 16),
+          for (var i = 0; i < lines; i++) ...[
+            ShimmerBox(
+              height: i.isEven ? 56 : 72,
+              radius: 14,
+            ),
+            const SizedBox(height: 12),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact strip skeleton (home rails, cards).
+class RailSkeleton extends StatelessWidget {
+  const RailSkeleton({
+    super.key,
+    this.height = 72,
+    this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 4),
+  });
+
+  final double height;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: padding,
+      child: ShimmerBox(height: height, radius: 16),
+    );
+  }
+}
+
+/// Tiny inline busy mark for load-more / button states (not a full-screen wipe).
+class SoftBusyDot extends StatelessWidget {
+  const SoftBusyDot({super.key, this.size = 22});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: FCircularProgress(size: .sm),
+    );
+  }
+}
+
+class ProductGridShimmer extends StatelessWidget {
+  const ProductGridShimmer({super.key, required this.columns});
+
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: columns * 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.68,
+      ),
+      itemBuilder: (_, _) => const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: ShimmerBox(height: double.infinity, radius: 14)),
+          SizedBox(height: 10),
+          ShimmerBox(height: 14, width: 120),
+          SizedBox(height: 6),
+          ShimmerBox(height: 14, width: 80),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,561 @@
+// File: lib/screens/cart_screen.dart
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lanicenter/core/constants/cart_limits.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/api_errors.dart';
+import 'package:lanicenter/l10n/app_locale.dart';
+import 'package:lanicenter/l10n/localized_text.dart';
+import 'package:lanicenter/models/cart_models.dart';
+import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/auth_guard.dart';
+import 'package:lanicenter/widgets/free_ship_meter.dart';
+import 'package:lanicenter/widgets/home/hero_banners.dart';
+import 'package:lanicenter/widgets/price_text.dart';
+import 'package:lanicenter/widgets/shimmer_box.dart';
+import 'package:lanicenter/widgets/state_views.dart';
+
+class CartScreen extends ConsumerWidget {
+  const CartScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartProvider);
+    final s = ref.watch(stringsProvider);
+    final lang = ref.watch(localeProvider);
+    final chrome = ref.watch(chromeProvider).valueOrNull;
+    final monetization = ref.watch(monetizationProvider).valueOrNull;
+
+    final canPop = Navigator.of(context).canPop();
+    return Scaffold(
+      backgroundColor: LaniOcean.canvas,
+      appBar: LaniCompactBar.of(
+        context,
+        title: s.tr('shopping_cart_title'),
+        onBack: canPop ? () => context.pop() : null,
+      ),
+      body: SafeArea(
+        // Shell carves status bar + dock; don't double-pad.
+        top: false,
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: cart.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            children: [
+              ShimmerBox(height: 88),
+              SizedBox(height: 12),
+              ShimmerBox(height: 88),
+            ],
+          ),
+        ),
+        error: (e, _) => AppErrorView(
+          message: ApiErrors.message(e, s.valueOrNull),
+          retryLabel: s.tr('retry'),
+          onRetry: () => ref.read(cartProvider.notifier).refresh(),
+        ),
+        data: (snap) {
+          if (snap.items.isEmpty) {
+            return EmptyState(
+              message: '${s.tr('cart_empty')}\n${s.tr('cart_empty_hint')}',
+              icon: FLucideIcons.shoppingBag,
+              lottie: LaniLottieAsset.emptyCart,
+              actionLabel: s.tr('browse_products'),
+              onAction: () => context.go('/'),
+            );
+          }
+
+          final groups = <String, List<CartLine>>{};
+          for (final line in snap.items) {
+            final key = line.sellerId ?? line.sellerName ?? 'store';
+            groups.putIfAbsent(key, () => []).add(line);
+          }
+          final sections = groups.entries.toList();
+
+          final plusActive = monetization?['active'] == true ||
+              monetization?['plusActive'] == true ||
+              monetization?['membership']?['active'] == true;
+          final threshold =
+              (chrome?['freeShippingThresholdIqd'] ?? 150000).toDouble();
+          final freeShip =
+              plusActive || (threshold > 0 && snap.subtotal >= threshold);
+
+          return Column(
+            children: [
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  itemCount:
+                      1 +
+                      sections.fold<int>(0, (n, e) => n + 1 + e.value.length),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return LaniFadeRise(
+                        child: FreeShipMeter(cartTotalIqd: snap.subtotal),
+                      );
+                    }
+                    index -= 1;
+                    var cursor = 0;
+                    for (final section in sections) {
+                      final lines = section.value;
+                      if (index == cursor) {
+                        final name =
+                            lines.first.sellerName ?? s.tr('supplier_title');
+                        return LaniFadeRise(
+                          delay: Duration(milliseconds: 30 + cursor * 25),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8, bottom: 6),
+                            child: Text(
+                              s.tr('sold_by', {'name': name}),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                                color: LaniColors.primary,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      cursor++;
+                      if (index < cursor + lines.length) {
+                        final line = lines[index - cursor];
+                        final p = line.product;
+                        final stockCap = line.variant?.availableStock ??
+                            (p.inStock ? p.stockTotal : 0);
+                        // OOS / unknown stock must not unlock qty+ to 9999.
+                        final maxQty = stockCap > 0
+                            ? stockCap.clamp(1, kMaxBuyQuantity)
+                            : 0;
+                        return LaniFadeRise(
+                          delay: Duration(milliseconds: 35 + index * 22),
+                          child: Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: LaniPanel(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    AppTheme.radiusSm,
+                                  ),
+                                  child: SizedBox(
+                                    width: 72,
+                                    height: 72,
+                                    child: AppNetworkImage(
+                                      url: line.thumbUrl,
+                                      fit: BoxFit.cover,
+                                      width: 72,
+                                      height: 72,
+                                      memCacheWidth: 144,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              p.localizedName(lang),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 14,
+                                                color: LaniOcean.ink,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      if ((line.variantLabel ?? '')
+                                              .isNotEmpty ||
+                                          line.variant != null) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          line.variant?.attrsLabel(
+                                                langCode: lang.code,
+                                                colorOptions:
+                                                    line.product.colorOptions,
+                                              ) ??
+                                              line.variantLabel!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: LaniColors.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 6),
+                                      PriceText(
+                                        line.effectiveUnit,
+                                        tight: true,
+                                        style: const TextStyle(
+                                          color: LaniColors.primary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 15,
+                                        ),
+                                      ),
+                                      if (line.effectiveTier != 'retail') ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          s.tr(
+                                            line.effectiveTier == 'divider'
+                                                ? 'tier_divider'
+                                                : 'tier_wholesale',
+                                          ),
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: LaniColors.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                      if (maxQty <= 0) ...[
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          s.tr('out_of_stock'),
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: LaniOcean.danger,
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 10),
+                                      Align(
+                                        alignment:
+                                            AlignmentDirectional.centerEnd,
+                                        child: _CartQty(
+                                          quantity: line.quantity,
+                                          maxQuantity: maxQty,
+                                          quantityLabel: s.tr('quantity'),
+                                          cancelLabel: s.tr('cancel'),
+                                          okLabel: s.tr('ok'),
+                                          removeTitle: s.tr('cart_remove_title'),
+                                          removeBody: s.tr('cart_remove_body'),
+                                          removeLabel: s.tr('cart_remove'),
+                                          onChanged: (q) {
+                                            HapticFeedback.selectionClick();
+                                            ref
+                                                .read(cartProvider.notifier)
+                                                .setQuantity(
+                                                  p,
+                                                  q,
+                                                  variantId: line.variantId,
+                                                );
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ),
+                        );
+                      }
+                      cursor += lines.length;
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: LaniOcean.surface,
+                  boxShadow: LaniSurfaces.elevationSoft,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    14,
+                    16,
+                    // Shell already reserved the dock; soft breath only.
+                    12 + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  child: Column(
+                    children: [
+                      _SummaryRow(
+                        label: s.tr('subtotal'),
+                        child: PriceText(
+                          snap.subtotal,
+                          tight: true,
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            color: LaniOcean.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _SummaryRow(
+                        label: s.tr('shipping_quote_label'),
+                        child: freeShip
+                            ? Text(
+                                s.tr('shipping_quote_free'),
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                  color: LaniOcean.success,
+                                ),
+                              )
+                            : Text(
+                                s.tr('shipping_at_checkout'),
+                                textAlign: TextAlign.end,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  color: LaniColors.textMuted,
+                                ),
+                              ),
+                      ),
+                      if (snap.savings > 0) ...[
+                        const SizedBox(height: 8),
+                        _SummaryRow(
+                          label: s.tr('you_save'),
+                          child: PriceText(
+                            snap.savings,
+                            tight: true,
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(
+                              color: LaniColors.discount,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      const LaniDivider(),
+                      const SizedBox(height: 10),
+                      _SummaryRow(
+                        label: s.tr('total'),
+                        child: PriceText(
+                          snap.subtotal,
+                          tight: true,
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                            color: LaniColors.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // Trust strip — 2-line labels so Kurdish isn’t clipped.
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _CartTrustTile(
+                              icon: FLucideIcons.shieldCheck,
+                              label: s.tr('checkout_secure_pay'),
+                            ),
+                          ),
+                          Expanded(
+                            child: _CartTrustTile(
+                              icon: FLucideIcons.truck,
+                              label: s.tr('feature_free_shipping'),
+                            ),
+                          ),
+                          Expanded(
+                            child: _CartTrustTile(
+                              icon: FLucideIcons.rotateCcw,
+                              label: s.tr('feature_easy_returns'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: Theme.of(context).colorScheme.copyWith(
+                                primary: LaniColors.primary,
+                              ),
+                        ),
+                        child: LaniPrimaryButton(
+                          label: s.softMin(
+                            'checkout_complete',
+                            s.tr('checkout'),
+                          ),
+                          onPress: () async {
+                            final ok = await requireAuth(
+                              context,
+                              ref,
+                              reason: s.tr('auth_checkout'),
+                            );
+                            if (!ok) return;
+                            if (!context.mounted) return;
+                            // Navigate immediately — stock is re-checked on the
+                            // payment step. Serial product fetches here felt like
+                            // a long freeze on Checkout tap.
+                            context.push('/checkout');
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            color: LaniOcean.ink,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: child),
+      ],
+    );
+  }
+}
+
+class _CartTrustTile extends StatelessWidget {
+  const _CartTrustTile({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: LaniSurfaces.compact(),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 18, color: LaniColors.primary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: LaniColors.textMuted,
+              height: 1.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartQty extends StatelessWidget {
+  const _CartQty({
+    required this.quantity,
+    required this.onChanged,
+    required this.quantityLabel,
+    required this.cancelLabel,
+    required this.okLabel,
+    required this.removeTitle,
+    required this.removeBody,
+    required this.removeLabel,
+    this.maxQuantity = kMaxBuyQuantity,
+  });
+
+  final int quantity;
+  final int maxQuantity;
+  final ValueChanged<int> onChanged;
+  final String quantityLabel;
+  final String cancelLabel;
+  final String okLabel;
+  final String removeTitle;
+  final String removeBody;
+  final String removeLabel;
+
+  Future<void> _confirmRemove(BuildContext context) async {
+    final ok = await showLaniConfirmDialog(
+      context,
+      title: removeTitle,
+      message: removeBody,
+      confirmLabel: removeLabel,
+      cancelLabel: cancelLabel,
+      destructive: true,
+    );
+    if (ok == true && context.mounted) onChanged(0);
+  }
+
+  Future<void> _editQty(BuildContext context) async {
+    final next = await showLaniQuantitySheet(
+      context,
+      title: quantityLabel,
+      quantity: quantity,
+      maxQuantity: maxQuantity,
+      minQuantity: 0,
+      cancelLabel: cancelLabel,
+      okLabel: okLabel,
+    );
+    if (next == null) return;
+    if (next == 0) {
+      if (!context.mounted) return;
+      await _confirmRemove(context);
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => onChanged(next));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep minus armed at qty 1 so remove can be confirmed (min=1).
+    return LaniQuantityStepper(
+      quantity: quantity,
+      min: 1,
+      max: maxQuantity,
+      onChanged: onChanged,
+      onMinusAtMin: () => _confirmRemove(context),
+      onEdit: () => _editQty(context),
+    );
+  }
+}

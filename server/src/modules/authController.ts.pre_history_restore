@@ -1,0 +1,1014 @@
+import { Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import { prisma } from '../db.js';
+import { invalidateSettingsCache } from './adminController.js';
+import { createOtpCode, sendOtpViaOtpiq, normalizeIraqPhone, normalizeUserOtpProvider, storePhoneOtp, consumePhoneOtpCode } from '../services/otpService.js';
+import { persistUploadedImage, unlinkPublicUpload } from '../utils/imageStore.js';
+import { setOrgSessionCookie, clearOrgSessionCookie, clearPlatformSessionCookie } from '../middleware/sessionCookies.js';
+import { clientIp, geoToMetadata, locationFromMeta, lookupIp } from '../utils/ipLookup.js';
+import { generateTotpSecret, totpUri, verifyTotpCode } from '../services/totpService.js';
+import {
+  beginPasskeyRegistration,
+  finishPasskeyRegistration,
+  beginPasskeyAuthentication,
+  finishPasskeyAuthentication
+} from '../services/webauthnService.js';
+
+// Phone OTPs live in otpService (DB).
+// Password-login 2FA challenges (authenticator only)
+const pending2FAChallenges = new Map<string, {
+  userId: string;
+  expiresAt: number;
+  methods: { totp: boolean };
+}>();
+// Pending TOTP enroll (userId -> secret)
+const pendingTotpSetup = new Map<string, { secret: string; expiresAt: number }>();
+// Account security challenges (enable 2FA / phone change)
+const pendingAccountChallenges = new Map<string, {
+  userId: string;
+  kind: 'enable2fa' | 'phoneChange';
+  phoneNumber: string;
+  expiresAt: number;
+}>();
+const BCRYPT_PREFIX = /^\$2[aby]\$\d{2}\$/;
+
+const parseDeviceLabel = (uaRaw: string) => {
+  const ua = uaRaw || 'Unknown';
+  let browser = 'Browser';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+
+  let os = 'Unknown OS';
+  if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+  else if (/Android/i.test(ua)) os = 'Android';
+  else if (/iPhone|iPad|iOS/i.test(ua)) os = 'iOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  return `${browser} · ${os}`;
+};
+
+const recordLoginAccess = async (userId: string, req: Request) => {
+  const ua = String(req.get('user-agent') || '');
+  const ip = clientIp(req) || '127.0.0.1';
+  const geo = await lookupIp(ip);
+
+  await prisma.auditLog.create({
+    data: {
+      sellerStaffId: userId,
+      action: 'login.success',
+      ipAddress: geo.ip || ip,
+      metadata: {
+        device: parseDeviceLabel(ua),
+        userAgent: ua.slice(0, 280),
+        ...geoToMetadata(geo)
+      }
+    }
+  }).catch((err) => console.error('login.success audit failed:', err));
+};
+
+const upsertOrgSetting = async (sellerId: string | null, key: string, value: string) => {
+  const scoped = sellerId ? `seller:${sellerId}:${key}` : key;
+  await prisma.setting.upsert({
+    where: { key: scoped },
+    update: { value },
+    create: { key: scoped, value }
+  });
+};
+
+const issueAuthToken = (user: { id: string; role: string; sellerId: string | null }) =>
+  jwt.sign(
+    { userId: user.id, role: user.role, sellerId: user.sellerId },
+    process.env.JWT_SECRET || 'sana-jwt-secret-key-123456',
+    { expiresIn: '7d' }
+  );
+
+const loginRedirectFor = (_user: { role: string }) => '/dashboard';
+
+const assertUserCanLogin = async (user: {
+  id: string;
+  role: string;
+  isActive: boolean;
+  sellerId: string | null;
+  status?: string | null;
+  bannedUntil?: Date | string | null;
+}) => {
+  // Auto-lift expired temporary bans.
+  if (String(user.status || '') === 'TEMP_BANNED' && user.bannedUntil) {
+    const until = new Date(user.bannedUntil).getTime();
+    if (Number.isFinite(until) && until <= Date.now()) {
+      await prisma.sellerStaff.update({
+        where: { id: user.id },
+        data: {
+          status: 'ACTIVE',
+          isActive: true,
+          bannedUntil: null,
+          banReason: null,
+          bannedAt: null,
+          bannedById: null
+        }
+      }).catch(() => null);
+      user.status = 'ACTIVE';
+      user.isActive = true;
+      user.bannedUntil = null;
+    }
+  }
+
+  const status = String(user.status || (user.isActive ? 'ACTIVE' : 'PERM_BANNED'));
+  if (status === 'REMOVED') {
+    return 'This account has been removed.';
+  }
+  if (status === 'PERM_BANNED') {
+    return 'This account is permanently banned.';
+  }
+  if (status === 'TEMP_BANNED') {
+    const until = user.bannedUntil ? new Date(user.bannedUntil).toISOString() : '';
+    return until
+      ? `This account is temporarily banned until ${until}.`
+      : 'This account is temporarily banned.';
+  }
+  if (!user.isActive || status !== 'ACTIVE') {
+    return 'Account is disabled';
+  }
+  if (!user.sellerId) {
+    return 'Account is not linked to an organization';
+  }
+  const org = await prisma.seller.findUnique({
+    where: { id: user.sellerId },
+    select: { isActive: true }
+  });
+  if (!org) {
+    return 'Organization not found';
+  }
+  if (!org.isActive) {
+    return 'This organization is suspended. Contact support.';
+  }
+  return null;
+};
+
+const authSuccessJson = (user: any, token: string) => ({
+  status: 'ok',
+  token,
+  user: authUserPayload(user),
+  redirectTo: loginRedirectFor(user)
+});
+
+const finishOrgLoginResponse = async (user: any, req: Request, res: Response) => {
+  const enriched = await withOrgBusinessType(user);
+  const token = issueAuthToken(enriched);
+  await recordLoginAccess(enriched.id, req);
+  clearPlatformSessionCookie(res);
+  setOrgSessionCookie(res, enriched);
+  return res.json(authSuccessJson(enriched, token));
+};
+
+const authUserPayload = (user: {
+  id: string;
+  name: string;
+  email: string;
+  phoneNumber?: string | null;
+  username?: string | null;
+  avatarUrl?: string | null;
+  role: string;
+  sellerId: string | null;
+  businessType?: string | null;
+  mfaEnabled?: boolean | null;
+}) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  phoneNumber: user.phoneNumber || '',
+  username: user.username || '',
+  avatarUrl: user.avatarUrl || '',
+  role: user.role,
+  sellerId: user.sellerId,
+  businessType: user.businessType || 'MWFRED_SELLER',
+  mfaEnabled: !!user.mfaEnabled
+});
+
+const withOrgBusinessType = async <T extends { sellerId: string | null }>(user: T) => {
+  if (!user.sellerId) return { ...user, businessType: 'MWFRED_SELLER' as const };
+  const org = await prisma.seller.findUnique({
+    where: { id: user.sellerId },
+    select: { businessType: true }
+  });
+  return { ...user, businessType: org?.businessType || 'MWFRED_SELLER' };
+};
+
+const findUserByIdentifier = async (raw: string) => {
+  const value = String(raw || '').trim();
+  if (!value) return null;
+  const asEmail = value.includes('@');
+  if (asEmail) {
+    return prisma.sellerStaff.findFirst({
+      where: { email: { equals: value.toLowerCase(), mode: 'insensitive' } }
+    });
+  }
+  const digits = value.replace(/\D+/g, '');
+  const normalized = normalizeIraqPhone(digits || value);
+  return prisma.sellerStaff.findFirst({
+    where: {
+      OR: [
+        { phoneNumber: value },
+        { phoneNumber: digits },
+        { phoneNumber: normalized },
+        { email: `${digits}@lanicenter.com` },
+        { email: `${normalized}@lanicenter.com` }
+      ]
+    }
+  });
+};
+
+const maskPhone = (phone: string) => {
+  const d = String(phone || '').replace(/\D+/g, '');
+  if (d.length < 6) return '••••';
+  return `${d.slice(0, 3)}••••${d.slice(-3)}`;
+};
+
+const USERNAME_RE = /^[a-z0-9][a-z0-9_-]{1,18}[a-z0-9]$/;
+const normalizeUsername = (raw: unknown) => {
+  const value = String(raw || '').trim().toLowerCase();
+  if (!value) return null;
+  return value;
+};
+
+const createAndStoreOtp = async (phoneNumber: string, provider?: string | null) => {
+  const phone = normalizeIraqPhone(phoneNumber);
+  const verificationCode = createOtpCode();
+  await storePhoneOtp(phone, verificationCode);
+  console.log(`[OTP] Code queued for ${phone}`);
+
+  const result = await sendOtpViaOtpiq(phone, verificationCode, normalizeUserOtpProvider(provider));
+  if (!result.delivered) {
+    console.warn('[OTP] Delivery unfinished — code kept for console/dev verify.', result.attempts);
+  }
+  return verificationCode;
+};
+
+const readOrgSetting = async (sellerId: string | null, key: string) => {
+  if (sellerId) {
+    const scoped = await prisma.setting.findUnique({
+      where: { key: `seller:${sellerId}:${key}` }
+    });
+    if (scoped) return String(scoped.value || '');
+    const legacy = await prisma.setting.findUnique({
+      where: { key: `org:${sellerId}:${key}` }
+    });
+    if (legacy) return String(legacy.value || '');
+  }
+  const global = await prisma.setting.findUnique({ where: { key } });
+  return String(global?.value || '');
+};
+
+const verifyPassword = async (password: string, passwordHash: string) => {
+  if (BCRYPT_PREFIX.test(passwordHash)) {
+    return bcrypt.compare(password, passwordHash);
+  }
+  return password === passwordHash;
+};
+
+export class AuthController {
+  static async registerOrg(req: Request, res: Response) {
+    try {
+      const { name, businessType: rawBusinessType, phone, adminName, adminEmail, adminPassword } = req.body;
+      if (!name || !rawBusinessType || !phone || !adminName || !adminEmail || !adminPassword) {
+        return res.status(400).json({ error: 'All fields are required' });
+      }
+      const allowedTypes = new Set(['JWMLA_SELLER', 'MWFRED_SELLER', 'DIVIDER']);
+      const businessType = String(rawBusinessType).trim().toUpperCase();
+      if (!allowedTypes.has(businessType)) {
+        return res.status(400).json({ error: 'Invalid business type' });
+      }
+
+      // Check if organization already exists
+      const existingOrg = await prisma.seller.findUnique({ where: { name } });
+      if (existingOrg) {
+        return res.status(400).json({ error: 'Organization name already registered' });
+      }
+
+      // Check if email already registered
+      const existingUser = await prisma.sellerStaff.findUnique({ where: { email: adminEmail } });
+      if (existingUser) {
+        return res.status(400).json({ error: 'Email address already in use' });
+      }
+
+      // Create Organization
+      const org = await prisma.seller.create({
+        data: {
+          name,
+          businessType: businessType as 'JWMLA_SELLER' | 'MWFRED_SELLER' | 'DIVIDER',
+          phone
+        }
+      });
+
+      // Create primary SUPER_ADMIN user
+      const user = await prisma.sellerStaff.create({
+        data: {
+          email: adminEmail,
+          name: adminName,
+          passwordHash: await bcrypt.hash(adminPassword, 10),
+          role: 'SUPER_ADMIN',
+          sellerId: org.id
+        }
+      });
+
+      // Populate default settings for this company name key-value style
+      await prisma.setting.upsert({
+        where: { key: `seller:${org.id}:companyName` },
+        update: { value: name },
+        create: { key: `seller:${org.id}:companyName`, value: name }
+      });
+
+      // Generate Session Token
+      const token = jwt.sign(
+        { userId: user.id, role: user.role, sellerId: org.id },
+        process.env.JWT_SECRET || 'sana-jwt-secret-key-123456',
+        { expiresIn: '7d' }
+      );
+
+      res.status(201).json({
+        status: 'ok',
+        token,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          sellerId: user.sellerId
+        }
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async sendOtp(req: Request, res: Response) {
+    try {
+      const t = (key: string, fallback: string) => {
+        const fn = (req as any).t;
+        const v = typeof fn === 'function' ? fn(key) : '';
+        return v && v !== key ? v : fallback;
+      };
+      return res.status(410).json({
+        error: t('err_phone_otp_login_disabled', 'Phone code sign-in is disabled. Use password, passkey, or 2FA.'),
+        errorKey: 'err_phone_otp_login_disabled'
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  /** Authenticated: send OTP to verify a phone while creating/editing staff (no existing account required). */
+  static async requestStaffPhoneVerify(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      const phoneNumber = String(req.body?.phoneNumber || '').trim();
+      const t = (key: string, fallback: string) => {
+        const fn = (req as any).t;
+        const v = typeof fn === 'function' ? fn(key) : '';
+        return v && v !== key ? v : fallback;
+      };
+      if (!authUser?.id) {
+        return res.status(401).json({ error: t('err_unauthorized', 'Unauthorized request'), errorKey: 'err_unauthorized' });
+      }
+      if (!phoneNumber || phoneNumber.length < 8) {
+        return res.status(400).json({ error: t('err_phone_required', 'Valid phone number is required'), errorKey: 'err_phone_required' });
+      }
+
+      await createAndStoreOtp(phoneNumber, req.body?.provider || req.body?.channel);
+      res.json({ status: 'ok', message: t('toast_phone_code_sent', 'Verification code sent') });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async verifyOtp(req: Request, res: Response) {
+    try {
+      const t = (key: string, fallback: string) => {
+        const fn = (req as any).t;
+        const v = typeof fn === 'function' ? fn(key) : '';
+        return v && v !== key ? v : fallback;
+      };
+      return res.status(410).json({
+        error: t('err_phone_otp_login_disabled', 'Phone code sign-in is disabled. Use password, passkey, or 2FA.'),
+        errorKey: 'err_phone_otp_login_disabled'
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async loginWithPassword(req: Request, res: Response) {
+    try {
+      const identifier = String(req.body?.identifier || req.body?.email || req.body?.phone || '').trim();
+      const password = String(req.body?.password || '');
+      if (!identifier || !password) {
+        return res.status(400).json({ error: 'Email/phone and password are required' });
+      }
+
+      let user = await findUserByIdentifier(identifier);
+
+      if (!user) {
+        return res.status(404).json({ error: 'User not registered' });
+      }
+
+      const passwordValid = await verifyPassword(password, user.passwordHash);
+      if (!passwordValid) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+
+      const loginBlock = await assertUserCanLogin(user);
+      if (loginBlock) {
+        return res.status(403).json({ error: loginBlock });
+      }
+
+      // Upgrade legacy plaintext passwords to bcrypt after a successful login.
+      if (!BCRYPT_PREFIX.test(user.passwordHash || '')) {
+        const hashed = await bcrypt.hash(password, 10);
+        await prisma.sellerStaff.update({
+          where: { id: user.id },
+          data: { passwordHash: hashed }
+        });
+        user = { ...user, passwordHash: hashed };
+      }
+
+      // 2FA only when authenticator is enrolled.
+      const totpReady = !!(user.mfaEnabled && user.mfaSecret);
+
+      if (totpReady) {
+        const challengeId = `c_${user.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const methods = { totp: true };
+        pending2FAChallenges.set(challengeId, {
+          userId: user.id,
+          expiresAt: Date.now() + 10 * 60 * 1000,
+          methods
+        });
+
+        return res.json({
+          status: 'ok',
+          requires2FA: true,
+          challengeId,
+          methods,
+          message: 'Complete two-factor authentication'
+        });
+      }
+
+      return finishOrgLoginResponse(user, req, res);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async send2faEmail(_req: Request, res: Response) {
+    return res.status(410).json({
+      error: 'Email 2FA is disabled. Use authenticator app only.',
+      errorKey: 'err_email_2fa_disabled'
+    });
+  }
+
+  /** @deprecated Phone is not used for login 2FA. */
+  static async send2faPhone(_req: Request, res: Response) {
+    return res.status(410).json({
+      error: 'Phone codes are not used for sign-in 2FA. Use authenticator.',
+      errorKey: 'err_phone_otp_login_disabled'
+    });
+  }
+
+  static async verify2fa(req: Request, res: Response) {
+    try {
+      const challengeId = String(req.body?.challengeId || '');
+      const method = String(req.body?.method || 'totp').toLowerCase();
+      const code = String(req.body?.code || '').trim();
+      const challenge = pending2FAChallenges.get(challengeId);
+      if (!challenge || challenge.expiresAt < Date.now()) {
+        pending2FAChallenges.delete(challengeId);
+        return res.status(400).json({ error: '2FA challenge expired. Sign in again.' });
+      }
+      if (!code) return res.status(400).json({ error: 'Verification code is required' });
+
+      const user = await prisma.sellerStaff.findUnique({ where: { id: challenge.userId } });
+      if (!user) return res.status(404).json({ error: 'User not found' });
+
+      if (method !== 'totp') {
+        return res.status(400).json({ error: 'Only authenticator 2FA is supported.' });
+      }
+      if (!challenge.methods.totp || !user.mfaSecret) {
+        return res.status(400).json({ error: 'Authenticator 2FA is not available.' });
+      }
+      if (!verifyTotpCode(user.mfaSecret, code)) {
+        return res.status(400).json({ error: 'Invalid authenticator code' });
+      }
+
+      pending2FAChallenges.delete(challengeId);
+      const block = await assertUserCanLogin(user);
+      if (block) return res.status(403).json({ error: block });
+      return finishOrgLoginResponse(user, req, res);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async passkeyLoginOptions(req: Request, res: Response) {
+    try {
+      const identifier = String(req.body?.identifier || req.body?.email || '').trim();
+      let userId: string | undefined;
+      if (identifier) {
+        const user = await findUserByIdentifier(identifier);
+        if (!user) return res.status(404).json({ error: 'No account found' });
+        const count = await prisma.passkey.count({ where: { sellerStaffId: user.id } });
+        if (!count) return res.status(400).json({ error: 'No passkey enrolled for this account' });
+        userId = user.id;
+      }
+      const options = await beginPasskeyAuthentication(req, userId);
+      res.json({ status: 'ok', options });
+    } catch (err: any) {
+      res.status(400).json({ error: err.message || 'Passkey options failed' });
+    }
+  }
+
+  static async passkeyLoginVerify(req: Request, res: Response) {
+    try {
+      const user = await finishPasskeyAuthentication(req, req.body?.credential || req.body);
+      const block = await assertUserCanLogin(user);
+      if (block) return res.status(403).json({ error: block });
+      return finishOrgLoginResponse(user, req, res);
+    } catch (err: any) {
+      res.status(400).json({ error: err.message || 'Passkey sign-in failed' });
+    }
+  }
+
+  static async passkeyRegisterOptions(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized' });
+      const user = await prisma.sellerStaff.findUnique({ where: { id: authUser.id } });
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      const options = await beginPasskeyRegistration(req, user);
+      res.json({ status: 'ok', options });
+    } catch (err: any) {
+      res.status(400).json({ error: err.message || 'Passkey registration failed' });
+    }
+  }
+
+  static async passkeyRegisterVerify(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized' });
+      await finishPasskeyRegistration(
+        req,
+        authUser.id,
+        req.body?.credential || req.body,
+        req.body?.label
+      );
+      res.json({ status: 'ok', message: 'Passkey added' });
+    } catch (err: any) {
+      res.status(400).json({ error: err.message || 'Passkey registration failed' });
+    }
+  }
+
+  static async listPasskeys(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized' });
+      const rows = await prisma.passkey.findMany({
+        where: { sellerStaffId: authUser.id },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          label: true,
+          deviceType: true,
+          backedUp: true,
+          transports: true,
+          createdAt: true,
+          lastUsedAt: true
+        }
+      });
+      res.json({ status: 'ok', passkeys: rows });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async deletePasskey(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized' });
+      const id = String(req.params.id || '');
+      const row = await prisma.passkey.findFirst({ where: { id, sellerStaffId: authUser.id } });
+      if (!row) return res.status(404).json({ error: 'Passkey not found' });
+      await prisma.passkey.delete({ where: { id } });
+      res.json({ status: 'ok' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async totpSetupBegin(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized' });
+      const user = await prisma.sellerStaff.findUnique({ where: { id: authUser.id } });
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      const secret = generateTotpSecret();
+      pendingTotpSetup.set(user.id, { secret, expiresAt: Date.now() + 15 * 60 * 1000 });
+      const uri = totpUri(secret, user.email || user.name || 'staff');
+      res.json({ status: 'ok', secret, otpauthUrl: uri });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async totpSetupConfirm(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized' });
+      const code = String(req.body?.code || '').trim();
+      const pending = pendingTotpSetup.get(authUser.id);
+      if (!pending || pending.expiresAt < Date.now()) {
+        pendingTotpSetup.delete(authUser.id);
+        return res.status(400).json({ error: 'Authenticator setup expired. Start again.' });
+      }
+      if (!verifyTotpCode(pending.secret, code)) {
+        return res.status(400).json({ error: 'Invalid authenticator code' });
+      }
+      await prisma.sellerStaff.update({
+        where: { id: authUser.id },
+        data: { mfaSecret: pending.secret, mfaEnabled: true }
+      });
+      pendingTotpSetup.delete(authUser.id);
+      res.json({ status: 'ok', message: 'Authenticator enabled' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async totpDisable(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized' });
+      const user = await prisma.sellerStaff.findUnique({ where: { id: authUser.id } });
+      if (!user?.mfaSecret) {
+        return res.json({ status: 'ok', message: 'Authenticator already off' });
+      }
+      const code = String(req.body?.code || '').trim();
+      if (!verifyTotpCode(user.mfaSecret, code)) {
+        return res.status(400).json({ error: 'Invalid authenticator code' });
+      }
+      await prisma.sellerStaff.update({
+        where: { id: user.id },
+        data: { mfaEnabled: false, mfaSecret: null }
+      });
+      res.json({ status: 'ok', message: 'Authenticator disabled' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+
+  static async me(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized request' });
+      const user = await prisma.sellerStaff.findUnique({ where: { id: authUser.id } });
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      const enriched = await withOrgBusinessType(user);
+      res.json({ status: 'ok', user: authUserPayload(enriched) });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async logout(req: Request, res: Response) {
+    clearOrgSessionCookie(res);
+    return res.json({ status: 'ok' });
+  }
+
+  static async updateAccount(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      const { name, email, phoneNumber, phoneChallengeId, phoneCode, username, avatarUrl } = req.body;
+
+      if (!authUser?.id) {
+        return res.status(401).json({ error: 'Unauthorized request' });
+      }
+
+      const current = await prisma.sellerStaff.findUnique({ where: { id: authUser.id } });
+      if (!current) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      const prevPhone = normalizeIraqPhone(String(current.phoneNumber || '').trim()) || '';
+      const nextPhoneRaw = phoneNumber !== undefined && phoneNumber !== null
+        ? String(phoneNumber).trim()
+        : String(current.phoneNumber || '').trim();
+      const nextPhone = nextPhoneRaw ? normalizeIraqPhone(nextPhoneRaw) : '';
+
+      if (nextPhone && nextPhone !== prevPhone) {
+        if (!phoneChallengeId || !phoneCode) {
+          return res.status(400).json({
+            error: 'Phone number change requires OTP verification.',
+            requiresPhoneVerification: true
+          });
+        }
+        const challenge = pendingAccountChallenges.get(String(phoneChallengeId));
+        const challengeNorm = challenge ? normalizeIraqPhone(challenge.phoneNumber) : '';
+        if (
+          !challenge ||
+          challenge.kind !== 'phoneChange' ||
+          challenge.userId !== authUser.id ||
+          challengeNorm !== nextPhone ||
+          challenge.expiresAt < Date.now()
+        ) {
+          return res.status(400).json({ error: 'Phone verification expired. Request a new code.' });
+        }
+        if (!(await consumePhoneOtpCode(nextPhone, String(phoneCode).trim()))) {
+          return res.status(400).json({ error: 'Invalid verification code' });
+        }
+        pendingAccountChallenges.delete(String(phoneChallengeId));
+      }
+
+      const nextEmail = email !== undefined
+        ? String(email).trim().toLowerCase()
+        : String(current.email || '').trim().toLowerCase();
+      if (!nextEmail.includes('@')) {
+        return res.status(400).json({ error: 'A valid email is required.' });
+      }
+
+      const nextUsername = username !== undefined ? normalizeUsername(username) : current.username;
+      if (nextUsername && !USERNAME_RE.test(nextUsername)) {
+        return res.status(400).json({
+          error: 'Username must be 3–20 lowercase letters/numbers; _ or - allowed in the middle only.'
+        });
+      }
+
+      if (nextEmail !== String(current.email || '').trim().toLowerCase()) {
+        const taken = await prisma.sellerStaff.findFirst({
+          where: { email: nextEmail, NOT: { id: authUser.id } },
+          select: { id: true }
+        });
+        if (taken) return res.status(400).json({ error: 'Email already in use.' });
+      }
+      if (nextPhone && nextPhone !== prevPhone) {
+        const taken = await prisma.sellerStaff.findFirst({
+          where: { phoneNumber: nextPhone, NOT: { id: authUser.id } },
+          select: { id: true }
+        });
+        if (taken) return res.status(400).json({ error: 'Phone number already in use.' });
+      }
+      if (nextUsername && nextUsername !== current.username) {
+        const taken = await prisma.sellerStaff.findFirst({
+          where: { username: nextUsername, NOT: { id: authUser.id } },
+          select: { id: true }
+        });
+        if (taken) return res.status(400).json({ error: 'Username already in use.' });
+      }
+
+      let nextAvatar = current.avatarUrl;
+      if (avatarUrl !== undefined) {
+        const raw = String(avatarUrl || '').trim();
+        if (!raw) {
+          await unlinkPublicUpload(current.avatarUrl, current.sellerId);
+          nextAvatar = null;
+        } else if (raw.startsWith('data:image/')) {
+          if (!current.sellerId) {
+            return res.status(400).json({ error: 'Seller context required for avatar upload.' });
+          }
+          const saved = await persistUploadedImage(raw, 'avatars', `staff-${authUser.id}`, current.sellerId);
+          if (saved && current.avatarUrl && current.avatarUrl !== saved) {
+            await unlinkPublicUpload(current.avatarUrl, current.sellerId);
+          }
+          nextAvatar = saved;
+        } else if (raw.startsWith('/uploads/') || raw.startsWith('uploads/') || raw.startsWith('/admin/uploads/')) {
+          nextAvatar = raw.startsWith('/') ? raw.replace(/^\/admin/, '') : `/uploads/${raw.replace(/^\/+/, '')}`;
+        } else {
+          // Reject legacy mega data-URLs / random remote dumps — keep previous.
+          nextAvatar = current.avatarUrl;
+        }
+      }
+
+      const user = await prisma.sellerStaff.update({
+        where: { id: authUser.id },
+        data: {
+          name: name !== undefined ? String(name).trim() : undefined,
+          email: nextEmail,
+          phoneNumber: nextPhone || null,
+          phoneVerified: nextPhone && nextPhone !== prevPhone ? true : undefined,
+          username: nextUsername,
+          avatarUrl: avatarUrl !== undefined ? nextAvatar : undefined
+        }
+      });
+
+      res.json({
+        status: 'ok',
+        user: authUserPayload(user)
+      });
+    } catch (err: any) {
+      if (String(err?.code) === 'P2002') {
+        const target = Array.isArray(err?.meta?.target) ? err.meta.target.join(',') : String(err?.meta?.target || '');
+        if (target.includes('email')) return res.status(400).json({ error: 'Email already in use.' });
+        if (target.includes('phone')) return res.status(400).json({ error: 'Phone number already in use.' });
+        if (target.includes('username')) return res.status(400).json({ error: 'Username already in use.' });
+        return res.status(400).json({ error: 'Email, phone, or username already in use.' });
+      }
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async requestPhoneChange(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      const phoneNumber = String(req.body?.phoneNumber || '').trim();
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized request' });
+      if (!phoneNumber || phoneNumber.length < 8) {
+        return res.status(400).json({ error: 'Valid phone number is required' });
+      }
+
+      const current = await prisma.sellerStaff.findUnique({ where: { id: authUser.id } });
+      if (!current) return res.status(404).json({ error: 'User not found' });
+      if (String(current.phoneNumber || '').trim() === phoneNumber) {
+        return res.status(400).json({ error: 'That phone number is already on your account.' });
+      }
+
+      await createAndStoreOtp(phoneNumber, req.body?.provider || req.body?.channel);
+      const challengeId = `p_${authUser.id}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      pendingAccountChallenges.set(challengeId, {
+        userId: authUser.id,
+        kind: 'phoneChange',
+        phoneNumber: normalizeIraqPhone(phoneNumber),
+        expiresAt: Date.now() + 10 * 60 * 1000
+      });
+
+      res.json({ status: 'ok', challengeId, phoneNumber, message: 'Verification code sent' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async requestEnable2FA(_req: Request, res: Response) {
+    return res.status(400).json({
+      error: 'Phone OTP cannot enable login 2FA. Use authenticator app or email verification.',
+      errorKey: 'err_otp_not_for_2fa'
+    });
+  }
+
+  static async confirmEnable2FA(_req: Request, res: Response) {
+    return res.status(400).json({
+      error: 'Phone OTP cannot enable login 2FA. Use authenticator app or email verification.',
+      errorKey: 'err_otp_not_for_2fa'
+    });
+  }
+
+  static async disable2FA(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized request' });
+      const user = await prisma.sellerStaff.findUnique({ where: { id: authUser.id } });
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      await upsertOrgSetting(user.sellerId, 'sys2FA', 'false');
+      invalidateSettingsCache(user.sellerId);
+      res.json({ status: 'ok', message: '2FA disabled' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async listLoginSessions(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized request' });
+
+      const currentIp = clientIp(req);
+      const currentUa = String(req.get('user-agent') || '').slice(0, 280);
+      const currentGeo = await lookupIp(currentIp);
+
+      const logs = await prisma.auditLog.findMany({
+        where: { sellerStaffId: authUser.id, action: 'login.success' },
+        orderBy: { timestamp: 'desc' },
+        take: 25
+      });
+
+      const sessions = await Promise.all(logs.map(async (row, index) => {
+        const meta = (row.metadata || {}) as Record<string, unknown>;
+        const ua = String(meta.userAgent || '');
+        const ip = String(row.ipAddress || '');
+        const isCurrent = index === 0 || (ip === currentIp && ua === currentUa);
+        let location = locationFromMeta(meta);
+        let country = String(meta.country || '');
+        let city = String(meta.city || '');
+        if (!location && ip) {
+          const geo = await lookupIp(ip);
+          location = geo.label;
+          country = geo.country;
+          city = geo.city;
+        }
+        return {
+          id: row.id,
+          at: row.timestamp,
+          ipAddress: ip,
+          device: String(meta.device || 'Unknown device'),
+          country: country || 'Unknown',
+          city,
+          location: location || country || 'Unknown',
+          userAgent: ua,
+          isCurrent
+        };
+      }));
+
+      // Ensure newest is marked current when UA/IP match fails (local/dev).
+      if (sessions.length && !sessions.some((s) => s.isCurrent)) {
+        sessions[0].isCurrent = true;
+      }
+
+      res.json({
+        status: 'ok',
+        current: {
+          ipAddress: currentGeo.ip || currentIp,
+          device: parseDeviceLabel(currentUa),
+          userAgent: currentUa,
+          country: currentGeo.country,
+          city: currentGeo.city,
+          location: currentGeo.label
+        },
+        sessions
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async revokeOtherSessions(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized request' });
+
+      const logs = await prisma.auditLog.findMany({
+        where: { sellerStaffId: authUser.id, action: 'login.success' },
+        orderBy: { timestamp: 'desc' },
+        take: 1
+      });
+      const keepId = logs[0]?.id;
+      const deleted = await prisma.auditLog.deleteMany({
+        where: {
+          sellerStaffId: authUser.id,
+          action: 'login.success',
+          ...(keepId ? { id: { not: keepId } } : {})
+        }
+      });
+
+      res.json({ status: 'ok', removed: deleted.count });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  // Developer API Keys
+  static async listApiKeys(req: Request, res: Response) {
+    try {
+      const sellerId = (req as any).user?.sellerId;
+      if (!sellerId) {
+        return res.status(400).json({ error: 'Organization ID not found' });
+      }
+
+      const keys = await prisma.apiKey.findMany({
+        where: { sellerId }
+      });
+      res.json(keys);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async generateApiKey(req: Request, res: Response) {
+    try {
+      const sellerId = (req as any).user?.sellerId;
+      if (!sellerId) {
+        return res.status(400).json({ error: 'Organization ID not found' });
+      }
+
+      const key = `sk_${Math.random().toString(36).substring(2, 10)}${Math.random().toString(36).substring(2, 10)}`;
+      const apiKey = await prisma.apiKey.create({
+        data: {
+          key,
+          sellerId
+        }
+      });
+
+      res.json({ status: 'ok', apiKey });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async deleteApiKey(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+      await prisma.apiKey.delete({ where: { id } });
+      res.json({ status: 'ok' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+}

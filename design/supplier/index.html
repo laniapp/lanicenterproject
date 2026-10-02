@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lani Center · Supplier Design Kit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="components/ui.css" />
+  <style>
+    .kit-shell { min-height: 100vh; display: grid; grid-template-columns: 280px 1fr; }
+    .kit-nav {
+      background:
+        linear-gradient(165deg, var(--glass-highlight), transparent 30%),
+        var(--glass-bg);
+      border-inline-end: 1px solid var(--glass-border-subtle);
+      box-shadow: inset -1px 0 0 var(--glass-border), 12px 0 40px rgba(30,64,175,.045);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      padding: 24px 16px;
+      position: sticky; top: 0; height: 100vh; overflow: auto;
+    }
+    .kit-nav h1 { font-size: 16px; margin: 0 0 4px; }
+    .kit-nav .sub { font-size: 12px; color: var(--color-text-muted); margin-bottom: 20px; }
+    .kit-nav .group { margin-bottom: 18px; }
+    .kit-nav .group-title {
+      font-size: 11px; font-weight: 600; letter-spacing: .08em;
+      color: var(--color-text-muted); margin: 0 0 8px; padding: 0 8px;
+    }
+    .kit-nav a {
+      display: block; padding: 8px 10px; border-radius: 10px;
+      font-size: 13px; color: var(--color-text-secondary); margin-bottom: 2px;
+    }
+    .kit-nav a:hover, .kit-nav a.active {
+      background: rgba(37,99,235,.08); color: var(--color-text-brand); font-weight: 600;
+    }
+    .kit-main { padding: 32px 40px 80px; }
+    .kit-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-bottom: 28px;
+    }
+    .hero {
+      background:
+        radial-gradient(circle at 16% -20%, rgba(255,255,255,.34), transparent 20rem),
+        linear-gradient(135deg, rgba(37,99,235,.92), rgba(29,78,216,.82));
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.36);
+      box-shadow: 0 24px 70px rgba(37,99,235,.24), inset 0 1px 0 rgba(255,255,255,.5);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      backdrop-filter: blur(24px) saturate(170%);
+      border-radius: 24px; padding: 48px; margin-bottom: 28px;
+    }
+    .hero .eyebrow { font-size: 12px; letter-spacing: .14em; font-weight: 500; opacity: .9; }
+    .hero h2 { font-size: 40px; margin: 10px 0 8px; letter-spacing: -.03em; }
+    .hero p { margin: 0; opacity: .88; font-size: 16px; }
+    .grid-cards {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px;
+    }
+    .nav-card {
+      background:
+        linear-gradient(145deg, var(--glass-highlight), transparent 45%),
+        var(--glass-bg);
+      border: 1px solid var(--glass-border-subtle);
+      border-radius: 16px; padding: 20px;
+      box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-border);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    }
+    .nav-card h3 { margin: 0 0 6px; font-size: 15px; }
+    .nav-card p { margin: 0; font-size: 13px; color: var(--color-text-secondary); }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .swatch { width: 88px; text-align: center; font-size: 11px; color: var(--color-text-secondary); }
+    .swatch i {
+      display: block; width: 72px; height: 72px; border-radius: 14px; margin: 0 auto 8px;
+      border: 1px solid var(--color-border-default);
+    }
+    .section { margin-bottom: 40px; }
+    .section h2 { font-size: 20px; margin: 0 0 16px; }
+    .comp-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+    .note {
+      background: rgba(37,99,235,.06); border: 1px solid rgba(37,99,235,.15);
+      border-radius: 12px; padding: 14px 16px; font-size: 13px; color: var(--color-text-secondary);
+      margin-bottom: 24px;
+    }
+    @media (max-width: 900px) {
+      .kit-shell { grid-template-columns: 1fr; }
+      .kit-nav { height: auto; position: relative; }
+    }
+  </style>
+<link rel="stylesheet" href="../brand/brand.css"><script src="./components/liquid-glass.js" defer></script></head>
+<body>
+  <div class="kit-shell">
+    <aside class="kit-nav">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+        <div class="mark mark-supplier"><i></i><span class="badge" aria-hidden="true"></span></div>
+        <div>
+          <h1>Lani Center</h1>
+          <div class="sub">Supplier Design Kit · v1</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">FOUNDATIONS</div>
+        <a href="index.html" class="active">Overview</a>
+        <a href="components.html">Full component catalog</a>
+        <a href="index.html#tokens">Tokens</a>
+      </div>
+      <div class="group">
+        <div class="group-title">WEB</div>
+        <a href="web/index.html">All 31 web screens</a>
+        <a href="web/login.html">Login</a>
+        <a href="web/dashboard.html">Dashboard</a>
+        <a href="web/products.html">Products</a>
+        <a href="web/product-editor.html">Product editor</a>
+        <a href="web/categories.html">Categories</a>
+        <a href="web/orders.html">Orders</a>
+        <a href="web/order-detail.html">Order detail</a>
+        <a href="web/reports.html">Reports</a>
+        <a href="web/earnings.html">Earnings</a>
+        <a href="web/coupons.html">Growth &amp; marketplace</a>
+        <a href="web/staff.html">Staff</a>
+        <a href="web/roles.html">Roles</a>
+        <a href="web/settings-general.html">Settings</a>
+        <a href="web/account-security.html">Account &amp; security</a>
+        <a href="web/security-scanner.html">Security scanner</a>
+        <a href="web/states.html">All UI states</a>
+      </div>
+      <div class="group">
+        <div class="group-title">MOBILE</div>
+        <a href="mobile/index.html">All 65 mobile screens</a>
+        <a href="mobile/auth.html">Auth flows</a>
+        <a href="mobile/dashboard.html">Dashboard</a>
+        <a href="mobile/products.html">Products</a>
+        <a href="mobile/product-editor.html">Product editor stack</a>
+        <a href="mobile/orders.html">Orders</a>
+        <a href="mobile/account.html">Account &amp; security</a>
+        <a href="mobile/team-store.html">Team &amp; store</a>
+        <a href="mobile/business.html">Business tools</a>
+        <a href="mobile/states.html">System states</a>
+      </div>
+      <div class="group">
+        <div class="group-title">LOCALIZATION</div>
+        <a href="flows/locales.html">CKB · AR · EN</a>
+        <a href="flows/prototypes.html">Key flows</a>
+      </div>
+    </aside>
+
+    <main class="kit-main">
+      <div class="kit-bar">
+        <button class="btn btn-secondary btn-sm" type="button" onclick="toggleTheme()">Toggle light/dark</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="setLocale('en')">EN</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="setLocale('ar')">AR</button>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="setLocale('ckb')">CKB</button>
+        <span style="flex:1"></span>
+        <span style="font-size:12px;color:var(--color-text-muted)">Figma MCP paused on Starter · local kit</span>
+      </div>
+
+      <section class="hero">
+        <div class="eyebrow">LANI CENTER · SUPPLIER PRODUCT DESIGN</div>
+        <h2>Supplier Design System</h2>
+        <p>Web + Mobile · Ocean theme · CKB / AR / EN · Free-plan local kit (Figma foundations already saved)</p>
+      </section>
+
+      <div class="note">
+        Figma file with foundations: <strong>Lani Center Supplier Design</strong>
+        (<code>WjvDAvYGNnoE150SXSekHd</code>.
+        Logo: <code>SimZPDx35YDQmW0tIDuNJk</code>.
+        This HTML kit continues the plan without MCP quota — open screens below; when Figma MCP resets, port frames back into Figma.
+      </div>
+
+      <section class="section" id="tokens">
+        <h2>Brand colors</h2>
+        <div class="swatch-row">
+          <div class="swatch"><i style="background:#2563eb;border:0"></i>Brand</div>
+          <div class="swatch"><i style="background:#f3f6fb"></i>Page</div>
+          <div class="swatch"><i style="background:#fff"></i>Surface</div>
+          <div class="swatch"><i style="background:#1e293b"></i>Text</div>
+          <div class="swatch"><i style="background:#64748b"></i>Secondary</div>
+          <div class="swatch"><i style="background:#10b981;border:0"></i>Success</div>
+          <div class="swatch"><i style="background:#f59e0b;border:0"></i>Warning</div>
+          <div class="swatch"><i style="background:#ef4444;border:0"></i>Danger</div>
+        </div>
+      </section>
+
+      <section class="section" id="components">
+        <h2>Component preview</h2>
+        <div class="comp-row">
+          <button class="btn btn-primary">Continue</button>
+          <button class="btn btn-secondary">Cancel</button>
+          <button class="btn btn-danger">Delete</button>
+          <button class="btn btn-ghost">Ghost</button>
+          <button class="btn btn-primary" disabled>Disabled</button>
+        </div>
+        <div class="comp-row" style="max-width:420px">
+          <div class="field" style="flex:1">
+            <label>Email or phone</label>
+            <input class="input" placeholder="you@store.com" />
+          </div>
+        </div>
+        <div class="comp-row">
+          <span class="badge badge-success">ACTIVE</span>
+          <span class="badge badge-warning">PENDING</span>
+          <span class="badge badge-danger">FAILED</span>
+          <span class="badge badge-info">DISPATCHED</span>
+          <button class="filter-chip is-active">All</button>
+          <button class="filter-chip">In stock</button>
+        </div>
+        <div class="stat-grid" style="margin-top:16px">
+          <div class="stat-card"><div class="label">Orders today</div><div class="value">24</div><div class="delta">+12%</div></div>
+          <div class="stat-card tone-brand"><div class="label">Sales</div><div class="value">1.2M</div><div class="delta">IQD</div></div>
+          <div class="stat-card tone-warning"><div class="label">Low stock</div><div class="value">7</div></div>
+          <div class="stat-card tone-danger"><div class="label">Attention</div><div class="value">3</div></div>
+        </div>
+        <p style="margin-top:16px"><a class="btn btn-primary" href="components.html">Open the complete component catalog</a></p>
+      </section>
+
+      <section class="section">
+        <h2>Open designs</h2>
+        <div class="grid-cards">
+          <a class="nav-card" href="../brand/index.html"><h3>Product logos</h3><p>Customer · Supplier · Admin marks, lockups, mono, and usage rules</p></a>
+          <a class="nav-card" href="components.html"><h3>Complete components</h3><p>Every button, field, select, state, table, dialog, sheet, navigation, media and async pattern</p></a>
+          <a class="nav-card" href="web/index.html"><h3>31 seller web screens</h3><p>Searchable full-page gallery across every seller workflow and state</p></a>
+          <a class="nav-card" href="web/dashboard.html"><h3>Web dashboard</h3><p>Desktop shell, stats, lists</p></a>
+          <a class="nav-card" href="web/products.html"><h3>Products</h3><p>Toolbar, table, actions</p></a>
+          <a class="nav-card" href="web/product-editor.html"><h3>Full product editor</h3><p>Trilingual content, AI translation, selects, tiers, variants, media and video</p></a>
+          <a class="nav-card" href="web/orders.html"><h3>Web operations</h3><p>Orders, manual order, detail, statuses, shipping, inquiries and RFQs</p></a>
+          <a class="nav-card" href="web/settings-general.html"><h3>Management &amp; settings</h3><p>Staff, roles, permission matrix, store, account and security</p></a>
+          <a class="nav-card" href="web/states.html"><h3>Web state gallery</h3><p>Loading, empty, error, permission, notifications, dialogs and 404</p></a>
+          <a class="nav-card" href="mobile/index.html"><h3>65 mobile screens</h3><p>Complete Android-first route and state gallery</p></a>
+          <a class="nav-card" href="mobile/product-editor.html"><h3>Mobile editor stack</h3><p>Basics, category, variants, camera, gallery, video and recovery</p></a>
+          <a class="nav-card" href="mobile/orders.html"><h3>Mobile fulfillment</h3><p>Order list, map, manual entry, detail, timeline and status sheet</p></a>
+          <a class="nav-card" href="flows/locales.html"><h3>Locales</h3><p>CKB RTL · AR · EN</p></a>
+          <a class="nav-card" href="flows/prototypes.html"><h3>Prototype flows</h3><p>Login, product creation, order fulfillment, permissions, earnings and setup</p></a>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    }
+    function setLocale(code) {
+      const root = document.documentElement;
+      root.lang = code === 'ckb' ? 'ckb' : code;
+      root.dir = (code === 'ar' || code === 'ckb') ? 'rtl' : 'ltr';
+    }
+  </script>
+</body>
+</html>

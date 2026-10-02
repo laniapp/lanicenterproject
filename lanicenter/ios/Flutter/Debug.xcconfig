@@ -1,0 +1,6 @@
+// Real Apple Liquid Glass (requires Xcode 26+ / iOS 26 SDK).
+// Without Xcode 26 the Runner will fail to compile — use a frost-only
+// checkout or strip this line temporarily.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) LANI_LIQUID_GLASS_SDK
+#include "Generated.xcconfig"
+#include? "MapsSecrets.xcconfig"

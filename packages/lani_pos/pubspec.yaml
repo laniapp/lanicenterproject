@@ -1,0 +1,97 @@
+name: lani_pos
+description: Lani POS / cashier — standalone app package (lanicenter_pos).
+publish_to: 'none'
+version: 2.0.1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  charset_converter: ^2.0.1
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.2
+  win32: ^5.14.0
+  barcode: ^2.1.1
+  cupertino_icons: ^1.0.2
+  fl_chart: ^1.0.0
+  barcode_widget: ^2.0.4
+  file_picker: ^8.0.0+1
+  sqflite: ^2.3.3+1
+  sqflite_common_ffi: ^2.3.3
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  shared_preferences: ^2.5.5
+  csv: ^5.1.1
+  crypto: ^3.0.3
+  collection: ^1.18.0
+  uuid: ^4.3.3
+  intl: ^0.20.2
+  pdf: ^3.11.0
+  simple_animations: ^5.0.2
+  logging: ^1.2.0
+  googleapis: ^13.1.0
+  googleapis_auth: ^1.5.1
+  http: ^1.2.1
+  url_launcher: ^6.3.0
+  kurdish_pdf: ^1.0.0
+  printing: ^5.11.0
+  image: ^4.0.17
+  arabic_font: ^0.0.9
+  ckb_localizations: ^0.4.0
+  window_manager: ^0.3.8
+  math_expressions: ^2.4.0
+  open_filex: ^4.7.0
+  month_picker_dialog: ^6.5.0
+  share_plus: ^12.0.0
+  ffi: ^2.0.2
+  image_picker: ^1.2.3
+  permission_handler: ^12.0.3
+  google_sign_in: ^7.2.0
+  extension_google_sign_in_as_googleapis_auth: ^3.0.0
+  flutter_web_auth_2: ^5.0.3
+  archive: ^4.0.0
+  lani_design:
+    path: ../lani_design
+  liquid_glass_widgets: 1.6.1
+  lani_kyant_glass:
+    path: ../lani_kyant_glass
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+dependency_overrides:
+  archive: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/fonts/
+  fonts:
+    - family: NotoKufiArabic
+      fonts:
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-Regular.ttf
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-Light.ttf
+          weight: 300
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-Black.ttf
+          weight: 900
+        - asset: assets/fonts/NotoKufiArabic/NotoKufiArabic-Thin.ttf
+          weight: 100
+    - family: Rudaw
+      fonts:
+        - asset: assets/fonts/Rudaw-Regular.ttf

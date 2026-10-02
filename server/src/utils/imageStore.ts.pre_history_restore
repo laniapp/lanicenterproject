@@ -1,0 +1,191 @@
+import fs from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import sharp from 'sharp';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+export const PUBLIC_ROOT = path.join(__dirname, '../../public');
+export const UPLOADS_ROOT = path.join(PUBLIC_ROOT, 'uploads');
+
+/** Target ceiling for every stored upload — recognizable, not gallery quality. */
+export const IMAGE_TARGET_BYTES = 30 * 1024;
+const MAX_EDGE = 960;
+const MIN_EDGE = 280;
+
+export type UploadKind = 'products' | 'avatars' | 'brand';
+
+const ensureDir = async (dir: string) => {
+  await fs.mkdir(dir, { recursive: true });
+};
+
+/** Safe basename from product SKU / id codes like P-0001 */
+export const sanitizeImageStem = (raw: string, fallback = 'image') => {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+  return cleaned || fallback;
+};
+
+export const sanitizeSellerId = (sellerId: string) => {
+  const cleaned = String(sellerId || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+  if (!cleaned) throw new Error('sellerId is required for uploads');
+  return cleaned;
+};
+
+export const parseDataUrlImage = (dataUrl: unknown): Buffer | null => {
+  const raw = String(dataUrl || '');
+  const match = raw.match(/^data:image\/[a-zA-Z0-9.+-]+;base64,(.+)$/);
+  if (!match?.[1]) return null;
+  try {
+    return Buffer.from(match[1], 'base64');
+  } catch {
+    return null;
+  }
+};
+
+/** Absolute public URL path served under / (express.static). */
+export const toPublicPath = (relativeUnderPublic: string) => {
+  const rel = String(relativeUnderPublic || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  return `/${rel}`;
+};
+
+/**
+ * Compress until ≤ targetBytes (or best-effort floor).
+ * Prefers WebP; falls back to JPEG.
+ */
+export async function optimizeImageBuffer(
+  input: Buffer,
+  { targetBytes = IMAGE_TARGET_BYTES, maxEdge = MAX_EDGE } = {}
+): Promise<{ buffer: Buffer; ext: 'webp' | 'jpg' }> {
+  let edge = maxEdge;
+  let quality = 72;
+  let best: { buffer: Buffer; ext: 'webp' | 'jpg' } | null = null;
+
+  for (let attempt = 0; attempt < 14; attempt += 1) {
+    const pipeline = sharp(input, { failOn: 'none' })
+      .rotate()
+      .resize({
+        width: edge,
+        height: edge,
+        fit: 'inside',
+        withoutEnlargement: true
+      });
+
+    let buffer: Buffer;
+    let ext: 'webp' | 'jpg' = 'webp';
+    try {
+      buffer = await pipeline
+        .clone()
+        .webp({ quality, effort: 4, smartSubsample: true })
+        .toBuffer();
+    } catch {
+      buffer = await pipeline
+        .clone()
+        .jpeg({ quality, mozjpeg: true })
+        .toBuffer();
+      ext = 'jpg';
+    }
+
+    if (!best || buffer.length < best.buffer.length) best = { buffer, ext };
+    if (buffer.length <= targetBytes) return { buffer, ext };
+
+    if (edge > MIN_EDGE) {
+      edge = Math.max(MIN_EDGE, Math.floor(edge * 0.82));
+    } else {
+      quality = Math.max(28, quality - 6);
+      if (quality <= 28 && edge <= MIN_EDGE) return best;
+    }
+  }
+
+  return best!;
+}
+
+/** uploads/organizations/{sellerId}/{kind}/{stem}.ext */
+export async function saveOptimizedUpload(
+  input: Buffer,
+  kind: UploadKind,
+  stem: string,
+  sellerId: string
+): Promise<{ relativePath: string; publicUrl: string; bytes: number }> {
+  const org = sanitizeSellerId(sellerId);
+  const { buffer, ext } = await optimizeImageBuffer(input);
+  const safeStem = sanitizeImageStem(stem);
+  const dir = path.join(UPLOADS_ROOT, 'organizations', org, kind);
+  await ensureDir(dir);
+  const filename = `${safeStem}.${ext}`;
+  const abs = path.join(dir, filename);
+  await fs.writeFile(abs, buffer);
+  const relativePath = path.posix.join('uploads', 'organizations', org, kind, filename);
+  return {
+    relativePath,
+    publicUrl: toPublicPath(relativePath),
+    bytes: buffer.length
+  };
+}
+
+/** Accept either a data URL or an already-public /uploads path. Requires sellerId for new files. */
+export async function persistUploadedImage(
+  imageInput: unknown,
+  kind: UploadKind,
+  stem: string,
+  sellerId: string
+): Promise<string | null> {
+  if (imageInput == null || imageInput === '') return null;
+  const asString = String(imageInput).trim();
+  if (!asString) return null;
+
+  // Already a stored file path — keep as-is.
+  if (
+    !asString.startsWith('data:')
+    && (asString.startsWith('/uploads/')
+      || asString.startsWith('uploads/')
+      || asString.startsWith('/admin/uploads/'))
+  ) {
+    if (asString.startsWith('/admin/')) return asString.replace(/^\/admin/, '') || asString;
+    if (asString.startsWith('/')) return asString;
+    const rel = asString.replace(/^\/+/, '');
+    return toPublicPath(rel.startsWith('uploads/') ? rel : `uploads/${rel}`);
+  }
+
+  const buf = parseDataUrlImage(asString);
+  if (!buf) return null;
+  const saved = await saveOptimizedUpload(buf, kind, stem, sellerId);
+  return saved.publicUrl;
+}
+
+export async function unlinkPublicUpload(
+  publicUrl: string | null | undefined,
+  sellerId?: string | null
+) {
+  if (!publicUrl) return;
+  const raw = String(publicUrl);
+  const marker = '/uploads/';
+  const idx = raw.indexOf(marker);
+  if (idx === -1) return;
+  const rel = raw.slice(idx + 1); // uploads/...
+  if (!rel.startsWith('uploads/') || rel.includes('..')) return;
+
+  if (sellerId) {
+    const org = sanitizeSellerId(sellerId);
+    const allowed = `uploads/organizations/${org}/`;
+    // Allow deleting legacy flat paths only if not claiming org isolation
+    if (rel.startsWith('uploads/organizations/') && !rel.startsWith(allowed)) {
+      return;
+    }
+  }
+
+  const abs = path.join(PUBLIC_ROOT, rel);
+  try {
+    await fs.unlink(abs);
+  } catch {
+    /* missing is fine */
+  }
+}

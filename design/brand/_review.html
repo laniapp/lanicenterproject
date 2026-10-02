@@ -1,0 +1,74 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Logo build review</title>
+<style>
+  body{margin:0;padding:28px;background:#eef2f8;font:13px/1.4 Inter,system-ui,sans-serif;color:#0f172a}
+  h1{font-size:20px;margin:0 0 6px}
+  p{margin:0 0 22px;color:#64748b}
+  .row{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap;margin-bottom:28px}
+  figure{margin:0;text-align:center}
+  figcaption{margin-top:8px;font-size:11px;color:#475569}
+  img{display:block;image-rendering:auto}
+  .panel{background:#fff;border:1px solid #dce5f2;border-radius:18px;padding:18px;margin-bottom:18px}
+  .dark{background:#0b1220;border-color:#1e293b}
+  .dark figcaption{color:#94a3b8}
+  code{font-size:11px;background:#f1f5f9;padding:2px 6px;border-radius:6px}
+</style>
+</head><body>
+  <h1>Logo build review</h1>
+  <p>Connected L unified · Customer integrated bag · Supplier/Admin badges · Micro solid dots</p>
+
+  <div class="panel">
+    <strong>Standard marks · 160 / 48 / 32</strong>
+    <div class="row" style="margin-top:16px">
+      <figure><img src="logos/customer/mark.svg" width="160"><figcaption>customer 160</figcaption></figure>
+      <figure><img src="logos/supplier/mark.svg" width="160"><figcaption>supplier 160</figcaption></figure>
+      <figure><img src="logos/admin/mark.svg" width="160"><figcaption>admin 160</figcaption></figure>
+    </div>
+    <div class="row">
+      <figure><img src="logos/customer/mark.svg" width="48"><figcaption>c 48</figcaption></figure>
+      <figure><img src="logos/supplier/mark.svg" width="48"><figcaption>s 48</figcaption></figure>
+      <figure><img src="logos/admin/mark.svg" width="48"><figcaption>a 48</figcaption></figure>
+      <figure><img src="logos/customer/mark.svg" width="32"><figcaption>c 32</figcaption></figure>
+      <figure><img src="logos/supplier/mark.svg" width="32"><figcaption>s 32</figcaption></figure>
+      <figure><img src="logos/admin/mark.svg" width="32"><figcaption>a 32</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="panel">
+    <strong>Micro marks · 24 / 16</strong>
+    <div class="row" style="margin-top:16px">
+      <figure><img src="logos/customer/mark-micro.svg" width="24"><figcaption>c micro 24</figcaption></figure>
+      <figure><img src="logos/supplier/mark-micro.svg" width="24"><figcaption>s micro 24</figcaption></figure>
+      <figure><img src="logos/admin/mark-micro.svg" width="24"><figcaption>a micro 24</figcaption></figure>
+      <figure><img src="logos/customer/mark-micro.svg" width="16"><figcaption>c 16</figcaption></figure>
+      <figure><img src="logos/supplier/mark-micro.svg" width="16"><figcaption>s 16</figcaption></figure>
+      <figure><img src="logos/admin/mark-micro.svg" width="16"><figcaption>a 16</figcaption></figure>
+    </div>
+    <p style="margin:0">Compare vs standard at 16 (glyphs clutter):</p>
+    <div class="row" style="margin-top:10px">
+      <figure><img src="logos/customer/mark.svg" width="16"><figcaption>c std 16</figcaption></figure>
+      <figure><img src="logos/supplier/mark.svg" width="16"><figcaption>s std 16</figcaption></figure>
+      <figure><img src="logos/admin/mark.svg" width="16"><figcaption>a std 16</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="panel dark">
+    <strong style="color:#e2e8f0">Mono</strong>
+    <div class="row" style="margin-top:16px">
+      <figure><img src="logos/customer/mark-mono.svg" width="96"><figcaption>customer</figcaption></figure>
+      <figure><img src="logos/supplier/mark-mono.svg" width="96"><figcaption>supplier</figcaption></figure>
+      <figure><img src="logos/admin/mark-mono.svg" width="96"><figcaption>admin</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="panel">
+    <strong>Lockups</strong>
+    <div class="row" style="margin-top:16px">
+      <img src="logos/customer/lockup.svg" width="280">
+      <img src="logos/supplier/lockup.svg" width="300">
+      <img src="logos/admin/lockup.svg" width="280">
+    </div>
+  </div>
+
+  <p>Rebuild: <code>node design/brand/scripts/build-logos.mjs</code></p>
+</body></html>

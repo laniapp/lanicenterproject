@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug: no TLS pin-set — avoids false "connection failed" when leaf rotates
+     mid-session. Release still uses the pin-set in main/res/xml. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">api.lanicenter.com</domain>
+    </domain-config>
+</network-security-config>

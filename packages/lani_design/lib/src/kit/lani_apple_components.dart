@@ -1,0 +1,467 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:forui/forui.dart';
+import 'package:lani_design/src/glass/lani_apple_materials.dart';
+import 'package:lani_design/src/kit/lani_directional_icons.dart';
+import 'package:lani_design/src/motion/lani_liquid_press.dart';
+import 'package:lani_design/src/motion/lani_motion.dart';
+import 'package:lani_design/src/spacing.dart';
+import 'package:lani_design/src/surfaces.dart';
+import 'package:lani_design/src/tokens.dart';
+
+/// iOS 27 Apple button styles from Figma `_Primitives` → Button Parts.
+enum LaniAppleButtonStyle { filled, tinted, plain, destructive }
+
+/// Capsule CTA — brand hues (not system blue). Height [LaniSpace.buttonHeight].
+///
+/// Full-width uses a continuous pill; medium uses radius 14–16.
+class LaniAppleButton extends StatelessWidget {
+  const LaniAppleButton({
+    super.key,
+    required this.label,
+    this.onPress,
+    this.style = LaniAppleButtonStyle.filled,
+    this.expand = true,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPress;
+  final LaniAppleButtonStyle style;
+  final bool expand;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPress != null;
+    final brand = LaniBrandTokens.primary;
+    final danger = LaniOcean.danger;
+
+    final Color bg;
+    final Color fg;
+    switch (style) {
+      case LaniAppleButtonStyle.filled:
+        bg = enabled ? brand : LaniOcean.muted.withValues(alpha: 0.35);
+        fg = LaniOcean.onPrimary;
+      case LaniAppleButtonStyle.tinted:
+        bg = enabled
+            ? brand.withValues(alpha: 0.12)
+            : LaniAppleMaterials.gray5;
+        fg = enabled ? brand : LaniAppleMaterials.labelSecondary;
+      case LaniAppleButtonStyle.plain:
+        bg = Colors.transparent;
+        fg = enabled ? brand : LaniAppleMaterials.labelSecondary;
+      case LaniAppleButtonStyle.destructive:
+        bg = enabled ? danger : LaniOcean.muted.withValues(alpha: 0.35);
+        fg = LaniOcean.onPrimary;
+    }
+
+    final radius = expand ? 999.0 : LaniSpace.radiusSm; // 14 continuous
+    final child = DecoratedBox(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: SizedBox(
+        height: LaniSpace.buttonHeight,
+        width: expand ? double.infinity : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: fg, size: 18),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 17,
+                    letterSpacing: -0.2,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final pressed = enabled
+        ? LaniLiquidPress(onTap: onPress!, child: child)
+        : LaniTapScale(enabled: false, child: child);
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: pressed,
+    );
+  }
+}
+
+/// iOS list cell — min height 44, inset 16, hairline separator.
+class LaniAppleListRow extends StatelessWidget {
+  const LaniAppleListRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onTap,
+    this.showChevron = true,
+    /// Set false on the last row inside [LaniAppleGroupedList].
+    this.showSeparator = true,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool showChevron;
+  final bool showSeparator;
+
+  @override
+  Widget build(BuildContext context) {
+    final chevron = LaniDirectionalIcons.chevronForward(
+      size: 18,
+      color: LaniAppleMaterials.labelTertiary,
+    );
+
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: LaniSpace.touchTarget),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
+        child: Row(
+          children: [
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w400,
+                      color: LaniAppleMaterials.label,
+                      height: 1.2,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        color: LaniAppleMaterials.labelSecondary,
+                        height: 1.2,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              trailing!,
+            ] else if (showChevron && onTap != null) ...[
+              const SizedBox(width: 8),
+              chevron,
+            ],
+          ],
+        ),
+      ),
+    );
+
+    final tappable = onTap == null
+        ? row
+        : LaniTapScale(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            },
+            child: row,
+          );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tappable,
+        if (showSeparator)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 16),
+            child: Divider(
+              height: 0.5,
+              thickness: 0.5,
+              color: LaniAppleMaterials.separator,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Grouped inset list card on [LaniAppleMaterials.groupedBackground].
+class LaniAppleGroupedList extends StatelessWidget {
+  const LaniAppleGroupedList({
+    super.key,
+    required this.children,
+    this.header,
+    this.footer,
+    this.margin = const EdgeInsets.only(bottom: 14),
+  });
+
+  final List<Widget> children;
+  final String? header;
+  final String? footer;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: margin,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (header != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                header!,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: LaniAppleMaterials.labelSecondary,
+                  letterSpacing: -0.08,
+                ),
+              ),
+            ),
+          ],
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: LaniAppleMaterials.secondaryGrouped,
+              borderRadius: BorderRadius.circular(
+                LaniAppleMaterials.materialTileRadius,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(
+                LaniAppleMaterials.materialTileRadius,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ),
+          if (footer != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                footer!,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: LaniAppleMaterials.labelTertiary,
+                  letterSpacing: -0.08,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Pill search field — height 44, white 70% / gray5, rim `#DBDBDB` 0.5.
+class LaniAppleSearchField extends StatelessWidget {
+  const LaniAppleSearchField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.hintText = 'Search',
+    this.onChanged,
+    this.onSubmitted,
+    this.trailing,
+    this.enabled = true,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String hintText;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final Widget? trailing;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: LaniOcean.surface.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: LaniSurfaces.elevationSoft,
+      ),
+      child: SizedBox(
+        height: LaniSpace.touchTarget,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              Icon(
+                FLucideIcons.search,
+                size: 18,
+                color: LaniAppleMaterials.labelSecondary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  onChanged: onChanged,
+                  onSubmitted: onSubmitted,
+                  enabled: enabled,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w400,
+                    color: LaniAppleMaterials.label,
+                    height: 1.2,
+                  ),
+                  cursorColor: LaniBrandTokens.primary,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    hintText: hintText,
+                    hintStyle: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w400,
+                      color: LaniAppleMaterials.labelTertiary,
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: 4),
+                trailing!,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Simple 2–4 segment control — gray5 track, white selected pill, brand text.
+class LaniAppleSegmented extends StatelessWidget {
+  const LaniAppleSegmented({
+    super.key,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onChanged,
+  }) : assert(labels.length >= 2 && labels.length <= 4);
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = LaniBrandTokens.primary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: LaniAppleMaterials.gray5,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: SizedBox(
+        height: 32,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Row(
+            children: [
+              for (var i = 0; i < labels.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      if (i == selectedIndex) return;
+                      HapticFeedback.selectionClick();
+                      onChanged(i);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOut,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: i == selectedIndex
+                            ? LaniOcean.surface
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(7),
+                        boxShadow: i == selectedIndex
+                            ? LaniSurfaces.elevationSoft
+                            : null,
+                      ),
+                      child: Text(
+                        labels[i],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: i == selectedIndex
+                              ? brand
+                              : LaniAppleMaterials.label,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sheet grabber — 36×5, radius 2.5, `#3C3C43` @ 0.3.
+class LaniAppleGrabber extends StatelessWidget {
+  const LaniAppleGrabber({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 36,
+        height: 5,
+        decoration: BoxDecoration(
+          color: LaniOcean.ink2.withValues(alpha: 0.30),
+          borderRadius: BorderRadius.circular(2.5),
+        ),
+      ),
+    );
+  }
+}

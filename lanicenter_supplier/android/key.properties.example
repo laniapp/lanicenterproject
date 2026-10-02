@@ -1,0 +1,9 @@
+# Copy to android/key.properties and fill in values for Play Store / release builds.
+# Do NOT commit real passwords or the keystore file.
+#
+# storePassword=***
+# keyPassword=***
+# keyAlias=lanicenter_supplier
+# storeFile=/absolute/path/to/lanicenter-supplier-upload.jks
+#
+# Then: flutter build appbundle --release

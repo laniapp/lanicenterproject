@@ -1,0 +1,60 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "name": "Lani Father",
+    "version": "1.0.0",
+    "description": "One design system for buyer, supplier, and ops — all screen sizes."
+  },
+  "color": {
+    "brand": {
+      "primary": { "$type": "color", "$value": "#0F3D2E" },
+      "primary-mid": { "$type": "color", "$value": "#1A5C45" },
+      "primary-soft": { "$type": "color", "$value": "#E7F2EC" },
+      "accent": { "$type": "color", "$value": "#C4A35A" },
+      "accent-soft": { "$type": "color", "$value": "#F5EEDC" }
+    },
+    "neutral": {
+      "ink": { "$type": "color", "$value": "#0B0F0E" },
+      "muted": { "$type": "color", "$value": "#5B6B66" },
+      "line": { "$type": "color", "$value": "#D7E0DC" },
+      "canvas": { "$type": "color", "$value": "#EEF2F0" },
+      "surface": { "$type": "color", "$value": "#FFFFFF" }
+    },
+    "rail": {
+      "bg": { "$type": "color", "$value": "#121816" },
+      "active": { "$type": "color", "$value": "#24332D" },
+      "text": { "$type": "color", "$value": "#E8EFEC" },
+      "text-muted": { "$type": "color", "$value": "#9AADA4" }
+    },
+    "semantic": {
+      "success": { "$type": "color", "$value": "#15803D" },
+      "warning": { "$type": "color", "$value": "#C2410C" },
+      "danger": { "$type": "color", "$value": "#B91C1C" },
+      "info": { "$type": "color", "$value": "#1D4ED8" }
+    }
+  },
+  "breakpoint": {
+    "phone": { "$type": "dimension", "$value": "599px" },
+    "tablet": { "$type": "dimension", "$value": "1023px" },
+    "desktop": { "$type": "dimension", "$value": "1024px" },
+    "wide": { "$type": "dimension", "$value": "1440px" }
+  },
+  "spacing": {
+    "xs": { "$type": "spacing", "$value": "4px" },
+    "sm": { "$type": "spacing", "$value": "8px" },
+    "md": { "$type": "spacing", "$value": "12px" },
+    "lg": { "$type": "spacing", "$value": "16px" },
+    "xl": { "$type": "spacing", "$value": "24px" },
+    "xxl": { "$type": "spacing", "$value": "32px" }
+  },
+  "borderRadius": {
+    "sm": { "$type": "borderRadius", "$value": "8px" },
+    "md": { "$type": "borderRadius", "$value": "12px" },
+    "lg": { "$type": "borderRadius", "$value": "16px" },
+    "xl": { "$type": "borderRadius", "$value": "20px" }
+  },
+  "fontFamilies": {
+    "sans": { "$type": "fontFamilies", "$value": "Sora" },
+    "arabic": { "$type": "fontFamilies", "$value": "Noto Sans Arabic" }
+  }
+}

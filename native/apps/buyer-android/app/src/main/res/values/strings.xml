@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lani Center</string>
+    <!-- Web OAuth client ID (serverClientId) for Google ID tokens. Same as Flutter GOOGLE_SERVER_CLIENT_ID. -->
+    <string name="google_server_client_id" translatable="false">1044838992864-89j558diqar7oc0aier444gkjdf83fjm.apps.googleusercontent.com</string>
+    <string name="privacy_url" translatable="false">https://lanicenter.com/privacy</string>
+    <string name="terms_url" translatable="false">https://lanicenter.com/terms</string>
+</resources>

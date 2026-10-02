@@ -1,0 +1,25 @@
+{
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "lani-center",
+                    "appId": "1:810942201147:android:d01fb2657a9729136c8b1e",
+                    "fileOutput": "android/app/google-services.json"
+                }
+            },
+            "dart": {
+                "lib/firebase_options.dart": {
+                    "projectId": "lani-center",
+                    "configurations": {
+                        "android": "1:810942201147:android:d01fb2657a9729136c8b1e",
+                        "ios": "1:810942201147:ios:84e7a954b9bb564a6c8b1e",
+                        "macos": "1:810942201147:ios:4d9464bc24113d186c8b1e",
+                        "web": "1:810942201147:web:a9facb42b2a684a26c8b1e",
+                        "windows": "1:810942201147:web:06d2079022a5b5746c8b1e"
+                    }
+                }
+            }
+        }
+    }
+}

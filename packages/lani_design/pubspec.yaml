@@ -1,0 +1,53 @@
+name: lani_design
+description: Lani Center design system — Ocean blue (#2563EB) + Forui (shadcn-style) for buyer, supplier, and admin
+publish_to: 'none'
+version: 2.6.0
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  forui: ^0.25.0
+  fresnel: ^0.1.0
+  go_router: ^14.8.1
+  google_fonts: ^6.2.1
+  dio: ^5.8.0+1
+  path_provider: ^2.1.5
+  open_filex: ^4.7.0
+  lottie: ^3.3.1
+  liquid_glass_widgets: 1.6.1
+  lani_kyant_glass:
+    path: ../lani_kyant_glass
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  forui_cli: ^0.25.0
+
+flutter:
+  assets:
+    - assets/lottie/
+  fonts:
+    - family: Nunito Sans
+      fonts:
+        - asset: assets/fonts/Nunito_Sans/NunitoSans.ttf
+        - asset: assets/fonts/Nunito_Sans/NunitoSans-Italic.ttf
+          style: italic
+    - family: Ubuntu
+      fonts:
+        - asset: assets/fonts/Ubuntu/Ubuntu-R.ttf
+          weight: 400
+        - asset: assets/fonts/Ubuntu/Ubuntu-M.ttf
+          weight: 500
+        - asset: assets/fonts/Ubuntu/Ubuntu-B.ttf
+          weight: 700
+    - family: NRT
+      fonts:
+        - asset: assets/fonts/NRT/NRT-Reg.ttf
+          weight: 400
+    - family: Peshang
+      fonts:
+        - asset: assets/fonts/Peshang/Peshang_Des_2.ttf
+          weight: 400
+  uses-material-design: true

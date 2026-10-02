@@ -1,0 +1,69 @@
+Canonical hosts — one tunnel only (Lani Center)
+================================================
+
+Server (.env) now uses mains only — short aliases removed.
+
+Keep (Tunnel → **Lani Center**):
+  lanicenter.com
+  m.lanicenter.com             (Facebook-style mobile store — phones only)
+  app.lanicenter.com
+  api.lanicenter.com
+  download.lanicenter.com      (APK/EXE + install SSO `/go` `/dl`)
+  supplier.lanicenter.com      (legacy closed ops host)
+  admin.lanicenter.com         (legacy closed ops host)
+  staff.lanicenter.com          (legacy; redirects → admin in app)
+  docs.lanicenter.com
+  pos-api.lanicenter.com       RETIRED — delete DNS/tunnel; use api.lanicenter.com/api/pos only
+
+Delete from Cloudflare DNS (short names / second tunnel):
+  * (wildcard)
+  bazar, dukan, idara, jumla, jwmla, markaz, mawred, panel,
+  seller, sellers, souq, vendor
+  …and any other Tunnel row whose Content is **lani-aliases**
+
+www → systeme.io (not the tunnel):
+  1. Delete Tunnel row: www
+  2. Add CNAME www → d3db9s1vc8j9pk.cloudfront.net  (DNS only / grey)
+  3. Add CNAME _3409ffec366baeece131517d82b1d85e →
+       _3f61e6022b113fd9d1b24ec770d2b0e7.jkddzztszm.acm-validations.aws  (DNS only)
+
+Email (Cloudflare Email Routing — inbound; keep until ISP opens :25):
+  MX + SPF: include:_spf.mx.cloudflare.net include:_spf.google.com include:_spf.resend.com include:mxsspf.sendpulse.com include:spf.brevo.com
+  Resend: resend._domainkey TXT + send MX/TXT (verified)
+  DMARC: p=none → contact@
+  Brevo branding (optional — campaign link/image branding):
+    CNAME brevo → brevo-lanicenter-com.brand.brevosend.com (DNS only)
+    CNAME r.brevo → brevo-lanicenter-com.r.brand.brevosend.com (DNS only)
+    CNAME img.brevo → brevo-lanicenter-com.img.brand.brevosend.com (DNS only)
+  contact@lanicenter.com → Email Worker lani-inbound-mail
+    (+ forward copy to lanicenter1@gmail.com)
+  noreply@lanicenter.com → Email Worker lani-inbound-mail
+  mail.lanicenter.com → Tunnel → SnappyMail webmail (:8888) for contact@ IMAP
+    (NOT direct A to WAN — ISP blocks inbound; MX stays Cloudflare Email Routing)
+
+Outbound OTP (forever-free fallback + SMTP last resort):
+  MAIL_PROVIDER=auto
+  MAIL_FALLBACK_ORDER=brevo,sendpulse,resend,smtp
+  # Add BREVO_API_KEY / SENDPULSE_API_KEY / RESEND_API_KEY as you verify each.
+  Local lani-mail AUTH noreply@ → relay smtp.gmail.com:587
+  RELAY_USER=lanicenter1@gmail.com (App Password in deploy/mail/mail.secrets.env)
+  Do NOT MX-cutover to home WAN while :25 blocked
+
+IMAP staff (LAN/Tailscale):
+  mail.lanicenter.com:993 or 192.168.1.92:993
+  user contact@lanicenter.com — password in deploy/mail/contact-password.txt
+
+Local: cloudflared-aliases.service is stopped/disabled.
+Main tunnel service: cloudflared (Lani Center) stays running.
+
+Applied via API (2026-08-10):
+- Deleted short-name + wildcard tunnel CNAMEs (lani-aliases)
+- Kept mains on Lani Center tunnel
+- www → CloudFront (systeme.io), ACM validation CNAME added
+- Refresh systeme.io Custom domains until Validated
+
+Applied 2026-08-11:
+- Removed Brevo DNS (brevo1/2 DKIM, branding CNAMEs, brevo-code TXT, Brevo DMARC)
+- DMARC reset to p=none rua=contact@lanicenter.com
+- SPF: v=spf1 include:_spf.mx.cloudflare.net include:_spf.google.com ~all
+- Inbound Worker path tested OK (external Gmail → CF MX → Worker → local INBOX)

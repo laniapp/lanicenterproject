@@ -1,0 +1,281 @@
+// Seller = vendor/business. SellerStaff = panel logins. Not buyers / not platform operators.
+
+model Seller {
+  id           String         @id @default(uuid())
+  name         String         @unique
+  businessType BusinessType   @default(MWFRED_SELLER)
+  phone        String
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  staff        SellerStaff[]
+  products     Product[]
+  categories   Category[]
+  apiKeys      ApiKey[]
+  orders       Order[]
+  permissions  Permission[]
+  roles        SellerRole[]
+
+  @@map("sellers")
+}
+
+/// Seller panel staff — not app buyers, not platform operators.
+model SellerStaff {
+  id            String                  @id @default(uuid())
+  email         String                  @unique
+  passwordHash  String
+  name          String
+  username      String?                 @unique
+  avatarUrl     String?
+  role          Role                    @default(SUPPORT_AGENT)
+  mfaSecret     String?
+  mfaEnabled    Boolean                 @default(false)
+  isActive      Boolean                 @default(true)
+  status        StaffStatus             @default(ACTIVE)
+  bannedUntil   DateTime?
+  banReason     String?
+  bannedAt      DateTime?
+  bannedById    String?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  phoneNumber   String?                 @unique
+  phoneVerified Boolean                 @default(false)
+  sellerId      String?
+  seller        Seller?                 @relation(fields: [sellerId], references: [id])
+  sellerRoleId  String?
+  sellerRole    SellerRole?             @relation("StaffSellerRole", fields: [sellerRoleId], references: [id], onDelete: SetNull)
+  auditLogs     AuditLog[]
+  permissions   SellerStaffPermission[]
+  passkeys      Passkey[]
+
+  @@map("seller_staff")
+}
+
+model Passkey {
+  id            String      @id @default(uuid())
+  sellerStaffId String
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  credentialId  String      @unique
+  publicKey     String
+  counter       Int         @default(0)
+  deviceType    String?
+  backedUp      Boolean     @default(false)
+  transports    String[]    @default([])
+  label         String?
+  createdAt     DateTime    @default(now())
+  lastUsedAt    DateTime?
+
+  @@map("passkeys")
+}
+
+model Permission {
+  id        String                  @id @default(uuid())
+  key       String
+  sellerId  String
+  seller    Seller                  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  staff     SellerStaffPermission[]
+  roles     RolePermission[]
+  createdAt DateTime                @default(now())
+
+  @@unique([sellerId, key])
+  @@map("permissions")
+}
+
+model SellerStaffPermission {
+  sellerStaffId String
+  permissionId  String
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  permission    Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([sellerStaffId, permissionId])
+  @@map("seller_staff_permissions")
+}
+
+model SellerRole {
+  id          String           @id @default(uuid())
+  name        String
+  fullAccess  Boolean          @default(false)
+  sellerId    String
+  seller      Seller           @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  permissions RolePermission[]
+  staff       SellerStaff[]    @relation("StaffSellerRole")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([sellerId, name])
+  @@map("seller_roles")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         SellerRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Product {
+  id                String    @id @default(uuid())
+  sku               String    @unique
+  barcode           String?
+  nameEn            String
+  nameCkb           String
+  nameAr            String?
+  category          String
+  brand             String
+  colors            String?
+  productType       String?
+  productModel      String?
+  size              String?
+  summary           String?
+  paidPriceUsd      Decimal?  @db.Decimal(10, 2)
+  wholesalePriceUsd Decimal?  @db.Decimal(10, 2)
+  retailPriceUsd    Decimal?  @db.Decimal(10, 2)
+  dividerPriceUsd   Decimal?  @db.Decimal(10, 2)
+  costPriceUsd      Decimal   @db.Decimal(10, 2)
+  basePriceUsd      Decimal   @db.Decimal(10, 2)
+  wholesaleMoq      Int       @default(1)
+  dividerMoq        Int       @default(1)
+  isAvailable       Boolean   @default(true)
+  stockSuly         Int       @default(0)
+  stockErbil        Int       @default(0)
+  stockReserved     Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  image             String?
+  sellerId          String?
+  seller            Seller?   @relation(fields: [sellerId], references: [id])
+
+  @@map("products")
+}
+
+model Category {
+  id        String     @id @default(uuid())
+  nameEn    String
+  nameCkb   String
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
+  sellerId  String
+  seller    Seller     @relation(fields: [sellerId], references: [id])
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("categories")
+}
+
+model ApiKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  sellerId  String
+  seller    Seller   @relation(fields: [sellerId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@map("api_keys")
+}
+
+model Order {
+  id                String      @id @default(uuid())
+  status            OrderStatus @default(PENDING)
+  customerName      String
+  phone             String
+  governorate       String
+  district          String
+  landmark          String
+  parcelsCount      Int         @default(1)
+  totalUsd          Decimal     @db.Decimal(10, 2)
+  exchangeRate      Decimal     @db.Decimal(10, 2)
+  codAmountIqd      Decimal     @db.Decimal(12, 2)
+  vip               Boolean     @default(false)
+  paymentMethod     String      @default("COD")
+  paymentStatus     String      @default("NOT_REQUIRED")
+  externalPaymentId String?
+  paymentMeta       Json?
+  buyerId           String?
+  reservedUntil     DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  sellerId          String?
+  seller            Seller?     @relation(fields: [sellerId], references: [id])
+
+  @@index([externalPaymentId])
+  @@index([buyerId])
+  @@index([paymentStatus])
+  @@map("orders")
+}
+
+model FinancialLedger {
+  id            String   @id @default(uuid())
+  walletFIB     Decimal  @default(0) @db.Decimal(15, 2)
+  walletFastPay Decimal  @default(0) @db.Decimal(15, 2)
+  walletZain    Decimal  @default(0) @db.Decimal(15, 2)
+  walletQiCard  Decimal  @default(0) @db.Decimal(15, 2)
+  updatedAt     DateTime @updatedAt
+
+  @@map("financial_ledgers")
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+// Phone OTP challenges — only SHA-256 hashes are stored, never plaintext codes.
+model PhoneOtp {
+  phone     String   @id
+  codeHash  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+  @@map("phone_otps")
+}
+
+model AuditLog {
+  id            String      @id @default(uuid())
+  sellerStaffId String
+  action        String
+  metadata      Json
+  ipAddress     String
+  timestamp     DateTime    @default(now())
+  sellerStaff   SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}
+
+enum BusinessType {
+  JWMLA_SELLER
+  MWFRED_SELLER
+  DIVIDER
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  WAREHOUSE_STAFF
+  LOGISTICS_DRIVER
+  SUPPORT_AGENT
+}
+
+enum StaffStatus {
+  ACTIVE
+  TEMP_BANNED
+  PERM_BANNED
+  REMOVED
+}
+
+enum OrderStatus {
+  PENDING
+  AWAITING_PAYMENT
+  PROCESSING
+  DISPATCHED
+  DELIVERED
+  RETURNED
+  FAILED
+}

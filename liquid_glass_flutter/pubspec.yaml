@@ -1,0 +1,30 @@
+name: liquid_glass_flutter
+description: Exact Flutter recreation of Kyant LiquidGlassApp (Compose catalog) — zero intentional UI changes.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  liquid_glass_widgets: 1.6.1
+  image_picker: ^1.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/wallpaper_light.webp
+    - assets/system_home_screen_light.webp
+    - assets/clock_sdf.webp
+  shaders:
+    - shaders/kyant_refraction.frag
+    - shaders/kyant_sdf.frag
+    - shaders/kyant_highlight.frag

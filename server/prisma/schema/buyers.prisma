@@ -1,0 +1,193 @@
+// Website / app customers (buyers) — not seller staff, not marketplace ops.
+model Buyer {
+  id            String              @id @default(uuid())
+  email         String?             @unique
+  phone         String?             @unique
+  name          String
+  /// Profile photo path under /uploads/… (optional).
+  avatarUrl     String?
+  passwordHash  String?
+  /// Google account subject (stable unique id from ID token `sub`).
+  googleSub     String?             @unique
+  /// Authenticator (TOTP) — optional second factor on sign-in.
+  mfaSecret     String?
+  mfaEnabled    Boolean             @default(false)
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  wishlist      WishlistItem[]
+  cartItems     CartItem[]
+  refreshTokens BuyerRefreshToken[]
+  reviews       ProductReview[]
+  addresses     BuyerAddress[]
+  sellerReviews SellerReview[]
+  deviceTokens  BuyerDeviceToken[]
+  orders        Order[]
+  orderThreads  OrderThread[]
+  loyalty       LoyaltyAccount?
+  savedSellers  SavedSeller[]
+  rfqs          Rfq[]
+  memberships   BuyerMembership[]
+  membershipPurchases MembershipPurchase[]
+
+  @@map("buyers")
+}
+
+/// Paid buyer plans (Market Plus = free ship + early deals).
+model BuyerMembership {
+  id        String   @id @default(uuid())
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  /// PLUS
+  plan      String   @default("PLUS")
+  startsAt  DateTime @default(now())
+  endsAt    DateTime
+  amountIqd Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([buyerId, isActive, endsAt])
+  @@map("buyer_memberships")
+}
+
+/// Market Plus purchase attempts (payment lifecycle, no refunds).
+model MembershipPurchase {
+  id                String    @id @default(uuid())
+  buyerId           String
+  buyer             Buyer     @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  /// plus_30 | plus_90 | plus_365 | custom
+  planId            String
+  planDays          Int
+  amountIqd         Int
+  /// COD | FIB | FASTPAY | ZAIN | QI
+  paymentMethod     String
+  /// PENDING | PAID | FAILED | CANCELLED | EXPIRED
+  paymentStatus     String    @default("PENDING")
+  /// Set once activateMarketPlus() succeeds for this purchase.
+  membershipId      String?
+  externalPaymentId String?
+  reservedUntil     DateTime?
+  paymentMeta       Json?
+  /// Market Plus purchases are never refundable.
+  refundable        Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([buyerId, createdAt])
+  @@index([externalPaymentId])
+  @@index([paymentStatus])
+  @@map("membership_purchases")
+}
+
+/// FCM device tokens for background order alerts.
+model BuyerDeviceToken {
+  id        String   @id @default(uuid())
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String   @default("unknown")
+  lang      String   @default("en")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([buyerId])
+  @@map("buyer_device_tokens")
+}
+
+model BuyerAddress {
+  id          String   @id @default(uuid())
+  buyerId     String
+  buyer       Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  fullName    String
+  phone       String
+  governorate String
+  district    String
+  landmark    String
+  latitude    Float?
+  longitude   Float?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([buyerId])
+  @@map("buyer_addresses")
+}
+
+model SellerReview {
+  id        String   @id @default(uuid())
+  sellerId  String
+  seller    Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([buyerId, sellerId])
+  @@index([sellerId, createdAt])
+  @@map("seller_reviews")
+}
+
+model CartItem {
+  id        String         @id @default(uuid())
+  buyerId   String
+  buyer     Buyer          @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// SKU line identity — required for multi-variant carts.
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity  Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([buyerId, productId, variantId])
+  @@index([buyerId])
+  @@index([variantId])
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid())
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([buyerId, productId])
+  @@index([buyerId])
+  @@map("wishlist_items")
+}
+
+model BuyerRefreshToken {
+  id         String    @id @default(uuid())
+  buyerId    String
+  buyer      Buyer     @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  /// Set when rotated; reuse of a consumed token revokes all buyer sessions.
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([buyerId])
+  @@map("buyer_refresh_tokens")
+}
+
+model ProductReview {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  buyerId   String
+  buyer     Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([buyerId, productId])
+  @@index([productId, createdAt])
+  @@map("product_reviews")
+}

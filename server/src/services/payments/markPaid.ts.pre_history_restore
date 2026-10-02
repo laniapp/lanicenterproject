@@ -1,0 +1,137 @@
+// File: server/src/services/payments/markPaid.ts
+import { prisma } from '../../db.js';
+import { amountsMatchIqd, toIntegerIqd } from './iqd.js';
+import { finalizeStock, releaseStock, type ReserveLine } from './stock.js';
+import type { PaymentMethodId } from './types.js';
+
+const ledgerField: Record<Exclude<PaymentMethodId, 'COD'>, string> = {
+  FIB: 'walletFIB',
+  FASTPAY: 'walletFastPay',
+  ZAIN: 'walletZain',
+  QI: 'walletQiCard'
+};
+
+const balanceSettingKey: Record<Exclude<PaymentMethodId, 'COD'>, string> = {
+  FIB: 'walletFibBalance',
+  FASTPAY: 'walletFastPayBalance',
+  ZAIN: 'walletZainBalance',
+  QI: 'walletQiBalance'
+};
+
+function linesFromMeta(meta: any): ReserveLine[] {
+  const lines = meta?.lines;
+  if (!Array.isArray(lines)) return [];
+  return lines
+    .map((l: any) => ({
+      productId: String(l.productId || ''),
+      quantity: Math.max(1, Number(l.quantity) || 1)
+    }))
+    .filter((l: ReserveLine) => l.productId);
+}
+
+async function creditLedger(
+  sellerId: string | null | undefined,
+  method: Exclude<PaymentMethodId, 'COD'>,
+  amountIqd: number
+) {
+  const amount = toIntegerIqd(amountIqd);
+  if (amount <= 0) return;
+
+  let ledger = await (prisma as any).financialLedger.findFirst();
+  if (!ledger) {
+    ledger = await (prisma as any).financialLedger.create({ data: {} });
+  }
+  const field = ledgerField[method];
+  const current = Number(ledger[field] || 0);
+  await (prisma as any).financialLedger.update({
+    where: { id: ledger.id },
+    data: { [field]: current + amount }
+  });
+
+  if (sellerId) {
+    const key = `seller:${sellerId}:${balanceSettingKey[method]}`;
+    const existing = await prisma.setting.findUnique({ where: { key } });
+    const prev = existing ? Number(existing.value || 0) : current;
+    await prisma.setting.upsert({
+      where: { key },
+      create: { key, value: String(prev + amount) },
+      update: { value: String(prev + amount) }
+    });
+  }
+}
+
+/**
+ * Idempotent: only transitions PENDING → PAID once.
+ * Never trust the client — call only after provider confirmation.
+ */
+export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number) {
+  const order = await (prisma as any).order.findUnique({ where: { id: orderId } });
+  if (!order) return { ok: false as const, reason: 'not_found' };
+  if (order.paymentStatus === 'PAID') return { ok: true as const, already: true };
+  if (order.paymentMethod === 'COD') {
+    return { ok: false as const, reason: 'cod_order' };
+  }
+  if (order.paymentStatus !== 'PENDING') {
+    return { ok: false as const, reason: `status_${order.paymentStatus}` };
+  }
+
+  const expected = toIntegerIqd(order.codAmountIqd);
+  if (confirmedAmountIqd != null && !amountsMatchIqd(confirmedAmountIqd, expected)) {
+    return { ok: false as const, reason: 'amount_mismatch' };
+  }
+
+  const meta = (order.paymentMeta as any) || {};
+  const lines = linesFromMeta(meta);
+
+  await (prisma as any).order.update({
+    where: { id: orderId },
+    data: {
+      paymentStatus: 'PAID',
+      status: 'PROCESSING',
+      paymentMeta: {
+        ...meta,
+        paidAt: new Date().toISOString()
+      }
+    }
+  });
+
+  if (lines.length) {
+    await finalizeStock(lines);
+  }
+
+  await creditLedger(
+    order.sellerId,
+    order.paymentMethod as Exclude<PaymentMethodId, 'COD'>,
+    expected
+  );
+
+  // Clear buyer cart after successful pay
+  if (order.buyerId) {
+    await (prisma as any).cartItem.deleteMany({ where: { buyerId: order.buyerId } });
+  }
+
+  return { ok: true as const, already: false };
+}
+
+export async function markOrderFailedOrExpired(
+  orderId: string,
+  next: 'FAILED' | 'EXPIRED'
+) {
+  const order = await (prisma as any).order.findUnique({ where: { id: orderId } });
+  if (!order) return;
+  if (order.paymentStatus === 'PAID') return;
+  if (order.paymentStatus !== 'PENDING') return;
+
+  const meta = (order.paymentMeta as any) || {};
+  const lines = linesFromMeta(meta);
+  if (lines.length) await releaseStock(lines);
+
+  await (prisma as any).order.update({
+    where: { id: orderId },
+    data: {
+      paymentStatus: next,
+      status: 'FAILED',
+      paymentMeta: { ...meta, closedAt: new Date().toISOString(), closeReason: next }
+    }
+  });
+}

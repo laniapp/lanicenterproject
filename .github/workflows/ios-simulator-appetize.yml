@@ -1,0 +1,151 @@
+# Build iOS *Simulator* apps for browser preview (Appetize.io free tier).
+# Device Sideloadly IPAs cannot run in online Mac desktops or Appetize —
+# you need a simulator .app (this workflow).
+#
+# Free path:
+# 1) Run this workflow → download *-simulator.zip
+# 2) Sign up free at https://appetize.io → Upload → open browser emulator
+# Optional: set repo secret APPETIZE_API_TOKEN to auto-upload and print a URL.
+
+name: iOS Simulator (Appetize)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which Flutter app to build for simulator
+        required: true
+        type: choice
+        options:
+          - lanicenter
+          - lanicenter_supplier
+          - lanicenter_admin
+        default: lanicenter
+
+concurrency:
+  group: ios-sim-${{ github.event.inputs.app }}
+  cancel-in-progress: true
+
+jobs:
+  build-simulator:
+    name: Build ${{ github.event.inputs.app }} simulator
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ${{ github.event.inputs.app }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Materialize public .env from example
+        run: |
+          set -euo pipefail
+          if [[ ! -f .env ]]; then
+            test -f .env.example
+            cp .env.example .env
+          fi
+
+      - name: Ensure iOS + CocoaPods
+        run: |
+          set -euo pipefail
+          flutter precache --ios
+          if [[ ! -d ios ]]; then
+            flutter create --platforms=ios .
+          fi
+          flutter build ios --config-only --debug --simulator --no-codesign || \
+            flutter build ios --config-only --debug --no-codesign
+          cd ios && pod install --repo-update
+
+      - name: Build for iOS Simulator
+        run: |
+          set -euo pipefail
+          flutter build ios --simulator --debug --no-codesign
+          # Also ensure xcodebuild product exists
+          cd ios
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ../build/ios-sim-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=- \
+            build
+          cd ..
+
+      - name: Zip Runner.app for Appetize
+        id: zip
+        run: |
+          set -euo pipefail
+          APP=""
+          for cand in \
+            build/ios-sim-derived/Build/Products/Debug-iphonesimulator/Runner.app \
+            build/ios/iphonesimulator/Runner.app \
+            build/ios/Debug-iphonesimulator/Runner.app; do
+            if [[ -d "$cand" ]]; then APP="$cand"; break; fi
+          done
+          if [[ -z "$APP" ]]; then
+            APP="$(find build -path '*iphonesimulator*/Runner.app' -type d 2>/dev/null | head -1 || true)"
+          fi
+          test -n "$APP" && test -d "$APP"
+          echo "Zipping $APP"
+          NAME="${{ github.event.inputs.app }}"
+          OUT="${GITHUB_WORKSPACE}/${NAME}-simulator.zip"
+          (
+            cd "$(dirname "$APP")"
+            zip -qr "$OUT" "$(basename "$APP")"
+          )
+          ls -lah "$OUT"
+          SIZE=$(stat -f%z "$OUT")
+          test "$SIZE" -gt 1000000
+          echo "zip=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload simulator zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.inputs.app }}-simulator
+          path: ${{ github.event.inputs.app }}-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload to Appetize.io (optional)
+        env:
+          APPETIZE_API_TOKEN: ${{ secrets.APPETIZE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${APPETIZE_API_TOKEN:-}" ]]; then
+            echo "### Appetize (manual)" >> "$GITHUB_STEP_SUMMARY"
+            echo "1. Download artifact \`${{ github.event.inputs.app }}-simulator\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "2. Free account: https://appetize.io — Upload → choose the zip" >> "$GITHUB_STEP_SUMMARY"
+            echo "3. Or: \`gh secret set APPETIZE_API_TOKEN\` then re-run for auto link" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ZIP="${GITHUB_WORKSPACE}/${{ github.event.inputs.app }}-simulator.zip"
+          # Appetize direct upload is multipart on v1 with X-API-KEY (v2 JSON-only rejects -F).
+          RESP=$(curl -sS --http1.1 \
+            "https://api.appetize.io/v1/apps" \
+            -H "X-API-KEY: ${APPETIZE_API_TOKEN}" \
+            -F "file=@${ZIP}" \
+            -F "platform=ios")
+          echo "$RESP" | tee appetize-response.json
+          KEY=$(echo "$RESP" | jq -r '.publicKey // empty')
+          if [[ -z "$KEY" || "$KEY" == "null" ]]; then
+            echo "Appetize upload failed — upload the zip manually at https://appetize.io/upload"
+            exit 1
+          fi
+          URL="https://appetize.io/app/${KEY}"
+          echo "### Appetize preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Open ${{ github.event.inputs.app }} in browser](${URL})" >> "$GITHUB_STEP_SUMMARY"
+          echo "Browser emulator: $URL"

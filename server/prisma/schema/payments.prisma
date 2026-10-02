@@ -1,0 +1,110 @@
+// Money: ledgers, settlements, payouts. FinancialLedger is LEGACY.
+enum OrderSettlementStatus {
+  HELD
+  RELEASABLE
+  RELEASED
+  REFUNDED
+  CANCELLED
+}
+
+enum PayoutRequestStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  REJECTED
+}
+
+model WalletLedgerEntry {
+  id        String   @id @default(uuid())
+  sellerId  String
+  seller    Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  provider  String
+  direction String
+  amountIqd Decimal  @db.Decimal(15, 2)
+  orderId   String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([sellerId, createdAt])
+  @@map("wallet_ledger_entries")
+}
+
+/// Per-order escrow snapshot. Fee % frozen at capture time.
+model OrderSettlement {
+  id                 String                @id @default(uuid())
+  orderId            String                @unique
+  order              Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sellerId           String
+  seller             Seller                @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  grossIqd           Decimal               @db.Decimal(15, 2)
+  feePercentSnapshot Decimal               @db.Decimal(5, 2)
+  feeIqd             Decimal               @db.Decimal(15, 2)
+  netSellerIqd       Decimal               @db.Decimal(15, 2)
+  paymentMethod      String?
+  status             OrderSettlementStatus @default(HELD)
+  capturedAt         DateTime?
+  releasableAt       DateTime?
+  releasedAt         DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@index([sellerId, status])
+  @@index([status, releasableAt])
+  @@map("order_settlements")
+}
+
+/// Platform money movement (escrow / revenue / seller payable / paid).
+model PlatformLedgerEntry {
+  id             String   @id @default(uuid())
+  /// PLATFORM_ESCROW | PLATFORM_REVENUE | SELLER_PAYABLE | SELLER_PAID
+  accountType    String
+  /// PAYMENT_CAPTURED | COD_CAPTURED | FEE_RETAINED | SETTLEMENT_RELEASE | PAYOUT | REFUND | ADJUSTMENT
+  entryType      String
+  sellerId       String?
+  seller         Seller?  @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  orderId        String?
+  paymentMethod  String?
+  grossIqd       Decimal  @db.Decimal(15, 2)
+  feeIqd         Decimal  @default(0) @db.Decimal(15, 2)
+  netIqd         Decimal  @db.Decimal(15, 2)
+  idempotencyKey String   @unique
+  meta           Json?
+  createdAt      DateTime @default(now())
+
+  @@index([sellerId, createdAt])
+  @@index([orderId])
+  @@index([accountType, createdAt])
+  @@map("platform_ledger_entries")
+}
+
+model PayoutRequest {
+  id               String              @id @default(uuid())
+  sellerId         String
+  seller           Seller              @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  amountIqd        Decimal             @db.Decimal(15, 2)
+  provider         String              @default("manual")
+  status           PayoutRequestStatus @default(PENDING)
+  staffNote        String?
+  /// SYSTEM | platform operator id
+  createdBy        String?
+  externalRef      String?
+  paidAt           DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@index([sellerId, status])
+  @@map("payout_requests")
+}
+
+/// LEGACY global wallet row — do not credit for new money flows.
+model FinancialLedger {
+  id            String   @id @default(uuid())
+  walletFIB     Decimal  @default(0) @db.Decimal(15, 2)
+  walletFastPay Decimal  @default(0) @db.Decimal(15, 2)
+  walletZain    Decimal  @default(0) @db.Decimal(15, 2)
+  walletQiCard  Decimal  @default(0) @db.Decimal(15, 2)
+  updatedAt     DateTime @updatedAt
+
+  @@map("financial_ledgers")
+}

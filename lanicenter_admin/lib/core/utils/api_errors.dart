@@ -1,0 +1,96 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter_admin/core/theme/app_theme.dart';
+import 'package:lanicenter_admin/l10n/app_strings.dart';
+
+class ApiErrors {
+  ApiErrors._();
+
+  static const _fallback = {
+    'err_network': 'Network problem. Please try again.',
+    'err_unauthorized': 'Please sign in again.',
+    'err_forbidden': 'You do not have permission for this action.',
+    'err_generic': 'Something went wrong. Try again.',
+    'err_validation': 'Please check the form and try again.',
+    'toast_login_invalid': 'Invalid email or password.',
+    'err_platform_session_expired': 'Platform session expired.',
+    'err_platform_signin_required': 'Platform sign-in required.',
+    'err_only_platform_owner_staff': 'Only a platform OWNER can do this.',
+    'err_suspend_reason_required': 'Suspension reason is required.',
+    'err_email_password_required': 'Email and password are required.',
+    'err_name_email_password_required': 'Name, email, and password required.',
+    'err_password_min_6': 'Password must be at least 6 characters.',
+    'err_current_password_invalid': 'Current password is incorrect.',
+    'err_seller_name_required': 'Supporter name is required.',
+    'err_seller_name_exists': 'Supporter name already exists.',
+    'err_platform_email_in_use': 'Platform email already in use.',
+    'err_email_in_use': 'Email already in use.',
+    'err_cannot_deactivate_self': 'Cannot deactivate your own account.',
+  };
+
+  static String _t(AppStrings? s, String key) {
+    if (s != null) {
+      final v = s.t(key);
+      if (v != key) return v;
+    }
+    return _fallback[key] ?? key;
+  }
+
+  static String message(Object error, [AppStrings? s]) {
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      final data = error.response?.data;
+      String? key;
+      String? serverMsg;
+      if (data is Map) {
+        key = data['errorKey']?.toString();
+        serverMsg = (data['error'] ?? data['message'])?.toString();
+      } else if (data is String && data.trim().isNotEmpty) {
+        serverMsg = data.trim();
+      }
+
+      if (key != null && key.isNotEmpty) {
+        final localized = _t(s, key);
+        if (localized != key) return localized;
+        if (serverMsg != null && serverMsg.isNotEmpty) return serverMsg;
+      }
+
+      if (status == 401) return _t(s, 'err_unauthorized');
+      if (status == 403) {
+        if (serverMsg != null && serverMsg.isNotEmpty) return serverMsg;
+        return _t(s, 'err_forbidden');
+      }
+
+      if (error.type == DioExceptionType.connectionError ||
+          error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout ||
+          error.type == DioExceptionType.unknown) {
+        return _t(s, 'err_network');
+      }
+
+      if (serverMsg != null && serverMsg.isNotEmpty) return serverMsg;
+      if (status != null) return '${_t(s, 'err_generic')} (HTTP $status)';
+      return _t(s, 'err_generic');
+    }
+    return error.toString().isNotEmpty
+        ? error.toString()
+        : _t(s, 'err_generic');
+  }
+
+  static bool isForbidden(Object error) =>
+      error is DioException && error.response?.statusCode == 403;
+
+  static bool isUnauthorized(Object error) =>
+      error is DioException && error.response?.statusCode == 401;
+
+  static void showSnack(BuildContext context, WidgetRef ref, Object error) {
+    final s = ref.read(stringsProvider).valueOrNull;
+    showLaniErrorToast(context, message(error, s));
+  }
+
+  static void showMessage(BuildContext context, String text) {
+    showLaniToast(context, title: text);
+  }
+}

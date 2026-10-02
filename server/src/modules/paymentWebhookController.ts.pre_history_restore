@@ -1,0 +1,145 @@
+// File: server/src/modules/paymentWebhookController.ts
+import type { Request, Response } from 'express';
+import { prisma } from '../db.js';
+import {
+  credentialsFor,
+  getProvider,
+  isOnlineMethod,
+  loadOrgSettingsMap,
+  markOrderFailedOrExpired,
+  markOrderPaid,
+  toIntegerIqd
+} from '../services/payments/index.js';
+import { verifyZainRedirectToken } from '../services/payments/providers/zain.js';
+
+async function findOrderByExternalId(externalPaymentId: string) {
+  return (prisma as any).order.findFirst({
+    where: { externalPaymentId: String(externalPaymentId) }
+  });
+}
+
+async function confirmViaProvider(order: any) {
+  if (!isOnlineMethod(order.paymentMethod)) {
+    return { ok: false as const, reason: 'not_online' };
+  }
+  if (!order.sellerId || !order.externalPaymentId) {
+    return { ok: false as const, reason: 'missing_refs' };
+  }
+  const settings = await loadOrgSettingsMap(order.sellerId);
+  const creds = credentialsFor(order.paymentMethod, settings);
+  if (!creds) return { ok: false as const, reason: 'no_credentials' };
+
+  const provider = getProvider(order.paymentMethod);
+  // Prefer orderId for FastPay validate (we set externalPaymentId to order id for FP)
+  const lookupId =
+    order.paymentMethod === 'FASTPAY' ? order.id : String(order.externalPaymentId);
+  const status = await provider.getStatus(lookupId, creds);
+  if (status.status === 'PAID') {
+    return markOrderPaid(order.id, status.amountIqd);
+  }
+  if (status.status === 'FAILED' || status.status === 'EXPIRED') {
+    await markOrderFailedOrExpired(order.id, status.status);
+    return { ok: false as const, reason: status.status.toLowerCase() };
+  }
+  return { ok: false as const, reason: 'still_pending' };
+}
+
+export class PaymentWebhookController {
+  /** FIB callback — never trust body alone; re-fetch status from FIB. */
+  static async fibWebhook(req: Request, res: Response) {
+    try {
+      const paymentId = String(req.body?.id || req.body?.paymentId || '').trim();
+      if (!paymentId) return res.status(400).json({ error: 'payment id required' });
+      const order = await findOrderByExternalId(paymentId);
+      if (!order) return res.status(404).json({ error: 'order not found' });
+      const result = await confirmViaProvider(order);
+      res.json({ status: 'ok', result });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'FIB webhook failed' });
+    }
+  }
+
+  /** FastPay IPN — validate via FastPay API before PAID. */
+  static async fastpayIpn(req: Request, res: Response) {
+    try {
+      const merchantOrderId = String(
+        req.body?.merchant_order_id || req.body?.order_id || ''
+      ).trim();
+      if (!merchantOrderId) return res.status(400).json({ error: 'order id required' });
+      const order =
+        (await (prisma as any).order.findUnique({ where: { id: merchantOrderId } })) ||
+        (await findOrderByExternalId(merchantOrderId));
+      if (!order) return res.status(404).json({ error: 'order not found' });
+      const result = await confirmViaProvider(order);
+      res.json({ status: 'ok', result });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'FastPay IPN failed' });
+    }
+  }
+
+  /** ZainCash redirect/callback — verify JWT with merchant secret. */
+  static async zainCallback(req: Request, res: Response) {
+    try {
+      const token = String(req.query?.token || req.body?.token || '').trim();
+      if (!token) return res.status(400).json({ error: 'token required' });
+
+      // Find pending Zain orders and try secret verification against org credentials
+      const pending = await (prisma as any).order.findMany({
+        where: { paymentMethod: 'ZAIN', paymentStatus: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+        take: 50
+      });
+
+      for (const order of pending) {
+        if (!order.sellerId) continue;
+        const settings = await loadOrgSettingsMap(order.sellerId);
+        const creds = credentialsFor('ZAIN', settings);
+        if (!creds) continue;
+        try {
+          const verified = verifyZainRedirectToken(token, creds.apiKey);
+          if (verified.orderId && verified.orderId !== order.id) continue;
+          if (verified.status === 'PAID') {
+            const result = await markOrderPaid(order.id, verified.amountIqd);
+            return res.json({ status: 'ok', result });
+          }
+          if (verified.status === 'FAILED') {
+            await markOrderFailedOrExpired(order.id, 'FAILED');
+            return res.json({ status: 'ok', failed: true });
+          }
+        } catch {
+          // wrong secret for this org — try next
+        }
+      }
+      res.status(400).json({ error: 'Unable to verify ZainCash token.' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'ZainCash callback failed' });
+    }
+  }
+
+  /** Qi webhook — re-fetch status from Qi API. */
+  static async qiWebhook(req: Request, res: Response) {
+    try {
+      const paymentId = String(req.body?.paymentId || req.body?.id || '').trim();
+      if (!paymentId) return res.status(400).json({ error: 'payment id required' });
+      const order = await findOrderByExternalId(paymentId);
+      if (!order) return res.status(404).json({ error: 'order not found' });
+      const result = await confirmViaProvider(order);
+      res.json({ status: 'ok', result });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'Qi webhook failed' });
+    }
+  }
+
+  /** Shared confirm helper used by storefront poll. */
+  static async confirmOrderPayment(order: any) {
+    if (order.paymentStatus === 'PAID') return { ok: true as const, already: true };
+    if (order.reservedUntil && new Date(order.reservedUntil).getTime() < Date.now()) {
+      await markOrderFailedOrExpired(order.id, 'EXPIRED');
+      return { ok: false as const, reason: 'expired' };
+    }
+    return confirmViaProvider(order);
+  }
+}
+
+// silence unused import warning in some builds
+void toIntegerIqd;

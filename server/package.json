@@ -1,0 +1,80 @@
+{
+  "name": "lanicenter-backend",
+  "version": "1.0.0",
+  "description": "Production ERP Backend Server for Lani Center",
+  "main": "dist/server.js",
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate && tsc",
+    "start": "node dist/server.js",
+    "start:pm2": "pm2 start ecosystem.config.cjs",
+    "stop:pm2": "pm2 stop lanicenter-api",
+    "reload:pm2": "pm2 reload lanicenter-api",
+    "capacity:prep": "bash scripts/free-capacity-prep.sh",
+    "postinstall": "prisma generate",
+    "dev": "nodemon --exec npx tsx src/server.ts",
+    "create-owner": "tsx scripts/create-store-owner.mjs",
+    "create-platform-owner": "tsx scripts/create-platform-owner.mjs",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:push": "prisma db push",
+    "schema:create": "prisma db execute --file prisma/sql/create_all_tables.sql",
+    "schema:sync": "prisma db push",
+    "search:backfill": "tsx scripts/search-backfill.ts",
+    "search:smoke": "tsx scripts/search-smoke.ts",
+    "search:description": "tsx scripts/search-description-smoke.ts",
+    "rewatermark:products": "tsx scripts/rewatermark-products.ts",
+    "rewatermark:products:dry": "tsx scripts/rewatermark-products.ts --dry-run",
+    "install:lean": "npm ci --omit=optional && npm install --include=optional sharp",
+    "install:bg-removal": "npm install @imgly/background-removal-node"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "prisma": {
+    "schema": "prisma/schema"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
+    "@prisma/client": "^5.10.0",
+    "@simplewebauthn/server": "^11.0.0",
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.8.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.3",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "i18next": "^23.7.0",
+    "i18next-http-middleware": "^3.5.0",
+    "jsonwebtoken": "^9.0.2",
+    "jwks-rsa": "^4.1.0",
+    "multer": "^2.2.0",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^9.0.5",
+    "openai": "^4.104.0",
+    "otpauth": "^9.5.1",
+    "pdfkit": "^0.19.1",
+    "prisma": "^5.10.0",
+    "sharp": "^0.35.3"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/multer": "^2.2.0",
+    "@types/node": "^20.11.24",
+    "@types/node-cron": "^3.0.11",
+    "@types/nodemailer": "^8.0.1",
+    "@types/pdfkit": "^0.17.6",
+    "nodemon": "^3.1.0",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.7.1",
+    "typescript": "^5.8.3"
+  },
+  "optionalDependencies": {
+    "@imgly/background-removal-node": "^1.4.5"
+  }
+}

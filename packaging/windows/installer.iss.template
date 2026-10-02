@@ -1,0 +1,70 @@
+; Inno Setup 6 — Lani Center desktop installer template
+; Placeholders __…__ are filled by build-installer.ps1
+
+#define MyAppName "__DISPLAY_NAME__"
+#define MyAppVersion "__VERSION__"
+#define MyAppPublisher "Lani Center"
+#define MyAppURL "https://lanicenter.com"
+#define MyAppExeName "__BINARY__.exe"
+
+[Setup]
+AppId={{__INNO_APP_ID__}}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}
+AppUpdatesURL={#MyAppURL}
+DefaultDirName={autopf}\Lani Center\__INSTALL_FOLDER__
+DefaultGroupName=Lani Center
+AllowNoIcons=yes
+OutputDir=__OUTPUT_DIR__
+OutputBaseFilename=__OUTPUT_BASE__
+SetupIconFile=__ICON_FILE__
+WizardImageFile=__WIZARD_IMAGE__
+WizardSmallImageFile=__WIZARD_SMALL__
+WizardImageStretch=yes
+WizardStyle=modern
+Compression=lzma2/ultra64
+SolidCompression=yes
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayName={#MyAppName}
+VersionInfoVersion=__VERSION__.0
+VersionInfoCompany=Lani Center
+VersionInfoCopyright=Copyright (C) Lani Center
+VersionInfoDescription={#MyAppName} Setup
+VersionInfoProductName={#MyAppName}
+VersionInfoProductTextVersion=__VERSION__
+DisableProgramGroupPage=yes
+CloseApplications=yes
+RestartApplications=no
+MinVersion=10.0
+DisableWelcomePage=no
+SetupLogging=yes
+; Show publisher + app name clearly on the wizard
+InfoBeforeFile=
+ShowLanguageDialog=no
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "__SOURCE_DIR__\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Brand icon next to the installed app for Explorer / shortcuts
+Source: "__ICON_FILE__"; DestDir: "{app}"; DestName: "app_icon.ico"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; IconFilename: "{app}\app_icon.ico"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

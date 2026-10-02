@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Complete screen inventory · Supplier prototypes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../components/ui.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px; max-width: 1320px; margin-inline: auto; background: var(--color-bg-page); }
+    .hero { padding: 32px; color: white; border-radius: 24px; background: linear-gradient(135deg,#172554,#2563eb); }
+    .hero h1 { margin: 10px 0 8px; font-size: clamp(30px,5vw,48px); letter-spacing: -.04em; }
+    .hero p { max-width: 760px; color: #dbeafe; line-height: 1.6; }
+    .counts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .count { padding: 10px 14px; border-radius: 12px; background: #ffffff17; }
+    .count b { font-size: 22px; margin-inline-end: 5px; }
+    .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 34px; }
+    .section { margin: 0 0 44px; scroll-margin-top: 20px; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .section h2 { margin: 0; font-size: 24px; }
+    .section-head p { margin: 4px 0 0; color: var(--color-text-secondary); }
+    .journeys { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .flow, .group { padding: 18px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: 16px; box-shadow: var(--shadow-panel); }
+    .flow h3, .group h3 { margin: 0 0 5px; font-size: 15px; }
+    .flow p, .group p { margin: 0; color: var(--color-text-muted); font-size: 12px; }
+    .steps, .links { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; align-items: center; }
+    .step, .links a { padding: 7px 10px; border-radius: 999px; background: var(--color-bg-page); border: 1px solid var(--color-border-default); font-size: 11px; font-weight: 700; }
+    .step:hover, .links a:hover { border-color: var(--color-border-brand); color: var(--color-text-brand); }
+    .arrow { color: var(--color-text-muted); font-size: 12px; }
+    .inventory { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+    .group.wide { grid-column: span 2; }
+    .group-count { float: right; min-width: 27px; padding: 4px 7px; text-align: center; border-radius: 999px; color: var(--color-text-brand); background: #dbeafe; font: 800 11px/1 Inter,sans-serif; }
+    .footer-note { padding: 18px; border: 1px solid #93c5fd; border-radius: 14px; background: #eff6ff; color: #1e3a8a; line-height: 1.6; }
+    @media (max-width: 900px) { .journeys, .inventory { grid-template-columns: 1fr 1fr; } .group.wide { grid-column: span 1; } }
+    @media (max-width: 620px) { body { padding: 16px; } .hero { padding: 23px; } .journeys, .inventory { grid-template-columns: 1fr; } }
+  </style>
+<link rel="stylesheet" href="../../brand/brand.css"><script src="../components/liquid-glass.js" defer></script></head>
+<body>
+  <p><a class="btn btn-secondary btn-sm" href="../index.html">← Design kit</a></p>
+  <header class="hero">
+    <span class="badge" style="background:#ffffff1c;color:white">HANDOFF INDEX</span>
+    <h1>Complete supplier prototypes</h1>
+    <p>Every link below opens a rendered design—not a roadmap placeholder. Use the journeys for task review, then inspect the complete web-page and mobile-frame inventories for implementation coverage.</p>
+    <div class="counts"><span class="count"><b>31</b> web pages</span><span class="count"><b>65</b> mobile frames</span><span class="count"><b>96</b> linked designs</span></div>
+  </header>
+  <nav class="jump" aria-label="Page sections">
+    <a class="btn btn-secondary btn-sm" href="#journeys">Key journeys</a>
+    <a class="btn btn-secondary btn-sm" href="#web-inventory">31 web pages</a>
+    <a class="btn btn-secondary btn-sm" href="#mobile-inventory">65 mobile frames</a>
+    <a class="btn btn-secondary btn-sm" href="locales.html">Localization QA</a>
+  </nav>
+
+  <section class="section" id="journeys">
+    <div class="section-head"><div><h2>Key click-through journeys</h2><p>Open each linked frame in sequence for task-level review.</p></div><span class="badge badge-info">6 FLOWS</span></div>
+    <div class="journeys">
+      <article class="flow"><h3>1 · Sign in and restore access</h3><p>Password, second factor, tenant and dashboard entry.</p><div class="steps"><a class="step" href="../web/login.html">Web sign in</a><span class="arrow">→</span><a class="step" href="../web/dashboard.html">Web dashboard</a><span class="arrow">·</span><a class="step" href="../mobile/auth.html#login">App sign in</a><span class="arrow">→</span><a class="step" href="../mobile/auth.html#totp">TOTP</a><span class="arrow">→</span><a class="step" href="../mobile/dashboard.html#dashboard">App home</a></div></article>
+      <article class="flow"><h3>2 · Create and publish a product</h3><p>Catalog, data entry, variants, media and review.</p><div class="steps"><a class="step" href="../web/products.html">Web catalog</a><span class="arrow">→</span><a class="step" href="../web/product-editor.html">Web editor</a><span class="arrow">·</span><a class="step" href="../mobile/products.html#list">App catalog</a><span class="arrow">→</span><a class="step" href="../mobile/product-editor.html#basics">Basics</a><span class="arrow">→</span><a class="step" href="../mobile/product-editor.html#publish">Publish</a></div></article>
+      <article class="flow"><h3>3 · Fulfill an order</h3><p>Queue, detail, timeline and status confirmation.</p><div class="steps"><a class="step" href="../web/orders.html">Web queue</a><span class="arrow">→</span><a class="step" href="../web/order-detail.html">Detail</a><span class="arrow">→</span><a class="step" href="../web/order-status-dialog.html">Status dialog</a><span class="arrow">·</span><a class="step" href="../mobile/orders.html#list">App queue</a><span class="arrow">→</span><a class="step" href="../mobile/orders.html#detail">Detail</a><span class="arrow">→</span><a class="step" href="../mobile/orders.html#status">Status sheet</a></div></article>
+      <article class="flow"><h3>4 · Configure team access</h3><p>Staff, invitations, roles and granular permissions.</p><div class="steps"><a class="step" href="../web/staff.html">Web staff</a><span class="arrow">→</span><a class="step" href="../web/roles.html">Roles</a><span class="arrow">·</span><a class="step" href="../mobile/team-store.html#staff">App staff</a><span class="arrow">→</span><a class="step" href="../mobile/team-store.html#invite">Invite</a><span class="arrow">→</span><a class="step" href="../mobile/team-store.html#role-editor">Role editor</a></div></article>
+      <article class="flow"><h3>5 · Reconcile earnings</h3><p>Balance, settlements, ledger and payout request.</p><div class="steps"><a class="step" href="../web/earnings.html">Earnings</a><span class="arrow">→</span><a class="step" href="../web/settlements.html">Settlements</a><span class="arrow">→</span><a class="step" href="../web/ledger.html">Ledger</a><span class="arrow">·</span><a class="step" href="../mobile/business.html#earnings">App earnings</a><span class="arrow">→</span><a class="step" href="../mobile/business.html#payout">Payout</a></div></article>
+      <article class="flow"><h3>6 · Secure and configure the store</h3><p>Store operations, account, security and active sessions.</p><div class="steps"><a class="step" href="../web/settings-general.html">Store settings</a><span class="arrow">→</span><a class="step" href="../web/account-security.html">Account</a><span class="arrow">→</span><a class="step" href="../web/security-scanner.html">Scanner</a><span class="arrow">·</span><a class="step" href="../mobile/team-store.html#store">App store</a><span class="arrow">→</span><a class="step" href="../mobile/account.html#sessions">Sessions</a></div></article>
+    </div>
+  </section>
+
+  <section class="section" id="web-inventory">
+    <div class="section-head"><div><h2>Web inventory</h2><p>31 complete desktop pages. The internal sidebar snippet is not counted.</p></div><span class="badge badge-success">31 / 31</span></div>
+    <div class="inventory">
+      <article class="group"><span class="group-count">4</span><h3>Entry &amp; overview</h3><p>Access, operating summary and reporting.</p><div class="links"><a href="../web/login.html">Sign in</a><a href="../web/dashboard.html">Dashboard</a><a href="../web/reports.html">Reports</a><a href="../web/404.html">404</a></div></article>
+      <article class="group"><span class="group-count">4</span><h3>Catalog</h3><p>SPUs, editor, taxonomy and inventory states.</p><div class="links"><a href="../web/products.html">Products</a><a href="../web/product-editor.html">Product editor</a><a href="../web/categories.html">Categories</a><a href="../web/states.html">UI states</a></div></article>
+      <article class="group"><span class="group-count">5</span><h3>Orders &amp; delivery</h3><p>Queue through fulfillment and shipping setup.</p><div class="links"><a href="../web/orders.html">Orders</a><a href="../web/order-detail.html">Order detail</a><a href="../web/order-status-dialog.html">Status dialog</a><a href="../web/manual-order.html">Manual order</a><a href="../web/shipping-zones.html">Shipping zones</a></div></article>
+      <article class="group"><span class="group-count">3</span><h3>Finance</h3><p>Supplier balance and transaction records.</p><div class="links"><a href="../web/earnings.html">Earnings</a><a href="../web/settlements.html">Settlements</a><a href="../web/ledger.html">Ledger</a></div></article>
+      <article class="group"><span class="group-count">5</span><h3>Growth &amp; buyer contact</h3><p>Promotions, feedback and sourcing conversations.</p><div class="links"><a href="../web/coupons.html">Coupons</a><a href="../web/reviews.html">Reviews</a><a href="../web/inquiries.html">Inquiries</a><a href="../web/rfqs.html">RFQs</a><a href="../web/notifications.html">Notifications</a></div></article>
+      <article class="group"><span class="group-count">6</span><h3>Settings &amp; team</h3><p>Store preferences, staff and permissions.</p><div class="links"><a href="../web/staff.html">Staff</a><a href="../web/roles.html">Roles &amp; permissions</a><a href="../web/settings.html">Settings hub</a><a href="../web/settings-general.html">General settings</a><a href="../web/settings-appearance.html">Appearance</a><a href="../web/account-security.html">Account &amp; security</a></div></article>
+      <article class="group wide"><span class="group-count">4</span><h3>Security &amp; audit</h3><p>Security posture, scan findings, history and operational activity.</p><div class="links"><a href="../web/security.html">Security overview</a><a href="../web/security-scanner.html">Security scanner</a><a href="../web/security-history.html">Security history</a><a href="../web/activity.html">Activity log</a></div></article>
+    </div>
+  </section>
+
+  <section class="section" id="mobile-inventory">
+    <div class="section-head"><div><h2>Mobile inventory</h2><p>65 Android-first frames. Every link targets the exact frame fragment in its gallery.</p></div><a class="btn btn-primary btn-sm" href="../mobile/index.html">Open mobile master index</a></div>
+    <div class="inventory">
+      <article class="group wide"><span class="group-count">8</span><h3>Launch &amp; authentication</h3><p>Restore, credentials, alternate auth and session handling.</p><div class="links"><a href="../mobile/auth.html#splash">Splash</a><a href="../mobile/auth.html#restoring">Restoring session</a><a href="../mobile/auth.html#login">Password login</a><a href="../mobile/auth.html#other-ways">Other sign-in ways</a><a href="../mobile/auth.html#passkey">Passkey</a><a href="../mobile/auth.html#totp">Login TOTP</a><a href="../mobile/auth.html#tenant">Store picker</a><a href="../mobile/auth.html#expired">Session expired</a></div></article>
+      <article class="group"><span class="group-count">3</span><h3>Dashboard</h3><p>Home, actions and urgent order overlay.</p><div class="links"><a href="../mobile/dashboard.html#dashboard">Dashboard</a><a href="../mobile/dashboard.html#quick-actions">Quick actions</a><a href="../mobile/dashboard.html#alarm">New-order alarm</a></div></article>
+      <article class="group"><span class="group-count">4</span><h3>Product catalog</h3><p>Browse, discover, filter and bulk operate.</p><div class="links"><a href="../mobile/products.html#list">Product list</a><a href="../mobile/products.html#search">Search &amp; barcode</a><a href="../mobile/products.html#filters">Filters</a><a href="../mobile/products.html#bulk">Bulk actions</a></div></article>
+      <article class="group wide"><span class="group-count">7</span><h3>Product editor</h3><p>Complete mobile create-and-publish stack.</p><div class="links"><a href="../mobile/product-editor.html#basics">Basics</a><a href="../mobile/product-editor.html#pricing">Pricing &amp; inventory</a><a href="../mobile/product-editor.html#variants">Variants</a><a href="../mobile/product-editor.html#category">Category picker</a><a href="../mobile/product-editor.html#media">Images &amp; video</a><a href="../mobile/product-editor.html#recovery">Upload recovery</a><a href="../mobile/product-editor.html#publish">Review &amp; publish</a></div></article>
+      <article class="group"><span class="group-count">2</span><h3>Categories</h3><p>Platform hierarchy and leaf selection.</p><div class="links"><a href="../mobile/categories.html#tree">Category tree</a><a href="../mobile/categories.html#leaf">Category leaf</a></div></article>
+      <article class="group wide"><span class="group-count">6</span><h3>Orders</h3><p>Queue, geography, creation, detail and fulfillment.</p><div class="links"><a href="../mobile/orders.html#list">Order list</a><a href="../mobile/orders.html#map">Orders map</a><a href="../mobile/orders.html#manual">Manual order</a><a href="../mobile/orders.html#detail">Order detail</a><a href="../mobile/orders.html#timeline">Timeline</a><a href="../mobile/orders.html#status">Status sheet</a></div></article>
+      <article class="group"><span class="group-count">2</span><h3>More &amp; sign out</h3><p>Secondary navigation and session exit.</p><div class="links"><a href="../mobile/more.html#hub">More hub</a><a href="../mobile/more.html#logout">Sign-out dialog</a></div></article>
+      <article class="group wide"><span class="group-count">8</span><h3>Account &amp; security</h3><p>Identity, verification, credentials and sessions.</p><div class="links"><a href="../mobile/account.html#profile">Account overview</a><a href="../mobile/account.html#edit-profile">Edit profile</a><a href="../mobile/account.html#phone">Verify phone</a><a href="../mobile/account.html#otp">Phone OTP</a><a href="../mobile/account.html#password">Change password</a><a href="../mobile/account.html#totp">TOTP setup</a><a href="../mobile/account.html#passkeys">Passkeys</a><a href="../mobile/account.html#sessions">Sessions</a></div></article>
+      <article class="group wide"><span class="group-count">7</span><h3>Team &amp; store</h3><p>Staff lifecycle, authorization and store controls.</p><div class="links"><a href="../mobile/team-store.html#staff">Staff list</a><a href="../mobile/team-store.html#invite">Invite staff</a><a href="../mobile/team-store.html#staff-detail">Staff detail</a><a href="../mobile/team-store.html#roles">Roles list</a><a href="../mobile/team-store.html#role-editor">Role editor</a><a href="../mobile/team-store.html#store">Store profile</a><a href="../mobile/team-store.html#operations">Order &amp; delivery settings</a></div></article>
+      <article class="group wide"><span class="group-count">9</span><h3>Business tools</h3><p>Analytics, finance, growth and buyer relationships.</p><div class="links"><a href="../mobile/business.html#reports">Reports</a><a href="../mobile/business.html#earnings">Earnings</a><a href="../mobile/business.html#payout">Payout request</a><a href="../mobile/business.html#coupons">Coupons</a><a href="../mobile/business.html#coupon-editor">Coupon editor</a><a href="../mobile/business.html#reviews">Reviews</a><a href="../mobile/business.html#inquiries">Inquiries</a><a href="../mobile/business.html#audit">Audit log</a><a href="../mobile/business.html#notifications">Notification settings</a></div></article>
+      <article class="group wide"><span class="group-count">9</span><h3>System states</h3><p>Async, empty, connectivity, authorization and recovery.</p><div class="links"><a href="../mobile/states.html#loading">Loading</a><a href="../mobile/states.html#empty">Empty</a><a href="../mobile/states.html#no-results">No results</a><a href="../mobile/states.html#error">Server error</a><a href="../mobile/states.html#offline">Offline</a><a href="../mobile/states.html#forbidden">403 forbidden</a><a href="../mobile/states.html#push">Push permission</a><a href="../mobile/states.html#verify-banner">Phone verify banner</a><a href="../mobile/states.html#media-recovery">Draft recovery</a></div></article>
+    </div>
+  </section>
+
+  <p class="footer-note"><strong>Review order:</strong> validate task continuity in Key journeys, inspect responsive and error states in the inventories, then use the <a href="locales.html">CKB / Arabic / English gallery</a> to sign off directionality, expansion and data formatting.</p>
+</body>
+</html>

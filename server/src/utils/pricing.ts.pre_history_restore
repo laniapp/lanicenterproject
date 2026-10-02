@@ -1,0 +1,32 @@
+/**
+ * Shared Alibaba-style MOQ pricing (same rules as seller admin panel).
+ * Amounts in *Usd columns are canonical IQD.
+ */
+export type PriceTier = Array<{ tier: string; minQty: number; unitPrice: number }>;
+
+export const buildPriceTiers = (p: any): PriceTier => {
+  const retail = Number(p.retailPriceUsd ?? p.basePriceUsd ?? 0) || 0;
+  const wholesale = Number(p.wholesalePriceUsd ?? 0) || 0;
+  const divider = Number(p.dividerPriceUsd ?? 0) || 0;
+  const wholesaleMoq = Math.max(1, Number(p.wholesaleMoq) || 1);
+  const dividerMoq = Math.max(1, Number(p.dividerMoq) || 1);
+  const tiers: PriceTier = [{ tier: 'retail', minQty: 1, unitPrice: retail }];
+  if (wholesale > 0) {
+    tiers.push({ tier: 'wholesale', minQty: wholesaleMoq, unitPrice: wholesale });
+  }
+  if (divider > 0) {
+    tiers.push({ tier: 'divider', minQty: dividerMoq, unitPrice: divider });
+  }
+  tiers.sort((a, b) => a.minQty - b.minQty);
+  return tiers;
+};
+
+export const resolveUnitPriceForQty = (p: any, qty: number) => {
+  const q = Math.max(1, Number(qty) || 1);
+  const tiers = buildPriceTiers(p);
+  let chosen = tiers[0] || { tier: 'retail', minQty: 1, unitPrice: 0 };
+  for (const tier of tiers) {
+    if (q >= tier.minQty) chosen = tier;
+  }
+  return chosen;
+};

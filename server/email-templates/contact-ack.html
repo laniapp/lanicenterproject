@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="{{ params.LANG }}" dir="{{ params.DIR }}" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>{{ params.SUBJECT }}</title>
+  <!--
+    Contact acknowledgment — locale-specific (en|ckb|ar). Params:
+      LOGO_FAVICON_URL, LOGO_WORDMARK_URL, BRAND_NAME, LANG, DIR,
+      EYEBROW, GREETING, BODY, THANKS, HELP, SUPPORT_EMAIL, SUBJECT
+  -->
+</head>
+<body style="margin:0;padding:0;background-color:#F1F5F9;font-family:Arial,Helvetica,Tahoma,sans-serif;-webkit-text-size-adjust:100%;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F1F5F9;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;">
+          <tr>
+            <td style="height:4px;line-height:4px;font-size:0;background-color:#2563EB;">&nbsp;</td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 32px 8px 32px;text-align:center;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                <tr>
+                  <td style="padding-right:12px;vertical-align:middle;">
+                    <img src="{{ params.LOGO_FAVICON_URL }}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <img src="{{ params.LOGO_WORDMARK_URL }}" width="168" height="44" alt="{{ params.BRAND_NAME }}" style="display:block;border:0;border-radius:8px;" />
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:4px 32px 24px 32px;text-align:center;font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:#64748B;">
+              {{ params.EYEBROW }}
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 32px 12px 32px;color:#0F172A;font-size:16px;line-height:1.6;text-align:{{ params.ALIGN }};">
+              <p style="margin:0 0 12px 0;font-weight:700;font-size:18px;">{{ params.GREETING }}</p>
+              <p style="margin:0 0 16px 0;color:#475569;">{{ params.BODY }}</p>
+              <p style="margin:0;color:#64748B;font-size:14px;">{{ params.THANKS }}</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:24px 32px 28px 32px;font-size:13px;color:#94A3B8;line-height:1.6;border-top:1px solid #F1F5F9;text-align:{{ params.ALIGN }};">
+              {{ params.HELP }}
+              <a href="mailto:{{ params.SUPPORT_EMAIL }}" style="color:#2563EB;text-decoration:none;font-weight:600;">{{ params.SUPPORT_EMAIL }}</a>
+            </td>
+          </tr>
+        </table>
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;">
+          <tr>
+            <td style="padding:20px 8px 0 8px;text-align:center;font-size:11px;color:#94A3B8;">
+              © {{ params.BRAND_NAME }} · Asia/Baghdad
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

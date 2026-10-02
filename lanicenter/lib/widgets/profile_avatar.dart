@@ -1,0 +1,91 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/widgets/app_network_image.dart';
+
+/// Avatar for buyer profile — local file, data URL, or network.
+class ProfileAvatar extends StatelessWidget {
+  const ProfileAvatar({
+    super.key,
+    required this.source,
+    required this.nameFallback,
+    this.size = 96,
+  });
+
+  final String source;
+  final String nameFallback;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final src = source.trim();
+    if (src.isEmpty) return _initials();
+
+    if (src.startsWith('data:image')) {
+      try {
+        final b64 = src.contains(',') ? src.split(',').last : src;
+        final bytes = base64Decode(b64);
+        return ClipOval(
+          child: Image.memory(
+            bytes,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => _initials(),
+          ),
+        );
+      } catch (_) {
+        return _initials();
+      }
+    }
+
+    if (src.startsWith('/') || src.startsWith('file://')) {
+      final path = src.startsWith('file://')
+          ? src.replaceFirst('file://', '')
+          : src;
+      final file = File(path);
+      if (file.existsSync()) {
+        return ClipOval(
+          child: Image.file(
+            file,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => _initials(),
+          ),
+        );
+      }
+      return _initials();
+    }
+
+    return ClipOval(
+      child: AppNetworkImage(
+        url: src,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        memCacheWidth: (size * 2).round(),
+      ),
+    );
+  }
+
+  Widget _initials() {
+    final initial = nameFallback.trim().isNotEmpty
+        ? nameFallback.trim()[0].toUpperCase()
+        : 'L';
+    return CircleAvatar(
+      radius: size / 2,
+      backgroundColor: LaniColors.primarySoft,
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: size * 0.34,
+          fontWeight: FontWeight.w800,
+          color: LaniColors.primary,
+        ),
+      ),
+    );
+  }
+}

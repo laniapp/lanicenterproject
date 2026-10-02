@@ -1,0 +1,138 @@
+{
+  "families": [
+    {
+      "id": "kurmanji",
+      "labelEn": "Kurmanji (Northern Kurdish)",
+      "uiLocale": "kmr",
+      "scripts": ["latin_hawar", "arabic_historic", "cyrillic_historic"],
+      "subDialects": [
+        { "id": "badini", "labelEn": "Badînî / Bahdinani", "region": "Duhok, Iraqi Kurdistan", "uiLocale": "bad" },
+        { "id": "hekari", "labelEn": "Hekarî", "region": "Hakkari, Turkey", "uiLocale": "kmr" },
+        { "id": "botani", "labelEn": "Botanî / Jaziri", "region": "Cizre, Turkey", "uiLocale": "kmr" },
+        { "id": "serhedi", "labelEn": "Serhedî", "region": "NE Turkey", "uiLocale": "kmr" },
+        { "id": "tori", "labelEn": "Torî", "region": "Mardin, Turkey", "uiLocale": "kmr" },
+        { "id": "xorasani", "labelEn": "Xorasanî", "region": "Khorasan, Iran", "uiLocale": "kmr" },
+        { "id": "marashi", "labelEn": "Marashî / Western Kurmanji", "region": "Maraş, Gaziantep, Adıyaman", "uiLocale": "kmr" }
+      ]
+    },
+    {
+      "id": "sorani",
+      "labelEn": "Sorani (Central Kurdish)",
+      "uiLocale": "ckb",
+      "scripts": ["sorani_arabic"],
+      "subDialects": [
+        { "id": "hewleri", "labelEn": "Hewlêrî / Erbili", "region": "Erbil", "uiLocale": "ckb" },
+        { "id": "slemani", "labelEn": "Slemani / Sulaimani", "region": "Sulaymaniyah", "uiLocale": "ckb" },
+        { "id": "mokri", "labelEn": "Mokrî / Mukriyanî", "region": "Mahabad, Iran", "uiLocale": "ckb" },
+        { "id": "ardalani", "labelEn": "Ardalani", "region": "Sanandaj, Iran", "uiLocale": "ckb" },
+        { "id": "garmiyani", "labelEn": "Garmîyanî / Kerkukî", "region": "Kirkuk / Garmian", "uiLocale": "ckb" },
+        { "id": "jafi", "labelEn": "Jafî", "region": "Iraq / Iran border", "uiLocale": "ckb" },
+        { "id": "pishdari", "labelEn": "Pishdari & Khoshnaw", "region": "N Erbil / Sulaymaniyah", "uiLocale": "ckb" }
+      ]
+    },
+    {
+      "id": "southern",
+      "labelEn": "Southern Kurdish (Xwarîn)",
+      "uiLocale": "ckb",
+      "scripts": ["arabic"],
+      "subDialects": [
+        { "id": "kalhori", "labelEn": "Kalhorî", "region": "Kermanshah", "uiLocale": "ckb" },
+        { "id": "feyli", "labelEn": "Feylî", "region": "Baghdad / Wasit / Diyala / Ilam", "uiLocale": "ckb" },
+        { "id": "kermanshahi", "labelEn": "Kermanshahî", "region": "Kermanshah city", "uiLocale": "ckb" },
+        { "id": "ilami", "labelEn": "Ilami", "region": "Ilam", "uiLocale": "ckb" },
+        { "id": "laki", "labelEn": "Laki", "region": "Western Iran", "uiLocale": "ckb" },
+        { "id": "kordali", "labelEn": "Kordali / Palai", "region": "Iran–Iraq border", "uiLocale": "ckb" }
+      ]
+    },
+    {
+      "id": "zazaki",
+      "labelEn": "Zazaki (Dimlî)",
+      "uiLocale": "kmr",
+      "scripts": ["latin_hawar"],
+      "subDialects": [
+        { "id": "zazaki_north", "labelEn": "Northern Zazaki", "region": "Dersim / Tunceli", "uiLocale": "kmr" },
+        { "id": "zazaki_central", "labelEn": "Central Zazaki", "region": "Bingöl, Elazığ", "uiLocale": "kmr" },
+        { "id": "zazaki_south", "labelEn": "Southern Zazaki", "region": "Diyarbakır, Siverek", "uiLocale": "kmr" }
+      ]
+    },
+    {
+      "id": "gorani",
+      "labelEn": "Gorani / Hewramî",
+      "uiLocale": "hac",
+      "scripts": ["arabic"],
+      "subDialects": [
+        { "id": "hewrami", "labelEn": "Hewramî / Hawrami", "region": "Halabja, Tawela, Biara, Paweh", "uiLocale": "hac" },
+        { "id": "bajelani", "labelEn": "Bajelani", "region": "Iraq", "uiLocale": "hac" },
+        { "id": "shabaki", "labelEn": "Shabaki", "region": "Near Mosul", "uiLocale": "hac" }
+      ]
+    }
+  ],
+  "uiLocales": [
+    { "code": "en", "labelEn": "English", "script": "latin", "rtl": false },
+    { "code": "ar", "labelEn": "Arabic", "script": "arabic", "rtl": true },
+    { "code": "ckb", "labelEn": "Sorani (Central Kurdish)", "script": "sorani_arabic", "rtl": true },
+    { "code": "kmr", "labelEn": "Kurmanji (Hawar Latin)", "script": "latin_hawar", "rtl": false },
+    { "code": "bad", "labelEn": "Badînî", "script": "arabic_or_latin", "rtl": true },
+    { "code": "hac", "labelEn": "Hawrami / Hewramî", "script": "arabic", "rtl": true }
+  ],
+  "shoppingGlossary": {
+    "cod": {
+      "en": "cash on delivery",
+      "ar": "الدفع عند الاستلام",
+      "ckb": "پارەدان لە کاتی گەیاندن",
+      "kmr": "pere li ser teslîmkirinê",
+      "bad": "پارەدان ل سەر گەهاندنێ",
+      "hac": "پارەدان لە کاتی گەیاندن"
+    },
+    "cart": {
+      "en": "cart",
+      "ar": "السلة",
+      "ckb": "سەبەتە",
+      "kmr": "sepet / sebet",
+      "bad": "سەبەتە",
+      "hac": "سەبەتە"
+    },
+    "iqd": {
+      "en": "Iraqi dinar",
+      "ar": "دينار عراقي",
+      "ckb": "دیناری عێراقی",
+      "kmr": "dînarê Îraqê",
+      "bad": "دینارێ عێراقێ",
+      "hac": "دیناری عێراقی"
+    },
+    "phone": {
+      "en": "phone smartphone",
+      "ar": "هاتف جوال",
+      "ckb": "مۆبایل تەلەفۆن",
+      "kmr": "mobîl telefon",
+      "bad": "مۆبایل تەلەفۆن",
+      "hac": "مۆبایل"
+    },
+    "order": {
+      "en": "order",
+      "ar": "طلب",
+      "ckb": "داواکاری",
+      "kmr": "ferman / siparîş",
+      "bad": "داواکاری",
+      "hac": "داواکاری"
+    }
+  },
+  "searchAliases": {
+    "mobîl": ["phone", "smartphone", "مۆبایل"],
+    "telefon": ["phone", "smartphone", "تەلەفۆن"],
+    "mobîlê": ["phone", "smartphone"],
+    "kursî": ["chair", "کرسی"],
+    "texte": ["bed", "تەخت"],
+    "text": ["bed", "تەخت"],
+    "sofê": ["sofa", "سۆفا"],
+    "kanape": ["sofa", "سۆفا"],
+    "mez": ["table", "مێز"],
+    "mase": ["table", "مێز"],
+    "çira": ["lamp", "چراغ"],
+    "farş": ["rug", "فەرش"],
+    "dolab": ["cabinet", "گەنجە"],
+    "sepet": ["cart"],
+    "pere": ["payment", "money", "پارە"],
+    "teslîm": ["delivery", "گەیاندن"]
+  }
+}

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Lani Center Supplier — Component Library</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./components/ui.css">
+<script src="./components/liquid-glass.js" defer></script><link rel="stylesheet" href="../brand/brand.css"></head>
+<body>
+  <header class="ds-header">
+    <a class="ds-brand" href="#top"><span class="mark"><i></i></span><span>Lani Center Supplier UI</span></a>
+    <div class="ds-actions">
+      <button class="btn btn-secondary btn-sm" id="rtlToggle" type="button" aria-pressed="false">↔ RTL</button>
+      <button class="btn btn-primary btn-sm" id="themeToggle" type="button" aria-pressed="false">◐ Dark</button>
+    </div>
+  </header>
+
+  <main class="ds-shell" id="top">
+    <section class="ds-intro">
+      <span class="eyebrow">Supplier design system · Web + Mobile</span>
+      <h1>One polished kit for every supplier workflow.</h1>
+      <p>Responsive, RTL-ready and accessible components for catalog, order, finance and account experiences. Every example is rendered from the reusable local CSS library.</p>
+    </section>
+
+    <nav class="ds-nav" aria-label="Component sections">
+      <a href="#foundations">Foundations</a><a href="#actions">Actions</a><a href="#forms">Forms</a>
+      <a href="#selection">Selection</a><a href="#feedback">Feedback</a><a href="#navigation">Navigation</a>
+      <a href="#data">Data</a><a href="#states">States</a><a href="#layers">Layers</a>
+      <a href="#media">Media</a><a href="#chrome">App chrome</a>
+    </nav>
+
+    <section class="ds-section" id="foundations">
+      <h2>Foundations</h2>
+      <p class="section-note">Typography, semantic colors and framework-neutral icon placeholders.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Typography scale</h3>
+          <div class="display">Sell smarter.</div>
+          <div class="title-1">Supplier dashboard</div>
+          <div class="title-2">Today’s orders</div>
+          <div class="body-lg">Large body for important guidance.</div>
+          <div class="body">Default body balances density and clarity.</div>
+          <div class="body-sm muted">Small body for supporting information.</div>
+          <div class="caption">CAPTION · UPDATED 2 MIN AGO</div>
+          <div class="mono body-sm">SKU: LANI-2048</div>
+        </article>
+        <article class="demo">
+          <h3>Semantic palette</h3>
+          <div class="swatches">
+            <div class="swatch" style="background:#2563eb">Brand<br>#2563EB</div>
+            <div class="swatch" style="background:#10b981">Success<br>#10B981</div>
+            <div class="swatch" style="background:#f59e0b">Warning<br>#F59E0B</div>
+            <div class="swatch" style="background:#ef4444">Danger<br>#EF4444</div>
+            <div class="swatch" style="background:#0ea5e9">Info<br>#0EA5E9</div>
+            <div class="swatch light" style="background:#e8eef7">Wash<br>#E8EEF7</div>
+          </div>
+        </article>
+        <article class="demo">
+          <h3>Icon placeholders</h3>
+          <div class="icon-grid" aria-label="Icon examples">
+            <div class="icon-tile"><span>⌂</span><small>Home</small></div>
+            <div class="icon-tile"><span>▦</span><small>Products</small></div>
+            <div class="icon-tile"><span>▤</span><small>Orders</small></div>
+            <div class="icon-tile"><span>⌕</span><small>Search</small></div>
+            <div class="icon-tile"><span>⚙</span><small>Settings</small></div>
+            <div class="icon-tile"><span>↗</span><small>External</small></div>
+            <div class="icon-tile"><span>⋮</span><small>More</small></div>
+            <div class="icon-tile"><span>＋</span><small>Add</small></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="actions">
+      <h2>Buttons & links</h2>
+      <p class="section-note">Hierarchy, size, interaction and async states.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Styles</h3>
+          <div class="cluster">
+            <button class="btn btn-primary">Primary</button><button class="btn btn-secondary">Secondary</button>
+            <button class="btn btn-outline">Outline</button><button class="btn btn-soft">Soft</button>
+            <button class="btn btn-ghost">Ghost</button><button class="btn btn-danger">Delete</button>
+            <button class="btn btn-link">Button link</button>
+          </div>
+        </article>
+        <article class="demo stack">
+          <h3>Sizes and icons</h3>
+          <div class="cluster">
+            <button class="btn btn-primary btn-xs">Extra small</button><button class="btn btn-primary btn-sm">Small</button>
+            <button class="btn btn-primary">Default</button><button class="btn btn-primary btn-lg">Large</button>
+          </div>
+          <div class="cluster">
+            <button class="btn btn-secondary">＋ Add product</button><button class="btn btn-secondary">Export ↗</button>
+            <button class="btn btn-primary btn-icon" aria-label="Add">＋</button>
+            <button class="icon-btn" aria-label="More options">⋮</button>
+          </div>
+        </article>
+        <article class="demo stack">
+          <h3>System states</h3>
+          <button class="btn btn-primary is-loading" aria-label="Saving">Saving</button>
+          <button class="btn btn-secondary" disabled>Disabled</button>
+          <button class="btn btn-primary btn-block">Full width action</button>
+          <div class="cluster"><a class="link" href="#actions">Standard link</a><a class="link subtle" href="#actions">Subtle link</a><a class="link external" href="#actions">External</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="forms">
+      <h2>Form fields</h2>
+      <p class="section-note">Complete field anatomy and input-specific patterns.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Text input states</h3>
+          <div class="field"><label for="empty">Product name <span class="required">*</span></label><input class="input" id="empty" placeholder="Enter a product name"><span class="hint">Use a clear, searchable name.</span></div>
+          <div class="field"><label for="filled">Filled</label><input class="input" id="filled" value="Wireless barcode scanner"></div>
+          <div class="field"><label for="focus">Focus preview</label><input class="input" id="focus" value="Focused value" style="border-color:var(--color-border-brand);box-shadow:var(--shadow-focus)"></div>
+          <div class="field is-error"><label for="error">Error</label><input class="input" id="error" value="AB" aria-invalid="true"><span class="hint">Name must contain at least 3 characters.</span></div>
+          <div class="field"><label for="disabled">Disabled</label><input class="input" id="disabled" value="Managed by Lani Center" disabled></div>
+          <div class="field"><label for="readonly">Read-only</label><input class="input" id="readonly" value="SUP-10482" readonly></div>
+        </article>
+        <article class="demo stack">
+          <h3>Prefix, suffix and long text</h3>
+          <div class="field"><label for="price">Price</label><div class="control"><span class="control-addon">$</span><input class="input" id="price" inputmode="decimal" value="49.00"><span class="control-addon suffix">USD</span></div><span class="hint">Tax is calculated separately.</span></div>
+          <div class="field"><label for="site">Store URL</label><div class="control"><span class="control-addon">https://</span><input class="input" id="site" value="lani-center.com/store"></div></div>
+          <div class="field"><label for="description">Description</label><textarea class="textarea" id="description" placeholder="Describe materials, dimensions and use…"></textarea><span class="hint">0 / 1,000 characters</span></div>
+        </article>
+        <article class="demo stack">
+          <h3>Select and multi-select</h3>
+          <div class="field"><label for="category">Category</label><select class="select" id="category"><option>Select a category</option><option selected>Electronics</option><option>Home & living</option></select></div>
+          <div class="field"><label for="biz">Business type</label><select class="select" id="biz"><option>Choose an option...</option><option>Restaurant</option><option>Cafe</option><option>Bakery</option><option>Sweets Shop</option><option>Pharmacy</option><option>Super Market</option><option>Grocery</option><option>Coffee</option><option>Supplements</option><option>Pet's store</option><option>Laundry</option><option>Mobile</option><option>Electronic</option><option>Service</option><option>Digital</option><option>Others</option></select></div>
+          <div class="field"><label>Markets</label><div class="multi-select"><span class="tag removable">Erbil</span><span class="tag removable">Duhok</span><input aria-label="Add market" placeholder="Add…"></div><span class="hint">Choose one or more sales regions.</span></div>
+          <div class="field autocomplete"><label for="supplier">Autocomplete</label><input class="input" id="supplier" value="Lani"><div class="autocomplete-menu" role="listbox"><button class="menu-item is-active">Lani Logistics</button><button class="menu-item">Lani Wholesale</button></div></div>
+        </article>
+        <article class="demo stack">
+          <h3>Date, time and contact</h3>
+          <div class="grid-2"><div class="field"><label for="date">Date</label><input class="input" id="date" type="date" value="2026-08-05"></div><div class="field"><label for="time">Time</label><input class="input" id="time" type="time" value="14:30"></div></div>
+          <div class="field"><label for="phone">Phone</label><div class="control"><span class="control-addon">+964</span><input class="input" id="phone" type="tel" placeholder="750 123 4567" dir="ltr"></div></div>
+          <div class="field"><label for="password">Password</label><div class="control"><input class="input" id="password" type="password" value="password123"><button class="icon-btn" type="button" style="border:0" aria-label="Show password">◉</button></div><span class="hint">At least 8 characters with a number.</span></div>
+          <div class="field"><label>Verification code</label><div class="otp"><input class="input" value="4" aria-label="Digit 1"><input class="input" value="8" aria-label="Digit 2"><input class="input" value="2" aria-label="Digit 3"><input class="input" aria-label="Digit 4"><input class="input" aria-label="Digit 5"><input class="input" aria-label="Digit 6"></div></div>
+        </article>
+        <article class="demo stack">
+          <h3>Search patterns</h3>
+          <label class="search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search products, SKUs…"><kbd>⌘K</kbd></label>
+          <label class="search"><span aria-hidden="true">⌕</span><input type="search" value="Barcode scanner"><button class="icon-btn" style="width:32px;height:32px;border:0" aria-label="Clear">×</button></label>
+          <label class="search" style="border-color:var(--color-bg-danger)"><span aria-hidden="true">⌕</span><input type="search" value="No match"><span class="caption">0 results</span></label>
+        </article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="selection">
+      <h2>Selection controls</h2>
+      <p class="section-note">Native, keyboard-friendly inputs with generous touch targets.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Checkboxes</h3>
+          <label class="choice"><input type="checkbox"><span class="choice-copy">Default<small>Optional supporting text</small></span></label>
+          <label class="choice"><input type="checkbox" checked><span class="choice-copy">Selected<small>Inventory alerts enabled</small></span></label>
+          <label class="choice"><input type="checkbox" disabled><span class="choice-copy">Disabled</span></label>
+        </article>
+        <article class="demo stack">
+          <h3>Radio group</h3>
+          <label class="choice"><input type="radio" name="shipping" checked><span class="choice-copy">Standard delivery<small>2–4 business days</small></span></label>
+          <label class="choice"><input type="radio" name="shipping"><span class="choice-copy">Express delivery<small>Next business day</small></span></label>
+        </article>
+        <article class="demo stack">
+          <h3>Switches</h3>
+          <label class="switch"><input type="checkbox" checked><span class="switch-track"></span><span>Accept new orders</span></label>
+          <label class="switch"><input type="checkbox"><span class="switch-track"></span><span>Vacation mode</span></label>
+          <label class="switch"><input type="checkbox" disabled><span class="switch-track"></span><span class="muted">Locked setting</span></label>
+        </article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="feedback">
+      <h2>Labels & feedback</h2>
+      <p class="section-note">Compact metadata, order lifecycle, inline notices and transient messages.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Chips, tags and statuses</h3>
+          <div class="cluster"><span class="filter-chip is-active">All</span><span class="filter-chip">Low stock</span><span class="filter-chip">Draft</span></div>
+          <div class="cluster"><span class="tag">Electronics</span><span class="tag removable">Bluetooth</span><span class="badge badge-success">Active</span><span class="badge badge-warning">Review</span><span class="badge badge-danger">Blocked</span></div>
+          <div class="cluster"><span class="status-chip status-new">New</span><span class="status-chip status-pending">Confirmed</span><span class="status-chip status-processing">Processing</span><span class="status-chip status-dispatched">Dispatched</span><span class="status-chip status-delivered">Delivered</span><span class="status-chip status-cancelled">Cancelled</span><span class="status-chip status-refunded">Refunded</span></div>
+        </article>
+        <article class="demo stack">
+          <h3>Alerts and banner</h3>
+          <div class="alert alert-info"><span>ⓘ</span><div><strong>Information</strong>Settlement reports update every 24 hours.</div></div>
+          <div class="alert alert-success"><span>✓</span><div><strong>Success</strong>Your product is now live.</div></div>
+          <div class="alert alert-warning"><span>!</span><div><strong>Low stock</strong>Three variants need attention.</div></div>
+          <div class="alert alert-danger"><span>×</span><div><strong>Payment failed</strong>Update your payout details.</div></div>
+          <div class="banner"><span>Complete your supplier profile</span><button class="btn btn-secondary btn-sm">Review</button></div>
+        </article>
+        <article class="demo stack">
+          <h3>Toasts and tooltip</h3>
+          <div class="toast-stack">
+            <div class="toast success"><span>✓</span><div class="toast-copy"><strong>Changes saved</strong><span class="caption">Your catalog is up to date.</span></div><button class="icon-btn" style="border:0;width:30px;height:30px">×</button></div>
+            <div class="toast error"><span>!</span><div class="toast-copy"><strong>Could not upload</strong><span class="caption">Try a smaller image.</span></div><button class="btn btn-link btn-xs">Retry</button></div>
+          </div>
+          <div style="padding-top:38px"><span class="tooltip-wrap"><button class="icon-btn" aria-describedby="tip">?</button><span class="tooltip" id="tip" role="tooltip">Supplier help center</span></span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="navigation">
+      <h2>Navigation</h2>
+      <p class="section-note">Wayfinding for dense desktop and focused mobile experiences.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Breadcrumbs and tabs</h3>
+          <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="#">Products</a><a href="#">Electronics</a><span aria-current="page">Barcode scanner</span></nav>
+          <div class="tabs" role="tablist"><a class="tab is-active" href="#">Overview <span class="badge badge-info">12</span></a><a class="tab" href="#">Variants</a><a class="tab" href="#">Reviews</a></div>
+        </article>
+        <article class="demo stack">
+          <h3>Pagination</h3>
+          <div class="pages" aria-label="Pagination"><button class="page" aria-label="Previous">‹</button><button class="page is-active">1</button><button class="page">2</button><button class="page">3</button><span>…</span><button class="page">12</button><button class="page" aria-label="Next">›</button></div>
+          <div class="pagination"><span>Showing 1–20 of 234</span><select class="select" style="width:auto;min-height:38px"><option>20 / page</option><option>50 / page</option></select></div>
+        </article>
+        <article class="demo stack">
+          <h3>Stepper</h3>
+          <div class="stepper">
+            <div class="step is-done"><span class="step-dot">✓</span><span>Details</span></div>
+            <div class="step is-current"><span class="step-dot">2</span><span>Inventory</span></div>
+            <div class="step"><span class="step-dot">3</span><span>Publish</span></div>
+          </div>
+        </article>
+        <article class="demo" style="min-height:270px">
+          <h3>Dropdown menu</h3>
+          <div class="select-shell" style="max-width:260px">
+            <button class="btn btn-secondary btn-block">Actions ▾</button>
+            <div class="dropdown-menu"><button class="menu-item">✎ Edit product</button><button class="menu-item">⧉ Duplicate</button><button class="menu-item">↗ Open listing</button><div class="menu-separator"></div><button class="menu-item danger">⌫ Archive</button></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="data">
+      <h2>Cards & data display</h2>
+      <p class="section-note">Supplier metrics, catalog objects, lists, tables and visualization states.</p>
+      <div class="stat-grid" style="margin-bottom:16px">
+        <article class="stat-card tone-brand"><span class="label">Gross sales</span><div class="value">$24.8K</div><div class="delta">↑ 12.4% this month</div></article>
+        <article class="stat-card"><span class="label">New orders</span><div class="value">148</div><div class="delta">↑ 8 since yesterday</div></article>
+        <article class="stat-card tone-warning"><span class="label">Low stock</span><div class="value">12</div><div class="delta" style="color:var(--color-text-warning)">Needs attention</div></article>
+        <article class="stat-card tone-danger"><span class="label">Returns</span><div class="value">3.2%</div><div class="delta" style="color:var(--color-text-danger)">↑ 0.4% this week</div></article>
+      </div>
+      <div class="showcase">
+        <article class="panel product-card">
+          <div class="product-placeholder" aria-label="Product image placeholder">▧</div>
+          <div class="product-card-body"><div class="cluster" style="justify-content:space-between"><span class="badge badge-success">Active</span><button class="icon-btn" aria-label="Product options">⋮</button></div><h3>Wireless barcode scanner</h3><p class="caption">SKU LANI-2048 · 28 in stock</p><strong>$49.00</strong></div>
+        </article>
+        <article class="demo">
+          <h3>List rows</h3>
+          <div class="list-row"><span class="avatar">SA</span><div class="row-copy"><strong>Sara Ahmed</strong><span>Store manager</span></div><span class="badge badge-success">Online</span></div>
+          <div class="list-row"><span class="product-placeholder" style="width:44px;aspect-ratio:1">▧</span><div class="row-copy"><strong>USB-C hub</strong><span>SKU 90812 · Low stock</span></div><strong>$32</strong></div>
+          <div class="list-row"><span class="avatar">#</span><div class="row-copy"><strong>Order #10482</strong><span>3 items · Today 11:24</span></div><span class="status-chip status-processing">Processing</span></div>
+        </article>
+        <article class="demo">
+          <h3>Avatars</h3>
+          <div class="cluster"><span class="avatar avatar-sm">LA</span><span class="avatar">SC</span><span class="avatar avatar-lg">KA</span><span class="avatar-presence"><span class="avatar">MN</span></span></div>
+          <div class="avatar-group" style="margin-top:20px"><span class="avatar">SA</span><span class="avatar" style="background:#fef3c7;color:#a16207">RD</span><span class="avatar" style="background:#fee2e2;color:#dc2626">AK</span><span class="avatar">+8</span></div>
+        </article>
+        <article class="demo">
+          <h3>Sales chart</h3>
+          <div class="chart" aria-label="Seven day sales bar chart"><span class="bar" style="--h:42%"></span><span class="bar" style="--h:68%"></span><span class="bar" style="--h:54%"></span><span class="bar" style="--h:82%"></span><span class="bar" style="--h:65%"></span><span class="bar" style="--h:92%"></span><span class="bar" style="--h:76%"></span></div>
+        </article>
+      </div>
+      <article class="panel" style="margin-top:16px">
+        <div class="panel-header"><div><strong>Recent orders</strong><div class="caption">Updated just now</div></div><button class="btn btn-secondary btn-sm">Export</button></div>
+        <div class="table-wrap"><table class="data"><thead><tr><th><input type="checkbox" aria-label="Select all"></th><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>
+          <tr><td><input type="checkbox" aria-label="Select order 10482"></td><td><strong>#10482</strong></td><td>Sara Ahmed</td><td>5 Aug, 11:24</td><td>$128.00</td><td><span class="status-chip status-processing">Processing</span></td><td>⋮</td></tr>
+          <tr><td><input type="checkbox" aria-label="Select order 10481"></td><td><strong>#10481</strong></td><td>Karwan Ali</td><td>5 Aug, 10:52</td><td>$49.00</td><td><span class="status-chip status-delivered">Delivered</span></td><td>⋮</td></tr>
+          <tr><td><input type="checkbox" aria-label="Select order 10480"></td><td><strong>#10480</strong></td><td>Rojin Dara</td><td>5 Aug, 09:18</td><td>$234.00</td><td><span class="status-chip status-dispatched">Dispatched</span></td><td>⋮</td></tr>
+        </tbody></table></div>
+      </article>
+    </section>
+
+    <section class="ds-section" id="states">
+      <h2>Loading & system states</h2>
+      <p class="section-note">Progress, waiting, empty, error and permission outcomes.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Skeleton and progress</h3>
+          <div class="cluster"><span class="skeleton circle"></span><div class="stack" style="flex:1;gap:8px"><span class="skeleton line" style="width:62%"></span><span class="skeleton line"></span></div></div>
+          <span class="skeleton" style="height:120px"></span>
+          <div><div class="cluster" style="justify-content:space-between"><span class="body-sm">Uploading catalog</span><span class="caption">68%</span></div><div class="progress" style="--progress:68%"><span></span></div></div>
+          <div class="cluster"><span class="spinner"></span><span class="muted">Syncing inventory…</span></div>
+        </article>
+        <article class="demo state"><div><div class="state-icon">▧</div><h3>No products yet</h3><p>Add your first product to begin selling through Lani Center.</p><button class="btn btn-primary">＋ Add product</button></div></article>
+        <article class="demo state"><div><div class="state-icon" style="color:var(--color-text-danger);background:rgba(239,68,68,.1)">!</div><h3>Something went wrong</h3><p>We couldn’t load your orders. Check your connection and try again.</p><button class="btn btn-secondary">Try again</button></div></article>
+        <article class="demo state"><div><div class="state-icon">⊘</div><h3>403 · Access restricted</h3><p>Your role doesn’t include permission to view earnings.</p><button class="btn btn-secondary">Back to dashboard</button></div></article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="layers">
+      <h2>Dialogs & layers</h2>
+      <p class="section-note">Decision points and contextual surfaces across screen sizes.</p>
+      <div class="showcase">
+        <article class="overlay-demo">
+          <div class="modal-backdrop"><div class="dialog"><h3>Publish 12 products?</h3><p>These products will become visible to buyers immediately.</p><div class="cluster" style="justify-content:flex-end"><button class="btn btn-secondary">Cancel</button><button class="btn btn-primary">Publish products</button></div></div></div>
+        </article>
+        <article class="overlay-demo">
+          <div class="drawer"><div class="cluster" style="justify-content:space-between"><h3 style="margin:0">Filters</h3><button class="icon-btn">×</button></div><div class="stack" style="margin-top:24px"><div class="field"><label>Order status</label><select class="select"><option>All statuses</option></select></div><div class="field"><label>Date range</label><input class="input" type="date"></div><button class="btn btn-primary btn-block">Apply filters</button></div></div>
+        </article>
+        <article class="overlay-demo">
+          <div class="sheet"><div class="sheet-handle"></div><h3>Share order</h3><div class="list-row"><span class="avatar">↗</span><div class="row-copy"><strong>Copy link</strong><span>Anyone with access can open it</span></div></div><div class="list-row"><span class="avatar">✉</span><div class="row-copy"><strong>Send by email</strong><span>Share a secure order summary</span></div></div><button class="btn btn-secondary btn-block" style="margin-top:12px">Cancel</button></div>
+        </article>
+        <article class="demo stack">
+          <h3>Popover</h3>
+          <div class="popover"><strong>Inventory threshold</strong><p class="body-sm muted">Alert staff when stock falls below this amount.</p><div class="field"><label for="threshold">Units</label><input class="input" id="threshold" type="number" value="5"></div><button class="btn btn-primary btn-sm" style="margin-top:12px">Save</button></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="media">
+      <h2>Uploads & placeholders</h2>
+      <p class="section-note">Files, imagery, video and operational capture surfaces.</p>
+      <div class="showcase">
+        <article class="demo"><h3>File dropzone</h3><div class="dropzone"><div class="dropzone-icon">↑</div><strong>Drop files here or browse</strong><p class="caption">PDF, CSV or XLSX · Max 20 MB</p><button class="btn btn-secondary btn-sm">Choose file</button></div></article>
+        <article class="demo"><h3>Image dropzone · dragging</h3><div class="dropzone is-dragging"><div class="dropzone-icon">▧</div><strong>Release to upload images</strong><p class="caption">JPG, PNG or WebP · 1600 × 1600 recommended</p></div></article>
+        <article class="demo"><h3>Video dropzone</h3><div class="dropzone"><div class="dropzone-icon">▷</div><strong>Add a product video</strong><p class="caption">MP4 or WebM · Up to 100 MB</p><div class="progress" style="--progress:42%"><span></span></div><p class="caption">Uploading 42%</p></div></article>
+        <article class="demo"><h3>Barcode placeholder</h3><div class="barcode"><div class="barcode-lines" aria-label="Barcode placeholder"></div><span class="mono caption">8 692041 048212</span></div></article>
+        <article class="demo"><h3>Map placeholder</h3><div class="map-placeholder"><div class="map-pin"><span>●</span></div></div></article>
+        <article class="demo"><h3>Product image placeholders</h3><div class="grid-2"><div class="product-placeholder">▧</div><div class="product-placeholder" style="aspect-ratio:4/3">＋</div></div></article>
+      </div>
+    </section>
+
+    <section class="ds-section" id="chrome">
+      <h2>Application chrome</h2>
+      <p class="section-note">Responsive shell primitives for supplier web and mobile.</p>
+      <div class="showcase">
+        <article class="demo stack">
+          <h3>Top bar</h3>
+          <div class="topbar"><div class="cluster"><button class="icon-btn" aria-label="Menu">☰</button><strong>Products</strong></div><div class="cluster"><button class="icon-btn" aria-label="Notifications">♢</button><span class="avatar">LA</span></div></div>
+          <div class="topbar"><div class="search" style="flex:1"><span>⌕</span><input placeholder="Search everything…"></div><button class="btn btn-primary">＋ New product</button></div>
+        </article>
+        <article class="demo">
+          <h3>Sidebar</h3>
+          <nav class="sidebar"><a class="sidebar-item is-active" href="#"><span>⌂</span>Overview</a><a class="sidebar-item" href="#"><span>▦</span>Products<span class="badge badge-info">24</span></a><a class="sidebar-item" href="#"><span>▤</span>Orders<span class="badge badge-warning">8</span></a><a class="sidebar-item" href="#"><span>◫</span>Earnings</a><a class="sidebar-item" href="#"><span>⚙</span>Settings</a></nav>
+        </article>
+        <article class="demo stack">
+          <h3>Bottom navigation & FAB</h3>
+          <nav class="bottom-nav"><a class="bottom-tab is-active" href="#"><b>⌂</b>Home</a><a class="bottom-tab" href="#"><b>▦</b>Products</a><a class="bottom-tab" href="#"><b>▤</b>Orders</a><a class="bottom-tab" href="#"><b>☷</b>More</a></nav>
+          <div class="cluster"><button class="fab" aria-label="Add product">＋</button><button class="btn btn-primary btn-lg" style="border-radius:var(--radius-full)">＋ Add product</button></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const root = document.documentElement;
+    const themeButton = document.getElementById('themeToggle');
+    const rtlButton = document.getElementById('rtlToggle');
+    const savedTheme = localStorage.getItem('supplier-kit-theme');
+    const savedDir = localStorage.getItem('supplier-kit-dir');
+    if (savedTheme === 'dark') setTheme(true);
+    if (savedDir === 'rtl') setDirection(true);
+
+    function setTheme(dark) {
+      root.dataset.theme = dark ? 'dark' : 'light';
+      themeButton.setAttribute('aria-pressed', String(dark));
+      themeButton.textContent = dark ? '☀ Light' : '◐ Dark';
+    }
+    function setDirection(rtl) {
+      root.dir = rtl ? 'rtl' : 'ltr';
+      root.lang = rtl ? 'ar' : 'en';
+      rtlButton.setAttribute('aria-pressed', String(rtl));
+      rtlButton.textContent = rtl ? '↔ LTR' : '↔ RTL';
+    }
+    themeButton.addEventListener('click', () => {
+      const dark = root.dataset.theme !== 'dark';
+      setTheme(dark);
+      localStorage.setItem('supplier-kit-theme', dark ? 'dark' : 'light');
+    });
+    rtlButton.addEventListener('click', () => {
+      const rtl = root.dir !== 'rtl';
+      setDirection(rtl);
+      localStorage.setItem('supplier-kit-dir', rtl ? 'rtl' : 'ltr');
+    });
+  </script>
+</body>
+</html>

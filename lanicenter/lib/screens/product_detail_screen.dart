@@ -1,0 +1,820 @@
+// File: lib/screens/product_detail_screen.dart
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lanicenter/core/constants/cart_limits.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/api_errors.dart';
+import 'package:lanicenter/core/utils/inquiry_guard.dart';
+import 'package:lanicenter/core/utils/product_insights.dart';
+import 'package:lanicenter/l10n/app_locale.dart';
+import 'package:lanicenter/l10n/localized_text.dart';
+import 'package:lanicenter/models/product.dart';
+import 'package:lanicenter/models/product_variant.dart';
+import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/screens/supplier_screen.dart'
+    show storefrontMediaUrl, supplierDetailProvider;
+import 'package:lanicenter/services/marketplace_api.dart';
+import 'package:lanicenter/services/product_share.dart';
+import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/auth_guard.dart';
+import 'package:lanicenter/widgets/marketplace/reco_rail.dart';
+import 'package:lanicenter/widgets/moq_price_block.dart';
+import 'package:lanicenter/widgets/native_glass/native_liquid_glass.dart';
+import 'package:lanicenter/widgets/press_scale.dart';
+import 'package:lanicenter/widgets/product_image_gallery.dart';
+import 'package:lanicenter/widgets/product_reviews_section.dart';
+import 'package:lanicenter/widgets/product_variant_picker.dart';
+import 'package:lanicenter/widgets/source_store_badge.dart';
+import 'package:lanicenter/widgets/shimmer_box.dart';
+import 'package:lanicenter/widgets/state_views.dart';
+import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
+
+part 'product_detail_widgets.dart';
+
+class ProductDetailScreen extends ConsumerStatefulWidget {
+  const ProductDetailScreen({
+    super.key,
+    required this.productId,
+    this.initialVariantId,
+  });
+
+  final String productId;
+  final String? initialVariantId;
+
+  @override
+  ConsumerState<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
+    with TickerProviderStateMixin {
+  bool _descExpanded = false;
+  int _previewQty = 1;
+  String? _previewVariantId;
+  String? _selectedColor;
+  String? _selectedSize;
+  double? _reviewAvg;
+  int _reviewCount = 0;
+  late final AnimationController _enter;
+
+  @override
+  void initState() {
+    super.initState();
+    final seed = (widget.initialVariantId ?? '').trim();
+    if (seed.isNotEmpty) _previewVariantId = seed;
+    _enter = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 720),
+    )..forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      trackProductView(ref, widget.productId);
+    });
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openVariations(Product product, {bool startOrder = false}) {
+    return showVariationsQuantitySheet(
+      context,
+      product: product,
+      previewVariantId: _previewVariantId ?? product.findVariant()?.id,
+      startOrder: startOrder,
+    );
+  }
+
+  void _selectVariant(ProductVariant v) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _previewVariantId = v.id;
+      if (v.color.isNotEmpty) _selectedColor = v.color;
+      if (v.size.isNotEmpty) _selectedSize = v.size;
+    });
+  }
+
+  Widget _fadeSlide({required int index, required Widget child}) {
+    // Avoid CurvedAnimation here — creating it in build without dispose
+    // triggers framework `_dependents.isEmpty` when the screen unmounts.
+    final start = (0.08 * index).clamp(0.0, 0.55);
+    final end = (start + 0.35).clamp(0.0, 1.0);
+    final curve = Interval(start, end, curve: Curves.easeOutCubic);
+    return AnimatedBuilder(
+      animation: _enter,
+      builder: (context, child) {
+        final t = curve.transform(_enter.value);
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, 18 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(productDetailProvider(widget.productId));
+    final wished = ref.watch(wishlistProvider).contains(widget.productId);
+    final s = ref.watch(stringsProvider);
+    final lang = ref.watch(localeProvider);
+    final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
+    // Prefer viewPadding — parent shells may zero MediaQuery.padding.
+    final viewPad = MediaQuery.viewPaddingOf(context);
+
+    return Scaffold(
+      backgroundColor: LaniOcean.canvas,
+      body: async.when(
+        loading: () => Padding(
+          padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),
+          child: const Center(child: ShimmerBox(height: 240, width: 240)),
+        ),
+        error: (e, _) => Padding(
+          padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),
+          child: AppErrorView(
+            message: ApiErrors.message(e, s.valueOrNull),
+            retryLabel: s.tr('retry'),
+            onRetry: () =>
+                ref.invalidate(productDetailProvider(widget.productId)),
+          ),
+        ),
+        data: (product) {
+          // Seed preview from an in-stock SKU when possible (#5/#7 video).
+          if (_previewVariantId == null) {
+            _previewVariantId = product.findVariant()?.id;
+          } else {
+            final locked = product.findVariant(id: _previewVariantId);
+            if (locked != null &&
+                (locked.availableStock <= 0 || locked.isAvailable == false)) {
+              final stocked = product.findVariant();
+              if (stocked != null &&
+                  stocked.availableStock > 0 &&
+                  (widget.initialVariantId ?? '').trim().isEmpty) {
+                _previewVariantId = stocked.id;
+              }
+            }
+          }
+          final seeded = product.findVariant(id: _previewVariantId);
+          _selectedColor ??= (seeded?.color.isNotEmpty == true)
+              ? seeded!.color
+              : null;
+          _selectedSize ??= (seeded?.size.isNotEmpty == true)
+              ? seeded!.size
+              : null;
+          final variant =
+              product.findVariant(
+                id: _previewVariantId,
+                color: _selectedColor,
+                size: _selectedSize,
+                model: seeded?.model,
+              ) ??
+              seeded;
+          if (variant != null) _previewVariantId = variant.id;
+          final view = product.pricedFor(variant);
+          final images = view.images.isNotEmpty
+              ? view.images
+              : [view.image ?? product.image ?? ''];
+          final multiSku = product.variants.length > 1;
+          final canBuy = view.isAvailable && view.inStock;
+          final galleryH = MediaQuery.sizeOf(context).width * 1.02;
+
+          return Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: viewPad.top),
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: LaniScrollPhysics(),
+                    ),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: galleryH,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            clipBehavior: Clip.hardEdge,
+                            children: [
+                              ProductImageGallery(
+                                key: ValueKey(
+                                  'gallery-${variant?.id ?? product.id}-${images.isNotEmpty ? images.first : ''}',
+                                ),
+                                images: images
+                                    .where((u) => u.isNotEmpty)
+                                    .toList(),
+                                videoUrl: product.videoUrl,
+                                heroTag: '${laniProductHeroTag(product.id)}',
+                                height: galleryH,
+                              ),
+                              // Soft bottom fade into the content card.
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: 72,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          LaniOcean.ink.withValues(alpha: 0),
+                                          LaniColors.background.withValues(
+                                            alpha: 0.88,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                top: viewPad.top + 8,
+                                left: viewPad.left + 16,
+                                right: viewPad.right + 16,
+                                child: Row(
+                                  children: [
+                                    NativeGlassIconButton(
+                                      icon: LaniDirectionalIcons.arrowBackDataOf(
+                                        context,
+                                      ),
+                                      iconWidget: LaniDirectionalIcons.arrowBack(
+                                        size: 21,
+                                        color: LaniOcean.ink,
+                                      ),
+                                      symbol: 'chevron.backward',
+                                      onTap: () {
+                                        if (context.canPop()) {
+                                          context.pop();
+                                        } else {
+                                          context.go('/');
+                                        }
+                                      },
+                                    ),
+                                    const Spacer(),
+                                    LaniFrostActionPill(
+                                      children: [
+                                          _PdpGlassAction(
+                                            icon: FLucideIcons.heart,
+                                            color: wished
+                                                ? LaniOcean.danger
+                                                : LaniOcean.railBg,
+                                            onTap: () async {
+                                              final ok = await requireAuth(
+                                                context,
+                                                ref,
+                                                reason: s.tr('auth_wishlist'),
+                                              );
+                                              if (!ok) return;
+                                              await ref
+                                                  .read(
+                                                    wishlistProvider.notifier,
+                                                  )
+                                                  .toggle(widget.productId);
+                                            },
+                                          ),
+                                          _PdpGlassAction(
+                                            icon: FLucideIcons.share2,
+                                            onTap: () async {
+                                              await ProductShare.share(
+                                                productId: widget.productId,
+                                                variantId: variant?.id ??
+                                                    _previewVariantId,
+                                                name: product
+                                                    .localizedName(lang),
+                                                subject: s.tr(
+                                                  'share_product_subject',
+                                                  {
+                                                    'name': product
+                                                        .localizedName(lang),
+                                                  },
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (product.discountPercent > 0)
+                                Positioned.directional(
+                                  textDirection: Directionality.of(context),
+                                  start: 16,
+                                  bottom: 28,
+                                  child: _fadeSlide(
+                                    index: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: LaniColors.discount,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        boxShadow: LaniSurfaces.elevationSoft,
+                                      ),
+                                      child: Text(
+                                        s.tr('off_percent', {
+                                          'pct': '${product.discountPercent}',
+                                        }),
+                                        style: const TextStyle(
+                                          color: LaniOcean.onPrimary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: Transform.translate(
+                          offset: const Offset(0, -28),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: LaniOcean.surface,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(28),
+                              ),
+                              boxShadow: LaniSurfaces.elevationSoft,
+                            ),
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Center(
+                                  child: Container(
+                                    width: 40,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: LaniOcean.mutedSoft
+                                          .withValues(alpha: 0.55),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                _fadeSlide(
+                                  index: 1,
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          product.localizedName(lang),
+                                          textAlign: TextAlign.start,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .headlineSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.4,
+                                                height: 1.15,
+                                              ),
+                                        ),
+                                      ),
+                                      if (_reviewAvg != null &&
+                                          _reviewCount > 0) ...[
+                                        const SizedBox(width: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 5,
+                                          ),
+                                          decoration: LaniSurfaces.panel(),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                FLucideIcons.star,
+                                                size: 14,
+                                                color: LaniColors.text,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                _reviewAvg!
+                                                    .toStringAsFixed(1),
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (product.isDropship) ...[
+                                  const SizedBox(height: 8),
+                                  _fadeSlide(
+                                    index: 1,
+                                    child: Builder(
+                                      builder: (_) {
+                                        final label = SourceStoreBadge.labelFor(
+                                          product.sourceStore,
+                                          s.tr,
+                                        );
+                                        if (label == null) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Align(
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
+                                          child: SourceStoreBadge(
+                                            label: label,
+                                            store: product.sourceStore,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
+                                _fadeSlide(
+                                  index: 2,
+                                  child: Builder(
+                                    builder: (_) {
+                                      final cat = product.localizedCategory(
+                                        lang,
+                                        categories: categories,
+                                      );
+                                      final brand = product.brand.trim();
+                                      final brandLower = brand.toLowerCase();
+                                      // Hide catalog placeholders (Other / General / …).
+                                      final showBrand = brand.isNotEmpty &&
+                                          brandLower != 'general' &&
+                                          brandLower != 'other' &&
+                                          brandLower != 'n/a' &&
+                                          brandLower != 'na' &&
+                                          brandLower != 'گشتی' &&
+                                          brandLower != 'هیتر' &&
+                                          brandLower != 'أخرى' &&
+                                          brandLower != 'اخرى' &&
+                                          brandLower != 'عام';
+                                      final line = showBrand && cat.isNotEmpty
+                                          ? '$brand · $cat'
+                                          : (cat.isNotEmpty
+                                              ? cat
+                                              : (showBrand ? brand : ''));
+                                      if (line.isEmpty) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Text(
+                                        line,
+                                        style: const TextStyle(
+                                          color: LaniColors.textMuted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                if ((product.sellerId ?? '')
+                                    .trim()
+                                    .isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  _fadeSlide(
+                                    index: 2,
+                                    child: _SellerRow(
+                                      sellerId: product.sellerId!.trim(),
+                                      viewLabel: s.tr('view_supplier'),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 18),
+                                if (s.valueOrNull != null)
+                                  _fadeSlide(
+                                    index: 3,
+                                    child: MoqPriceBlock(
+                                      product: view,
+                                      quantity: _previewQty,
+                                      s: s.valueOrNull!,
+                                      onTierTap: (minQty) => setState(
+                                        () => _previewQty = minQty.clamp(
+                                          1,
+                                          kMaxBuyQuantity,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                _fadeSlide(
+                                  index: 3,
+                                  child: _ProductFeatureRow(product: product),
+                                ),
+                                // BNPL / Ù‚ÛŒØ³Øª strip removed from PDP (checkout still supports Qi).
+                                const SizedBox(height: 14),
+                                _fadeSlide(
+                                  index: 4,
+                                  child: Builder(
+                                    builder: (_) {
+                                      final anyVariantInStock = product
+                                          .variants
+                                          .any(
+                                            (v) =>
+                                                v.isAvailable &&
+                                                v.availableStock > 0,
+                                          );
+                                      final Color badgeColor;
+                                      final String badgeText;
+                                      if (view.inStock) {
+                                        badgeColor = LaniColors.success;
+                                        badgeText = s.tr('in_stock');
+                                      } else if (anyVariantInStock) {
+                                        badgeColor = LaniColors.primary;
+                                        badgeText = s.tr('choose_available_model');
+                                      } else {
+                                        badgeColor = LaniColors.danger;
+                                        badgeText = s.tr('out_of_stock');
+                                      }
+                                      return Row(
+                                        children: [
+                                          Flexible(
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 240,
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: badgeColor.withValues(
+                                                  alpha: 0.12,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                boxShadow:
+                                                    LaniSurfaces.elevationSoft,
+                                              ),
+                                              child: Text(
+                                                badgeText,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12,
+                                                  color: badgeColor,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          if (multiSku) ...[
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              s.tr('variations_count', {
+                                                'n':
+                                                    '${product.variants.length}',
+                                              }),
+                                              style: const TextStyle(
+                                                color: LaniColors.textMuted,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                                if (multiSku) ...[
+                                  const SizedBox(height: 18),
+                                  _fadeSlide(
+                                    index: 5,
+                                    child:
+                                        product.uniqueColors.isNotEmpty ||
+                                            product.uniqueSizes.isNotEmpty
+                                        ? ProductVariantPicker(
+                                            product: product,
+                                            selectedVariantId:
+                                                _previewVariantId,
+                                            selectedColor: _selectedColor,
+                                            selectedSize: _selectedSize,
+                                            langCode: lang.code,
+                                            colorLabel: s.tr('select_color'),
+                                            sizeLabel: s.tr('select_size'),
+                                            selectedLabel: s.tr(
+                                              'selected_option',
+                                            ),
+                                            onChanged: (color, size) {
+                                              setState(() {
+                                                _selectedColor = color;
+                                                _selectedSize = size;
+                                              });
+                                            },
+                                            onVariantSelected: _selectVariant,
+                                          )
+                                        : _ModelPreviewStrip(
+                                            product: product,
+                                            selectedId: variant?.id,
+                                            onSelect: _selectVariant,
+                                          ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _fadeSlide(
+                                    index: 6,
+                                    child: LaniSpringTap(
+                                      enabled: canBuy,
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        _openVariations(product);
+                                      },
+                                      child: DecoratedBox(
+                                        decoration: LaniSurfaces.panel(),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 12,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  '${s.tr('variations_count', {'n': '${product.variants.length}'})} — ${s.tr('choose_models_cta')}',
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                              ),
+                                              LaniDirectionalIcons.chevronForward(
+                                                color: canBuy
+                                                    ? LaniColors.primary
+                                                    : LaniColors.textMuted,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 22),
+                                _fadeSlide(
+                                  index: 8,
+                                  child: Text(
+                                    s.tr('description'),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                _fadeSlide(
+                                  index: 9,
+                                  child: Builder(
+                                    builder: (_) {
+                                      final modelDesc =
+                                          (variant?.description ?? '').trim();
+                                      final desc = modelDesc.isNotEmpty
+                                          ? modelDesc
+                                          : product
+                                                .localizedSummary(lang)
+                                                .trim();
+                                      final text = desc.isNotEmpty
+                                          ? desc
+                                          : s.tr('default_product_desc');
+                                      final long = text.length > 110;
+                                      return Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          AnimatedSize(
+                                            duration: const Duration(
+                                              milliseconds: 260,
+                                            ),
+                                            curve: Curves.easeOutCubic,
+                                            child: Text(
+                                              text,
+                                              maxLines: _descExpanded || !long
+                                                  ? null
+                                                  : 3,
+                                              overflow: _descExpanded || !long
+                                                  ? TextOverflow.visible
+                                                  : TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                height: 1.5,
+                                                fontSize: 15,
+                                                color: LaniColors.text,
+                                              ),
+                                            ),
+                                          ),
+                                          if (long)
+                                            LaniSpringTap(
+                                              onTap: () => setState(
+                                                () => _descExpanded =
+                                                    !_descExpanded,
+                                              ),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  vertical: 4,
+                                                ),
+                                                child: Text(
+                                                  _descExpanded
+                                                      ? s.tr('read_less')
+                                                      : s.tr('read_more'),
+                                                  style: const TextStyle(
+                                                    color: LaniColors.primary,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                _SpecRow(
+                                  label: s.tr('product_code'),
+                                  value: ProductVariant.canonicalizeSku(
+                                    (variant?.sku.isNotEmpty == true
+                                            ? variant!.sku
+                                            : product.sku)
+                                        .trim(),
+                                  ),
+                                ),
+                                if (product.material != null)
+                                  _SpecRow(
+                                    label: s.tr('material'),
+                                    value: product.material!,
+                                  ),
+                                for (final attr in product.attributes)
+                                  if (attr.displayValue.isNotEmpty)
+                                    _SpecRow(
+                                      label: attr.attributeName.isNotEmpty
+                                          ? attr.attributeName
+                                          : s.tr('specifications'),
+                                      value: attr.displayValue,
+                                    ),
+                                const SizedBox(height: 12),
+                                const _OrderProtectionCard(),
+                                ProductReviewsSection(
+                                  productId: widget.productId,
+                                  onSummary: (avg, count) {
+                                    if (!mounted) return;
+                                    setState(() {
+                                      _reviewAvg = avg;
+                                      _reviewCount = count;
+                                    });
+                                  },
+                                ),
+                                RecoRail(productId: widget.productId),
+                                const SizedBox(height: 88),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.only(bottom: viewPad.bottom),
+                child: _BottomBuyBar(
+                  canBuy: canBuy,
+                  single: true,
+                  addLabel: s.tr('add_to_cart'),
+                  buyLabel: s.tr('add_to_cart'),
+                  singleLabel: multiSku
+                      ? s.tr('select_variations')
+                      : s.tr('add_to_cart'),
+                  onAdd: () async {},
+                  onBuy: () async {},
+                  onSingle: () async {
+                    HapticFeedback.mediumImpact();
+                    // Always open qty/variation sheet (Alibaba-style) so
+                    // single-SKU still gets soft sheet chrome + stepper.
+                    await _openVariations(product);
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

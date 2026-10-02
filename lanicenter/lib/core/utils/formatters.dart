@@ -1,0 +1,94 @@
+// File: lib/core/utils/formatters.dart
+import 'package:intl/intl.dart';
+
+class Money {
+  Money._();
+
+  static final _full = NumberFormat('#,##0', 'en_US');
+  static final _fx = NumberFormat('#,##0.00', 'en_US');
+
+  /// Catalog amounts are stored as IQD. Display currency is local preference.
+  static String displayCurrency = 'IQD';
+  static double usdToIqd = 1475;
+  static double eurToIqd = 1590;
+
+  /// Localizable IQD label — settings/onboarding sets this from the current
+  /// locale's `currency_iqd` translation so amounts read as "دینار" / "دينار"
+  /// in RTL locales while staying "IQD" in English.
+  static String iqdLabel = 'IQD';
+
+  static String get code => displayCurrency.toUpperCase();
+
+  static bool get _isUsd => code == 'USD';
+  static bool get _isEur => code == 'EUR';
+
+  static double toDisplay(num iqdStored) {
+    final n = iqdStored.toDouble();
+    if (_isUsd) {
+      final rate = usdToIqd > 0 ? usdToIqd : 1475;
+      return n / rate;
+    }
+    if (_isEur) {
+      final rate = eurToIqd > 0 ? eurToIqd : 1590;
+      return n / rate;
+    }
+    return n;
+  }
+
+  static String iqd(num value) => display(value);
+
+  /// Full format used on detail/checkout.
+  static String display(num value, {bool tight = false}) {
+    final n = value.round().abs();
+    if (tight && !_isUsd && !_isEur && n >= 100000) return compactIqd(value);
+    return format(value);
+  }
+
+  static String formatIqd(num value, {bool tight = false}) {
+    final n = value.round().abs();
+    if (tight && n >= 100000) return compactIqd(value);
+    return '${_full.format(value.round())} $iqdLabel';
+  }
+
+  static String format(num value) {
+    if (_isUsd) {
+      return '\$${_fx.format(toDisplay(value))}';
+    }
+    if (_isEur) {
+      return '€${_fx.format(toDisplay(value))}';
+    }
+    return formatIqd(value);
+  }
+
+  /// Compact for narrow cards / cart rows when amount is large:
+  /// `≥ 1,000,000` → `1.25M IQD` (common mobile storefront pattern).
+  static String compactIqd(num value) {
+    if (_isUsd || _isEur) return format(value);
+    final n = value.round().abs();
+    if (n >= 1000000) {
+      final m = n / 1000000;
+      final text = _trimDecimals(m, 2);
+      return '${text}M $iqdLabel';
+    }
+    if (n >= 100000) {
+      final k = n / 1000;
+      final text = _trimDecimals(k, 1);
+      return '${text}K $iqdLabel';
+    }
+    return format(value);
+  }
+
+  static String _trimDecimals(double v, int maxFrac) {
+    final fixed = v.toStringAsFixed(maxFrac);
+    return fixed
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+
+  static String compact(num value) {
+    final n = value.round();
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(0)}k';
+    return n.toString();
+  }
+}

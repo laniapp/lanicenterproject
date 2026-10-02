@@ -1,0 +1,268 @@
+import 'package:flutter/material.dart';
+import 'package:lanicenter_admin/core/theme/app_theme.dart';
+
+/// Opens the phone shell drawer from nested page chrome.
+class AdminShellScope extends InheritedWidget {
+  const AdminShellScope({
+    super.key,
+    required this.openDrawer,
+    required super.child,
+  });
+
+  final VoidCallback? openDrawer;
+
+  static AdminShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AdminShellScope>();
+
+  static void openDrawerOf(BuildContext context) {
+    maybeOf(context)?.openDrawer?.call();
+  }
+
+  @override
+  bool updateShouldNotify(AdminShellScope oldWidget) =>
+      openDrawer != oldWidget.openDrawer;
+}
+
+/// Menu button for phone shell drawer; empty on tablet/desktop.
+class AdminMenuButton extends StatelessWidget {
+  const AdminMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (!LaniBreakpoints.isPhone(width)) return const SizedBox.shrink();
+    final scope = AdminShellScope.maybeOf(context);
+    if (scope?.openDrawer == null) return const SizedBox.shrink();
+    return LaniSpringTap(
+      onTap: scope!.openDrawer!,
+      child: const Padding(
+        padding: EdgeInsets.all(8),
+        child: Icon(FLucideIcons.menu),
+      ),
+    );
+  }
+}
+
+String? _titleAsString(Widget title) {
+  if (title is! Text) return null;
+  final t = title;
+  if (t.data != null && t.data!.isNotEmpty) return t.data;
+  if (t.textSpan != null) {
+    final buffer = StringBuffer();
+    t.textSpan!.visitChildren((span) {
+      if (span is TextSpan && span.text != null) buffer.write(span.text);
+      return true;
+    });
+    final s = buffer.toString();
+    return s.isEmpty ? null : s;
+  }
+  return null;
+}
+
+/// LaniCompactBar row with phone drawer menu instead of back.
+class _AdminDrawerCompactBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const _AdminDrawerCompactBar({
+    required this.title,
+    this.actions = const [],
+  });
+
+  final String title;
+  final List<Widget> actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(52);
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: LaniOcean.surface,
+      elevation: 0,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 52,
+          child: Row(
+            children: [
+              const AdminMenuButton(),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    letterSpacing: -0.3,
+                    color: LaniOcean.ink,
+                  ),
+                ),
+              ),
+              ...actions,
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// AppBar that shows the phone drawer menu when inside [AdminShellScope].
+class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const AdminAppBar({
+    super.key,
+    required this.title,
+    this.actions,
+    this.bottom,
+  });
+
+  final Widget title;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? bottom;
+
+  static const _compactHeight = 52.0;
+
+  @override
+  Size get preferredSize => Size.fromHeight(
+        _compactHeight + (bottom?.preferredSize.height ?? 0),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = LaniBreakpoints.isPhone(MediaQuery.sizeOf(context).width);
+    final hasDrawer = AdminShellScope.maybeOf(context)?.openDrawer != null;
+    final titleStr = _titleAsString(title);
+    final barActions = actions ?? const <Widget>[];
+
+    if (titleStr == null || bottom != null) {
+      return AppBar(
+        automaticallyImplyLeading: !(phone && hasDrawer),
+        leading: phone && hasDrawer ? const AdminMenuButton() : null,
+        title: title,
+        actions: actions,
+        bottom: bottom,
+      );
+    }
+
+    final PreferredSizeWidget bar = phone && hasDrawer
+        ? _AdminDrawerCompactBar(title: titleStr, actions: barActions)
+        : LaniCompactBar(title: titleStr, actions: barActions);
+
+    if (bottom == null) return bar;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [bar, bottom!],
+    );
+  }
+}
+
+/// Adaptive page chrome — [LaniPage] / [FScaffold] + [FHeader].
+class AdminPage extends StatelessWidget {
+  const AdminPage({
+    super.key,
+    required this.title,
+    required this.child,
+    this.actions = const [],
+    this.onRefresh,
+    this.footer,
+    this.nested = false,
+    this.onBack,
+  });
+
+  final String title;
+  final Widget child;
+  final List<Widget> actions;
+  final Future<void> Function()? onRefresh;
+  final Widget? footer;
+
+  /// Use nested header (back / detail routes). Also implied when [onBack] is set.
+  final bool nested;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final phone = LaniBreakpoints.isPhone(width);
+    final pad = LaniBreakpoints.ofWidth(width).pagePadding;
+    final scope = AdminShellScope.maybeOf(context);
+    final showMenu = phone && scope?.openDrawer != null;
+    final useNested = nested || onBack != null || showMenu;
+
+    final suffixes = <Widget>[
+      if (onRefresh != null)
+        FHeaderAction(
+          icon: const Icon(FLucideIcons.refreshCw),
+          semanticsTooltip: 'Refresh',
+          onPress: () {
+            LaniMotion.lightHaptic();
+            onRefresh?.call();
+          },
+        ),
+      ...actions,
+    ];
+
+    final prefixes = <Widget>[
+      if (showMenu)
+        FHeaderAction(
+          icon: const Icon(FLucideIcons.menu),
+          semanticsTooltip: 'Menu',
+          onPress: () {
+            LaniMotion.lightHaptic();
+            scope!.openDrawer!();
+          },
+        ),
+    ];
+
+    return LaniPage(
+      title: Text(title),
+      nested: useNested,
+      onBack: onBack,
+      prefixes: prefixes,
+      actions: suffixes,
+      footer: footer,
+      childPad: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          pad,
+          phone ? 12 : 16,
+          pad,
+          phone ? 12 : 16,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Responsive card grid — 1→4 columns by width.
+class AdminStatGrid extends StatelessWidget {
+  const AdminStatGrid({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final cols = w >= 1200
+            ? 4
+            : w >= 900
+                ? 3
+                : w >= 600
+                    ? 2
+                    : 1;
+        const gap = 12.0;
+        final tileW = (w - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final c in children) SizedBox(width: tileW, child: c),
+          ],
+        );
+      },
+    );
+  }
+}

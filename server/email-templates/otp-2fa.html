@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>{{ params.BRAND_NAME }} verification</title>
+  <!--
+    OTP / 2FA — trilingual EN + CKB + AR. Params:
+      LOGO_FAVICON_URL, LOGO_WORDMARK_URL, BRAND_NAME, USER_NAME, OTP_CODE,
+      EXPIRES_MINUTES, SUPPORT_EMAIL,
+      EYEBROW_EN, GREETING_EN, BODY_EN, EXPIRES_EN, IGNORE_EN, HELP_EN,
+      EYEBROW_CKB, GREETING_CKB, BODY_CKB, EXPIRES_CKB, IGNORE_CKB, HELP_CKB,
+      EYEBROW_AR, GREETING_AR, BODY_AR, EXPIRES_AR, IGNORE_AR, HELP_AR
+  -->
+</head>
+<body style="margin:0;padding:0;background-color:#F1F5F9;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F1F5F9;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;">
+          <!-- Ocean accent -->
+          <tr>
+            <td style="height:4px;line-height:4px;font-size:0;background-color:#2563EB;">&nbsp;</td>
+          </tr>
+
+          <!-- Brand: favicon + wordmark -->
+          <tr>
+            <td style="padding:28px 32px 8px 32px;text-align:center;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
+                <tr>
+                  <td style="padding-right:12px;vertical-align:middle;">
+                    <img src="{{ params.LOGO_FAVICON_URL }}" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <img src="{{ params.LOGO_WORDMARK_URL }}" width="168" height="44" alt="{{ params.BRAND_NAME }}" style="display:block;border:0;border-radius:8px;" />
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:4px 32px 20px 32px;text-align:center;font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:#64748B;">
+              {{ params.EYEBROW_EN }}
+              <span style="color:#CBD5E1;"> · </span>
+              <span dir="rtl" style="font-family:Tahoma,Arial,sans-serif;">{{ params.EYEBROW_CKB }}</span>
+              <span style="color:#CBD5E1;"> · </span>
+              <span dir="rtl" style="font-family:Tahoma,Arial,sans-serif;">{{ params.EYEBROW_AR }}</span>
+            </td>
+          </tr>
+
+          <!-- EN -->
+          <tr>
+            <td style="padding:0 32px 8px 32px;color:#0F172A;font-size:15px;line-height:1.55;">
+              <p style="margin:0 0 8px 0;font-weight:700;">{{ params.GREETING_EN }}</p>
+              <p style="margin:0;color:#64748B;">{{ params.BODY_EN }}</p>
+            </td>
+          </tr>
+
+          <!-- CKB -->
+          <tr>
+            <td dir="rtl" style="padding:12px 32px 8px 32px;color:#0F172A;font-size:14px;line-height:1.7;font-family:Tahoma,Arial,sans-serif;border-top:1px solid #F1F5F9;">
+              <p style="margin:0 0 6px 0;font-weight:700;">{{ params.GREETING_CKB }}</p>
+              <p style="margin:0;color:#64748B;">{{ params.BODY_CKB }}</p>
+            </td>
+          </tr>
+
+          <!-- AR -->
+          <tr>
+            <td dir="rtl" style="padding:12px 32px 20px 32px;color:#0F172A;font-size:14px;line-height:1.7;font-family:Tahoma,Arial,sans-serif;border-top:1px solid #F1F5F9;">
+              <p style="margin:0 0 6px 0;font-weight:700;">{{ params.GREETING_AR }}</p>
+              <p style="margin:0;color:#64748B;">{{ params.BODY_AR }}</p>
+            </td>
+          </tr>
+
+          <!-- OTP hero -->
+          <tr>
+            <td align="center" style="padding:8px 32px 12px 32px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="background-color:#EFF6FF;border:1px solid #BFDBFE;border-radius:14px;">
+                <tr>
+                  <td style="padding:22px 36px;font-size:34px;font-weight:800;letter-spacing:0.32em;color:#2563EB;font-family:'Courier New',Courier,monospace;text-align:center;">
+                    {{ params.OTP_CODE }}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:8px 32px 4px 32px;text-align:center;font-size:13px;color:#64748B;line-height:1.6;">
+              <strong style="color:#0F172A;">{{ params.EXPIRES_EN }}</strong><br />
+              <span dir="rtl" style="font-family:Tahoma,Arial,sans-serif;">{{ params.EXPIRES_CKB }}</span><br />
+              <span dir="rtl" style="font-family:Tahoma,Arial,sans-serif;">{{ params.EXPIRES_AR }}</span>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:24px 32px 28px 32px;font-size:12px;color:#94A3B8;line-height:1.65;border-top:1px solid #F1F5F9;">
+              {{ params.IGNORE_EN }}<br />
+              <span dir="rtl" style="font-family:Tahoma,Arial,sans-serif;">{{ params.IGNORE_CKB }}</span><br />
+              <span dir="rtl" style="font-family:Tahoma,Arial,sans-serif;">{{ params.IGNORE_AR }}</span>
+              <br /><br />
+              {{ params.HELP_EN }}
+              <a href="mailto:{{ params.SUPPORT_EMAIL }}" style="color:#2563EB;text-decoration:none;">{{ params.SUPPORT_EMAIL }}</a>
+            </td>
+          </tr>
+        </table>
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:520px;">
+          <tr>
+            <td style="padding:20px 8px 0 8px;text-align:center;font-size:11px;color:#94A3B8;">
+              © {{ params.BRAND_NAME }} · Asia/Baghdad
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

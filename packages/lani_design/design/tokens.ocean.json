@@ -1,0 +1,108 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "name": "Lani Design Pack · Ocean",
+    "version": "1.0.0",
+    "description": "Buyer-app Ocean tokens. Source of truth for all Lani Center apps. Import into Penpot / Figma Tokens / CSS."
+  },
+  "color": {
+    "brand": {
+      "ocean": { "$type": "color", "$value": "#2563EB" },
+      "ocean-deep": { "$type": "color", "$value": "#1D4ED8" },
+      "ocean-pressed": { "$type": "color", "$value": "#1E40AF" },
+      "ocean-soft": { "$type": "color", "$value": "#EFF6FF" },
+      "ocean-soft-2": { "$type": "color", "$value": "#DBEAFE" },
+      "on-primary": { "$type": "color", "$value": "#FFFFFF" },
+      "sky": { "$type": "color", "$value": "#0EA5E9" }
+    },
+    "neutral": {
+      "ink": { "$type": "color", "$value": "#0F172A" },
+      "ink-2": { "$type": "color", "$value": "#1E293B" },
+      "ink-3": { "$type": "color", "$value": "#334155" },
+      "muted": { "$type": "color", "$value": "#64748B" },
+      "muted-soft": { "$type": "color", "$value": "#94A3B8" },
+      "line": { "$type": "color", "$value": "#E2E8F0" },
+      "line-strong": { "$type": "color", "$value": "#CBD5E1" },
+      "canvas": { "$type": "color", "$value": "#F3F6FB" },
+      "surface": { "$type": "color", "$value": "#FFFFFF" },
+      "surface-2": { "$type": "color", "$value": "#F8FAFC" }
+    },
+    "semantic": {
+      "success": { "$type": "color", "$value": "#059669" },
+      "warning": { "$type": "color", "$value": "#D97706" },
+      "danger": { "$type": "color", "$value": "#DC2626" },
+      "info": { "$type": "color", "$value": "#1D4ED8" }
+    },
+    "rail": {
+      "bg": { "$type": "color", "$value": "#0F172A" },
+      "hover": { "$type": "color", "$value": "#1E293B" },
+      "active": { "$type": "color", "$value": "#1E3A5F" },
+      "text": { "$type": "color", "$value": "#F1F5F9" },
+      "text-muted": { "$type": "color", "$value": "#94A3B8" }
+    },
+    "dark": {
+      "canvas": { "$type": "color", "$value": "#0B1220" },
+      "surface": { "$type": "color", "$value": "#111827" },
+      "line": { "$type": "color", "$value": "#1F2937" }
+    }
+  },
+  "fontFamilies": {
+    "sans": { "$type": "fontFamilies", "$value": "Nunito Sans" },
+    "display": { "$type": "fontFamilies", "$value": "Sora" },
+    "arabic": { "$type": "fontFamilies", "$value": "Vazirmatn" },
+    "kurdish": { "$type": "fontFamilies", "$value": "NRT" }
+  },
+  "borderRadius": {
+    "xs": { "$type": "borderRadius", "$value": "6px" },
+    "sm": { "$type": "borderRadius", "$value": "8px" },
+    "md": { "$type": "borderRadius", "$value": "12px" },
+    "lg": { "$type": "borderRadius", "$value": "14px" },
+    "xl": { "$type": "borderRadius", "$value": "16px" },
+    "2xl": { "$type": "borderRadius", "$value": "20px" },
+    "pill": { "$type": "borderRadius", "$value": "999px" }
+  },
+  "spacing": {
+    "xxs": { "$type": "spacing", "$value": "2px" },
+    "xs": { "$type": "spacing", "$value": "4px" },
+    "sm": { "$type": "spacing", "$value": "8px" },
+    "md": { "$type": "spacing", "$value": "12px" },
+    "lg": { "$type": "spacing", "$value": "16px" },
+    "xl": { "$type": "spacing", "$value": "20px" },
+    "xxl": { "$type": "spacing", "$value": "24px" },
+    "xxxl": { "$type": "spacing", "$value": "32px" },
+    "huge": { "$type": "spacing", "$value": "48px" }
+  },
+  "sizing": {
+    "button-height": { "$type": "sizing", "$value": "44px" },
+    "input-height": { "$type": "sizing", "$value": "46px" },
+    "touch-target": { "$type": "sizing", "$value": "48px" }
+  },
+  "duration": {
+    "instant": { "$type": "duration", "$value": "90ms" },
+    "fast": { "$type": "duration", "$value": "180ms" },
+    "normal": { "$type": "duration", "$value": "280ms" },
+    "slow": { "$type": "duration", "$value": "420ms" }
+  },
+  "shadow": {
+    "card": {
+      "$type": "shadow",
+      "$value": {
+        "color": "#0F172A14",
+        "offsetX": "0",
+        "offsetY": "8",
+        "blur": "30",
+        "spread": "0"
+      }
+    },
+    "primary": {
+      "$type": "shadow",
+      "$value": {
+        "color": "#2563EB33",
+        "offsetX": "0",
+        "offsetY": "10",
+        "blur": "24",
+        "spread": "0"
+      }
+    }
+  }
+}

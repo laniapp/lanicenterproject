@@ -1,0 +1,12 @@
+name = "lani-support-gateway"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+account_id = "e2a1e345888f94da286aebf696b28557"
+workers_dev = false
+
+[vars]
+# GATEWAY_SECRET set via wrangler secret
+
+[[routes]]
+pattern = "support.lanicenter.com/*"
+zone_name = "lanicenter.com"

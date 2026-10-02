@@ -1,0 +1,5 @@
+# POS API — never commit secrets
+deploy/.env
+node_modules/
+dist/
+backups/

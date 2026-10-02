@@ -1,0 +1,116 @@
+# Build unsigned iOS IPAs for Sideloadly (macOS runners).
+# Free on public repos; private repos use your Actions minute quota (macOS is expensive).
+#
+# Usage: Actions → "iOS IPA (Sideloadly)" → Run workflow → pick app → download artifact.
+# Then install with Sideloadly on Windows: https://sideloadly.io
+
+name: iOS IPA (Sideloadly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which Flutter app to build
+        required: true
+        type: choice
+        options:
+          - lanicenter
+          - lanicenter_supplier
+          - lanicenter_admin
+        default: lanicenter
+
+concurrency:
+  group: ios-sideload-${{ github.event.inputs.app }}
+  cancel-in-progress: true
+
+jobs:
+  build-unsigned-ipa:
+    name: Build ${{ github.event.inputs.app }} unsigned IPA
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ${{ github.event.inputs.app }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Materialize public .env from example
+        run: |
+          set -euo pipefail
+          # Apps list `.env` as a Flutter asset; real .env is gitignored.
+          # .env.example holds public API hosts only (no secrets).
+          if [[ ! -f .env ]]; then
+            test -f .env.example
+            cp .env.example .env
+          fi
+          echo "Using .env keys: $(grep -E '^[A-Z_]+=' .env | cut -d= -f1 | tr '\n' ' ')"
+
+      - name: Ensure iOS platform + CocoaPods
+        run: |
+          set -euo pipefail
+          flutter precache --ios
+          if [ ! -d ios ]; then
+            flutter create --platforms=ios .
+          fi
+          # Materialize Generated.xcconfig + pods; respect Podfile platform (15.0+)
+          flutter build ios --config-only --release --no-codesign
+          cd ios
+          pod install --repo-update
+
+      - name: Build iOS app (no codesign)
+        run: |
+          set -euo pipefail
+          # Config only via Flutter (pods / Generated.xcconfig). Actual device
+          # binary via xcodebuild — Flutter 3.47 exits on Development Team even
+          # after a partial --no-codesign build and can leave a stub Runner.app.
+          flutter build ios --config-only --release --no-codesign
+          cd ios
+          xcodebuild             -workspace Runner.xcworkspace             -scheme Runner             -configuration Release             -sdk iphoneos             -destination 'generic/platform=iOS'             -derivedDataPath ../build/ios-derived             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             CODE_SIGN_IDENTITY=-             DEVELOPMENT_TEAM=UNSIGNED00             build
+          cd ..
+
+      - name: Package Payload IPA
+        id: package
+        run: |
+          set -euo pipefail
+          # Prefer DerivedData product; fall back to Flutter build tree.
+          APP=""
+          for cand in             build/ios-derived/Build/Products/Release-iphoneos/Runner.app             build/ios/iphoneos/Runner.app             build/ios/Release-iphoneos/Runner.app; do
+            if [[ -x "$cand/Runner" ]]; then APP="$cand"; break; fi
+          done
+          if [[ -z "$APP" ]]; then
+            APP="$(find build/ios-derived build/ios -name 'Runner.app' -type d 2>/dev/null | while read -r d; do
+              [[ -x "$d/Runner" ]] && echo "$d" && break
+            done | head -1 || true)"
+          fi
+          test -n "${APP}" && test -x "${APP}/Runner"
+          echo "Packaging: ${APP}"
+          ls -lah "${APP}/Runner"
+          NAME="${{ github.event.inputs.app }}"
+          OUT="${GITHUB_WORKSPACE}/${NAME}-sideload.ipa"
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/Payload"
+          cp -a "$APP" "$STAGE/Payload/"
+          (cd "$STAGE" && zip -qr "$OUT" Payload)
+          ls -lah "$OUT"
+          # Guard against stub IPAs (privacy bundles only)
+          SIZE=$(stat -f%z "$OUT" 2>/dev/null || stat -c%s "$OUT")
+          test "$SIZE" -gt 1000000
+          echo "ipa=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.inputs.app }}-sideload-ipa
+          path: ${{ github.event.inputs.app }}-sideload.ipa
+          if-no-files-found: error
+          retention-days: 14

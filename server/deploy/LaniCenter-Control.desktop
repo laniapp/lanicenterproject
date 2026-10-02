@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Lani Center Control
+Comment=Host API/tunnel and publish buyer, supplier, admin APKs
+Exec=/bin/bash /home/adminuser/Documents/flutterprojects/lanicenterproject/tools/lani_control/scripts/open-lani-control.sh
+Icon=applications-system
+Terminal=false
+Categories=System;Development;
+StartupNotify=true
+Path=/home/adminuser/Documents/flutterprojects/lanicenterproject

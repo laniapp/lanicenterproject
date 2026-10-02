@@ -1,0 +1,229 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lanicenter_supplier/core/constants/api_constants.dart';
+import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/core/theme/layout.dart';
+import 'package:lanicenter_supplier/core/utils/network_image_headers.dart';
+import 'package:lanicenter_supplier/core/utils/role_labels.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
+import 'package:lanicenter_supplier/providers/auth_provider.dart';
+import 'package:lanicenter_supplier/providers/live_alarm_provider.dart';
+import 'package:lanicenter_supplier/widgets/brand_logo.dart';
+import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
+
+/// More tab — Telegram-feel supplier kit menu ([LaniTgCell] / [LaniTgSection]).
+class MoreScreen extends ConsumerWidget {
+  const MoreScreen({super.key});
+
+  static String? _resolveMediaUrl(String? url) {
+    final raw = (url ?? '').trim();
+    if (raw.isEmpty) return null;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+    if (raw.startsWith('/')) return '${ApiConstants.baseUrl}$raw';
+    return raw;
+  }
+
+  Widget _profileAvatar(String? avatarUrl) {
+    final resolved = _resolveMediaUrl(avatarUrl);
+    const size = 40.0;
+    Widget fallback() => const GuestAvatar(size: size);
+    if (resolved == null) return fallback();
+    return ClipOval(
+      child: CachedNetworkImage(
+        imageUrl: resolved,
+        httpHeaders: networkImageHeadersFor(resolved),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorWidget: (_, _, _) => fallback(),
+      ),
+    );
+  }
+
+  static Widget _icon(IconData icon, {Color? color}) => Icon(
+        icon,
+        size: 22,
+        color: color ?? LaniColors.primary,
+      );
+
+  static List<Widget> _withLastNoDivider(List<Widget> cells) {
+    if (cells.isEmpty) return cells;
+    final out = <Widget>[];
+    for (var i = 0; i < cells.length; i++) {
+      final c = cells[i];
+      if (c is! LaniTgCell) {
+        out.add(c);
+        continue;
+      }
+      out.add(
+        LaniTgCell(
+          leading: c.leading,
+          title: c.title,
+          subtitle: c.subtitle,
+          trailing: c.trailing,
+          onTap: c.onTap,
+          destructive: c.destructive,
+          showDivider: i < cells.length - 1,
+        ),
+      );
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(stringsProvider);
+    final user = ref.watch(authProvider).user;
+    final phoneVerified = user?.phoneVerified == true;
+    final isAdmin = user?.canAdmin == true;
+    final canStaff =
+        isAdmin || (user?.hasPermission('admins.read') ?? false);
+    final canRoles =
+        isAdmin || (user?.hasPermission('roles.read') ?? false);
+    final canSettings =
+        isAdmin || (user?.hasPermission('settings.read') ?? false);
+    final canReports =
+        isAdmin || (user?.hasPermission('reports.read') ?? false);
+    final canEarnings =
+        isAdmin || (user?.hasPermission('accounting.read') ?? false);
+    final canCoupons =
+        isAdmin || (user?.hasPermission('coupons.write') ?? false);
+    final canInquiries = user?.hasPermission('orders.read') ?? true;
+    final name = (user?.name ?? '').trim();
+    final email = (user?.email ?? '').trim();
+    final role = (user?.role ?? '').trim();
+
+    final workspace = _withLastNoDivider([
+      if (canStaff)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.users),
+          title: strings.tr('nav_staff'),
+          onTap: () => context.push('/staff'),
+        ),
+      if (canRoles)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.badgeCheck),
+          title: strings.tr('nav_roles'),
+          onTap: () => context.push('/roles'),
+        ),
+      if (canSettings)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.settings),
+          title: strings.tr('nav_settings'),
+          subtitle: strings.tr('store_logo_hint'),
+          onTap: () => context.push('/settings'),
+        ),
+    ]);
+
+    final advanced = _withLastNoDivider([
+      if (canReports)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.chartColumn),
+          title: strings.tr('reports'),
+          onTap: () => context.push('/reports'),
+        ),
+      if (canEarnings)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.wallet),
+          title: strings.tr('earnings'),
+          onTap: () => context.push('/earnings'),
+        ),
+      if (canCoupons)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.ticketPercent),
+          title: strings.tr('coupons'),
+          onTap: () => context.push('/coupons'),
+        ),
+      LaniTgCell(
+        leading: _icon(FLucideIcons.star),
+        title: strings.tr('reviews'),
+        onTap: () => context.push('/reviews'),
+      ),
+      if (canInquiries)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.mail),
+          title: strings.tr('inquiries'),
+          subtitle: strings.tr('inquiries_hint'),
+          onTap: () => context.push('/inquiries'),
+        ),
+      if (canSettings)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.history),
+          title: strings.tr('audit_logs'),
+          onTap: () => context.push('/audit-logs'),
+        ),
+    ]);
+
+    return FScaffold(
+      header: SellerTopBar(title: strings.tr('more')),
+      childPad: false,
+      child: ListView(
+        padding: LaniLayout.listPadding(hasFab: false),
+        children: [
+          LaniFadeRise(
+            child: LaniTgSection(
+              margin: EdgeInsets.zero,
+              children: [
+                LaniTgCell(
+                  leading: _profileAvatar(user?.avatarUrl),
+                  title: name.isEmpty ? '—' : name,
+                  subtitle: [
+                    if (email.isNotEmpty) email,
+                    if (role.isNotEmpty) formatSystemRoleLabel(strings, role),
+                    if (phoneVerified) strings.tr('phone_verified'),
+                  ].join('\n'),
+                  onTap: () {
+                    LaniMotion.lightHaptic();
+                    context.push('/account');
+                  },
+                  showDivider: false,
+                ),
+              ],
+            ),
+          ),
+          if (workspace.isNotEmpty)
+            LaniFadeRise(
+              delay: const Duration(milliseconds: 50),
+              child: LaniTgSection(
+                header: strings.tr('section_workspace'),
+                margin: const EdgeInsets.only(top: 16),
+                children: workspace,
+              ),
+            ),
+          if (advanced.isNotEmpty)
+            LaniFadeRise(
+              delay: const Duration(milliseconds: 100),
+              child: LaniTgSection(
+                header: strings.tr('section_advanced'),
+                margin: const EdgeInsets.only(top: 16),
+                children: advanced,
+              ),
+            ),
+          LaniFadeRise(
+            delay: const Duration(milliseconds: 150),
+            child: LaniTgSection(
+              margin: const EdgeInsets.only(top: 12),
+              children: [
+                LaniTgCell(
+                  leading: _icon(FLucideIcons.logOut, color: LaniColors.danger),
+                  title: strings.tr('logout'),
+                  destructive: true,
+                  showDivider: false,
+                  trailing: const SizedBox.shrink(),
+                  onTap: () async {
+                    LaniMotion.mediumHaptic();
+                    await ref.read(liveAlarmProvider).stop();
+                    await ref.read(authProvider.notifier).logout();
+                    if (context.mounted) context.go('/login');
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

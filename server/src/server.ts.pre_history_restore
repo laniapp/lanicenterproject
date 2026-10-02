@@ -1,0 +1,804 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { ENV } from './config/env.js';
+import { prisma } from './db.js';
+import { apiLimiter, authLimiter, storefrontLimiter, authorizeApiKey, authorizeRoles, requirePermission } from './middleware/security.js';
+import { AdminController } from './modules/adminController.js';
+import { AuthController } from './modules/authController.js';
+import { PlatformController, platformAuthorize } from './modules/platformController.js';
+import { StorefrontController, authorizeBuyer } from './modules/storefrontController.js';
+import { PaymentWebhookController } from './modules/paymentWebhookController.js';
+import { readOrgSession, readPlatformSession } from './middleware/sessionCookies.js';
+import { hostSurfaceGate, securityHeadersByHost } from './middleware/hostSurface.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
+import { i18nMiddleware } from './middleware/i18n.js';
+import jwt from 'jsonwebtoken';
+import { clientIp, geoToMetadata, lookupIp } from './utils/ipLookup.js';
+
+// Resolve __dirname in ES module context
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+
+// Cloudflare Tunnel / reverse proxy sends X-Forwarded-For — required for rate-limit.
+app.set('trust proxy', 1);
+
+// Set up security & parsing middlewares
+app.use(helmet({
+  contentSecurityPolicy: false, // per-host CSP applied in securityHeadersByHost for staff
+  crossOriginEmbedderPolicy: false,
+  // Allow Flutter web (other origins) to read API responses
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+app.use(securityHeadersByHost);
+app.use(hostSurfaceGate);
+
+const corsOrigin = (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => {
+  if (!origin) return cb(null, true); // same-origin / mobile / curl
+  if (!ENV.ALLOWED_ORIGINS.length) return cb(null, true);
+  if (ENV.ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+  // Local Flutter web / hot-reload ports
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return cb(null, true);
+  return cb(null, false);
+};
+app.use(cors({ origin: corsOrigin, credentials: true }));
+app.use(express.json());
+
+// Enable i18n support
+app.use(i18nMiddleware);
+
+// Set response headers for layout direction based on detected language
+app.use((req, res, next) => {
+  // Prevent ngrok browser warning by setting header in response
+  res.setHeader('ngrok-skip-browser-warning', 'true');
+
+  const lang = (req as any).language || 'en';
+  if (lang === 'ckb') {
+    res.setHeader('Content-Language', 'ckb');
+    res.setHeader('X-Layout-Direction', 'rtl');
+  } else {
+    res.setHeader('Content-Language', 'en');
+    res.setHeader('X-Layout-Direction', 'ltr');
+  }
+  next();
+});
+
+const safeNextPath = (raw: unknown, fallback: string) => {
+  const value = String(raw || '').trim();
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('://')) return fallback;
+  return value;
+};
+
+const requireOrgPageSession = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const sess = readOrgSession(req);
+  if (sess?.u) return next();
+  const nextPath = encodeURIComponent(safeNextPath(req.originalUrl, '/dashboard'));
+  return res.redirect(302, `/login?next=${nextPath}`);
+};
+
+const docsPublicDir = path.join(__dirname, '../public/docs');
+const docsStatic = express.static(docsPublicDir, { index: false });
+const sitePublicDir = path.join(__dirname, '../public/site');
+const siteStatic = express.static(sitePublicDir, { index: false });
+
+const renderSiteIndex = () => {
+  return fs.readFileSync(path.join(sitePublicDir, 'index.html'), 'utf8');
+};
+
+const isStoreLandingHost = (role: unknown) => role === 'app';
+
+// Docs / store landings (before seller dashboard redirect).
+app.use((req, res, next) => {
+  const role = (req as any).hostRole;
+  if (role === 'docs') return docsStatic(req, res, next);
+  if (isStoreLandingHost(role)) return siteStatic(req, res, next);
+  return next();
+});
+
+const sendHostNotFound = (req: express.Request, res: express.Response) => {
+  const role = (req as any).hostRole || 'any';
+  res.status(404);
+  if (role === 'docs') {
+    return res.sendFile(path.join(docsPublicDir, 'not-found.html'));
+  }
+  if (isStoreLandingHost(role)) {
+    return res.sendFile(path.join(sitePublicDir, 'not-found.html'));
+  }
+  if (role === 'staff') {
+    return sendStaffPage('not-found', res);
+  }
+  if (role === 'api') {
+    return res.type('text/plain').send('Not Found');
+  }
+  // sellers + local any → seller admin 404 shell
+  return sendAdminPage('not-found', res);
+};
+
+// Org panel at site root; legacy /admin/* redirects below.
+app.get('/', (req, res) => {
+  const role = (req as any).hostRole;
+  if (role === 'docs') {
+    return res.sendFile(path.join(docsPublicDir, 'index.html'));
+  }
+  if (isStoreLandingHost(role)) {
+    return res.type('html').send(renderSiteIndex());
+  }
+  res.redirect('/dashboard');
+});
+
+app.get('/not-found', (req, res, next) => {
+  const role = (req as any).hostRole;
+  if (role === 'api') {
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  if (role === 'docs' || isStoreLandingHost(role) || role === 'staff' || role === 'sellers' || role === 'any') {
+    return sendHostNotFound(req, res);
+  }
+  return next();
+});
+
+app.get(['/login', '/signin'], (req, res) => {
+  // Staff host: marketplace ops login at /login (never /login/staff).
+  if ((req as any).hostRole === 'staff') {
+    if (readPlatformSession(req)?.u) {
+      return res.redirect(302, '/staff/sellers');
+    }
+    return res.type('html').send(readStaffTemplate('layouts/login.html'));
+  }
+
+  if (req.path === '/signin') {
+    const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    return res.redirect(302, `/login${q}`);
+  }
+  if (readOrgSession(req)?.u) {
+    return res.redirect(302, safeNextPath(req.query.next, '/dashboard'));
+  }
+  res.type('html').send(readSellerTemplate('layouts/login.html'));
+});
+
+// Legacy bookmarks → staff /login
+app.get(['/login/staff', '/signin/staff'], (req, res) => {
+  const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  return res.redirect(301, `/login${q}`);
+});
+
+const requirePlatformPageSession = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (readPlatformSession(req)?.u) return next();
+  return res.redirect(302, '/login');
+};
+
+app.get(['/staff', '/staff/'], requirePlatformPageSession, (_req, res) => {
+  res.redirect(302, '/staff/sellers');
+});
+
+app.get(['/staff/sellers', '/staff/sellers/'], requirePlatformPageSession, (_req, res) => {
+  sendStaffPage('sellers', res);
+});
+
+app.get(['/staff/owners', '/staff/owners/'], requirePlatformPageSession, (_req, res) => {
+  sendStaffPage('owners', res);
+});
+
+// Legacy platform URLs → staff
+app.get(['/platform', '/platform/', '/platform/login'], (req, res) => {
+  if (req.path.endsWith('/login')) return res.redirect(301, '/login');
+  return res.redirect(301, '/staff/sellers');
+});
+
+// Serve tenant admin static files from site root
+app.use(express.static(path.join(__dirname, '../public'), { index: false }));
+
+// Legacy /admin bookmarks → new root paths
+// Note: must NOT match `/admins` (startsWith('/admin') alone wrongly strips it to `s`).
+app.use((req, res, next) => {
+  const p = req.path;
+  if (p !== '/admin' && !p.startsWith('/admin/')) return next();
+  // Preserve method for API calls via internal rewrite
+  if (p === '/admin/api' || p.startsWith('/admin/api/')) {
+    req.url = req.url.replace(/^\/admin/, '') || '/';
+    return next();
+  }
+  if (p === '/admin' || p === '/admin/') {
+    return res.redirect(301, '/dashboard');
+  }
+  const rest = p.slice('/admin'.length) || '/dashboard';
+  const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  return res.redirect(301, `${rest}${q}`);
+});
+
+
+// Health telemetry path
+app.get('/api/health', apiLimiter, (req, res) => {
+  res.status(200).json({
+    status: 'online',
+    timezoneLocked: process.env.TZ || 'Asia/Baghdad',
+    timestamp: new Date().toISOString()
+  });
+});
+// Setup Audit Logging Middleware
+const requestLogger = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  // Skip audit writes on reads — each create is a remote Neon round-trip.
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next();
+  }
+
+  const originalJson = res.json;
+
+  res.json = function (body) {
+    res.json = originalJson;
+    const user = (req as any).user;
+    if (user && user.id && !req.path.includes('/api/logs') && !String(user.id).startsWith('api-key:')) {
+      const ip = clientIp(req) || '127.0.0.1';
+      void (async () => {
+        try {
+          const geo = await lookupIp(ip);
+          await (prisma as any).auditLog.create({
+            data: {
+              sellerStaffId: user.id,
+              action: `${req.method} ${req.path}`,
+              metadata: {
+                statusCode: res.statusCode,
+                query: req.query,
+                body: req.method === 'POST' ? { ...req.body, image: undefined, password: undefined } : undefined,
+                ...geoToMetadata(geo)
+              },
+              ipAddress: geo.ip || ip
+            }
+          });
+        } catch (err: any) {
+          console.error('Logging telemetry failed:', err);
+        }
+      })();
+    }
+    return res.json(body);
+  };
+  next();
+};
+
+app.use(requestLogger);
+
+type DevUserContext = { id: string; role: string; sellerId: string };
+let cachedDevUser: { value: DevUserContext; expiresAt: number } | null = null;
+const DEV_USER_CACHE_TTL_MS = 5 * 60_000;
+
+const resolveDevUserContext = async (): Promise<DevUserContext> => {
+  if (cachedDevUser && cachedDevUser.expiresAt > Date.now()) {
+    return cachedDevUser.value;
+  }
+
+  const user = await prisma.sellerStaff.findFirst({
+    where: { role: 'SUPER_ADMIN' },
+    orderBy: { createdAt: 'asc' }
+  });
+
+  if (!user) {
+    throw new Error(
+      'No store owner found. Create one with: npm run create-owner -- --email you@example.com --password "..."'
+    );
+  }
+  if (!user.sellerId) {
+    throw new Error('Store owner has no sellerId. Fix the user record before using dev bypass.');
+  }
+
+  const value: DevUserContext = {
+    id: user.id,
+    role: user.role,
+    sellerId: user.sellerId
+  };
+  cachedDevUser = { value, expiresAt: Date.now() + DEV_USER_CACHE_TTL_MS };
+  return value;
+};
+
+const devBypassAuth = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  try {
+    (req as any).user = await resolveDevUserContext();
+    next();
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || 'Failed to resolve dev auth context' });
+  }
+};
+
+const attachUserFromSession = async (req: express.Request) => {
+  const sess = readOrgSession(req);
+  if (!sess?.u) return false;
+
+  const dbUser = await prisma.sellerStaff.findUnique({
+    where: { id: String(sess.u) },
+    select: { id: true, role: true, email: true, sellerId: true }
+  });
+  if (!dbUser) return false;
+
+  (req as any).user = {
+    id: dbUser.id,
+    role: dbUser.role,
+    email: dbUser.email || '',
+    sellerId: dbUser.sellerId || undefined
+  };
+  return true;
+};
+
+/** Verify Bearer JWT signature only, then resolve role from DB (avoids stale claim 403s). */
+const attachUserFromBearer = (req: express.Request, _res: express.Response) =>
+  new Promise<boolean>((resolve) => {
+    const authHeader = String(req.headers.authorization || '');
+    if (!authHeader.startsWith('Bearer ')) return resolve(false);
+    const token = authHeader.slice(7).trim();
+    if (!token) return resolve(false);
+
+    const decodedHeader: any = jwt.decode(token, { complete: true });
+    const alg = String(decodedHeader?.header?.alg || '');
+    if (!alg.startsWith('HS')) {
+      // Non-local tokens still go through the existing role middleware path.
+      return resolve(false);
+    }
+
+    jwt.verify(
+      token,
+      process.env.JWT_SECRET || 'sana-jwt-secret-key-123456',
+      { algorithms: ['HS256'] },
+      async (err, decoded: any) => {
+        if (err || !decoded) return resolve(false);
+        const uid = String(decoded.userId || decoded.sub || '');
+        if (!uid) return resolve(false);
+        try {
+          const dbUser = await prisma.sellerStaff.findUnique({
+            where: { id: uid },
+            select: { id: true, role: true, email: true, sellerId: true }
+          });
+          if (!dbUser) return resolve(false);
+          (req as any).user = {
+            id: dbUser.id,
+            role: dbUser.role,
+            email: dbUser.email || '',
+            sellerId: dbUser.sellerId || undefined
+          };
+          resolve(true);
+        } catch {
+          resolve(false);
+        }
+      }
+    );
+  });
+
+const adminAuthorize = (allowedRoles: string[]) => {
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    try {
+      // Prefer HttpOnly org session (source of truth after dedicated login pages).
+      if (await attachUserFromSession(req)) {
+        if (!allowedRoles.includes((req as any).user?.role)) {
+          return res.status(403).json({ error: 'RBAC Access Denied.' });
+        }
+        return next();
+      }
+
+      if (await attachUserFromBearer(req, res)) {
+        if (!allowedRoles.includes((req as any).user?.role)) {
+          return res.status(403).json({ error: 'RBAC Access Denied.' });
+        }
+        return next();
+      }
+
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        return authorizeRoles(allowedRoles)(req as any, res, next);
+      }
+
+      // Local/dev convenience only when no session/token is present.
+      if (process.env.NODE_ENV === 'production') {
+        return res.status(401).json({ error: 'Authentication required.' });
+      }
+
+      return devBypassAuth(req, res, () => {
+        const role = (req as any).user?.role;
+        if (!allowedRoles.includes(role)) {
+          return res.status(403).json({ error: 'RBAC Access Denied.' });
+        }
+        next();
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Authorization failed' });
+    }
+  };
+};
+
+// Public org signup disabled — private business sign-in only
+app.post('/api/auth/register-org', (_req, res) => {
+  res.status(403).json({ error: 'Sign up is disabled' });
+});
+
+// Marketplace platform operators (PlatformOperator) — separate from seller staff / buyers
+app.post('/api/platform/login', PlatformController.login);
+app.post('/api/platform/logout', PlatformController.logout);
+app.get('/api/platform/me', platformAuthorize, PlatformController.me);
+app.get('/api/platform/organizations', platformAuthorize, PlatformController.listOrganizations);
+app.post('/api/platform/organizations', platformAuthorize, PlatformController.createOrganization);
+app.post('/api/platform/organizations/:id/owners', platformAuthorize, PlatformController.createStoreOwner);
+app.post('/api/platform/organizations/:id/active', platformAuthorize, PlatformController.setOrganizationActive);
+app.get('/api/platform/owners', platformAuthorize, PlatformController.listOwners);
+app.post('/api/platform/owners', platformAuthorize, PlatformController.createOwner);
+
+app.post('/api/auth/send-otp', AuthController.sendOtp);
+app.post('/api/auth/verify-otp', AuthController.verifyOtp);
+app.post(
+  '/api/auth/request-staff-phone-verify',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN']),
+  AuthController.requestStaffPhoneVerify
+);
+app.post('/api/auth/login-pass', AuthController.loginWithPassword);
+app.post('/api/auth/2fa/send-phone', AuthController.send2faPhone);
+app.post('/api/auth/2fa/send-email', AuthController.send2faEmail);
+app.post('/api/auth/2fa/verify', AuthController.verify2fa);
+app.post('/api/auth/passkey/login/options', AuthController.passkeyLoginOptions);
+app.post('/api/auth/passkey/login/verify', AuthController.passkeyLoginVerify);
+app.post('/api/auth/passkey/register/options', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.passkeyRegisterOptions);
+app.post('/api/auth/passkey/register/verify', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.passkeyRegisterVerify);
+app.get('/api/auth/passkeys', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.listPasskeys);
+app.delete('/api/auth/passkeys/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.deletePasskey);
+app.post('/api/auth/totp/setup', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.totpSetupBegin);
+app.post('/api/auth/totp/confirm', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.totpSetupConfirm);
+app.post('/api/auth/totp/disable', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.totpDisable);
+app.post('/api/auth/logout', AuthController.logout);
+app.get('/api/auth/me', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.me);
+app.post('/api/auth/update-account', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.updateAccount);
+app.post('/api/auth/request-phone-change', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.requestPhoneChange);
+app.post('/api/auth/request-enable-2fa', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.requestEnable2FA);
+app.post('/api/auth/confirm-enable-2fa', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.confirmEnable2FA);
+app.post('/api/auth/disable-2fa', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.disable2FA);
+app.get('/api/auth/sessions', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.listLoginSessions);
+app.post('/api/auth/revoke-other-sessions', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.revokeOtherSessions);
+
+// API Keys Gateway
+app.get('/api/auth/keys', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AuthController.listApiKeys);
+app.post('/api/auth/keys', adminAuthorize(['SUPER_ADMIN']), AuthController.generateApiKey);
+app.delete('/api/auth/keys/:id', adminAuthorize(['SUPER_ADMIN']), AuthController.deleteApiKey);
+
+// Categories Boards
+app.get('/api/categories', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), AdminController.listCategories);
+app.post('/api/categories', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), requirePermission('categories.write'), AdminController.createCategory);
+app.put('/api/categories/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), requirePermission('categories.write'), AdminController.updateCategory);
+app.delete('/api/categories/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), requirePermission('categories.delete'), AdminController.deleteCategory);
+
+// Telemetry Audit Logs
+app.get('/api/logs', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.listLogs);
+
+app.get('/api/dashboard', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AdminController.getDashboard);
+app.get(
+  '/api/live',
+  (req, _res, next) => {
+    // EventSource cannot set Authorization — allow token via query for SSE.
+    const q = String(req.query.access_token || '').trim();
+    if (q && !req.headers.authorization) {
+      (req.headers as any).authorization = `Bearer ${q}`;
+    }
+    next();
+  },
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']),
+  (req, res) => {
+    // Headers are set inside subscribeLive — do not set them here or SSE will crash
+    // with ERR_HTTP_HEADERS_SENT and take down the whole API process.
+    const sellerId = (req as any).user?.sellerId || null;
+    import('./services/liveBus.js')
+      .then(({ subscribeLive }) => {
+        subscribeLive(res, sellerId);
+      })
+      .catch((err) => {
+        console.error('[live] subscribe failed', err);
+        if (!res.headersSent) {
+          res.status(500).json({ error: 'Live stream unavailable' });
+        }
+      });
+  }
+);
+app.get('/api/products', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), AdminController.listProducts);
+app.post('/api/products', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePermission('products.write'), AdminController.createProduct);
+app.put('/api/products/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePermission('products.write'), AdminController.updateProduct);
+app.post('/api/products/import', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePermission('products.write'), AdminController.importProducts);
+app.get('/api/products/export', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), AdminController.exportProducts);
+app.delete('/api/products/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), requirePermission('products.delete'), AdminController.deleteProduct);
+
+// Admins (org staff) — owner manages permissions in DB
+app.get('/api/admins', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.listAdmins);
+app.post('/api/admins', adminAuthorize(['SUPER_ADMIN']), requirePermission('admins.write'), AdminController.createAdmin);
+app.put('/api/admins/:id', adminAuthorize(['SUPER_ADMIN']), requirePermission('admins.write'), AdminController.updateAdmin);
+app.post('/api/admins/:id/status', adminAuthorize(['SUPER_ADMIN']), requirePermission('admins.write'), AdminController.setStaffStatus);
+app.delete('/api/admins/:id', adminAuthorize(['SUPER_ADMIN']), requirePermission('admins.write'), AdminController.deleteAdmin);
+app.get('/api/permissions/suggestions', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.listPermissionSuggestions);
+
+app.get('/api/roles', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.listOrgRoles);
+app.post('/api/roles', adminAuthorize(['SUPER_ADMIN']), requirePermission('admins.write'), AdminController.createOrgRole);
+app.put('/api/roles/:id', adminAuthorize(['SUPER_ADMIN']), requirePermission('admins.write'), AdminController.updateOrgRole);
+app.delete('/api/roles/:id', adminAuthorize(['SUPER_ADMIN']), requirePermission('admins.write'), AdminController.deleteOrgRole);
+
+app.get('/api/orders', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'LOGISTICS_DRIVER']), AdminController.listOrders);
+app.post('/api/orders', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'LOGISTICS_DRIVER']), requirePermission('orders.write'), AdminController.createOrder);
+app.delete('/api/orders/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), requirePermission('orders.delete'), AdminController.deleteOrder);
+app.get('/api/folders', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.getOrganizationFolders);
+app.get('/api/settings', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.getSettings);
+app.post('/api/settings', adminAuthorize(['SUPER_ADMIN']), requirePermission('settings.write'), AdminController.updateSettings);
+app.get('/api/exchange-rate', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER']), AdminController.getLiveExchangeRate);
+
+// API endpoint to serve translations dictionary dynamically to the client SPA
+app.get('/api/translations', (req, res) => {
+  const i18n = (req as any).i18n;
+  if (i18n && i18n.store && i18n.store.data) {
+    res.json(i18n.store.data);
+  } else {
+    res.status(500).json({ error: "Translations not loaded" });
+  }
+});
+
+// API key integration bridge for external apps (React, Flutter, RN, static web)
+// NOTE: Do NOT embed org API keys in mobile apps. Prefer /api/storefront/* below.
+app.get('/api/integration/dashboard', authorizeApiKey, AdminController.getDashboard);
+app.get('/api/integration/products', authorizeApiKey, AdminController.listProducts);
+app.get('/api/integration/orders', authorizeApiKey, AdminController.listOrders);
+app.post('/api/integration/orders', authorizeApiKey, AdminController.createOrder);
+app.get('/api/integration/logs', authorizeApiKey, AdminController.listLogs);
+app.get('/api/integration/settings', authorizeApiKey, AdminController.getSettings);
+app.get('/api/integration/exchange-rate', authorizeApiKey, AdminController.getLiveExchangeRate);
+
+// ── Lani Center customer storefront (public browse + buyer JWT) ──────────────
+// Secure mobile path: no secrets in the app binary; guests browse freely;
+// buyer Bearer tokens only for cart / wishlist / checkout / profile.
+app.get('/api/storefront/health', storefrontLimiter, StorefrontController.health);
+app.get('/api/storefront/discovery', storefrontLimiter, StorefrontController.discovery);
+app.get('/api/storefront/categories', storefrontLimiter, StorefrontController.listCategories);
+app.get('/api/storefront/products', storefrontLimiter, StorefrontController.listProducts);
+app.get('/api/storefront/products/:id', storefrontLimiter, StorefrontController.getProduct);
+app.post('/api/storefront/ai-search', storefrontLimiter, StorefrontController.aiSearch);
+
+app.post('/api/storefront/auth/register', authLimiter, StorefrontController.register);
+app.post('/api/storefront/auth/login', authLimiter, StorefrontController.login);
+app.post('/api/storefront/auth/refresh', authLimiter, StorefrontController.refresh);
+app.post('/api/storefront/auth/logout', storefrontLimiter, authorizeBuyer, StorefrontController.logout);
+app.get('/api/storefront/auth/me', storefrontLimiter, authorizeBuyer, StorefrontController.me);
+
+app.get('/api/storefront/cart', storefrontLimiter, authorizeBuyer, StorefrontController.getCart);
+app.put('/api/storefront/cart', storefrontLimiter, authorizeBuyer, StorefrontController.upsertCartItem);
+app.get('/api/storefront/wishlist', storefrontLimiter, authorizeBuyer, StorefrontController.getWishlist);
+app.post('/api/storefront/wishlist/toggle', storefrontLimiter, authorizeBuyer, StorefrontController.toggleWishlist);
+app.post('/api/storefront/checkout', authLimiter, authorizeBuyer, StorefrontController.checkout);
+app.get('/api/storefront/orders', storefrontLimiter, authorizeBuyer, StorefrontController.listOrders);
+app.get('/api/storefront/orders/:id', storefrontLimiter, authorizeBuyer, StorefrontController.getOrder);
+app.get('/api/storefront/payment-methods', storefrontLimiter, StorefrontController.paymentMethods);
+app.get(
+  '/api/storefront/orders/:id/payment-status',
+  storefrontLimiter,
+  authorizeBuyer,
+  StorefrontController.paymentStatus
+);
+
+// Provider webhooks / IPN — server-authoritative; never trust client "I paid"
+app.post('/api/payments/fib/webhook', storefrontLimiter, PaymentWebhookController.fibWebhook);
+app.post('/api/payments/fastpay/ipn', storefrontLimiter, PaymentWebhookController.fastpayIpn);
+app.post('/api/payments/zain/callback', storefrontLimiter, PaymentWebhookController.zainCallback);
+app.get('/api/payments/zain/callback', storefrontLimiter, PaymentWebhookController.zainCallback);
+app.post('/api/payments/qi/webhook', storefrontLimiter, PaymentWebhookController.qiWebhook);
+
+const adminPageKeys = new Set([
+  'dashboard',
+  'products',
+  'categories',
+  'orders',
+  'customers',
+  'admins',
+  'roles',
+  'settings',
+  'account',
+  'not-found'
+]);
+
+/** Pages that own a create modal at /admin/:page/new */
+const adminNewModalPages = new Set([
+  'products',
+  'categories',
+  'orders',
+  'admins',
+  'customers',
+  'roles'
+]);
+
+const adminShellTabs = [
+  'dashboard',
+  'products',
+  'categories',
+  'orders',
+  'admins',
+  'roles',
+  'settings'
+] as const;
+
+const pagesNeedingModals = new Set([
+  'dashboard',
+  'products',
+  'categories',
+  'orders',
+  'admins',
+  'customers',
+  'roles'
+]);
+
+const adminTemplateCache = new Map<string, string>();
+const readPublicTemplate = (baseDir: string, relPath: string) => {
+  const abs = path.join(__dirname, '../public', baseDir, relPath);
+  if (process.env.NODE_ENV === 'production') {
+    const cached = adminTemplateCache.get(abs);
+    if (cached) return cached;
+    const raw = fs.readFileSync(abs, 'utf8');
+    adminTemplateCache.set(abs, raw);
+    return raw;
+  }
+  return fs.readFileSync(abs, 'utf8');
+};
+
+const readSellerTemplate = (relPath: string) => readPublicTemplate('seller', relPath);
+const readStaffTemplate = (relPath: string) => readPublicTemplate('staff', relPath);
+/** @deprecated use readSellerTemplate */
+const readAdminTemplate = readSellerTemplate;
+
+const staffShellTabs = ['sellers', 'owners'] as const;
+
+const sendStaffPage = (pageKey: string, res: express.Response) => {
+  const layout = readStaffTemplate('layouts/shell.html');
+  let content = '';
+  try {
+    content = readStaffTemplate(`pages/${pageKey}.html`);
+  } catch {
+    content = '<p class="plat-meta">Page not found.</p>';
+  }
+  let html = layout.replace('{{CONTENT}}', content);
+  for (const tab of staffShellTabs) {
+    html = html.replaceAll(`{{ACTIVE_${tab}}}`, pageKey === tab ? 'active' : '');
+  }
+  res.type('html').send(html);
+};
+
+const renderAdminPage = (pageKey: string, res: express.Response) => {
+  const fragmentKey = pageKey === 'customers' ? 'admins' : pageKey;
+  const layout = readSellerTemplate('layouts/admin.html');
+  let content = '';
+  try {
+    content = readSellerTemplate(`pages/${fragmentKey}.html`);
+  } catch {
+    content = readSellerTemplate('pages/not-found.html');
+  }
+
+  const activeTab = fragmentKey === 'account' || fragmentKey === 'not-found' ? '' : fragmentKey;
+  const catalogOpen = activeTab === 'products' || activeTab === 'categories' ? ' open' : '';
+
+  let html = layout;
+  html = html.replace('{{CONTENT}}', content);
+  html = html.replace(
+    '{{GSAP}}',
+    fragmentKey === 'dashboard'
+      ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>'
+      : ''
+  );
+  html = html.replace(
+    '{{DASH_PRELOAD}}',
+    fragmentKey === 'dashboard'
+      ? [
+        '<link rel="preload" href="/api/dashboard" as="fetch" crossorigin="anonymous" />',
+        '<link rel="preload" href="/api/products?lite=1" as="fetch" crossorigin="anonymous" />',
+        '<link rel="preload" href="/api/logs?limit=8" as="fetch" crossorigin="anonymous" />'
+      ].join('\n  ')
+      : ''
+  );
+  html = html.replace(
+    '{{MODALS}}',
+    pagesNeedingModals.has(pageKey) || pagesNeedingModals.has(fragmentKey)
+      ? readSellerTemplate('partials/modals.html')
+      : ''
+  );
+  html = html.replace('{{CATALOG_OPEN}}', catalogOpen);
+
+  for (const tab of adminShellTabs) {
+    const token = `{{ACTIVE_${tab}}}`;
+    html = html.replaceAll(token, activeTab === tab ? ' active' : '');
+  }
+
+  res.type('html').send(html);
+};
+
+const sendAdminPage = (pageKey: string, res: express.Response) => {
+  renderAdminPage(pageKey, res);
+};
+
+const SETTINGS_SECTIONS = new Set(['general', 'payments', 'appearance', 'privacy', 'profile', 'about']);
+
+const sendSettingsPage = (req: express.Request, res: express.Response, sectionRaw?: string) => {
+  const fromQuery = String(req.query.section || req.query.tab || '').toLowerCase();
+  const section = String(sectionRaw || fromQuery || '').toLowerCase();
+
+  if (!section) {
+    return res.redirect(302, '/settings/general');
+  }
+  if (!SETTINGS_SECTIONS.has(section)) {
+    return res.redirect(302, '/settings/general');
+  }
+  if (!sectionRaw && fromQuery) {
+    return res.redirect(302, `/settings/${fromQuery}`);
+  }
+  return sendAdminPage('settings', res);
+};
+
+// Settings routes MUST be registered before /:page
+app.get('/settings', requireOrgPageSession, (req, res) => sendSettingsPage(req, res));
+app.get('/settings/:section', requireOrgPageSession, (req, res) => sendSettingsPage(req, res, req.params.section));
+
+app.get('/:page', requireOrgPageSession, (req, res, next) => {
+  const pageKey = req.params.page;
+  // Reserved first segments
+  if (
+    pageKey === 'api'
+    || pageKey === 'css'
+    || pageKey === 'js'
+    || pageKey === 'uploads'
+    || pageKey === 'flags'
+    || pageKey === 'login'
+    || pageKey === 'signin'
+    || pageKey === 'staff'
+    || pageKey === 'seller'
+    || pageKey === 'platform'
+    || pageKey.startsWith('.')
+  ) {
+    return next();
+  }
+  if (pageKey === 'account') {
+    return res.redirect(302, '/settings/profile');
+  }
+  if (pageKey === 'settings') {
+    return sendSettingsPage(req, res);
+  }
+  if (adminPageKeys.has(pageKey)) {
+    return sendAdminPage(pageKey, res);
+  }
+  return res.redirect(302, '/not-found');
+});
+
+app.get('/:page/new', requireOrgPageSession, (req, res, next) => {
+  const pageKey = req.params.page;
+  if (pageKey === 'api') return next();
+  if (pageKey === 'settings') {
+    return res.redirect(302, '/settings/general');
+  }
+  if (adminNewModalPages.has(pageKey) && adminPageKeys.has(pageKey)) {
+    return sendAdminPage(pageKey, res);
+  }
+  if (adminPageKeys.has(pageKey)) {
+    return res.redirect(302, `/${pageKey}`);
+  }
+  return res.redirect(302, '/not-found');
+});
+
+// Final HTML 404 — per-hostname styled page (API stays plain / JSON).
+app.use((req, res, next) => {
+  if (res.headersSent) return next();
+  const role = (req as any).hostRole;
+  if (role === 'api' || req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'Not Found' });
+  }
+  if (
+    req.path.startsWith('/css') ||
+    req.path.startsWith('/js') ||
+    req.path.startsWith('/uploads') ||
+    req.path === '/favicon.png'
+  ) {
+    return res.status(404).end();
+  }
+  // Staff: logged-out traffic already redirected in host gate; signed-in → not-found
+  if (role === 'staff' && !readPlatformSession(req)?.u) {
+    return res.redirect(302, '/login');
+  }
+  return res.redirect(302, '/not-found');
+});
+
+app.listen(Number(ENV.PORT) || 3000, '0.0.0.0', () => {
+  console.log(`[Lani Center Core Backend Engine System Operational]`);
+  console.log(`Port binding: ${ENV.PORT}`);
+  console.log(`Timezone lock verified: ${process.env.TZ || 'Asia/Baghdad'}`);
+});

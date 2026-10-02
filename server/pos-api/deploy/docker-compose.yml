@@ -1,0 +1,74 @@
+# Sana Center — OPTIONAL Docker stack (legacy)
+# Preferred deploy is Node.js: see README-TUNNEL-DEPLOY.md and scripts/setup-nodejs.sh
+#
+# If you still want containers:
+#   cp .env.example .env && docker compose up -d --build
+
+name: sana-center
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sana_center_pos}
+      POSTGRES_USER: ${POSTGRES_USER:-sana_pos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sana_secret}
+    volumes:
+      - sana_pg_data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    networks:
+      - sana_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sana_pos} -d ${POSTGRES_DB:-sana_center_pos}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sana_pos}:${POSTGRES_PASSWORD:-sana_secret}@db:5432/${POSTGRES_DB:-sana_center_pos}
+      JWT_SECRET: ${JWT_SECRET:-change-me-sana-center-jwt}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-https://api.lanicenter.com/api/pos}
+    volumes:
+      - sana_uploads:/app/uploads
+      - sana_backups:/app/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "3000"
+    networks:
+      - sana_internal
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - sana_internal
+
+volumes:
+  sana_pg_data:
+  sana_uploads:
+  sana_backups:
+
+networks:
+  sana_internal:
+    driver: bridge

@@ -1,0 +1,191 @@
+import type { Request } from 'express';
+import {
+  generateRegistrationOptions,
+  verifyRegistrationResponse,
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse
+} from '@simplewebauthn/server';
+import { isoBase64URL } from '@simplewebauthn/server/helpers';
+import { prisma } from '../db.js';
+import { ENV } from '../config/env.js';
+
+type AuthenticatorTransportFuture = string;
+type RegistrationResponseJSON = any;
+type AuthenticationResponseJSON = any;
+
+const regChallenges = new Map<string, { challenge: string; expiresAt: number }>();
+const authChallenges = new Map<string, { userId?: string; expiresAt: number }>();
+const TTL = 5 * 60_000;
+
+export const webauthnConfigFromRequest = (req: Request) => {
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || `localhost:${ENV.PORT}`)
+    .split(',')[0]
+    .trim();
+  const origin = `${proto}://${host}`;
+  const rpID = host.replace(/:\d+$/, '') || 'localhost';
+  return {
+    rpName: ENV.OTP_BRAND_NAME || 'Lani Center',
+    rpID,
+    origin
+  };
+};
+
+const fromUint8 = (bytes: Uint8Array) => isoBase64URL.fromBuffer(bytes);
+
+export const beginPasskeyRegistration = async (req: Request, user: {
+  id: string;
+  email: string;
+  name: string;
+}) => {
+  const { rpName, rpID } = webauthnConfigFromRequest(req);
+  const existing = await prisma.passkey.findMany({
+    where: { sellerStaffId: user.id },
+    select: { credentialId: true, transports: true }
+  });
+
+  const options = await generateRegistrationOptions({
+    rpName,
+    rpID,
+    userName: user.email,
+    userDisplayName: user.name || user.email,
+    userID: new TextEncoder().encode(user.id),
+    attestationType: 'none',
+    excludeCredentials: existing.map((p) => ({
+      id: p.credentialId,
+      transports: (p.transports || []) as any
+    })),
+    authenticatorSelection: {
+      residentKey: 'preferred',
+      userVerification: 'preferred'
+    }
+  });
+
+  regChallenges.set(user.id, { challenge: options.challenge, expiresAt: Date.now() + TTL });
+  return options;
+};
+
+export const finishPasskeyRegistration = async (
+  req: Request,
+  userId: string,
+  response: RegistrationResponseJSON,
+  label?: string
+) => {
+  const pending = regChallenges.get(userId);
+  regChallenges.delete(userId);
+  if (!pending || pending.expiresAt < Date.now()) {
+    throw new Error('Passkey registration expired. Try again.');
+  }
+
+  const { rpID, origin } = webauthnConfigFromRequest(req);
+  const verification = await verifyRegistrationResponse({
+    response,
+    expectedChallenge: pending.challenge,
+    expectedOrigin: origin,
+    expectedRPID: rpID
+  });
+
+  if (!verification.verified || !verification.registrationInfo) {
+    throw new Error('Passkey registration failed');
+  }
+
+  const info = verification.registrationInfo;
+  const credentialID = info.credential.id;
+  const publicKey = fromUint8(info.credential.publicKey);
+
+  await prisma.passkey.create({
+    data: { sellerStaffId: userId,
+      credentialId: credentialID,
+      publicKey,
+      counter: info.credential.counter ?? 0,
+      deviceType: info.credentialDeviceType || null,
+      backedUp: !!info.credentialBackedUp,
+      transports: (response.response?.transports || []) as string[],
+      label: label?.trim() || null
+    }
+  });
+
+  return { status: 'ok' as const };
+};
+
+export const beginPasskeyAuthentication = async (req: Request, userId?: string) => {
+  const { rpID } = webauthnConfigFromRequest(req);
+  let allowCredentials: any[] | undefined;
+
+  if (userId) {
+    const keys = await prisma.passkey.findMany({
+      where: { sellerStaffId: userId },
+      select: { credentialId: true, transports: true }
+    });
+    if (!keys.length) throw new Error('No passkeys enrolled for this account');
+    allowCredentials = keys.map((p) => ({
+      id: p.credentialId,
+      transports: p.transports || []
+    }));
+  }
+
+  const options = await generateAuthenticationOptions({
+    rpID,
+    userVerification: 'preferred',
+    allowCredentials
+  });
+
+  authChallenges.set(options.challenge, { userId, expiresAt: Date.now() + TTL });
+  return options;
+};
+
+export const finishPasskeyAuthentication = async (
+  req: Request,
+  response: AuthenticationResponseJSON
+) => {
+  const passkey = await prisma.passkey.findUnique({
+    where: { credentialId: response.id },
+    include: { sellerStaff: true }
+  });
+  if (!passkey?.sellerStaff) {
+    throw new Error('Unknown passkey');
+  }
+
+  let expectedChallenge = '';
+  try {
+    expectedChallenge = JSON.parse(
+      isoBase64URL.toUTF8String(response.response.clientDataJSON)
+    ).challenge;
+  } catch {
+    throw new Error('Invalid passkey response');
+  }
+
+  const stored = authChallenges.get(expectedChallenge);
+  authChallenges.delete(expectedChallenge);
+  if (!stored || stored.expiresAt < Date.now()) {
+    throw new Error('Passkey sign-in expired. Try again.');
+  }
+
+  const { rpID, origin } = webauthnConfigFromRequest(req);
+  const verification = await verifyAuthenticationResponse({
+    response,
+    expectedChallenge,
+    expectedOrigin: origin,
+    expectedRPID: rpID,
+    credential: {
+      id: passkey.credentialId,
+      publicKey: isoBase64URL.toBuffer(passkey.publicKey),
+      counter: passkey.counter,
+      transports: (passkey.transports || []) as any
+    }
+  });
+
+  if (!verification.verified) {
+    throw new Error('Passkey verification failed');
+  }
+
+  await prisma.passkey.update({
+    where: { id: passkey.id },
+    data: {
+      counter: verification.authenticationInfo.newCounter,
+      lastUsedAt: new Date()
+    }
+  });
+
+  return passkey.sellerStaff;
+};

@@ -1,0 +1,201 @@
+# Codemagic CI — Lani Center iOS
+# https://codemagic.io  (personal accounts: ~500 free macOS M2 minutes / month)
+#
+# Sideload workflows: unsigned IPA → download → Sideloadly on Windows (free Apple ID OK).
+# TestFlight workflows: need Apple Developer ($99) + App Store Connect integration in Codemagic.
+#
+# Setup: Codemagic → Applications → add this Git repo → open Workflow Editor / use this yaml
+# → Start build on "Buyer iOS → Sideloadly" (etc).
+
+definitions:
+  scripts:
+    flutter_pub_get: &flutter_pub_get
+      name: Flutter pub get
+      script: |
+        flutter --version
+        flutter pub get
+    cocoapods: &cocoapods
+      name: CocoaPods install
+      script: |
+        flutter precache --ios
+        if [ ! -f ios/Podfile ]; then
+          flutter create --platforms=ios .
+        fi
+        cd ios
+        pod install
+    build_unsigned_ipa: &build_unsigned_ipa
+      name: Build unsigned IPA for Sideloadly
+      script: |
+        set -euo pipefail
+        flutter build ios --release --no-codesign
+        APP="$(find build/ios -name 'Runner.app' -type d | head -1)"
+        if [ -z "$APP" ] || [ ! -d "$APP" ]; then
+          echo "Runner.app not found" >&2
+          exit 1
+        fi
+        OUT_NAME="${SIDELOAD_IPA_NAME:-lanicenter-sideload.ipa}"
+        STAGE="$(mktemp -d)"
+        mkdir -p "$STAGE/Payload"
+        cp -a "$APP" "$STAGE/Payload/"
+        (cd "$STAGE" && zip -qr "$CM_BUILD_DIR/$OUT_NAME" Payload)
+        ls -la "$CM_BUILD_DIR/$OUT_NAME"
+        echo "Download $OUT_NAME and open it in Sideloadly."
+
+workflows:
+  buyer-ios-sideload:
+    name: Buyer iOS → Sideloadly
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        SIDELOAD_IPA_NAME: lanicenter-buyer-sideload.ipa
+    working_directory: lanicenter
+    scripts:
+      - *flutter_pub_get
+      - *cocoapods
+      - *build_unsigned_ipa
+    artifacts:
+      - lanicenter-buyer-sideload.ipa
+    triggering:
+      events:
+        - manual
+
+  supplier-ios-sideload:
+    name: Supplier iOS → Sideloadly
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        SIDELOAD_IPA_NAME: lanicenter-supplier-sideload.ipa
+    working_directory: lanicenter_supplier
+    scripts:
+      - *flutter_pub_get
+      - *cocoapods
+      - *build_unsigned_ipa
+    artifacts:
+      - lanicenter-supplier-sideload.ipa
+    triggering:
+      events:
+        - manual
+
+  admin-ios-sideload:
+    name: Admin iOS → Sideloadly
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        SIDELOAD_IPA_NAME: lanicenter-admin-sideload.ipa
+    working_directory: lanicenter_admin
+    scripts:
+      - *flutter_pub_get
+      - *cocoapods
+      - *build_unsigned_ipa
+    artifacts:
+      - lanicenter-admin-sideload.ipa
+    triggering:
+      events:
+        - manual
+
+  # --- TestFlight (enable after Apple Developer + Codemagic code signing) ---
+  # 1) Create apps in App Store Connect for:
+  #      com.lanicenter.app
+  #      com.lanicenter.lanicenterSupplier
+  #      com.lanicenter.lanicenterAdmin
+  # 2) Codemagic → Teams → Integrations → App Store Connect (API key)
+  # 3) Rename integrations.app_store_connect below to your integration name
+  # 4) Codemagic → Code signing identities / automatic signing for those bundle IDs
+  buyer-ios-testflight:
+    name: Buyer iOS → TestFlight
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    # integrations:
+    #   app_store_connect: Lanicenter
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.lanicenter.app
+    working_directory: lanicenter
+    scripts:
+      - *flutter_pub_get
+      - *cocoapods
+      - name: Set up code signing profiles
+        script: xcode-project use-profiles
+      - name: Build App Store IPA
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    # publishing:
+    #   app_store_connect:
+    #     auth: integration
+    #     submit_to_testflight: true
+    triggering:
+      events:
+        - manual
+
+  supplier-ios-testflight:
+    name: Supplier iOS → TestFlight
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.lanicenter.lanicenterSupplier
+    working_directory: lanicenter_supplier
+    scripts:
+      - *flutter_pub_get
+      - *cocoapods
+      - name: Set up code signing profiles
+        script: xcode-project use-profiles
+      - name: Build App Store IPA
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    triggering:
+      events:
+        - manual
+
+  admin-ios-testflight:
+    name: Admin iOS → TestFlight
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.lanicenter.lanicenterAdmin
+    working_directory: lanicenter_admin
+    scripts:
+      - *flutter_pub_get
+      - *cocoapods
+      - name: Set up code signing profiles
+        script: xcode-project use-profiles
+      - name: Build App Store IPA
+        script: |
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    triggering:
+      events:
+        - manual

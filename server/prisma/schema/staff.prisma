@@ -1,0 +1,89 @@
+// Marketplace operators (manage vendors) — not customers, not seller staff.
+model PlatformOperator {
+  id           String             @id @default(uuid())
+  email        String             @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         PlatformRole       @default(STAFF)
+  /// Fine-grained keys e.g. ["money.write","orders.write"] — OWNER implies all.
+  permissions  Json?
+  mfaSecret    String?
+  mfaEnabled   Boolean            @default(false)
+  isActive     Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  auditLogs    PlatformAuditLog[]
+  deskInvites  SupportDeskInvite[]
+  installInvites AppInstallInvite[]
+
+  @@map("platform_operators")
+}
+
+enum PlatformRole {
+  OWNER
+  STAFF
+}
+
+/// Platform console actions (org suspend, fee change, etc.).
+model PlatformAuditLog {
+  id         String            @id @default(uuid())
+  actorId    String?
+  actor      PlatformOperator? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String?
+  meta       Json?
+  ip         String?
+  createdAt  DateTime          @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([actorId])
+  @@map("platform_audit_logs")
+}
+
+/// Time-limited invites for support.lanicenter.com staff desk (/go/:token).
+model SupportDeskInvite {
+  id                  String            @id @default(uuid())
+  /// SHA-256 hex of the raw URL token (never store raw).
+  tokenHash           String            @unique
+  expiresAt           DateTime
+  maxUses             Int               @default(5)
+  useCount            Int               @default(0)
+  label               String?
+  createdByOperatorId String?
+  createdBy           PlatformOperator? @relation(fields: [createdByOperatorId], references: [id], onDelete: SetNull)
+  revokedAt           DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([expiresAt])
+  @@index([createdByOperatorId])
+  @@map("support_desk_invites")
+}
+
+/// Time-limited installer links (APK download cookie only — not a full login session).
+model AppInstallInvite {
+  id                  String            @id @default(uuid())
+  /// SHA-256 hex of the raw URL token (never store raw).
+  tokenHash           String            @unique
+  /// ADMIN | SUPPLIER
+  audience            String
+  /// android | windows | macos | linux
+  artifact            String            @default("android")
+  expiresAt           DateTime
+  maxUses             Int               @default(5)
+  useCount            Int               @default(0)
+  label               String?
+  createdByOperatorId String?
+  createdBy           PlatformOperator? @relation(fields: [createdByOperatorId], references: [id], onDelete: SetNull)
+  revokedAt           DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([expiresAt])
+  @@index([audience, createdAt])
+  @@index([createdByOperatorId])
+  @@map("app_install_invites")
+}

@@ -1,0 +1,508 @@
+/**
+ * Reverse-proxy Lani Center Support (Chatwoot CE on :3020).
+ *
+ * - support.lanicenter.com → desk + portal (Access-gated for /app)
+ * - lanicenter.com → buyer widget APIs only (NO agent /app login)
+ */
+import type { IncomingMessage, ServerResponse } from 'http';
+import http from 'http';
+import type { Duplex } from 'stream';
+import type { Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { ENV } from '../config/env.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SUPPORT_SITE = path.join(__dirname, '../../public/support-site');
+const SITE_PUBLIC = path.join(__dirname, '../../public/site');
+
+/** Injected into Chatwoot /app HTML: SSE live draft + simplified nav. */
+const TYPING_INJECT = `
+<style id="lani-desk-simplify">
+  a[href*="/campaigns"],
+  a[href*="/reports"],
+  a[href*="/portals"],
+  a[href*="/captain"],
+  a[href*="/mentions"],
+  a[href*="/participating"],
+  a[href*="/unattended"],
+  a[href*="/agent_bots"],
+  a[href*="/macros"],
+  li:has(> a[href*="/campaigns"]),
+  li:has(> a[href*="/reports"]),
+  li:has(> a[href*="/portals"]),
+  li:has(> a[href*="/captain"]),
+  li:has(> a[href*="/mentions"]),
+  li:has(> a[href*="/participating"]),
+  li:has(> a[href*="/unattended"]) {
+    display: none !important;
+  }
+  #lani-live-draft-strip {
+    display: none;
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(72px, env(safe-area-inset-bottom, 0px) + 64px);
+    z-index: 2147483646;
+    max-width: min(560px, 94vw);
+    width: 100%;
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #0f172a;
+    border: 1px solid #1e3a8a;
+    border-left: 4px solid #2563EB;
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    font-size: 15px;
+    line-height: 1.45;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    pointer-events: none;
+  }
+  #lani-live-draft-strip.on { display: block; }
+  #lani-live-draft-strip .lbl {
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: none;
+    color: #93c5fd;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  @media (max-width: 720px) {
+    .conversations-list .conversation,
+    [data-testid="conversation-list"] li {
+      padding-top: 10px !important;
+      padding-bottom: 10px !important;
+    }
+    #lani-live-draft-strip {
+      bottom: max(96px, env(safe-area-inset-bottom, 0px) + 80px);
+      font-size: 16px;
+    }
+  }
+</style>
+<script id="lani-live-draft-inject">
+(function(){
+  if (window.__laniLiveDraftV3) return;
+  window.__laniLiveDraftV3 = true;
+  var API = location.origin;
+  var keys = [];
+  var lastText = '';
+  var lastConvPath = '';
+  var es = null;
+
+  function setKeys(list) {
+    keys = [];
+    (list || []).forEach(function(k){
+      k = String(k || '').trim();
+      if (k && k.length >= 3 && keys.indexOf(k) < 0) keys.push(k);
+    });
+  }
+
+  function applyContact(contact) {
+    if (!contact) return;
+    var attrs = contact.custom_attributes || {};
+    setKeys([
+      attrs.buyer_id, attrs.buyerId, attrs.order_id, attrs.orderId,
+      contact.identifier,
+      contact.phone_number, contact.phone,
+      contact.id ? String(contact.id) : '',
+      contact.id ? ('contact:' + contact.id) : ''
+    ]);
+  }
+
+  window.addEventListener('message', function(ev){
+    var msg = ev.data; if (!msg) return;
+    var data = msg.data || msg;
+    if (msg.event === 'appContext' || msg.type === 'appContext' || data.contact || data.conversation) {
+      applyContact(data.contact || (data.conversation && data.conversation.meta && data.conversation.meta.sender));
+    }
+  });
+
+  async function resolveFromConversation() {
+    try {
+      var m = location.pathname.match(/\\/accounts\\/(\\d+)\\/conversations\\/(\\d+)/);
+      if (!m) return;
+      if (m[0] === lastConvPath && keys.length) return;
+      lastConvPath = m[0];
+      var res = await fetch('/api/v1/accounts/' + m[1] + '/conversations/' + m[2], {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      if (!res.ok) return;
+      var j = await res.json();
+      var meta = j.meta || {};
+      applyContact(meta.sender || meta.contact || j.contact);
+    } catch (e) {}
+  }
+
+  function ensureStrip() {
+    var n = document.getElementById('lani-live-draft-strip');
+    if (n) return n;
+    n = document.createElement('div');
+    n.id = 'lani-live-draft-strip';
+    n.innerHTML = '<div class="lbl">● Buyer typing / کڕیار دەنووسێت</div><div class="txt"></div>';
+    document.body.appendChild(n);
+    return n;
+  }
+
+  function paint(text, show) {
+    var strip = ensureStrip();
+    var box = strip.querySelector('.txt');
+    if (!show || !text) {
+      strip.classList.remove('on');
+      lastText = '';
+      if (box) box.textContent = '';
+      return;
+    }
+    if (text === lastText && strip.classList.contains('on')) return;
+    lastText = text;
+    if (box) box.textContent = text;
+    strip.classList.add('on');
+  }
+
+  function eventMatches(ev) {
+    var pk = ev.keys || [];
+    if (!pk.length) return !keys.length;
+    if (!keys.length) return true;
+    for (var i = 0; i < keys.length; i++) {
+      if (pk.indexOf(keys[i]) >= 0) return true;
+    }
+    return false;
+  }
+
+  function onPayload(ev) {
+    if (!ev) return;
+    if (ev.type === 'hello' && Array.isArray(ev.items)) {
+      for (var i = 0; i < ev.items.length; i++) {
+        if (eventMatches(ev.items[i]) && ev.items[i].active && ev.items[i].text) {
+          paint(ev.items[i].text, true);
+          return;
+        }
+      }
+      return;
+    }
+    if (!eventMatches(ev)) return;
+    if (ev.active && ev.text) paint(ev.text, true);
+    else paint('', false);
+  }
+
+  function connectSse() {
+    if (es) { try { es.close(); } catch (e) {} }
+    try {
+      es = new EventSource(API + '/api/support/live-draft/stream');
+      es.onmessage = function(msg) {
+        try { onPayload(JSON.parse(msg.data)); } catch (e) {}
+      };
+      es.onerror = function() {};
+    } catch (e) {}
+  }
+
+  function hideNavJunk() {
+    var hide = ['campaigns','reports','portals','captain','mentions','participating','unattended','agent_bots'];
+    document.querySelectorAll('a[href]').forEach(function(a){
+      var href = a.getAttribute('href') || '';
+      for (var i = 0; i < hide.length; i++) {
+        if (href.indexOf('/' + hide[i]) >= 0) {
+          (a.closest('li') || a).style.display = 'none';
+          break;
+        }
+      }
+    });
+  }
+
+  async function pollBackup() {
+    await resolveFromConversation();
+    if (!keys.length) return;
+    try {
+      var res = await fetch(API + '/api/support/live-draft/' + encodeURIComponent(keys[0]), {
+        headers: { Accept: 'application/json', 'X-Client': 'support-agent' }
+      });
+      var j = await res.json();
+      if (j.active && j.text) paint(j.text, true);
+      else if (!es || es.readyState === 2) paint('', false);
+    } catch (e) {}
+  }
+
+  var _push = history.pushState;
+  history.pushState = function() {
+    _push.apply(this, arguments);
+    lastConvPath = '';
+    resolveFromConversation();
+  };
+  window.addEventListener('popstate', function(){ lastConvPath = ''; resolveFromConversation(); });
+
+  connectSse();
+  resolveFromConversation();
+  hideNavJunk();
+  setInterval(function(){ hideNavJunk(); pollBackup(); }, 1200);
+
+  // Optional: browser notification when tab is backgrounded (PWA / Add to Home Screen).
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission().catch(function(){});
+    }
+  } catch (e) {}
+})();
+</script>
+`;
+
+function supportUpstream(): { host: string; port: number } {
+  try {
+    const u = new URL(
+      String(ENV.SUPPORT_CHAT_UPSTREAM || 'http://127.0.0.1:3020').trim() ||
+        'http://127.0.0.1:3020'
+    );
+    return {
+      host: u.hostname || '127.0.0.1',
+      port: Number(u.port) || 3020
+    };
+  } catch {
+    return { host: '127.0.0.1', port: 3020 };
+  }
+}
+
+export function isSupportPublicHost(hostHeader: string | undefined): boolean {
+  const host = String(hostHeader || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '');
+  if (!host) return false;
+  if (host === 'support.lanicenter.com' || host.startsWith('support.')) return true;
+  const configured = String(ENV.SUPPORT_CHAT_PUBLIC_HOST || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return configured.includes(host);
+}
+
+function proxyHttp(
+  req: IncomingMessage,
+  res: ServerResponse,
+  targetPath: string,
+  opts?: { injectTyping?: boolean }
+): void {
+  const { host, port } = supportUpstream();
+  const fwdHost = String(
+    req.headers.host || ENV.SUPPORT_CHAT_PUBLIC_HOST || 'support.lanicenter.com'
+  )
+    .split(',')[0]
+    .trim();
+  const headers: Record<string, string | string[] | undefined> = {
+    ...req.headers,
+    host: `${host}:${port}`,
+    'x-forwarded-host': fwdHost,
+    'x-forwarded-proto': 'https'
+  };
+
+  const proxyReq = http.request(
+    {
+      hostname: host,
+      port,
+      path: targetPath,
+      method: req.method,
+      headers
+    },
+    (proxyRes) => {
+      const ct = String(proxyRes.headers['content-type'] || '');
+      const inject =
+        opts?.injectTyping &&
+        ct.includes('text/html') &&
+        (targetPath.startsWith('/app') || targetPath === '/' || targetPath.startsWith('/app?'));
+
+      if (!inject) {
+        res.writeHead(proxyRes.statusCode || 502, proxyRes.headers);
+        proxyRes.pipe(res);
+        return;
+      }
+
+      const chunks: Buffer[] = [];
+      proxyRes.on('data', (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+      proxyRes.on('end', () => {
+        let html = Buffer.concat(chunks).toString('utf8');
+        if (html.includes('</body>') && !html.includes('lani-live-draft-inject')) {
+          html = html.replace('</body>', `${TYPING_INJECT}</body>`);
+        }
+        const outHeaders = { ...proxyRes.headers };
+        delete outHeaders['content-length'];
+        delete outHeaders['content-encoding'];
+        res.writeHead(proxyRes.statusCode || 200, outHeaders);
+        res.end(html);
+      });
+    }
+  );
+  proxyReq.on('error', (err) => {
+    console.warn('[support-proxy]', err.message);
+    if (res.headersSent) return;
+    const pathOnly = String(targetPath || '').split('?')[0] || '/';
+    const deskUnavailable = path.join(SUPPORT_SITE, 'desk-unavailable.html');
+    if (
+      (pathOnly === '/app' || pathOnly.startsWith('/app/')) &&
+      fs.existsSync(deskUnavailable)
+    ) {
+      res.statusCode = 503;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      fs.createReadStream(deskUnavailable).pipe(res);
+      return;
+    }
+    res.statusCode = 502;
+    res.end('support upstream unavailable');
+  });
+  req.pipe(proxyReq);
+}
+
+function tryServePortal(req: Request, res: Response): boolean {
+  const p = req.path || '/';
+  let file = '';
+  if (p === '/' || p === '' || p === '/index.html') {
+    file = path.join(SUPPORT_SITE, 'index.html');
+  } else if (p === '/help' || p === '/help/') {
+    file = path.join(SUPPORT_SITE, 'help.html');
+  } else if (p.startsWith('/help/') && !p.includes('..')) {
+    const slug = p.replace(/^\/help\//, '').replace(/\/$/, '') || 'index';
+    file = path.join(SUPPORT_SITE, 'articles', `${slug}.html`);
+  } else if ((p === '/css/support.css' || p.startsWith('/css/support.css?')) && !p.includes('..')) {
+    file = path.join(SUPPORT_SITE, 'css', 'support.css');
+  } else if ((p === '/js/support.js' || p.startsWith('/js/support.js?')) && !p.includes('..')) {
+    file = path.join(SUPPORT_SITE, 'js', 'support.js');
+  } else if (p.startsWith('/support-agent/') && !p.includes('..')) {
+    const name = p.replace('/support-agent/', '').replace(/\/$/, '');
+    file = path.join(SITE_PUBLIC, 'support-agent', name);
+  } else if ((p.startsWith('/brand/') || p === '/favicon.png' || p === '/logo.png') && !p.includes('..')) {
+    file = path.join(SITE_PUBLIC, p.replace(/^\//, ''));
+  } else {
+    return false;
+  }
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  res.sendFile(file);
+  return true;
+}
+
+/** support.* — portal pages first, then Chatwoot (with typing inject on /app). */
+export function supportHostProxy(req: Request, res: Response, next: NextFunction) {
+  if (!isSupportPublicHost(req.headers.host || req.hostname)) return next();
+  const p = req.path || '/';
+  // Lani bridge APIs must hit Express — never proxy to Chatwoot
+  if (p.startsWith('/api/support')) return next();
+  // Never let Chatwoot eat the Epic portal or agent helper pages
+  if (
+    p === '/' ||
+    p === '/help' ||
+    p.startsWith('/help/') ||
+    p === '/css/support.css' ||
+    p === '/js/support.js' ||
+    p.startsWith('/support-agent/') ||
+    p.startsWith('/brand/') ||
+    p === '/favicon.png' ||
+    p === '/logo.png'
+  ) {
+    if (tryServePortal(req, res)) return;
+  }
+  const url = req.originalUrl || req.url || '/';
+  const inject = p === '/app' || p.startsWith('/app/');
+  proxyHttp(req, res, url, { injectTyping: inject });
+}
+
+/**
+ * Buyer-only Chatwoot paths on app/api hosts — never the agent desk login.
+ */
+export function isBuyerWidgetPath(path: string): boolean {
+  if (!path) return false;
+  if (path === '/widget' || path.startsWith('/widget/')) return true;
+  if (path.startsWith('/api/v1/widget')) return true;
+  if (path.startsWith('/packs/') || path.startsWith('/vite/') || path.startsWith('/assets/')) {
+    return true;
+  }
+  if (path.startsWith('/cable')) return true;
+  if (path.startsWith('/brand-assets/')) return true;
+  if (path.startsWith('/rails/active_storage')) return true;
+  return false;
+}
+
+/** @deprecated use isBuyerWidgetPath — kept name for imports */
+export function isSupportDeskPath(path: string): boolean {
+  return isBuyerWidgetPath(path);
+}
+
+export function supportPathProxy(req: Request, res: Response, next: NextFunction) {
+  if (isSupportPublicHost(req.headers.host || req.hostname)) return next();
+  const pathName = req.path || '';
+  // Explicitly kill public agent desk / draft tools on app.* (no HTML stub)
+  if (
+    pathName === '/app' ||
+    pathName.startsWith('/app/') ||
+    // Buyer live-chat page is /chat (sitePageMap). Keep /support 404 so agent desk
+    // cannot leak onto the marketplace host.
+    pathName.startsWith('/support-agent') ||
+    pathName.startsWith('/super_admin') ||
+    (pathName.startsWith('/api/v1/') && !pathName.startsWith('/api/v1/widget'))
+  ) {
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  // Legacy /support → buyer chat page
+  if (pathName === '/support' || pathName === '/support/') {
+    const q = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    return res.redirect(302, `/chat${q}`);
+  }
+  if (!isBuyerWidgetPath(pathName)) return next();
+  const url = req.originalUrl || req.url || '/';
+  proxyHttp(req, res, url);
+}
+
+export function supportWsUpgrade(
+  req: IncomingMessage,
+  socket: Duplex,
+  head: Buffer
+): boolean {
+  const pathName = String(req.url || '').split('?')[0];
+  const hostOk = isSupportPublicHost(req.headers.host);
+  const pathOk =
+    pathName.startsWith('/cable') ||
+    pathName.startsWith('/widget') ||
+    (hostOk && pathName.startsWith('/app'));
+  if (!hostOk && !pathOk) return false;
+  // Block agent websocket upgrade on public app host
+  if (!hostOk && pathName.startsWith('/app')) {
+    socket.destroy();
+    return true;
+  }
+  const { host, port } = supportUpstream();
+  const fwdHost = String(req.headers.host || 'support.lanicenter.com')
+    .split(',')[0]
+    .trim();
+  const headers: Record<string, string | string[] | undefined> = {
+    ...req.headers,
+    host: `${host}:${port}`,
+    'x-forwarded-host': fwdHost,
+    'x-forwarded-proto': 'https'
+  };
+  const proxyReq = http.request({
+    hostname: host,
+    port,
+    path: req.url || '/',
+    method: 'GET',
+    headers
+  });
+  proxyReq.on('upgrade', (proxyRes, proxySocket, proxyHead) => {
+    socket.write(
+      `HTTP/1.1 101 Switching Protocols\r\n` +
+        Object.keys(proxyRes.headers)
+          .map((k) => `${k}: ${proxyRes.headers[k]}`)
+          .join('\r\n') +
+        '\r\n\r\n'
+    );
+    if (proxyHead?.length) socket.write(proxyHead);
+    proxySocket.pipe(socket);
+    socket.pipe(proxySocket);
+  });
+  proxyReq.on('error', (err) => {
+    console.warn('[support-ws]', err.message);
+    socket.destroy();
+  });
+  if (head?.length) proxyReq.write(head);
+  proxyReq.end();
+  return true;
+}

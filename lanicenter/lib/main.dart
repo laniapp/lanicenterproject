@@ -1,0 +1,385 @@
+// File: lib/main.dart
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:fresnel/fresnel.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lanicenter/app_router.dart';
+import 'package:lanicenter/core/constants/api_constants.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/web_device_preview.dart';
+import 'package:lanicenter/core/utils/formatters.dart';
+import 'package:lanicenter/l10n/app_locale.dart';
+import 'package:lanicenter/l10n/ckb_material_localizations.dart';
+import 'package:lanicenter/l10n/ckb_widgets_localizations.dart';
+import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/screens/onboarding_screen.dart';
+import 'package:lanicenter/services/funnel_analytics.dart';
+import 'package:lanicenter/services/local_push_service.dart';
+import 'package:lanicenter/services/push_bootstrap.dart';
+import 'package:lanicenter/services/telemetry.dart';
+import 'package:lanicenter/widgets/brand_logo.dart';
+import 'package:lanicenter/widgets/lani_system_back.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+
+Future<void> main() async {
+  await runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      // Real Apple Liquid Glass on iOS 26+ only (fresnel / native UiKitView).
+      // Android: solid Lani design — no Impeller "fake liquid glass" wrap.
+      await Fresnel.ensureInitialized();
+      // Image decode budget — enough for smooth grids, not so high it thrashs RAM.
+      PaintingBinding.instance.imageCache.maximumSize = 160;
+      PaintingBinding.instance.imageCache.maximumSizeBytes = 96 << 20; // 96 MB
+      // Clean URLs on lanicenter.com (/product/123 instead of /#/product/123).
+      usePathUrlStrategy();
+      await dotenv.load(fileName: '.env');
+      // Buyer UI is phone-portrait only (also enforced in AndroidManifest + Info.plist).
+      await SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+      ]);
+      // Prefer continuous high-Hz rendering where the panel allows (ProMotion / 90–120).
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          systemNavigationBarColor: LaniOcean.canvas,
+          systemNavigationBarDividerColor: LaniOcean.canvas,
+          systemNavigationBarIconBrightness: Brightness.dark,
+          systemNavigationBarContrastEnforced: false,
+        ),
+      );
+      // Show UI immediately — push/telemetry warm up after first frame.
+      runApp(
+        laniWebPreviewRoot(
+          builder: (context) => const ProviderScope(child: LaniCenterApp()),
+        ),
+      );
+      if (kDebugMode) {
+        // ignore: avoid_print
+        print('[Lani] API_BASE=${ApiConstants.baseUrl}');
+        // ignore: avoid_print
+        print(
+          '[Lani] glass=${LaniLiquidGlassGate.debugLabel} '
+          'fresnelNative=${Fresnel.capabilities.hasNativeGlass} '
+          'impeller=${Fresnel.capabilities.hasImpeller}',
+        );
+      }
+      unawaited(PushBootstrap.instance.init());
+      unawaited(Telemetry.instance.install());
+      unawaited(LocalPushService.instance.init());
+    },
+    (error, stack) {
+      unawaited(
+        Telemetry.instance.recordError(
+          '$error',
+          stack,
+          fatal: true,
+          name: 'zone_error',
+        ),
+      );
+    },
+  );
+}
+
+class LaniCenterApp extends ConsumerStatefulWidget {
+  const LaniCenterApp({super.key});
+
+  @override
+  ConsumerState<LaniCenterApp> createState() => _LaniCenterAppState();
+}
+
+class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
+  late final GoRouter _router = createRouter();
+  var _loggedOpen = false;
+  bool? _onboardingDone;
+
+  @override
+  void initState() {
+    super.initState();
+    OnboardingPrefs.isDone().then((done) {
+      if (mounted) setState(() => _onboardingDone = done);
+    });
+  }
+
+  /// Material/Cupertino have no stock `ckb` bundle. We ship Kurdish Material
+  /// tooltips via [LaniCkbMaterialLocalizationsDelegate]; Arabic/English use
+  /// the framework delegates.
+  Locale get _materialLocale {
+    final lang = ref.watch(localeProvider);
+    switch (lang) {
+      case AppLang.en:
+      case AppLang.kmr:
+        return const Locale('en');
+      case AppLang.ckb:
+      case AppLang.bad:
+      case AppLang.hac:
+        return const Locale('ckb');
+      case AppLang.ar:
+        return const Locale('ar');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = ref.watch(localeProvider);
+    final stringsAsync = ref.watch(stringsProvider);
+
+    // Ensure Dio is ready for telemetry; log one app_open.
+    ref.watch(apiClientProvider);
+    ref.watch(displayCurrencyProvider);
+    final fontSetting = ref.watch(uiFontProvider);
+    final uiFont = LaniUiFont.fromSetting(fontSetting, lang: lang.code);
+    final theme = AppTheme.lightFor(
+      rtl: lang.isRtl,
+      fontFamily: uiFont.packageFamily,
+      fontFamilyFallback: uiFont.fallbackFamilies(),
+    );
+    if (!_loggedOpen) {
+      _loggedOpen = true;
+      unawaited(Telemetry.instance.logEvent('app_open'));
+      FunnelAnalytics.instance.setLocale(lang.code);
+      unawaited(FunnelAnalytics.instance.trackLandingOnce());
+    }
+
+    ref.listen<AppLang>(localeProvider, (_, next) {
+      ref.read(apiClientProvider).dio.options.headers['Accept-Language'] =
+          next.code;
+      FunnelAnalytics.instance.setLocale(next.code);
+    });
+
+    // Keep the IQD label localized ("IQD" in en, "دینار" in ckb, "دينار" in ar)
+    // whenever strings load or the display currency toggles back to IQD.
+    ref.listen<AsyncValue<AppStrings>>(stringsProvider, (_, next) {
+      final s = next.valueOrNull;
+      if (s == null) return;
+      if (Money.code == 'IQD') {
+        final label = s.t('currency_iqd');
+        if (label.isNotEmpty && label != 'currency_iqd') {
+          Money.iqdLabel = label;
+        }
+      }
+      LocalPushService.configureChannel(
+        name: s.t('push_channel_name'),
+        description: s.t('push_channel_desc'),
+      );
+    });
+    ref.listen<String>(displayCurrencyProvider, (_, next) {
+      if (next.toUpperCase() != 'IQD') return;
+      final s = ref.read(stringsProvider).valueOrNull;
+      if (s == null) return;
+      final label = s.t('currency_iqd');
+      if (label.isNotEmpty && label != 'currency_iqd') {
+        Money.iqdLabel = label;
+      }
+    });
+
+    return stringsAsync.when(
+      loading: () => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        locale: const Locale('en'),
+        supportedLocales: const [Locale('ckb'), Locale('ar'), Locale('en')],
+        localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+          const LaniCkbWidgetsLocalizationsDelegate(),
+          const LaniCkbMaterialLocalizationsDelegate(),
+          ...FLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) => LaniAppShell(
+          fontFamily: uiFont.packageFamily,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: const _BootSplash(),
+      ),
+      error: (err, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        locale: const Locale('en'),
+        supportedLocales: const [Locale('ckb'), Locale('ar'), Locale('en')],
+        localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+          const LaniCkbWidgetsLocalizationsDelegate(),
+          const LaniCkbMaterialLocalizationsDelegate(),
+          ...FLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (context, child) => LaniAppShell(
+          fontFamily: uiFont.packageFamily,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: Scaffold(
+          backgroundColor: LaniOcean.canvas,
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BrandMark(size: 80, asAppIcon: true),
+                  const SizedBox(height: 16),
+                  Text(
+                    'هەڵە لە بارکردنی زمان\nتعذر تحميل اللغة\nFailed to load language\n\n$err',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      data: (strings) {
+        ref.read(apiClientProvider).dio.options.headers['Accept-Language'] =
+            lang.code;
+
+        Widget wrap(BuildContext host, Widget? child) {
+          // Restore edge-to-edge padding from viewPadding so SafeArea works.
+          // Do NOT invent large floors — that paints empty white bands.
+          final mq = MediaQuery.of(host);
+          var top = mq.viewPadding.top;
+          var bottom = mq.viewPadding.bottom;
+          if (mq.padding.top > top) top = mq.padding.top;
+          if (mq.padding.bottom > bottom) bottom = mq.padding.bottom;
+          if (top < 1) top = 24;
+          if (bottom < 1) bottom = 16;
+          final floored = mq.copyWith(
+            padding: mq.padding.copyWith(top: top, bottom: bottom),
+            viewPadding: mq.viewPadding.copyWith(top: top, bottom: bottom),
+          );
+
+          Widget body = MediaQuery(
+            data: floored,
+            child: LaniAppShell(
+              fontFamily: uiFont.packageFamily,
+              child: Directionality(
+                textDirection: lang.direction,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          );
+          // iOS 26+: fresnel still hosts native Apple glass for other chrome.
+          if (LaniLiquidGlassGate.useRealAppleGlass) {
+            body = FresnelScope(
+              path: GlassRenderPath.auto,
+              theme: FresnelThemeData.light().copyWith(
+                blurSigma: 18,
+                thickness: 0.75,
+                refraction: 1.5,
+              ),
+              child: body,
+            );
+          }
+          return body;
+        }
+
+        final delegates = <LocalizationsDelegate<dynamic>>[
+          const LaniCkbWidgetsLocalizationsDelegate(),
+          const LaniCkbMaterialLocalizationsDelegate(),
+          ...FLocalizations.localizationsDelegates,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ];
+        const supported = [Locale('ckb'), Locale('ar'), Locale('en')];
+
+        if (_onboardingDone == null) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: theme,
+            scrollBehavior: const LaniScrollBehavior(),
+            locale: _materialLocale,
+            supportedLocales: supported,
+            localizationsDelegates: delegates,
+            builder: (context, child) => wrap(context, child),
+            home: const _BootSplash(),
+          );
+        }
+
+        if (_onboardingDone == false) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: theme,
+            scrollBehavior: const LaniScrollBehavior(),
+            locale: _materialLocale,
+            supportedLocales: supported,
+            localizationsDelegates: delegates,
+            builder: (context, child) => wrap(context, child),
+            home: OnboardingScreen(
+              onFinished: () => setState(() => _onboardingDone = true),
+            ),
+          );
+        }
+
+        return MaterialApp.router(
+          title: strings.t('app_name'),
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          scrollBehavior: const LaniScrollBehavior(),
+          locale: _materialLocale,
+          supportedLocales: supported,
+          localizationsDelegates: delegates,
+          // FlutterFragmentActivity + ShellRoute otherwise tells Android that
+          // Flutter will NOT handle back → Honor finishes the Activity.
+          onNavigationNotification: laniForceFrameworkHandlesBack,
+          builder: (context, child) => wrap(context, child),
+          routerConfig: _router,
+        );
+      },
+    );
+  }
+}
+
+class _BootSplash extends StatefulWidget {
+  const _BootSplash();
+
+  @override
+  State<_BootSplash> createState() => _BootSplashState();
+}
+
+class _BootSplashState extends State<_BootSplash>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: LaniOcean.canvas,
+      body: Center(
+        child: FadeTransition(
+          opacity: Tween<double>(
+            begin: 0.72,
+            end: 1,
+          ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BrandMark(size: 96, asAppIcon: true),
+              SizedBox(height: 18),
+              BrandWordmark(height: 36, maxWidth: 200),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

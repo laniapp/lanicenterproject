@@ -1,0 +1,245 @@
+import type { Request, Response, NextFunction } from 'express';
+import { ENV } from '../config/env.js';
+import { readPlatformSession } from './sessionCookies.js';
+
+export type HostRole = 'api' | 'sellers' | 'staff' | 'docs' | 'root' | 'app' | 'any';
+
+const normalizeHost = (raw: string) =>
+  String(raw || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '');
+
+export const listHosts = (raw: string) =>
+  String(raw || '')
+    .split(',')
+    .map((s) => normalizeHost(s))
+    .filter(Boolean);
+
+export function resolveHostRole(hostname: string): HostRole {
+  const host = normalizeHost(hostname);
+  if (!host) return 'any';
+  if (listHosts(ENV.HOST_API).includes(host)) return 'api';
+  if (listHosts(ENV.HOST_STAFF).includes(host)) return 'staff';
+  if (listHosts(ENV.HOST_SELLERS).includes(host)) return 'sellers';
+  if (listHosts(ENV.HOST_DOCS).includes(host)) return 'docs';
+  if (listHosts(ENV.HOST_APP).includes(host)) return 'app';
+  if (listHosts(ENV.HOST_ROOT).includes(host)) return 'root';
+  return 'any';
+}
+
+const isStoreLanding = (role: HostRole) => role === 'app';
+const isStaticAsset = (path: string) =>
+  path.startsWith('/css') ||
+  path.startsWith('/js') ||
+  path.startsWith('/flags') ||
+  path.startsWith('/uploads') ||
+  path.startsWith('/staff/css') ||
+  path.startsWith('/staff/js') ||
+  path === '/favicon.png' ||
+  path === '/logo.png' ||
+  path === '/logo-wordmark.png';
+
+/** Apply stricter security headers per surface. */
+export function securityHeadersByHost(req: Request, res: Response, next: NextFunction) {
+  const role = resolveHostRole(req.hostname || req.headers.host || '');
+
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+
+  // Cloudflare Web Analytics injects beacon.min.js at the edge.
+  const cfInsights = 'https://static.cloudflareinsights.com https://cloudflareinsights.com';
+
+  if (role === 'api') {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Lani-Surface', 'api');
+  } else if (role === 'staff') {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Lani-Surface', 'staff');
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; script-src 'self' 'unsafe-inline' ${cfInsights}; connect-src 'self' https:`
+    );
+  } else if (role === 'sellers') {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('X-Lani-Surface', 'sellers');
+  } else if (role === 'docs') {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('X-Lani-Surface', 'docs');
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' ${cfInsights}; connect-src 'self' https://api.lanicenter.com ${cfInsights}`
+    );
+  } else if (isStoreLanding(role)) {
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('X-Lani-Surface', role);
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' ${cfInsights}; connect-src 'self' ${cfInsights}`
+    );
+  }
+
+  (req as any).hostRole = role;
+  next();
+}
+
+const goNotFound = (res: Response) => res.redirect(302, '/not-found');
+const goStaffLogin = (res: Response) => res.redirect(302, '/login');
+
+/**
+ * Host gates:
+ * - api.*     → JSON /api only
+ * - staff.*   → Marketplace ops UI + /api/platform*  (login at /login)
+ * - sellers.* → seller panel
+ * - docs.*    → seller docs (EN / CKB / AR)
+ * - app.* / root/www → install / store landing
+ */
+export function hostSurfaceGate(req: Request, res: Response, next: NextFunction) {
+  const role: HostRole = (req as any).hostRole || resolveHostRole(req.hostname || req.headers.host || '');
+  const path = req.path || '/';
+
+  if (role === 'any') return next();
+
+  if (role === 'root') {
+    const appHost = listHosts(ENV.HOST_APP)[0] || 'app.lanicenter.com';
+    const dest = `https://${appHost}${path === '/' ? '' : path}${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`;
+    return res.redirect(302, dest);
+  }
+
+  if (isStoreLanding(role)) {
+    const ok =
+      path === '/' ||
+      path === '' ||
+      path === '/not-found' ||
+      path.startsWith('/css/') ||
+      path.startsWith('/js/') ||
+      path === '/favicon.png' ||
+      path === '/logo.png' ||
+      path === '/logo-wordmark.png';
+    if (!ok) return goNotFound(res);
+    return next();
+  }
+
+  if (role === 'api') {
+    const accept = String(req.headers.accept || '').toLowerCase();
+    const firstAccept = accept.split(',')[0]?.trim() || '';
+    if (firstAccept.startsWith('text/html')) {
+      return res.status(404).type('text/plain').send('Not Found');
+    }
+    if (path === '/' || path === '' || path === '/api' || path === '/api/') {
+      return res.status(404).type('text/plain').send('Not Found');
+    }
+    const ok = path.startsWith('/api/') || path.startsWith('/uploads/');
+    if (!ok) {
+      return res.status(404).type('text/plain').send('Not Found');
+    }
+    return next();
+  }
+
+  if (role === 'docs') {
+    const ok =
+      path === '/' ||
+      path === '' ||
+      path === '/not-found' ||
+      path.startsWith('/css/') ||
+      path.startsWith('/js/') ||
+      path.startsWith('/flags/') ||
+      path === '/favicon.png' ||
+      path === '/logo.png' ||
+      path === '/logo-wordmark.png' ||
+      (req.method === 'GET' && path === '/api/health');
+    if (!ok) {
+      if (path.startsWith('/api/')) {
+        return res.status(404).json({
+          error: 'Docs host only allows GET /api/health. Use api.lanicenter.com for APIs.',
+          errorKey: 'err_docs_host_only'
+        });
+      }
+      return goNotFound(res);
+    }
+    return next();
+  }
+
+  if (role === 'staff') {
+    const signedIn = Boolean(readPlatformSession(req)?.u);
+
+    // Legacy /login/staff* (and typos like /login/staffsa) → /login
+    if (path.startsWith('/login/staff') || path.startsWith('/signin/staff') || path === '/signin') {
+      return goStaffLogin(res);
+    }
+
+    if (path === '/' || path === '') {
+      return signedIn ? res.redirect(302, '/staff/sellers') : goStaffLogin(res);
+    }
+
+    if (path === '/login') {
+      return next();
+    }
+
+    if (path.startsWith('/api/')) {
+      const apiOk =
+        path.startsWith('/api/platform') ||
+        path.startsWith('/api/translations');
+      if (!apiOk) {
+        return res.status(403).json({
+          error: 'Staff host only allows /api/platform/* (and translations). Use api.lanicenter.com for other APIs.',
+          errorKey: 'err_staff_api_scope'
+        });
+      }
+      return next();
+    }
+
+    if (isStaticAsset(path)) return next();
+
+    // Logged out: never show not-found — go straight to login
+    if (!signedIn) {
+      return goStaffLogin(res);
+    }
+
+    if (path === '/not-found' || path.startsWith('/staff')) {
+      return next();
+    }
+
+    if (
+      path.startsWith('/dashboard') ||
+      path.startsWith('/products') ||
+      path.startsWith('/orders') ||
+      path.startsWith('/settings') ||
+      path.startsWith('/categories') ||
+      path.startsWith('/admins') ||
+      path.startsWith('/roles')
+    ) {
+      return res.redirect(302, '/staff/sellers');
+    }
+
+    return goNotFound(res);
+  }
+
+  if (role === 'sellers') {
+    if (
+      path.startsWith('/staff') ||
+      path.startsWith('/login/staff') ||
+      path.startsWith('/signin/staff') ||
+      path.startsWith('/platform')
+    ) {
+      const staffHost = listHosts(ENV.HOST_STAFF)[0];
+      if (staffHost) {
+        return res.redirect(302, `https://${staffHost}/login`);
+      }
+      return goNotFound(res);
+    }
+    if (path.startsWith('/api/platform')) {
+      return res.status(403).json({
+        error: 'Platform APIs are on the staff host only.',
+        errorKey: 'err_platform_staff_only'
+      });
+    }
+    return next();
+  }
+
+  return next();
+}

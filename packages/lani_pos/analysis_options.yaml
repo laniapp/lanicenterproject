@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    deprecated_member_use: ignore
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "**/generated_plugin_registrant.dart"
+    - "assets/kurdish_localization/**"
+    - "lib/localization/kurdish_cupertino_localization_delegate.dart"
+
+linter:
+  rules:
+    # You can add or disable rules here.
+    # For example:
+    # avoid_print: false
+    # prefer_single_quotes: true

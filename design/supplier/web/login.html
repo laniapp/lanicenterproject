@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login · Lani Center Supplier</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="../components/ui.css" />
+  <style>
+    body {
+      min-height: 100vh; display: grid; place-items: center;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(37,99,235,.18), transparent),
+        radial-gradient(900px 500px at 100% 0%, rgba(37,99,235,.12), transparent),
+        var(--color-bg-page);
+      padding: 24px;
+    }
+    .auth {
+      width: min(420px, 100%);
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-default);
+      border-radius: 24px;
+      box-shadow: var(--shadow-modal);
+      padding: 36px 32px;
+    }
+    .auth-brand { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
+    .auth h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.02em; }
+    .auth .lead { color: var(--color-text-secondary); font-size: 14px; margin: 0 0 24px; }
+    .stack { display: grid; gap: 14px; }
+    .divider { text-align:center; color: var(--color-text-muted); font-size: 12px; margin: 8px 0; }
+    .methods { display:grid; gap:8px; }
+  </style>
+<link rel="stylesheet" href="../../brand/brand.css"><script src="../components/liquid-glass.js" defer></script></head>
+<body>
+  <div class="auth">
+    <div class="auth-brand">
+      <div class="mark mark-supplier" style="width:44px;height:44px;border-radius:12px"><i></i><span class="badge" aria-hidden="true"></span></div>
+      <div><strong>Lani Center</strong><div style="font-size:12px;color:var(--color-text-muted)">Supplier</div></div>
+    </div>
+    <h1>Welcome back</h1>
+    <p class="lead">Sign in to manage products, orders, and earnings.</p>
+    <div class="stack">
+      <div class="field"><label>Email or phone</label><input class="input" placeholder="you@store.com" /></div>
+      <div class="field"><label>Password</label><input class="input" type="password" placeholder="••••••••" /></div>
+      <button class="btn btn-primary btn-block">Sign in</button>
+      <div class="divider">or continue with</div>
+      <div class="methods">
+        <button class="btn btn-secondary btn-block">Passkey</button>
+        <button class="btn btn-secondary btn-block">Security key</button>
+        <button class="btn btn-ghost btn-block">Use authenticator code</button>
+      </div>
+    </div>
+    <p style="margin:20px 0 0;font-size:12px;text-align:center"><a href="../index.html" style="color:var(--color-text-brand)">← Design kit</a></p>
+  </div>
+</body>
+</html>

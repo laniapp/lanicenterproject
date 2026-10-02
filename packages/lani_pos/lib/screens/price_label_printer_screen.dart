@@ -1,0 +1,1108 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:lani_design/lani_design.dart';
+import 'package:lani_kyant_glass/lani_kyant_glass.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// ignore_for_file: use_build_context_synchronously
+
+import '../helpers/app_localizations.dart';
+import '../helpers/price_label_bitmap_helper.dart';
+import '../helpers/price_label_pdf_helper.dart';
+import '../helpers/windows_printer_helper.dart';
+import '../models/price_label_layout.dart';
+import '../models/product.dart';
+import '../providers/invoice_provider.dart';
+import '../providers/product_provider.dart';
+import '../providers/settings_provider.dart';
+import '../widgets/price_label_preview.dart';
+
+class PriceLabelPrinterScreen extends StatefulWidget {
+  static const routeName = '/price-label-printer';
+  final bool embedded;
+  const PriceLabelPrinterScreen({super.key, this.embedded = false});
+
+  @override
+  State<PriceLabelPrinterScreen> createState() => _PriceLabelPrinterScreenState();
+}
+
+class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
+  static const _layoutKey = 'price_label_layout_v1';
+  static const _templatesKey = 'price_label_templates_v1';
+
+  final _searchCtrl = TextEditingController();
+  final _shopCtrl = TextEditingController();
+  final _widthCtrl = TextEditingController();
+  final _heightCtrl = TextEditingController();
+  final Map<String, TextEditingController> _priceCtrls = {};
+  final Map<String, TextEditingController> _wholesaleCtrls = {};
+  final Map<String, TextEditingController> _packPcsCtrls = {};
+  final Map<String, TextEditingController> _copiesCtrls = {};
+
+  PriceLabelLayout _layout = PriceLabelLayout.preset39x24();
+  final List<PriceLabelItem> _queue = [];
+  int _previewIndex = 0;
+  double _zoom = 1.0;
+  String _search = '';
+  bool _busy = false;
+  bool _loaded = false;
+  Map<String, String> _templates = {}; // name -> json
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPersisted();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _shopCtrl.dispose();
+    _widthCtrl.dispose();
+    _heightCtrl.dispose();
+    for (final c in _priceCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _wholesaleCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _packPcsCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _copiesCtrls.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _loadPersisted() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_layoutKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        _layout = PriceLabelLayout.decode(raw);
+      } catch (_) {}
+    }
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (_layout.shopName.trim().isEmpty) {
+      _layout.shopName = settings.businessName;
+    }
+    final tRaw = prefs.getString(_templatesKey);
+    if (tRaw != null && tRaw.isNotEmpty) {
+      try {
+        final map = jsonDecode(tRaw) as Map<String, dynamic>;
+        _templates = map.map((k, v) => MapEntry(k, v.toString()));
+      } catch (_) {}
+    }
+    _shopCtrl.text = _layout.shopName;
+    _widthCtrl.text = _layout.widthMm.toStringAsFixed(0);
+    _heightCtrl.text = _layout.heightMm.toStringAsFixed(0);
+    if (mounted) {
+      setState(() => _loaded = true);
+    }
+  }
+
+  Future<void> _saveLayout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_layoutKey, _layout.encode());
+  }
+
+  Future<void> _saveTemplates() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_templatesKey, jsonEncode(_templates));
+  }
+
+  void _syncSizeCtrls() {
+    _widthCtrl.text = _layout.widthMm.toStringAsFixed(
+        _layout.widthMm == _layout.widthMm.roundToDouble() ? 0 : 1);
+    _heightCtrl.text = _layout.heightMm.toStringAsFixed(
+        _layout.heightMm == _layout.heightMm.roundToDouble() ? 0 : 1);
+  }
+
+  double _resolvePrice(Product p) {
+    final inv = Provider.of<InvoiceProvider>(context, listen: false);
+    return inv.getLatestSellPrice(p.id) ?? p.price;
+  }
+
+  void _addProduct(Product p) {
+    final existing = _queue.indexWhere((e) => e.productId == p.id);
+    if (existing >= 0) {
+      setState(() {
+        _queue[existing].copies += 1;
+        _copiesCtrls[p.id]?.text = _queue[existing].copies.toString();
+        _previewIndex = existing;
+      });
+      return;
+    }
+    final price = _resolvePrice(p);
+    final unitWs = p.wholesalePrice > 0 ? p.wholesalePrice : price;
+    final item = PriceLabelItem(
+      productId: p.id,
+      name: p.name,
+      barcode: p.barcode,
+      price: price,
+      wholesalePrice: unitWs,
+      packPcs: 12,
+      copies: 1,
+    );
+    final priceCtrl = TextEditingController(text: price.round().toString());
+    priceCtrl.addListener(() {
+      final v = double.tryParse(priceCtrl.text.replaceAll(',', '')) ?? item.price;
+      item.price = v;
+      setState(() {});
+    });
+    final wsCtrl = TextEditingController(text: unitWs.round().toString());
+    wsCtrl.addListener(() {
+      final v = double.tryParse(wsCtrl.text.replaceAll(',', ''));
+      item.wholesalePrice = v;
+      setState(() {});
+    });
+    final packCtrl = TextEditingController(text: '12');
+    packCtrl.addListener(() {
+      final v = int.tryParse(packCtrl.text.trim()) ?? 12;
+      item.packPcs = v < 1 ? 1 : v;
+      setState(() {});
+    });
+    final copiesCtrl = TextEditingController(text: '1');
+    copiesCtrl.addListener(() {
+      final v = int.tryParse(copiesCtrl.text.trim()) ?? 1;
+      item.copies = v < 1 ? 1 : v;
+      setState(() {});
+    });
+    _priceCtrls[p.id] = priceCtrl;
+    _wholesaleCtrls[p.id] = wsCtrl;
+    _packPcsCtrls[p.id] = packCtrl;
+    _copiesCtrls[p.id] = copiesCtrl;
+    setState(() {
+      _queue.add(item);
+      _previewIndex = _queue.length - 1;
+    });
+  }
+
+  void _removeFromQueue(int i) {
+    final id = _queue[i].productId;
+    _priceCtrls.remove(id)?.dispose();
+    _wholesaleCtrls.remove(id)?.dispose();
+    _packPcsCtrls.remove(id)?.dispose();
+    _copiesCtrls.remove(id)?.dispose();
+    setState(() {
+      _queue.removeAt(i);
+      if (_previewIndex >= _queue.length) {
+        _previewIndex = (_queue.length - 1).clamp(0, 9999);
+      }
+    });
+  }
+
+  void _clearQueue() {
+    for (final c in _priceCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _wholesaleCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _packPcsCtrls.values) {
+      c.dispose();
+    }
+    for (final c in _copiesCtrls.values) {
+      c.dispose();
+    }
+    _priceCtrls.clear();
+    _wholesaleCtrls.clear();
+    _packPcsCtrls.clear();
+    _copiesCtrls.clear();
+    setState(() {
+      _queue.clear();
+      _previewIndex = 0;
+    });
+  }
+
+  Future<void> _pickPrinter() async {
+    final loc = AppLocalizations.of(context);
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final printers = await WindowsPrinterHelper.listPrinters();
+    if (!mounted) return;
+    if (printers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(loc?.translate('no_printers_found') ?? 'No printers found')),
+      );
+      return;
+    }
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(loc?.translate('select_printer') ?? 'Select printer'),
+        children: printers
+            .map((p) => SimpleDialogOption(
+                  onPressed: () => Navigator.of(ctx).pop(p),
+                  child: Text(p),
+                ))
+            .toList(),
+      ),
+    );
+    if (picked != null) settings.setSelectedPrinterName(picked);
+  }
+
+  Future<void> _printPdf() async {
+    if (_queue.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      await _saveLayout();
+      final settings = Provider.of<SettingsProvider>(context, listen: false);
+      await PriceLabelPdfHelper.previewAndPrint(
+        layout: _layout,
+        items: _queue,
+        companyLogoPath: settings.logoPath,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${AppLocalizations.of(context)?.translate('print_failed') ?? 'Print failed'}: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _printStickers({bool testOne = false}) async {
+    if (_queue.isEmpty) return;
+    final loc = AppLocalizations.of(context);
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final printer = settings.selectedPrinterName;
+    if (printer == null || printer.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(loc?.translate('select_printer') ?? 'Please select a printer')),
+      );
+      return;
+    }
+
+    final items = testOne
+        ? [
+            PriceLabelItem(
+              productId: _queue[_previewIndex].productId,
+              name: _queue[_previewIndex].name,
+              barcode: _queue[_previewIndex].barcode,
+              price: _queue[_previewIndex].price,
+              wholesalePrice: _queue[_previewIndex].wholesalePrice,
+              packPcs: _queue[_previewIndex].packPcs,
+              copies: 1,
+            )
+          ]
+        : _queue;
+
+    setState(() => _busy = true);
+    try {
+      await _saveLayout();
+      final companyLogo = settings.logoPath;
+      if (Platform.isWindows) {
+        // Prefer PDF direct print when available; fall back to bitmap
+        final ok = await PriceLabelPdfHelper.directPrint(
+          printerName: printer,
+          layout: _layout,
+          items: items,
+          companyLogoPath: companyLogo,
+        );
+        if (!ok) {
+          final r = await PriceLabelBitmapHelper.printOnWindows(
+            printerName: printer,
+            layout: _layout,
+            items: items,
+            companyLogoPath: companyLogo,
+          );
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(r.success
+                ? (loc?.translate('printed') ?? 'Printed')
+                : '${loc?.translate('print_failed') ?? 'Print failed'}: ${r.stderrText}'),
+          ));
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(loc?.translate('printed') ?? 'Printed')),
+          );
+        }
+      } else {
+        await PriceLabelPdfHelper.previewAndPrint(
+          layout: _layout,
+          items: items,
+          companyLogoPath: companyLogo,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${loc?.translate('print_failed') ?? 'Print failed'}: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pickLabelLogo() async {
+    final loc = AppLocalizations.of(context);
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.image);
+      if (result == null || result.files.single.path == null) return;
+      final source = File(result.files.single.path!);
+      final appDir = await getApplicationDocumentsDirectory();
+      final ext = p.extension(source.path);
+      final dest = p.join(appDir.path, 'price_label_logo$ext');
+      await source.copy(dest);
+      setState(() {
+        _layout.logoPath = dest;
+        _layout.showLogo = true;
+        if (!_layout.fieldOrder.contains('logo')) {
+          _layout.fieldOrder = ['logo', ..._layout.fieldOrder];
+        }
+      });
+      await _saveLayout();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(loc?.translate('logo_updated') ?? 'Logo updated')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${loc?.translate('print_failed') ?? 'Error'}: $e')),
+        );
+      }
+    }
+  }
+
+  void _clearLabelLogo() {
+    setState(() => _layout.logoPath = '');
+    _saveLayout();
+  }
+
+  void _useCompanyLogo() {
+    setState(() {
+      _layout.logoPath = '';
+      _layout.showLogo = true;
+      if (!_layout.fieldOrder.contains('logo')) {
+        _layout.fieldOrder = ['logo', ..._layout.fieldOrder];
+      }
+    });
+    _saveLayout();
+  }
+
+  Future<void> _saveTemplateDialog() async {
+    final loc = AppLocalizations.of(context);
+    final nameCtrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(loc?.translate('save_template') ?? 'Save template'),
+        content: TextField(
+          controller: nameCtrl,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: loc?.translate('template_name') ?? 'Template name',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(loc?.cancel ?? 'Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, nameCtrl.text.trim()),
+            child: Text(loc?.translate('save') ?? 'Save'),
+          ),
+        ],
+      ),
+    );
+    nameCtrl.dispose();
+    if (name == null || name.isEmpty) return;
+    setState(() => _templates[name] = _layout.encode());
+    await _saveTemplates();
+    await _saveLayout();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(loc?.translate('template_saved') ?? 'Template saved')),
+      );
+    }
+  }
+
+  Future<void> _loadTemplatePicker() async {
+    final loc = AppLocalizations.of(context);
+    if (_templates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(loc?.translate('no_templates') ?? 'No saved templates')),
+      );
+      return;
+    }
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(loc?.translate('load_template') ?? 'Load template'),
+        children: _templates.keys
+            .map((k) => SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, k),
+                  child: Text(k),
+                ))
+            .toList(),
+      ),
+    );
+    if (picked == null) return;
+    try {
+      setState(() {
+        _layout = PriceLabelLayout.decode(_templates[picked]!);
+        _shopCtrl.text = _layout.shopName;
+        _syncSizeCtrls();
+      });
+      await _saveLayout();
+    } catch (_) {}
+  }
+
+  void _applyPreset(PriceLabelLayout preset) {
+    final shop = _layout.shopName;
+    final currency = _layout.currencySuffix;
+    setState(() {
+      _layout = preset;
+      _layout.shopName = shop;
+      _layout.currencySuffix = currency;
+      _shopCtrl.text = shop;
+      _syncSizeCtrls();
+    });
+    _saveLayout();
+  }
+
+  Widget _buildQueuePane(AppLocalizations? loc, ProductProvider products) {
+    final filtered = products.items.where((p) {
+      if (_search.isEmpty) return true;
+      final q = _search.toLowerCase();
+      return p.name.toLowerCase().contains(q) || p.barcode.toLowerCase().contains(q);
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          loc?.translate('label_queue') ?? 'Queue',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _searchCtrl,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search, size: 20),
+            isDense: true,
+            labelText: loc?.translate('search_product') ?? 'Search products',
+            suffixIcon: _search.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear, size: 18),
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      setState(() => _search = '');
+                    },
+                  )
+                : null,
+          ),
+          onChanged: (v) => setState(() => _search = v.trim()),
+          onSubmitted: (v) {
+            final code = v.trim();
+            if (code.isEmpty) return;
+            Product? p = products.findByBarcode(code);
+            if (p == null) {
+              final lower = code.toLowerCase();
+              for (final prod in products.items) {
+                if (prod.name.toLowerCase().contains(lower) ||
+                    prod.barcode.toLowerCase().contains(lower)) {
+                  p = prod;
+                  break;
+                }
+              }
+            }
+            if (p != null) {
+              _addProduct(p);
+              _searchCtrl.clear();
+              setState(() => _search = '');
+            }
+          },
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          flex: 3,
+          child: LaniPanel(
+            margin: EdgeInsets.zero,
+            padding: EdgeInsets.zero,
+            child: ListView.builder(
+              itemCount: filtered.length,
+              itemBuilder: (_, i) {
+                final p = filtered[i];
+                final inQ = _queue.any((e) => e.productId == p.id);
+                return ListTile(
+                  dense: true,
+                  title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(p.barcode, style: const TextStyle(fontSize: 11)),
+                  trailing: Icon(inQ ? Icons.check_circle : Icons.add_circle_outline,
+                      color: inQ ? LaniOcean.success : Theme.of(context).colorScheme.primary, size: 20),
+                  onTap: () => _addProduct(p),
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Text(
+              '${loc?.translate('selected') ?? 'Selected'}: ${_queue.length}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: _queue.isEmpty ? null : _clearQueue,
+              child: Text(loc?.clear ?? 'Clear'),
+            ),
+          ],
+        ),
+        Expanded(
+          flex: 2,
+          child: LaniPanel(
+            margin: EdgeInsets.zero,
+            padding: EdgeInsets.zero,
+            child: _queue.isEmpty
+                ? Center(child: Text(loc?.translate('queue_empty') ?? 'Add products to print'))
+                : ListView.builder(
+                    itemCount: _queue.length,
+                    itemBuilder: (_, i) {
+                      final it = _queue[i];
+                      final selected = i == _previewIndex;
+                      final packTotal = it.wholesalePackTotal;
+                      return ListTile(
+                        selected: selected,
+                        dense: true,
+                        onTap: () => setState(() => _previewIndex = i),
+                        title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                SizedBox(
+                                  width: 70,
+                                  child: TextField(
+                                    controller: _priceCtrls[it.productId],
+                                    keyboardType: TextInputType.number,
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      labelText: loc?.translate('price') ?? 'Price',
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 70,
+                                  child: TextField(
+                                    controller: _wholesaleCtrls[it.productId],
+                                    keyboardType: TextInputType.number,
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      labelText: loc?.translate('wholesale_unit') ?? 'WS unit',
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 52,
+                                  child: TextField(
+                                    controller: _packPcsCtrls[it.productId],
+                                    keyboardType: TextInputType.number,
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      labelText: loc?.translate('pack_pcs') ?? 'Pcs',
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 48,
+                                  child: TextField(
+                                    controller: _copiesCtrls[it.productId],
+                                    keyboardType: TextInputType.number,
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      labelText: loc?.translate('copies') ?? 'Qty',
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_layout.showWholesale && packTotal != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  '×${it.packPcs}: ${packTotal.round()}',
+                                  style: TextStyle(fontSize: 11, color: LaniOcean.muted),
+                                ),
+                              ),
+                          ],
+                        ),
+                        isThreeLine: true,
+                        trailing: IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => _removeFromQueue(i),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPreviewPane(AppLocalizations? loc) {
+    final item = _queue.isEmpty
+        ? PriceLabelItem(
+            productId: '_demo',
+            name: loc?.translate('sample_product') ?? 'Sample product',
+            barcode: '1234567890123',
+            price: 2500,
+            wholesalePrice: 2200,
+            packPcs: 12,
+          )
+        : _queue[_previewIndex.clamp(0, _queue.length - 1)];
+
+    return Column(
+      children: [
+        Text(
+          loc?.translate('live_preview') ?? 'Live preview',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${_layout.widthMm.toStringAsFixed(0)}×${_layout.heightMm.toStringAsFixed(0)} mm · ${_layout.dpi} dpi'
+          '${_layout.sheetMode ? ' · A4 ×${_layout.columns}' : ''}',
+          style: TextStyle(fontSize: 12, color: LaniOcean.muted),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: Center(
+            child: Transform.scale(
+              scale: _zoom,
+              child: PriceLabelPreview(
+                layout: _layout,
+                item: item,
+                maxWidth: 320,
+                maxHeight: 260,
+                companyLogoPath: Provider.of<SettingsProvider>(context, listen: false).logoPath,
+              ),
+            ),
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              tooltip: '50%',
+              onPressed: () => setState(() => _zoom = 0.5),
+              icon: const Icon(Icons.zoom_out),
+            ),
+            Text('${(_zoom * 100).round()}%'),
+            IconButton(
+              tooltip: '200%',
+              onPressed: () => setState(() => _zoom = (_zoom + 0.25).clamp(0.5, 2.0)),
+              icon: const Icon(Icons.zoom_in),
+            ),
+            IconButton(
+              onPressed: () => setState(() => _zoom = 1.0),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _busy || _queue.isEmpty ? null : () => _printStickers(testOne: true),
+              icon: const Icon(Icons.science_outlined, size: 18),
+              label: Text(loc?.translate('test_print') ?? 'Test print 1'),
+            ),
+            ElevatedButton.icon(
+              onPressed: _busy || _queue.isEmpty ? null : _printPdf,
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+              label: Text(loc?.translate('print_pdf') ?? 'Print PDF'),
+            ),
+            if (!Platform.isAndroid && !Platform.isIOS)
+              FilledButton.icon(
+                onPressed: _busy || _queue.isEmpty ? null : () => _printStickers(),
+                icon: _busy
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.print, size: 18),
+                label: Text(loc?.translate('print_stickers') ?? 'Print stickers'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEditorPane(AppLocalizations? loc, SettingsProvider settings) {
+    return ListView(
+      children: [
+        Text(
+          loc?.translate('paper_design') ?? 'Paper & design',
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            _presetChip('39×24', () => _applyPreset(PriceLabelLayout.preset39x24())),
+            _presetChip('50×30', () => _applyPreset(PriceLabelLayout.preset50x30())),
+            _presetChip('60×40', () => _applyPreset(PriceLabelLayout.preset60x40())),
+            _presetChip('70×50', () => _applyPreset(PriceLabelLayout.preset70x50())),
+            _presetChip('A4', () => _applyPreset(PriceLabelLayout.sheetA4())),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _widthCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: loc?.translate('label_width_mm') ?? 'Width mm',
+                ),
+                onChanged: (v) {
+                  final n = double.tryParse(v);
+                  if (n != null && n > 5) {
+                    setState(() => _layout.widthMm = n);
+                    _saveLayout();
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _heightCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  isDense: true,
+                  labelText: loc?.translate('label_height_mm') ?? 'Height mm',
+                ),
+                onChanged: (v) {
+                  final n = double.tryParse(v);
+                  if (n != null && n > 5) {
+                    setState(() => _layout.heightMm = n);
+                    _saveLayout();
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(loc?.translate('sheet_mode') ?? 'A4 sheet mode'),
+          value: _layout.sheetMode,
+          onChanged: (v) {
+            setState(() => _layout.sheetMode = v);
+            _saveLayout();
+          },
+        ),
+        if (_layout.sheetMode) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text('${loc?.translate('columns') ?? 'Columns'}: ${_layout.columns}'),
+              ),
+              IconButton(
+                onPressed: () {
+                  setState(() => _layout.columns = (_layout.columns - 1).clamp(1, 6));
+                  _saveLayout();
+                },
+                icon: const Icon(Icons.remove),
+              ),
+              IconButton(
+                onPressed: () {
+                  setState(() => _layout.columns = (_layout.columns + 1).clamp(1, 6));
+                  _saveLayout();
+                },
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(loc?.translate('crop_marks') ?? 'Crop marks'),
+            value: _layout.cropMarks,
+            onChanged: (v) {
+              setState(() => _layout.cropMarks = v);
+              _saveLayout();
+            },
+          ),
+        ],
+        const Divider(),
+        Text(loc?.translate('fields') ?? 'Fields', style: const TextStyle(fontWeight: FontWeight.w600)),
+        _fieldToggle(loc?.translate('show_logo') ?? 'Logo', _layout.showLogo, (v) {
+          setState(() {
+            _layout.showLogo = v;
+            if (v && !_layout.fieldOrder.contains('logo')) {
+              _layout.fieldOrder = ['logo', ..._layout.fieldOrder];
+            }
+          });
+          _saveLayout();
+        }),
+        if (_layout.showLogo) ...[
+          Row(
+            children: [
+              if (_layout.resolvedLogoPath(settings.logoPath).isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: _layout.logoPath.isNotEmpty && File(_layout.logoPath).existsSync()
+                          ? Image.file(File(_layout.logoPath), fit: BoxFit.contain)
+                          : (settings.logoPath.startsWith('assets/')
+                              ? Image.asset(settings.logoPath, fit: BoxFit.contain, package: 'lani_pos')
+                              : (File(settings.logoPath).existsSync()
+                                  ? Image.file(File(settings.logoPath), fit: BoxFit.contain)
+                                  : const Icon(Icons.image_outlined))),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  _layout.logoPath.isNotEmpty
+                      ? (loc?.translate('custom_label_logo') ?? 'Custom label logo')
+                      : (loc?.translate('using_company_logo') ?? 'Using company logo'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _pickLabelLogo,
+                icon: const Icon(Icons.upload_file, size: 16),
+                label: Text(loc?.translate('pick_logo') ?? 'Pick logo'),
+              ),
+              OutlinedButton(
+                onPressed: _useCompanyLogo,
+                child: Text(loc?.translate('use_company_logo') ?? 'Company logo'),
+              ),
+              if (_layout.logoPath.isNotEmpty)
+                TextButton(
+                  onPressed: _clearLabelLogo,
+                  child: Text(loc?.translate('clear') ?? 'Clear'),
+                ),
+            ],
+          ),
+          _fontSlider(loc?.translate('logo_size') ?? 'Logo mm', _layout.logoHeightMm, 3, 18, (v) {
+            setState(() => _layout.logoHeightMm = v);
+            _saveLayout();
+          }),
+        ],
+        _fieldToggle(loc?.translate('show_shop_name') ?? 'Shop name', _layout.showShopName, (v) {
+          setState(() => _layout.showShopName = v);
+          _saveLayout();
+        }),
+        if (_layout.showShopName)
+          TextField(
+            controller: _shopCtrl,
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: loc?.translate('shop_name') ?? 'Shop name',
+            ),
+            onChanged: (v) {
+              setState(() => _layout.shopName = v);
+              _saveLayout();
+            },
+          ),
+        _fieldToggle(loc?.translate('show_product_name') ?? 'Product name', _layout.showProductName, (v) {
+          setState(() => _layout.showProductName = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_barcode') ?? 'Barcode', _layout.showBarcode, (v) {
+          setState(() => _layout.showBarcode = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_barcode_digits') ?? 'Barcode digits', _layout.showBarcodeDigits, (v) {
+          setState(() => _layout.showBarcodeDigits = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_price') ?? 'Price', _layout.showPrice, (v) {
+          setState(() => _layout.showPrice = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_currency') ?? 'Currency suffix', _layout.showCurrency, (v) {
+          setState(() => _layout.showCurrency = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_wholesale') ?? 'Wholesale (unit × pcs)', _layout.showWholesale, (v) {
+          setState(() => _layout.showWholesale = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('bold_price') ?? 'Bold price', _layout.boldPrice, (v) {
+          setState(() => _layout.boldPrice = v);
+          _saveLayout();
+        }),
+        const Divider(),
+        Text(loc?.translate('typography') ?? 'Typography', style: const TextStyle(fontWeight: FontWeight.w600)),
+        _fontSlider(loc?.translate('shop_font') ?? 'Shop', _layout.shopFontPt, 5, 14, (v) {
+          setState(() => _layout.shopFontPt = v);
+          _saveLayout();
+        }),
+        _fontSlider(loc?.translate('name_font') ?? 'Name', _layout.nameFontPt, 6, 16, (v) {
+          setState(() => _layout.nameFontPt = v);
+          _saveLayout();
+        }),
+        _fontSlider(loc?.translate('price_font') ?? 'Price', _layout.priceFontPt, 8, 28, (v) {
+          setState(() => _layout.priceFontPt = v);
+          _saveLayout();
+        }),
+        const Divider(),
+        if (!Platform.isAndroid && !Platform.isIOS) ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(loc?.translate('selected_printer') ?? 'Printer'),
+            subtitle: Text(settings.selectedPrinterName?.isNotEmpty == true
+                ? settings.selectedPrinterName!
+                : (loc?.translate('select_printer') ?? 'Select')),
+            trailing: const Icon(Icons.print_outlined),
+            onTap: _pickPrinter,
+          ),
+          const Divider(),
+        ],
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _saveTemplateDialog,
+              icon: const Icon(Icons.save_outlined, size: 18),
+              label: Text(loc?.translate('save_template') ?? 'Save template'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _loadTemplatePicker,
+              icon: const Icon(Icons.folder_open, size: 18),
+              label: Text(loc?.translate('load_template') ?? 'Load'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _presetChip(String label, VoidCallback onTap) {
+    return ActionChip(label: Text(label), onPressed: onTap);
+  }
+
+  Widget _fieldToggle(String title, bool value, ValueChanged<bool> onChanged) {
+    return SwitchListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(title, style: const TextStyle(fontSize: 13)),
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+
+  Widget _fontSlider(String label, double value, double min, double max, ValueChanged<double> onChanged) {
+    return Row(
+      children: [
+        SizedBox(width: 56, child: Text(label, style: const TextStyle(fontSize: 12))),
+        Expanded(
+          child: Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: ((max - min) * 2).round(),
+            label: value.toStringAsFixed(0),
+            onChanged: onChanged,
+          ),
+        ),
+        Text(value.toStringAsFixed(0), style: const TextStyle(fontSize: 12)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final products = Provider.of<ProductProvider>(context);
+    final settings = Provider.of<SettingsProvider>(context);
+    final wide = MediaQuery.sizeOf(context).width >= 980;
+
+    if (!_loaded) {
+      return Scaffold(
+        appBar: widget.embedded
+            ? null
+            : AppBar(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: LaniPos.onPrimary,
+                title: Text(loc?.translate('price_label_printing') ?? 'Price Label Studio'),
+              ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final body = Padding(
+      padding: const EdgeInsets.all(12),
+      child: wide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 3, child: _buildQueuePane(loc, products)),
+                const SizedBox(width: 12),
+                Expanded(flex: 4, child: _buildPreviewPane(loc)),
+                const SizedBox(width: 12),
+                Expanded(flex: 3, child: _buildEditorPane(loc, settings)),
+              ],
+            )
+          : ListView(
+              children: [
+                SizedBox(height: 280, child: _buildQueuePane(loc, products)),
+                const Divider(height: 24),
+                SizedBox(height: 360, child: _buildPreviewPane(loc)),
+                const Divider(height: 24),
+                _buildEditorPane(loc, settings),
+              ],
+            ),
+    );
+
+    return Scaffold(
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: LaniPos.onPrimary,
+              title: Text(loc?.translate('price_label_printing') ?? 'Price Label Studio'),
+              actions: [
+                if (!Platform.isAndroid && !Platform.isIOS)
+                  IconButton(
+                    tooltip: loc?.translate('select_printer') ?? 'Printer',
+                    icon: const Icon(Icons.print_outlined),
+                    onPressed: _pickPrinter,
+                  ),
+              ],
+            ),
+      body: LaniFadeRise(child: body),
+    );
+  }
+}

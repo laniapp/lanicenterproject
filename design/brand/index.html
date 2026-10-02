@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lani Center � Product logos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../supplier/tokens.css">
+  <link rel="stylesheet" href="../supplier/components/ui.css">
+  <link rel="stylesheet" href="brand.css">
+  <script src="../supplier/components/liquid-glass.js" defer></script>
+  <style>
+    body {
+      min-height: 100vh;
+      padding: 40px 28px 80px;
+      background:
+        radial-gradient(circle at 12% -8%, rgba(37,99,235,.18), transparent 28rem),
+        radial-gradient(circle at 88% 0%, rgba(20,184,166,.14), transparent 26rem),
+        radial-gradient(circle at 55% 110%, rgba(99,102,241,.12), transparent 30rem),
+        var(--color-bg-page);
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .hero { margin-bottom: 36px; }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(34px, 5vw, 52px); letter-spacing: -.04em; }
+    .hero p { margin: 0; max-width: 62ch; color: var(--color-text-secondary); font-size: 16px; line-height: 1.55; }
+    .rule {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 28px 0 40px;
+    }
+    .rule article {
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid var(--glass-border-subtle);
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+    }
+    .rule b { display: block; margin-bottom: 6px; }
+    .rule p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
+    .product {
+      margin-bottom: 28px;
+      padding: 28px;
+      border-radius: 28px;
+      border: 1px solid var(--glass-border-subtle);
+      background:
+        linear-gradient(145deg, var(--glass-highlight), transparent 42%),
+        var(--glass-bg);
+      box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-border);
+      backdrop-filter: blur(24px) saturate(160%);
+    }
+    .product-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+      margin-bottom: 22px;
+    }
+    .product-head h2 { margin: 0 0 6px; font-size: 28px; letter-spacing: -.03em; }
+    .product-head p { margin: 0; color: var(--color-text-secondary); font-size: 14px; max-width: 52ch; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .chip.customer { background: rgba(37,99,235,.12); color: #1d4ed8; }
+    .chip.supplier { background: rgba(15,118,110,.12); color: #0f766e; }
+    .chip.admin { background: rgba(225,29,72,.12); color: #e11d48; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr;
+      gap: 16px;
+    }
+    .tile {
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid var(--glass-border-subtle);
+      background: rgba(255,255,255,.55);
+    }
+    .tile.dark {
+      background: #0b1220;
+      color: #eef6ff;
+      border-color: rgba(148,178,232,.18);
+    }
+    .tile h3 { margin: 0 0 14px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
+    .tile.dark h3 { color: #94a3b8; }
+    .tile img { display: block; width: 100%; height: auto; }
+    .tile .mark-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+    .tile .mark-row img { width: 64px; height: 64px; }
+    .swatches { display: flex; gap: 8px; margin-top: 14px; }
+    .swatches i {
+      width: 28px; height: 28px; border-radius: 50%;
+      box-shadow: inset 0 0 0 1px rgba(15,23,42,.12);
+    }
+    .usage {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .usage div {
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(248,250,252,.72);
+      border: 1px solid var(--glass-border-subtle);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .usage strong { display: block; color: var(--color-text-primary); margin-bottom: 4px; }
+    .preview-shell {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 120px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--glass-border-subtle);
+    }
+    .preview-shell .side {
+      padding: 16px;
+      background: rgba(255,255,255,.72);
+      border-inline-end: 1px solid var(--glass-border-subtle);
+    }
+    .preview-shell .main {
+      padding: 16px;
+      background: rgba(243,246,251,.85);
+      display: flex;
+      align-items: center;
+      color: var(--color-text-secondary);
+      font-size: 13px;
+    }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+    .nav a {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border-subtle);
+      background: var(--glass-bg-strong);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    @media (max-width: 900px) {
+      .rule, .grid, .usage { grid-template-columns: 1fr; }
+      .preview-shell { grid-template-columns: 1fr; }
+      .product-head { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Three product logos. One family.</h1>
+      <p>The connected L is the shared family signature. Customer adds a compact shopping-bag cue, while Supplier and Admin use product badges, distinct colors, and wordmark labels so buyers, sellers, and operators never confuse surfaces.</p>
+      <div class="nav">
+        <a href="#customer">Customer</a>
+        <a href="#supplier">Supplier</a>
+        <a href="#admin">Admin</a>
+        <a href="../supplier/index.html">Supplier design kit</a>
+      </div>
+    </header>
+
+    <section class="rule">
+      <article>
+        <b>Customer � Ocean blue</b>
+        <p>Public marketplace and buyer apps. Connected L with a compact shopping-bag cue for immediate retail recognition. Wordmark may omit the product label in consumer contexts.</p>
+      </article>
+      <article>
+        <b>Supplier � Teal</b>
+        <p>Seller workspace, supplier APK, and seller web. Same L mark plus a storefront badge. Always labelled �Supplier�.</p>
+      </article>
+      <article>
+        <b>Admin � Indigo</b>
+        <p>Platform operations console. Same L mark plus a shield badge. Always labelled �Admin�. Never shown to buyers or sellers.</p>
+      </article>
+    </section>
+
+    <section class="product liquid-glass" id="customer">
+      <div class="product-head">
+        <div>
+          <span class="chip customer">Customer</span>
+          <h2>Lani Center</h2>
+          <p>Master brand for the buyer marketplace. The connected L stays readable at favicon size while the shopping-bag cue identifies a place to buy.</p>
+        </div>
+        <div class="brand-lockup customer">
+          <div class="mark-customer"><i></i></div>
+          <div class="copy"><strong>Lani Center</strong><span>Customer marketplace</span></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="tile">
+          <h3>App icon / mark</h3>
+          <div class="mark-row">
+            <img src="logos/customer/mark.svg" alt="Customer mark">
+            <img src="logos/customer/mark-mono.svg" alt="Customer mono mark">
+          </div>
+          <div class="swatches"><i style="background:#3B82F6"></i><i style="background:#2563EB"></i><i style="background:#1D4ED8"></i></div>
+        </div>
+        <div class="tile">
+          <h3>Horizontal lockup</h3>
+          <img src="logos/customer/lockup.svg" alt="Customer lockup">
+        </div>
+        <div class="tile dark">
+          <h3>On dark</h3>
+          <img src="logos/customer/mark.svg" alt="" style="width:72px;margin-bottom:14px">
+          <div style="font-weight:800;font-size:18px">Lani Center</div>
+          <div style="opacity:.7;font-size:11px;letter-spacing:.1em;margin-top:4px">CUSTOMER MARKETPLACE</div>
+        </div>
+      </div>
+      <div class="usage">
+        <div><strong>Use</strong>Buyer app icon, marketplace favicon, marketing site, receipts shared with customers.</div>
+        <div><strong>Do not</strong>Put the customer mark on seller dashboards or platform admin chrome.</div>
+        <div><strong>Files</strong><code>design/brand/logos/customer/</code></div>
+      </div>
+    </section>
+
+    <section class="product liquid-glass" id="supplier">
+      <div class="product-head">
+        <div>
+          <span class="chip supplier">Supplier</span>
+          <h2>Lani Center Supplier</h2>
+          <p>Seller-facing product brand. Same L geometry with a teal field and storefront badge so staff instantly know they are in the seller workspace.</p>
+        </div>
+        <div class="brand-lockup supplier">
+          <div class="mark-supplier"><i></i><span class="badge" aria-hidden="true"></span></div>
+          <div class="copy"><strong>Lani Center</strong><span>Supplier</span></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="tile">
+          <h3>App icon / mark</h3>
+          <div class="mark-row">
+            <img src="logos/supplier/mark.svg" alt="Supplier mark">
+            <img src="logos/supplier/mark-mono.svg" alt="Supplier mono mark">
+          </div>
+          <div class="swatches"><i style="background:#14B8A6"></i><i style="background:#0F766E"></i><i style="background:#042F2E"></i></div>
+        </div>
+        <div class="tile">
+          <h3>Horizontal lockup</h3>
+          <img src="logos/supplier/lockup.svg" alt="Supplier lockup">
+        </div>
+        <div class="tile dark">
+          <h3>On dark</h3>
+          <img src="logos/supplier/mark.svg" alt="" style="width:72px;margin-bottom:14px">
+          <div style="font-weight:800;font-size:18px">Lani Center</div>
+          <div style="color:#5EEAD4;font-size:11px;letter-spacing:.1em;margin-top:4px;font-weight:700">SUPPLIER</div>
+        </div>
+      </div>
+      <div class="preview-shell">
+        <div class="side">
+          <div class="brand-lockup supplier">
+            <div class="mark-supplier"><i></i><span class="badge"></span></div>
+            <div class="copy"><strong>Lani Center</strong><span>Supplier</span></div>
+          </div>
+        </div>
+        <div class="main">Seller workspace chrome � this is the logo the supplier design kit now uses.</div>
+      </div>
+      <div class="usage">
+        <div><strong>Use</strong>Supplier web sidebar, supplier APK launcher icon, seller login, seller emails.</div>
+        <div><strong>Do not</strong>Show the storefront badge on buyer-facing surfaces.</div>
+        <div><strong>Files</strong><code>design/brand/logos/supplier/</code></div>
+      </div>
+    </section>
+
+    <section class="product liquid-glass" id="admin">
+      <div class="product-head">
+        <div>
+          <span class="chip admin">Admin</span>
+          <h2>Lani Center Admin</h2>
+          <p>Platform operator brand. Indigo field and shield badge signal control, audit, and elevated privilege. Keep it off buyer and seller product surfaces.</p>
+        </div>
+        <div class="brand-lockup admin">
+          <div class="mark-admin"><i></i><span class="badge" aria-hidden="true"></span></div>
+          <div class="copy"><strong>Lani Center</strong><span>Admin</span></div>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="tile">
+          <h3>App icon / mark</h3>
+          <div class="mark-row">
+            <img src="logos/admin/mark.svg" alt="Admin mark">
+            <img src="logos/admin/mark-mono.svg" alt="Admin mono mark">
+          </div>
+          <div class="swatches"><i style="background:#FB7185"></i><i style="background:#E11D48"></i><i style="background:#881337"></i></div>
+        </div>
+        <div class="tile">
+          <h3>Horizontal lockup</h3>
+          <img src="logos/admin/lockup.svg" alt="Admin lockup">
+        </div>
+        <div class="tile dark">
+          <h3>On dark</h3>
+          <img src="logos/admin/mark.svg" alt="" style="width:72px;margin-bottom:14px">
+          <div style="font-weight:800;font-size:18px">Lani Center</div>
+          <div style="color:#A5B4FC;font-size:11px;letter-spacing:.1em;margin-top:4px;font-weight:700">ADMIN</div>
+        </div>
+      </div>
+      <div class="usage">
+        <div><strong>Use</strong>Platform admin console, operator favicon, internal tooling, privileged emails.</div>
+        <div><strong>Do not</strong>Expose Admin branding in customer or supplier installers.</div>
+        <div><strong>Files</strong><code>design/brand/logos/admin/</code></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

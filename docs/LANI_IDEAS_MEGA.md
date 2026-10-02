@@ -1,0 +1,1046 @@
+# Lani Center — Mega Idea Bank (~1M)
+
+_Generated 2026-09-12T14:25:20.917614+00:00_
+
+## Source: pages or vids?
+
+**Instagram Reels (videos)** from `@buildwithnico` — not website pages.
+
+- **Total ideas:** **1,000,000**
+- **Seeds from reel strategies:** 1,115
+- **Full dump:** `tools/buildwithnico_research/data/out/LANI_IDEAS_MEGA.csv`
+- **Sample JSON (5k):** `LANI_IDEAS_MEGA_SAMPLE.json`
+- **Meta:** `LANI_IDEAS_MEGA_META.json`
+- **Ship-now:** `docs/LANI_TOP_100_SHIP_NOW.md`
+
+### Counts by priority
+
+- `P0`: 250,000
+- `P1`: 250,000
+- `P2`: 250,000
+- `P3`: 250,000
+
+### Top personas
+
+- `retail_buyer`: 1,000,000
+
+### Top surfaces
+
+- `home_feed`: 1,000,000
+
+## How to use
+
+1. Open CSV in Excel / DuckDB / Python — filter `priority=P0`
+2. Narrow by `persona`, `surface`, `city`, `rail`, `locale`
+3. Only build ideas that map to Master Plan pillars
+4. Start with `docs/LANI_TOP_100_SHIP_NOW.md`
+
+## Preview — 400 seed-expanded
+
+- **IDEA-0000001** [P0|AR|baghdad|ux_ui] For retail_buyer in baghdad on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/COD).
+- **IDEA-0000002** [P1|AR|baghdad|ux_ui] For retail_buyer in baghdad on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000003** [P2|AR|baghdad|ux_ui] For retail_buyer in baghdad on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000004** [P3|AR|baghdad|ux_ui] For retail_buyer in baghdad on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000005** [P0|AR|baghdad|ux_ui] For retail_buyer in baghdad on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000006** [P1|AR|baghdad|ux_ui] For retail_buyer in baghdad on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000007** [P2|AR|basra|ux_ui] For retail_buyer in basra on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/COD).
+- **IDEA-0000008** [P3|AR|basra|ux_ui] For retail_buyer in basra on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000009** [P0|AR|basra|ux_ui] For retail_buyer in basra on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000010** [P1|AR|basra|ux_ui] For retail_buyer in basra on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000011** [P2|AR|basra|ux_ui] For retail_buyer in basra on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000012** [P3|AR|basra|ux_ui] For retail_buyer in basra on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000013** [P0|AR|erbil|ux_ui] For retail_buyer in erbil on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/COD).
+- **IDEA-0000014** [P1|AR|erbil|ux_ui] For retail_buyer in erbil on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000015** [P2|AR|erbil|ux_ui] For retail_buyer in erbil on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000016** [P3|AR|erbil|ux_ui] For retail_buyer in erbil on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000017** [P0|AR|erbil|ux_ui] For retail_buyer in erbil on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000018** [P1|AR|erbil|ux_ui] For retail_buyer in erbil on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000019** [P2|AR|mosul|ux_ui] For retail_buyer in mosul on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/COD).
+- **IDEA-0000020** [P3|AR|mosul|ux_ui] For retail_buyer in mosul on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000021** [P0|AR|mosul|ux_ui] For retail_buyer in mosul on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000022** [P1|AR|mosul|ux_ui] For retail_buyer in mosul on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000023** [P2|AR|mosul|ux_ui] For retail_buyer in mosul on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000024** [P3|AR|mosul|ux_ui] For retail_buyer in mosul on home_feed: adapt "'App emails hitting spam? 3 fixes' PDF checklist with DNS/SPF/DKIM/DMARC setup steps and ESP comparison table" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000025** [P1|AR|erbil|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/erbil/AsiaPay).
+- **IDEA-0000026** [P2|AR|mosul|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/mosul/COD).
+- **IDEA-0000027** [P3|AR|mosul|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/mosul/FIB).
+- **IDEA-0000028** [P0|AR|mosul|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/mosul/FastPay).
+- **IDEA-0000029** [P1|AR|mosul|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/mosul/ZainCash).
+- **IDEA-0000030** [P2|AR|mosul|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/mosul/SuperQi).
+- **IDEA-0000031** [P3|AR|mosul|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/mosul/AsiaPay).
+- **IDEA-0000032** [P0|AR|najaf|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/najaf/COD).
+- **IDEA-0000033** [P1|AR|najaf|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/najaf/FIB).
+- **IDEA-0000034** [P2|AR|najaf|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/najaf/FastPay).
+- **IDEA-0000035** [P3|AR|najaf|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/najaf/ZainCash).
+- **IDEA-0000036** [P0|AR|najaf|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/najaf/SuperQi).
+- **IDEA-0000037** [P1|AR|najaf|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/najaf/AsiaPay).
+- **IDEA-0000038** [P2|AR|karbala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/karbala/COD).
+- **IDEA-0000039** [P3|AR|karbala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/karbala/FIB).
+- **IDEA-0000040** [P0|AR|karbala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/karbala/FastPay).
+- **IDEA-0000041** [P1|AR|karbala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/karbala/ZainCash).
+- **IDEA-0000042** [P2|AR|karbala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/karbala/SuperQi).
+- **IDEA-0000043** [P3|AR|karbala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/karbala/AsiaPay).
+- **IDEA-0000044** [P0|AR|sulaymaniyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/sulaymaniyah/COD).
+- **IDEA-0000045** [P1|AR|sulaymaniyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/sulaymaniyah/FIB).
+- **IDEA-0000046** [P2|AR|sulaymaniyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/sulaymaniyah/FastPay).
+- **IDEA-0000047** [P3|AR|sulaymaniyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/sulaymaniyah/ZainCash).
+- **IDEA-0000048** [P0|AR|sulaymaniyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Paid mini-course: 'Deliverability for vibe-coded apps' covering domain warmup, …" (AR/sulaymaniyah/SuperQi).
+- **IDEA-0000049** [P2|AR|karbala|ux_ui] AR/karbala: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000050** [P3|AR|karbala|ux_ui] AR/karbala: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000051** [P0|AR|sulaymaniyah|ux_ui] AR/sulaymaniyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000052** [P1|AR|sulaymaniyah|ux_ui] AR/sulaymaniyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000053** [P2|AR|sulaymaniyah|ux_ui] AR/sulaymaniyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000054** [P3|AR|sulaymaniyah|ux_ui] AR/sulaymaniyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000055** [P0|AR|sulaymaniyah|ux_ui] AR/sulaymaniyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000056** [P1|AR|sulaymaniyah|ux_ui] AR/sulaymaniyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000057** [P2|AR|duhok|ux_ui] AR/duhok: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000058** [P3|AR|duhok|ux_ui] AR/duhok: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000059** [P0|AR|duhok|ux_ui] AR/duhok: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000060** [P1|AR|duhok|ux_ui] AR/duhok: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000061** [P2|AR|duhok|ux_ui] AR/duhok: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000062** [P3|AR|duhok|ux_ui] AR/duhok: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000063** [P0|AR|kirkuk|ux_ui] AR/kirkuk: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000064** [P1|AR|kirkuk|ux_ui] AR/kirkuk: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000065** [P2|AR|kirkuk|ux_ui] AR/kirkuk: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000066** [P3|AR|kirkuk|ux_ui] AR/kirkuk: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000067** [P0|AR|kirkuk|ux_ui] AR/kirkuk: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000068** [P1|AR|kirkuk|ux_ui] AR/kirkuk: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000069** [P2|AR|anbar|ux_ui] AR/anbar: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000070** [P3|AR|anbar|ux_ui] AR/anbar: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000071** [P0|AR|anbar|ux_ui] AR/anbar: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000072** [P1|AR|anbar|ux_ui] AR/anbar: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Notion or Gumroad 'Email Service Picker' decision matrix for solo developers sh…".
+- **IDEA-0000073** [P3|AR|kirkuk|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city kirkuk.
+- **IDEA-0000074** [P0|AR|kirkuk|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city kirkuk.
+- **IDEA-0000075** [P1|AR|kirkuk|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city kirkuk.
+- **IDEA-0000076** [P2|AR|anbar|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city anbar.
+- **IDEA-0000077** [P3|AR|anbar|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city anbar.
+- **IDEA-0000078** [P0|AR|anbar|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city anbar.
+- **IDEA-0000079** [P1|AR|anbar|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city anbar.
+- **IDEA-0000080** [P2|AR|anbar|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city anbar.
+- **IDEA-0000081** [P3|AR|anbar|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city anbar.
+- **IDEA-0000082** [P0|AR|diyala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city diyala.
+- **IDEA-0000083** [P1|AR|diyala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city diyala.
+- **IDEA-0000084** [P2|AR|diyala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city diyala.
+- **IDEA-0000085** [P3|AR|diyala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city diyala.
+- **IDEA-0000086** [P0|AR|diyala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city diyala.
+- **IDEA-0000087** [P1|AR|diyala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city diyala.
+- **IDEA-0000088** [P2|AR|wasit|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city wasit.
+- **IDEA-0000089** [P3|AR|wasit|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city wasit.
+- **IDEA-0000090** [P0|AR|wasit|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city wasit.
+- **IDEA-0000091** [P1|AR|wasit|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city wasit.
+- **IDEA-0000092** [P2|AR|wasit|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city wasit.
+- **IDEA-0000093** [P3|AR|wasit|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city wasit.
+- **IDEA-0000094** [P0|AR|maysan|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city maysan.
+- **IDEA-0000095** [P1|AR|maysan|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city maysan.
+- **IDEA-0000096** [P2|AR|maysan|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city maysan.
+- **IDEA-0000097** [P0|AR|wasit|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000098** [P1|AR|wasit|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000099** [P2|AR|wasit|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000100** [P3|AR|wasit|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000101** [P0|AR|maysan|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000102** [P1|AR|maysan|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000103** [P2|AR|maysan|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000104** [P3|AR|maysan|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000105** [P0|AR|maysan|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000106** [P1|AR|maysan|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000107** [P2|AR|dhi_qar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000108** [P3|AR|dhi_qar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000109** [P0|AR|dhi_qar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000110** [P1|AR|dhi_qar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000111** [P2|AR|dhi_qar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000112** [P3|AR|dhi_qar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000113** [P0|AR|muthanna|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000114** [P1|AR|muthanna|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000115** [P2|AR|muthanna|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000116** [P3|AR|muthanna|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000117** [P0|AR|muthanna|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000118** [P1|AR|muthanna|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000119** [P2|AR|babylon|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000120** [P3|AR|babylon|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (AR); "Swipe file of high-deliverability onboarding/welcome email templates for SaaS a…".
+- **IDEA-0000121** [P1|AR|muthanna|ux_ui] For retail_buyer in muthanna on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000122** [P2|AR|muthanna|ux_ui] For retail_buyer in muthanna on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000123** [P3|AR|muthanna|ux_ui] For retail_buyer in muthanna on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000124** [P0|AR|muthanna|ux_ui] For retail_buyer in muthanna on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000125** [P1|AR|muthanna|ux_ui] For retail_buyer in muthanna on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000126** [P2|AR|babylon|ux_ui] For retail_buyer in babylon on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/COD).
+- **IDEA-0000127** [P3|AR|babylon|ux_ui] For retail_buyer in babylon on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000128** [P0|AR|babylon|ux_ui] For retail_buyer in babylon on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000129** [P1|AR|babylon|ux_ui] For retail_buyer in babylon on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000130** [P2|AR|babylon|ux_ui] For retail_buyer in babylon on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000131** [P3|AR|babylon|ux_ui] For retail_buyer in babylon on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000132** [P0|AR|qadisiyyah|ux_ui] For retail_buyer in qadisiyyah on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/COD).
+- **IDEA-0000133** [P1|AR|qadisiyyah|ux_ui] For retail_buyer in qadisiyyah on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000134** [P2|AR|qadisiyyah|ux_ui] For retail_buyer in qadisiyyah on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000135** [P3|AR|qadisiyyah|ux_ui] For retail_buyer in qadisiyyah on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000136** [P0|AR|qadisiyyah|ux_ui] For retail_buyer in qadisiyyah on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000137** [P1|AR|qadisiyyah|ux_ui] For retail_buyer in qadisiyyah on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000138** [P2|AR|nineveh|ux_ui] For retail_buyer in nineveh on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/COD).
+- **IDEA-0000139** [P3|AR|nineveh|ux_ui] For retail_buyer in nineveh on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FIB).
+- **IDEA-0000140** [P0|AR|nineveh|ux_ui] For retail_buyer in nineveh on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/FastPay).
+- **IDEA-0000141** [P1|AR|nineveh|ux_ui] For retail_buyer in nineveh on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/ZainCash).
+- **IDEA-0000142** [P2|AR|nineveh|ux_ui] For retail_buyer in nineveh on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/SuperQi).
+- **IDEA-0000143** [P3|AR|nineveh|ux_ui] For retail_buyer in nineveh on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (AR/AsiaPay).
+- **IDEA-0000144** [P0|CKB|baghdad|ux_ui] For retail_buyer in baghdad on home_feed: adapt "Monthly newsletter or community tier focused on product marketing for developers, with ESP deal codes for members" into ux_ui to discover via numbered_anxiety_hook (CKB/COD).
+- **IDEA-0000145** [P2|AR|nineveh|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (AR/nineveh/COD).
+- **IDEA-0000146** [P3|AR|nineveh|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (AR/nineveh/FIB).
+- **IDEA-0000147** [P0|AR|nineveh|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (AR/nineveh/FastPay).
+- **IDEA-0000148** [P1|AR|nineveh|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (AR/nineveh/ZainCash).
+- **IDEA-0000149** [P2|AR|nineveh|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (AR/nineveh/SuperQi).
+- **IDEA-0000150** [P3|AR|nineveh|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (AR/nineveh/AsiaPay).
+- **IDEA-0000151** [P0|CKB|baghdad|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/baghdad/COD).
+- **IDEA-0000152** [P1|CKB|baghdad|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/baghdad/FIB).
+- **IDEA-0000153** [P2|CKB|baghdad|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/baghdad/FastPay).
+- **IDEA-0000154** [P3|CKB|baghdad|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/baghdad/ZainCash).
+- **IDEA-0000155** [P0|CKB|baghdad|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/baghdad/SuperQi).
+- **IDEA-0000156** [P1|CKB|baghdad|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/baghdad/AsiaPay).
+- **IDEA-0000157** [P2|CKB|basra|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/basra/COD).
+- **IDEA-0000158** [P3|CKB|basra|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/basra/FIB).
+- **IDEA-0000159** [P0|CKB|basra|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/basra/FastPay).
+- **IDEA-0000160** [P1|CKB|basra|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/basra/ZainCash).
+- **IDEA-0000161** [P2|CKB|basra|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/basra/SuperQi).
+- **IDEA-0000162** [P3|CKB|basra|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/basra/AsiaPay).
+- **IDEA-0000163** [P0|CKB|erbil|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/erbil/COD).
+- **IDEA-0000164** [P1|CKB|erbil|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/erbil/FIB).
+- **IDEA-0000165** [P2|CKB|erbil|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/erbil/FastPay).
+- **IDEA-0000166** [P3|CKB|erbil|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/erbil/ZainCash).
+- **IDEA-0000167** [P0|CKB|erbil|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/erbil/SuperQi).
+- **IDEA-0000168** [P1|CKB|erbil|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Affiliate or referral partnerships with transactional email providers (SendGrid…" (CKB/erbil/AsiaPay).
+- **IDEA-0000169** [P3|CKB|basra|ux_ui] CKB/basra: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000170** [P0|CKB|erbil|ux_ui] CKB/erbil: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000171** [P1|CKB|erbil|ux_ui] CKB/erbil: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000172** [P2|CKB|erbil|ux_ui] CKB/erbil: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000173** [P3|CKB|erbil|ux_ui] CKB/erbil: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000174** [P0|CKB|erbil|ux_ui] CKB/erbil: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000175** [P1|CKB|erbil|ux_ui] CKB/erbil: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000176** [P2|CKB|mosul|ux_ui] CKB/mosul: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000177** [P3|CKB|mosul|ux_ui] CKB/mosul: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000178** [P0|CKB|mosul|ux_ui] CKB/mosul: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000179** [P1|CKB|mosul|ux_ui] CKB/mosul: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000180** [P2|CKB|mosul|ux_ui] CKB/mosul: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000181** [P3|CKB|mosul|ux_ui] CKB/mosul: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000182** [P0|CKB|najaf|ux_ui] CKB/najaf: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000183** [P1|CKB|najaf|ux_ui] CKB/najaf: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000184** [P2|CKB|najaf|ux_ui] CKB/najaf: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000185** [P3|CKB|najaf|ux_ui] CKB/najaf: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000186** [P0|CKB|najaf|ux_ui] CKB/najaf: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000187** [P1|CKB|najaf|ux_ui] CKB/najaf: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000188** [P2|CKB|karbala|ux_ui] CKB/karbala: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000189** [P3|CKB|karbala|ux_ui] CKB/karbala: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000190** [P0|CKB|karbala|ux_ui] CKB/karbala: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000191** [P1|CKB|karbala|ux_ui] CKB/karbala: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000192** [P2|CKB|karbala|ux_ui] CKB/karbala: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Sponsored reel or whitelabel placement where an email SaaS pays for creator-led…".
+- **IDEA-0000193** [P0|CKB|najaf|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city najaf.
+- **IDEA-0000194** [P1|CKB|najaf|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city najaf.
+- **IDEA-0000195** [P2|CKB|karbala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city karbala.
+- **IDEA-0000196** [P3|CKB|karbala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city karbala.
+- **IDEA-0000197** [P0|CKB|karbala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city karbala.
+- **IDEA-0000198** [P1|CKB|karbala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city karbala.
+- **IDEA-0000199** [P2|CKB|karbala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city karbala.
+- **IDEA-0000200** [P3|CKB|karbala|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city karbala.
+- **IDEA-0000201** [P0|CKB|sulaymaniyah|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city sulaymaniyah.
+- **IDEA-0000202** [P1|CKB|sulaymaniyah|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city sulaymaniyah.
+- **IDEA-0000203** [P2|CKB|sulaymaniyah|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city sulaymaniyah.
+- **IDEA-0000204** [P3|CKB|sulaymaniyah|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city sulaymaniyah.
+- **IDEA-0000205** [P0|CKB|sulaymaniyah|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city sulaymaniyah.
+- **IDEA-0000206** [P1|CKB|sulaymaniyah|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city sulaymaniyah.
+- **IDEA-0000207** [P2|CKB|duhok|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city duhok.
+- **IDEA-0000208** [P3|CKB|duhok|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city duhok.
+- **IDEA-0000209** [P0|CKB|duhok|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city duhok.
+- **IDEA-0000210** [P1|CKB|duhok|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city duhok.
+- **IDEA-0000211** [P2|CKB|duhok|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city duhok.
+- **IDEA-0000212** [P3|CKB|duhok|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city duhok.
+- **IDEA-0000213** [P0|CKB|kirkuk|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city kirkuk.
+- **IDEA-0000214** [P1|CKB|kirkuk|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city kirkuk.
+- **IDEA-0000215** [P2|CKB|kirkuk|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city kirkuk.
+- **IDEA-0000216** [P3|CKB|kirkuk|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city kirkuk.
+- **IDEA-0000217** [P1|CKB|duhok|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000218** [P2|CKB|duhok|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000219** [P3|CKB|duhok|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000220** [P0|CKB|kirkuk|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000221** [P1|CKB|kirkuk|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000222** [P2|CKB|kirkuk|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000223** [P3|CKB|kirkuk|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000224** [P0|CKB|kirkuk|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000225** [P1|CKB|kirkuk|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000226** [P2|CKB|anbar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000227** [P3|CKB|anbar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000228** [P0|CKB|anbar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000229** [P1|CKB|anbar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000230** [P2|CKB|anbar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000231** [P3|CKB|anbar|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000232** [P0|CKB|diyala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000233** [P1|CKB|diyala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000234** [P2|CKB|diyala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000235** [P3|CKB|diyala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000236** [P0|CKB|diyala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000237** [P1|CKB|diyala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000238** [P2|CKB|wasit|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000239** [P3|CKB|wasit|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000240** [P0|CKB|wasit|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (CKB); "Bundle an ESP signup link with a paid deliverability template pack and take a r…".
+- **IDEA-0000241** [P2|CKB|diyala|ux_ui] For retail_buyer in diyala on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FastPay).
+- **IDEA-0000242** [P3|CKB|diyala|ux_ui] For retail_buyer in diyala on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/ZainCash).
+- **IDEA-0000243** [P0|CKB|diyala|ux_ui] For retail_buyer in diyala on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/SuperQi).
+- **IDEA-0000244** [P1|CKB|diyala|ux_ui] For retail_buyer in diyala on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/AsiaPay).
+- **IDEA-0000245** [P2|CKB|wasit|ux_ui] For retail_buyer in wasit on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/COD).
+- **IDEA-0000246** [P3|CKB|wasit|ux_ui] For retail_buyer in wasit on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FIB).
+- **IDEA-0000247** [P0|CKB|wasit|ux_ui] For retail_buyer in wasit on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FastPay).
+- **IDEA-0000248** [P1|CKB|wasit|ux_ui] For retail_buyer in wasit on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/ZainCash).
+- **IDEA-0000249** [P2|CKB|wasit|ux_ui] For retail_buyer in wasit on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/SuperQi).
+- **IDEA-0000250** [P3|CKB|wasit|ux_ui] For retail_buyer in wasit on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/AsiaPay).
+- **IDEA-0000251** [P0|CKB|maysan|ux_ui] For retail_buyer in maysan on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/COD).
+- **IDEA-0000252** [P1|CKB|maysan|ux_ui] For retail_buyer in maysan on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FIB).
+- **IDEA-0000253** [P2|CKB|maysan|ux_ui] For retail_buyer in maysan on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FastPay).
+- **IDEA-0000254** [P3|CKB|maysan|ux_ui] For retail_buyer in maysan on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/ZainCash).
+- **IDEA-0000255** [P0|CKB|maysan|ux_ui] For retail_buyer in maysan on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/SuperQi).
+- **IDEA-0000256** [P1|CKB|maysan|ux_ui] For retail_buyer in maysan on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/AsiaPay).
+- **IDEA-0000257** [P2|CKB|dhi_qar|ux_ui] For retail_buyer in dhi_qar on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/COD).
+- **IDEA-0000258** [P3|CKB|dhi_qar|ux_ui] For retail_buyer in dhi_qar on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FIB).
+- **IDEA-0000259** [P0|CKB|dhi_qar|ux_ui] For retail_buyer in dhi_qar on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FastPay).
+- **IDEA-0000260** [P1|CKB|dhi_qar|ux_ui] For retail_buyer in dhi_qar on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/ZainCash).
+- **IDEA-0000261** [P2|CKB|dhi_qar|ux_ui] For retail_buyer in dhi_qar on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/SuperQi).
+- **IDEA-0000262** [P3|CKB|dhi_qar|ux_ui] For retail_buyer in dhi_qar on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/AsiaPay).
+- **IDEA-0000263** [P0|CKB|muthanna|ux_ui] For retail_buyer in muthanna on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/COD).
+- **IDEA-0000264** [P1|CKB|muthanna|ux_ui] For retail_buyer in muthanna on home_feed: adapt "Co-branded 'spam rescue' landing page with an email vendor that splits revenue on trials activated from the reel CTA" into ux_ui to discover via numbered_anxiety_hook (CKB/FIB).
+- **IDEA-0000265** [P3|CKB|dhi_qar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/dhi_qar/FIB).
+- **IDEA-0000266** [P0|CKB|dhi_qar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/dhi_qar/FastPay).
+- **IDEA-0000267** [P1|CKB|dhi_qar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/dhi_qar/ZainCash).
+- **IDEA-0000268** [P2|CKB|dhi_qar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/dhi_qar/SuperQi).
+- **IDEA-0000269** [P3|CKB|dhi_qar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/dhi_qar/AsiaPay).
+- **IDEA-0000270** [P0|CKB|muthanna|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/muthanna/COD).
+- **IDEA-0000271** [P1|CKB|muthanna|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/muthanna/FIB).
+- **IDEA-0000272** [P2|CKB|muthanna|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/muthanna/FastPay).
+- **IDEA-0000273** [P3|CKB|muthanna|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/muthanna/ZainCash).
+- **IDEA-0000274** [P0|CKB|muthanna|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/muthanna/SuperQi).
+- **IDEA-0000275** [P1|CKB|muthanna|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/muthanna/AsiaPay).
+- **IDEA-0000276** [P2|CKB|babylon|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/babylon/COD).
+- **IDEA-0000277** [P3|CKB|babylon|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/babylon/FIB).
+- **IDEA-0000278** [P0|CKB|babylon|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/babylon/FastPay).
+- **IDEA-0000279** [P1|CKB|babylon|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/babylon/ZainCash).
+- **IDEA-0000280** [P2|CKB|babylon|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/babylon/SuperQi).
+- **IDEA-0000281** [P3|CKB|babylon|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/babylon/AsiaPay).
+- **IDEA-0000282** [P0|CKB|qadisiyyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/qadisiyyah/COD).
+- **IDEA-0000283** [P1|CKB|qadisiyyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/qadisiyyah/FIB).
+- **IDEA-0000284** [P2|CKB|qadisiyyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/qadisiyyah/FastPay).
+- **IDEA-0000285** [P3|CKB|qadisiyyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/qadisiyyah/ZainCash).
+- **IDEA-0000286** [P0|CKB|qadisiyyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/qadisiyyah/SuperQi).
+- **IDEA-0000287** [P1|CKB|qadisiyyah|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/qadisiyyah/AsiaPay).
+- **IDEA-0000288** [P2|CKB|nineveh|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Hook on a high-anxiety pain point: transactional or app emails landing in spam" (CKB/nineveh/COD).
+- **IDEA-0000289** [P0|CKB|qadisiyyah|ux_ui] CKB/qadisiyyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000290** [P1|CKB|qadisiyyah|ux_ui] CKB/qadisiyyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000291** [P2|CKB|qadisiyyah|ux_ui] CKB/qadisiyyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000292** [P3|CKB|qadisiyyah|ux_ui] CKB/qadisiyyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000293** [P0|CKB|qadisiyyah|ux_ui] CKB/qadisiyyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000294** [P1|CKB|qadisiyyah|ux_ui] CKB/qadisiyyah: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000295** [P2|CKB|nineveh|ux_ui] CKB/nineveh: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000296** [P3|CKB|nineveh|ux_ui] CKB/nineveh: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000297** [P0|CKB|nineveh|ux_ui] CKB/nineveh: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000298** [P1|CKB|nineveh|ux_ui] CKB/nineveh: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000299** [P2|CKB|nineveh|ux_ui] CKB/nineveh: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000300** [P3|CKB|nineveh|ux_ui] CKB/nineveh: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000301** [P0|EN|baghdad|ux_ui] EN/baghdad: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000302** [P1|EN|baghdad|ux_ui] EN/baghdad: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000303** [P2|EN|baghdad|ux_ui] EN/baghdad: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000304** [P3|EN|baghdad|ux_ui] EN/baghdad: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000305** [P0|EN|baghdad|ux_ui] EN/baghdad: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000306** [P1|EN|baghdad|ux_ui] EN/baghdad: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000307** [P2|EN|basra|ux_ui] EN/basra: numbered_anxiety_hook on home_feed helps retail_buyer discover with COD; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000308** [P3|EN|basra|ux_ui] EN/basra: numbered_anxiety_hook on home_feed helps retail_buyer discover with FIB; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000309** [P0|EN|basra|ux_ui] EN/basra: numbered_anxiety_hook on home_feed helps retail_buyer discover with FastPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000310** [P1|EN|basra|ux_ui] EN/basra: numbered_anxiety_hook on home_feed helps retail_buyer discover with ZainCash; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000311** [P2|EN|basra|ux_ui] EN/basra: numbered_anxiety_hook on home_feed helps retail_buyer discover with SuperQi; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000312** [P3|EN|basra|ux_ui] EN/basra: numbered_anxiety_hook on home_feed helps retail_buyer discover with AsiaPay; seed "Promise a numbered list ('three things') to earn the watch/save and position th…".
+- **IDEA-0000313** [P1|EN|baghdad|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city baghdad.
+- **IDEA-0000314** [P2|EN|basra|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city basra.
+- **IDEA-0000315** [P3|EN|basra|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city basra.
+- **IDEA-0000316** [P0|EN|basra|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city basra.
+- **IDEA-0000317** [P1|EN|basra|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city basra.
+- **IDEA-0000318** [P2|EN|basra|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city basra.
+- **IDEA-0000319** [P3|EN|basra|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city basra.
+- **IDEA-0000320** [P0|EN|erbil|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city erbil.
+- **IDEA-0000321** [P1|EN|erbil|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city erbil.
+- **IDEA-0000322** [P2|EN|erbil|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city erbil.
+- **IDEA-0000323** [P3|EN|erbil|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city erbil.
+- **IDEA-0000324** [P0|EN|erbil|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city erbil.
+- **IDEA-0000325** [P1|EN|erbil|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city erbil.
+- **IDEA-0000326** [P2|EN|mosul|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city mosul.
+- **IDEA-0000327** [P3|EN|mosul|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city mosul.
+- **IDEA-0000328** [P0|EN|mosul|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city mosul.
+- **IDEA-0000329** [P1|EN|mosul|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city mosul.
+- **IDEA-0000330** [P2|EN|mosul|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city mosul.
+- **IDEA-0000331** [P3|EN|mosul|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail AsiaPay; city mosul.
+- **IDEA-0000332** [P0|EN|najaf|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail COD; city najaf.
+- **IDEA-0000333** [P1|EN|najaf|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FIB; city najaf.
+- **IDEA-0000334** [P2|EN|najaf|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail FastPay; city najaf.
+- **IDEA-0000335** [P3|EN|najaf|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail ZainCash; city najaf.
+- **IDEA-0000336** [P0|EN|najaf|ux_ui] Improve home_feed (ux_ui): retail_buyer discover via numbered_anxiety_hook; evidence DcLko7AN5P7; rail SuperQi; city najaf.
+- **IDEA-0000337** [P2|EN|mosul|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000338** [P3|EN|mosul|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000339** [P0|EN|najaf|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000340** [P1|EN|najaf|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000341** [P2|EN|najaf|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000342** [P3|EN|najaf|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000343** [P0|EN|najaf|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000344** [P1|EN|najaf|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000345** [P2|EN|karbala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000346** [P3|EN|karbala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000347** [P0|EN|karbala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000348** [P1|EN|karbala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000349** [P2|EN|karbala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000350** [P3|EN|karbala|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000351** [P0|EN|sulaymaniyah|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000352** [P1|EN|sulaymaniyah|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000353** [P2|EN|sulaymaniyah|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000354** [P3|EN|sulaymaniyah|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000355** [P0|EN|sulaymaniyah|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000356** [P1|EN|sulaymaniyah|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000357** [P2|EN|duhok|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000358** [P3|EN|duhok|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000359** [P0|EN|duhok|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000360** [P1|EN|duhok|ux_ui] Monetize numbered_anxiety_hook: retail_buyer discover on home_feed as ux_ui (EN); "Expand tips #2–#3 on-screen or in comments (domain authentication, sender reput…".
+- **IDEA-0000361** [P3|EN|sulaymaniyah|ux_ui] For retail_buyer in sulaymaniyah on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/ZainCash).
+- **IDEA-0000362** [P0|EN|sulaymaniyah|ux_ui] For retail_buyer in sulaymaniyah on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/SuperQi).
+- **IDEA-0000363** [P1|EN|sulaymaniyah|ux_ui] For retail_buyer in sulaymaniyah on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/AsiaPay).
+- **IDEA-0000364** [P2|EN|duhok|ux_ui] For retail_buyer in duhok on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/COD).
+- **IDEA-0000365** [P3|EN|duhok|ux_ui] For retail_buyer in duhok on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FIB).
+- **IDEA-0000366** [P0|EN|duhok|ux_ui] For retail_buyer in duhok on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FastPay).
+- **IDEA-0000367** [P1|EN|duhok|ux_ui] For retail_buyer in duhok on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/ZainCash).
+- **IDEA-0000368** [P2|EN|duhok|ux_ui] For retail_buyer in duhok on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/SuperQi).
+- **IDEA-0000369** [P3|EN|duhok|ux_ui] For retail_buyer in duhok on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/AsiaPay).
+- **IDEA-0000370** [P0|EN|kirkuk|ux_ui] For retail_buyer in kirkuk on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/COD).
+- **IDEA-0000371** [P1|EN|kirkuk|ux_ui] For retail_buyer in kirkuk on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FIB).
+- **IDEA-0000372** [P2|EN|kirkuk|ux_ui] For retail_buyer in kirkuk on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FastPay).
+- **IDEA-0000373** [P3|EN|kirkuk|ux_ui] For retail_buyer in kirkuk on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/ZainCash).
+- **IDEA-0000374** [P0|EN|kirkuk|ux_ui] For retail_buyer in kirkuk on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/SuperQi).
+- **IDEA-0000375** [P1|EN|kirkuk|ux_ui] For retail_buyer in kirkuk on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/AsiaPay).
+- **IDEA-0000376** [P2|EN|anbar|ux_ui] For retail_buyer in anbar on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/COD).
+- **IDEA-0000377** [P3|EN|anbar|ux_ui] For retail_buyer in anbar on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FIB).
+- **IDEA-0000378** [P0|EN|anbar|ux_ui] For retail_buyer in anbar on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FastPay).
+- **IDEA-0000379** [P1|EN|anbar|ux_ui] For retail_buyer in anbar on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/ZainCash).
+- **IDEA-0000380** [P2|EN|anbar|ux_ui] For retail_buyer in anbar on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/SuperQi).
+- **IDEA-0000381** [P3|EN|anbar|ux_ui] For retail_buyer in anbar on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/AsiaPay).
+- **IDEA-0000382** [P0|EN|diyala|ux_ui] For retail_buyer in diyala on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/COD).
+- **IDEA-0000383** [P1|EN|diyala|ux_ui] For retail_buyer in diyala on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FIB).
+- **IDEA-0000384** [P2|EN|diyala|ux_ui] For retail_buyer in diyala on home_feed: adapt "Soft CTA to a free checklist or provider comparison that captures email or routes to an affiliate ESP signup" into ux_ui to discover via numbered_anxiety_hook (EN/FastPay).
+- **IDEA-0000385** [P0|EN|anbar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/anbar/FastPay).
+- **IDEA-0000386** [P1|EN|anbar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/anbar/ZainCash).
+- **IDEA-0000387** [P2|EN|anbar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/anbar/SuperQi).
+- **IDEA-0000388** [P3|EN|anbar|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/anbar/AsiaPay).
+- **IDEA-0000389** [P0|EN|diyala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/diyala/COD).
+- **IDEA-0000390** [P1|EN|diyala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/diyala/FIB).
+- **IDEA-0000391** [P2|EN|diyala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/diyala/FastPay).
+- **IDEA-0000392** [P3|EN|diyala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/diyala/ZainCash).
+- **IDEA-0000393** [P0|EN|diyala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/diyala/SuperQi).
+- **IDEA-0000394** [P1|EN|diyala|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/diyala/AsiaPay).
+- **IDEA-0000395** [P2|EN|wasit|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/wasit/COD).
+- **IDEA-0000396** [P3|EN|wasit|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/wasit/FIB).
+- **IDEA-0000397** [P0|EN|wasit|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/wasit/FastPay).
+- **IDEA-0000398** [P1|EN|wasit|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/wasit/ZainCash).
+- **IDEA-0000399** [P2|EN|wasit|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/wasit/SuperQi).
+- **IDEA-0000400** [P3|EN|wasit|ux_ui] Ship ux_ui for retail_buyer: discover on home_feed using numbered_anxiety_hook; reel DcLko7AN5P7 — "Retarget viewers with follow-up reels on SPF/DKIM setup and onboarding email co…" (EN/wasit/AsiaPay).
+
+## Preview — 600 combinatorial
+
+- **IDEA-0026761** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/numbered_anxiety_hook).
+- **IDEA-0026762** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/comment_keyword_gate).
+- **IDEA-0026763** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/proof_over_theory).
+- **IDEA-0026764** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/lead_magnet_checklist).
+- **IDEA-0026765** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/cpa_on_completed_order).
+- **IDEA-0026766** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/primitive_component).
+- **IDEA-0026767** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/og_seo_share).
+- **IDEA-0026768** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/tier_ascension).
+- **IDEA-0026769** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/vertical_niche).
+- **IDEA-0026770** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/cod_clawback).
+- **IDEA-0026771** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/stay_onsite_wallet).
+- **IDEA-0026772** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/otp_identity).
+- **IDEA-0026773** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/rtl_locale).
+- **IDEA-0026774** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/seller_gate).
+- **IDEA-0026775** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/buyer_gate).
+- **IDEA-0026776** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/weekly_leak_report).
+- **IDEA-0026777** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/printable_qr).
+- **IDEA-0026778** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/COD/starter_kit_bundle).
+- **IDEA-0026779** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/numbered_anxiety_hook).
+- **IDEA-0026780** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/comment_keyword_gate).
+- **IDEA-0026781** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/proof_over_theory).
+- **IDEA-0026782** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/lead_magnet_checklist).
+- **IDEA-0026783** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/cpa_on_completed_order).
+- **IDEA-0026784** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/primitive_component).
+- **IDEA-0026785** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/og_seo_share).
+- **IDEA-0026786** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/tier_ascension).
+- **IDEA-0026787** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/vertical_niche).
+- **IDEA-0026788** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/cod_clawback).
+- **IDEA-0026789** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/stay_onsite_wallet).
+- **IDEA-0026790** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/otp_identity).
+- **IDEA-0026791** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/rtl_locale).
+- **IDEA-0026792** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/seller_gate).
+- **IDEA-0026793** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/buyer_gate).
+- **IDEA-0026794** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/weekly_leak_report).
+- **IDEA-0026795** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/printable_qr).
+- **IDEA-0026796** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FIB/starter_kit_bundle).
+- **IDEA-0026797** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/numbered_anxiety_hook).
+- **IDEA-0026798** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/comment_keyword_gate).
+- **IDEA-0026799** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/proof_over_theory).
+- **IDEA-0026800** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/lead_magnet_checklist).
+- **IDEA-0026801** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/cpa_on_completed_order).
+- **IDEA-0026802** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/primitive_component).
+- **IDEA-0026803** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/og_seo_share).
+- **IDEA-0026804** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/tier_ascension).
+- **IDEA-0026805** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/vertical_niche).
+- **IDEA-0026806** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/cod_clawback).
+- **IDEA-0026807** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/stay_onsite_wallet).
+- **IDEA-0026808** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/otp_identity).
+- **IDEA-0026809** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/rtl_locale).
+- **IDEA-0026810** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/seller_gate).
+- **IDEA-0026811** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/buyer_gate).
+- **IDEA-0026812** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/weekly_leak_report).
+- **IDEA-0026813** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/printable_qr).
+- **IDEA-0026814** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/FastPay/starter_kit_bundle).
+- **IDEA-0026815** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/numbered_anxiety_hook).
+- **IDEA-0026816** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/comment_keyword_gate).
+- **IDEA-0026817** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/proof_over_theory).
+- **IDEA-0026818** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/lead_magnet_checklist).
+- **IDEA-0026819** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/cpa_on_completed_order).
+- **IDEA-0026820** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/primitive_component).
+- **IDEA-0026821** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/og_seo_share).
+- **IDEA-0026822** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/tier_ascension).
+- **IDEA-0026823** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/vertical_niche).
+- **IDEA-0026824** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/cod_clawback).
+- **IDEA-0026825** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/stay_onsite_wallet).
+- **IDEA-0026826** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/otp_identity).
+- **IDEA-0026827** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/rtl_locale).
+- **IDEA-0026828** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/seller_gate).
+- **IDEA-0026829** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/buyer_gate).
+- **IDEA-0026830** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/weekly_leak_report).
+- **IDEA-0026831** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/printable_qr).
+- **IDEA-0026832** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/ZainCash/starter_kit_bundle).
+- **IDEA-0026833** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/numbered_anxiety_hook).
+- **IDEA-0026834** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/comment_keyword_gate).
+- **IDEA-0026835** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/proof_over_theory).
+- **IDEA-0026836** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/lead_magnet_checklist).
+- **IDEA-0026837** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/cpa_on_completed_order).
+- **IDEA-0026838** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/primitive_component).
+- **IDEA-0026839** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/og_seo_share).
+- **IDEA-0026840** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/tier_ascension).
+- **IDEA-0026841** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/vertical_niche).
+- **IDEA-0026842** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/cod_clawback).
+- **IDEA-0026843** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/stay_onsite_wallet).
+- **IDEA-0026844** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/otp_identity).
+- **IDEA-0026845** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/rtl_locale).
+- **IDEA-0026846** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/seller_gate).
+- **IDEA-0026847** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/buyer_gate).
+- **IDEA-0026848** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/weekly_leak_report).
+- **IDEA-0026849** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/printable_qr).
+- **IDEA-0026850** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/SuperQi/starter_kit_bundle).
+- **IDEA-0026851** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/numbered_anxiety_hook).
+- **IDEA-0026852** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/comment_keyword_gate).
+- **IDEA-0026853** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/proof_over_theory).
+- **IDEA-0026854** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/lead_magnet_checklist).
+- **IDEA-0026855** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/cpa_on_completed_order).
+- **IDEA-0026856** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/primitive_component).
+- **IDEA-0026857** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/og_seo_share).
+- **IDEA-0026858** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/tier_ascension).
+- **IDEA-0026859** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/vertical_niche).
+- **IDEA-0026860** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/cod_clawback).
+- **IDEA-0026861** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/stay_onsite_wallet).
+- **IDEA-0026862** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/otp_identity).
+- **IDEA-0026863** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/rtl_locale).
+- **IDEA-0026864** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/seller_gate).
+- **IDEA-0026865** [P0|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/buyer_gate).
+- **IDEA-0026866** [P1|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/weekly_leak_report).
+- **IDEA-0026867** [P2|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/printable_qr).
+- **IDEA-0026868** [P3|AR|baghdad] Add empty-state education for retail_buyer on home_feed to discover (AR/baghdad/AsiaPay/starter_kit_bundle).
+- **IDEA-0026869** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/numbered_anxiety_hook).
+- **IDEA-0026870** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/comment_keyword_gate).
+- **IDEA-0026871** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/proof_over_theory).
+- **IDEA-0026872** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/lead_magnet_checklist).
+- **IDEA-0026873** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/cpa_on_completed_order).
+- **IDEA-0026874** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/primitive_component).
+- **IDEA-0026875** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/og_seo_share).
+- **IDEA-0026876** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/tier_ascension).
+- **IDEA-0026877** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/vertical_niche).
+- **IDEA-0026878** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/cod_clawback).
+- **IDEA-0026879** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/stay_onsite_wallet).
+- **IDEA-0026880** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/otp_identity).
+- **IDEA-0026881** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/rtl_locale).
+- **IDEA-0026882** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/seller_gate).
+- **IDEA-0026883** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/buyer_gate).
+- **IDEA-0026884** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/weekly_leak_report).
+- **IDEA-0026885** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/printable_qr).
+- **IDEA-0026886** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/COD/starter_kit_bundle).
+- **IDEA-0026887** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/numbered_anxiety_hook).
+- **IDEA-0026888** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/comment_keyword_gate).
+- **IDEA-0026889** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/proof_over_theory).
+- **IDEA-0026890** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/lead_magnet_checklist).
+- **IDEA-0026891** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/cpa_on_completed_order).
+- **IDEA-0026892** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/primitive_component).
+- **IDEA-0026893** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/og_seo_share).
+- **IDEA-0026894** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/tier_ascension).
+- **IDEA-0026895** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/vertical_niche).
+- **IDEA-0026896** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/cod_clawback).
+- **IDEA-0026897** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/stay_onsite_wallet).
+- **IDEA-0026898** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/otp_identity).
+- **IDEA-0026899** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/rtl_locale).
+- **IDEA-0026900** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/seller_gate).
+- **IDEA-0026901** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/buyer_gate).
+- **IDEA-0026902** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/weekly_leak_report).
+- **IDEA-0026903** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/printable_qr).
+- **IDEA-0026904** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FIB/starter_kit_bundle).
+- **IDEA-0026905** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/numbered_anxiety_hook).
+- **IDEA-0026906** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/comment_keyword_gate).
+- **IDEA-0026907** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/proof_over_theory).
+- **IDEA-0026908** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/lead_magnet_checklist).
+- **IDEA-0026909** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/cpa_on_completed_order).
+- **IDEA-0026910** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/primitive_component).
+- **IDEA-0026911** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/og_seo_share).
+- **IDEA-0026912** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/tier_ascension).
+- **IDEA-0026913** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/vertical_niche).
+- **IDEA-0026914** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/cod_clawback).
+- **IDEA-0026915** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/stay_onsite_wallet).
+- **IDEA-0026916** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/otp_identity).
+- **IDEA-0026917** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/rtl_locale).
+- **IDEA-0026918** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/seller_gate).
+- **IDEA-0026919** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/buyer_gate).
+- **IDEA-0026920** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/weekly_leak_report).
+- **IDEA-0026921** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/printable_qr).
+- **IDEA-0026922** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/FastPay/starter_kit_bundle).
+- **IDEA-0026923** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/numbered_anxiety_hook).
+- **IDEA-0026924** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/comment_keyword_gate).
+- **IDEA-0026925** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/proof_over_theory).
+- **IDEA-0026926** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/lead_magnet_checklist).
+- **IDEA-0026927** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/cpa_on_completed_order).
+- **IDEA-0026928** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/primitive_component).
+- **IDEA-0026929** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/og_seo_share).
+- **IDEA-0026930** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/tier_ascension).
+- **IDEA-0026931** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/vertical_niche).
+- **IDEA-0026932** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/cod_clawback).
+- **IDEA-0026933** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/stay_onsite_wallet).
+- **IDEA-0026934** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/otp_identity).
+- **IDEA-0026935** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/rtl_locale).
+- **IDEA-0026936** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/seller_gate).
+- **IDEA-0026937** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/buyer_gate).
+- **IDEA-0026938** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/weekly_leak_report).
+- **IDEA-0026939** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/printable_qr).
+- **IDEA-0026940** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/ZainCash/starter_kit_bundle).
+- **IDEA-0026941** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/numbered_anxiety_hook).
+- **IDEA-0026942** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/comment_keyword_gate).
+- **IDEA-0026943** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/proof_over_theory).
+- **IDEA-0026944** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/lead_magnet_checklist).
+- **IDEA-0026945** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/cpa_on_completed_order).
+- **IDEA-0026946** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/primitive_component).
+- **IDEA-0026947** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/og_seo_share).
+- **IDEA-0026948** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/tier_ascension).
+- **IDEA-0026949** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/vertical_niche).
+- **IDEA-0026950** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/cod_clawback).
+- **IDEA-0026951** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/stay_onsite_wallet).
+- **IDEA-0026952** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/otp_identity).
+- **IDEA-0026953** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/rtl_locale).
+- **IDEA-0026954** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/seller_gate).
+- **IDEA-0026955** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/buyer_gate).
+- **IDEA-0026956** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/weekly_leak_report).
+- **IDEA-0026957** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/printable_qr).
+- **IDEA-0026958** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/SuperQi/starter_kit_bundle).
+- **IDEA-0026959** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/numbered_anxiety_hook).
+- **IDEA-0026960** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/comment_keyword_gate).
+- **IDEA-0026961** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/proof_over_theory).
+- **IDEA-0026962** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/lead_magnet_checklist).
+- **IDEA-0026963** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/cpa_on_completed_order).
+- **IDEA-0026964** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/primitive_component).
+- **IDEA-0026965** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/og_seo_share).
+- **IDEA-0026966** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/tier_ascension).
+- **IDEA-0026967** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/vertical_niche).
+- **IDEA-0026968** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/cod_clawback).
+- **IDEA-0026969** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/stay_onsite_wallet).
+- **IDEA-0026970** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/otp_identity).
+- **IDEA-0026971** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/rtl_locale).
+- **IDEA-0026972** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/seller_gate).
+- **IDEA-0026973** [P0|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/buyer_gate).
+- **IDEA-0026974** [P1|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/weekly_leak_report).
+- **IDEA-0026975** [P2|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/printable_qr).
+- **IDEA-0026976** [P3|AR|basra] Add empty-state education for retail_buyer on home_feed to discover (AR/basra/AsiaPay/starter_kit_bundle).
+- **IDEA-0026977** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/numbered_anxiety_hook).
+- **IDEA-0026978** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/comment_keyword_gate).
+- **IDEA-0026979** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/proof_over_theory).
+- **IDEA-0026980** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/lead_magnet_checklist).
+- **IDEA-0026981** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/cpa_on_completed_order).
+- **IDEA-0026982** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/primitive_component).
+- **IDEA-0026983** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/og_seo_share).
+- **IDEA-0026984** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/tier_ascension).
+- **IDEA-0026985** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/vertical_niche).
+- **IDEA-0026986** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/cod_clawback).
+- **IDEA-0026987** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/stay_onsite_wallet).
+- **IDEA-0026988** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/otp_identity).
+- **IDEA-0026989** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/rtl_locale).
+- **IDEA-0026990** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/seller_gate).
+- **IDEA-0026991** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/buyer_gate).
+- **IDEA-0026992** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/weekly_leak_report).
+- **IDEA-0026993** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/printable_qr).
+- **IDEA-0026994** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/COD/starter_kit_bundle).
+- **IDEA-0026995** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/numbered_anxiety_hook).
+- **IDEA-0026996** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/comment_keyword_gate).
+- **IDEA-0026997** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/proof_over_theory).
+- **IDEA-0026998** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/lead_magnet_checklist).
+- **IDEA-0026999** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/cpa_on_completed_order).
+- **IDEA-0027000** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/primitive_component).
+- **IDEA-0027001** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/og_seo_share).
+- **IDEA-0027002** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/tier_ascension).
+- **IDEA-0027003** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/vertical_niche).
+- **IDEA-0027004** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/cod_clawback).
+- **IDEA-0027005** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/stay_onsite_wallet).
+- **IDEA-0027006** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/otp_identity).
+- **IDEA-0027007** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/rtl_locale).
+- **IDEA-0027008** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/seller_gate).
+- **IDEA-0027009** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/buyer_gate).
+- **IDEA-0027010** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/weekly_leak_report).
+- **IDEA-0027011** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/printable_qr).
+- **IDEA-0027012** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FIB/starter_kit_bundle).
+- **IDEA-0027013** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/numbered_anxiety_hook).
+- **IDEA-0027014** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/comment_keyword_gate).
+- **IDEA-0027015** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/proof_over_theory).
+- **IDEA-0027016** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/lead_magnet_checklist).
+- **IDEA-0027017** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/cpa_on_completed_order).
+- **IDEA-0027018** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/primitive_component).
+- **IDEA-0027019** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/og_seo_share).
+- **IDEA-0027020** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/tier_ascension).
+- **IDEA-0027021** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/vertical_niche).
+- **IDEA-0027022** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/cod_clawback).
+- **IDEA-0027023** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/stay_onsite_wallet).
+- **IDEA-0027024** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/otp_identity).
+- **IDEA-0027025** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/rtl_locale).
+- **IDEA-0027026** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/seller_gate).
+- **IDEA-0027027** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/buyer_gate).
+- **IDEA-0027028** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/weekly_leak_report).
+- **IDEA-0027029** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/printable_qr).
+- **IDEA-0027030** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/FastPay/starter_kit_bundle).
+- **IDEA-0027031** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/numbered_anxiety_hook).
+- **IDEA-0027032** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/comment_keyword_gate).
+- **IDEA-0027033** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/proof_over_theory).
+- **IDEA-0027034** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/lead_magnet_checklist).
+- **IDEA-0027035** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/cpa_on_completed_order).
+- **IDEA-0027036** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/primitive_component).
+- **IDEA-0027037** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/og_seo_share).
+- **IDEA-0027038** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/tier_ascension).
+- **IDEA-0027039** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/vertical_niche).
+- **IDEA-0027040** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/cod_clawback).
+- **IDEA-0027041** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/stay_onsite_wallet).
+- **IDEA-0027042** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/otp_identity).
+- **IDEA-0027043** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/rtl_locale).
+- **IDEA-0027044** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/seller_gate).
+- **IDEA-0027045** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/buyer_gate).
+- **IDEA-0027046** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/weekly_leak_report).
+- **IDEA-0027047** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/printable_qr).
+- **IDEA-0027048** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/ZainCash/starter_kit_bundle).
+- **IDEA-0027049** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/numbered_anxiety_hook).
+- **IDEA-0027050** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/comment_keyword_gate).
+- **IDEA-0027051** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/proof_over_theory).
+- **IDEA-0027052** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/lead_magnet_checklist).
+- **IDEA-0027053** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/cpa_on_completed_order).
+- **IDEA-0027054** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/primitive_component).
+- **IDEA-0027055** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/og_seo_share).
+- **IDEA-0027056** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/tier_ascension).
+- **IDEA-0027057** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/vertical_niche).
+- **IDEA-0027058** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/cod_clawback).
+- **IDEA-0027059** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/stay_onsite_wallet).
+- **IDEA-0027060** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/otp_identity).
+- **IDEA-0027061** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/rtl_locale).
+- **IDEA-0027062** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/seller_gate).
+- **IDEA-0027063** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/buyer_gate).
+- **IDEA-0027064** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/weekly_leak_report).
+- **IDEA-0027065** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/printable_qr).
+- **IDEA-0027066** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/SuperQi/starter_kit_bundle).
+- **IDEA-0027067** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/numbered_anxiety_hook).
+- **IDEA-0027068** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/comment_keyword_gate).
+- **IDEA-0027069** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/proof_over_theory).
+- **IDEA-0027070** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/lead_magnet_checklist).
+- **IDEA-0027071** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/cpa_on_completed_order).
+- **IDEA-0027072** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/primitive_component).
+- **IDEA-0027073** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/og_seo_share).
+- **IDEA-0027074** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/tier_ascension).
+- **IDEA-0027075** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/vertical_niche).
+- **IDEA-0027076** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/cod_clawback).
+- **IDEA-0027077** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/stay_onsite_wallet).
+- **IDEA-0027078** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/otp_identity).
+- **IDEA-0027079** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/rtl_locale).
+- **IDEA-0027080** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/seller_gate).
+- **IDEA-0027081** [P0|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/buyer_gate).
+- **IDEA-0027082** [P1|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/weekly_leak_report).
+- **IDEA-0027083** [P2|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/printable_qr).
+- **IDEA-0027084** [P3|AR|erbil] Add empty-state education for retail_buyer on home_feed to discover (AR/erbil/AsiaPay/starter_kit_bundle).
+- **IDEA-0027085** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/numbered_anxiety_hook).
+- **IDEA-0027086** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/comment_keyword_gate).
+- **IDEA-0027087** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/proof_over_theory).
+- **IDEA-0027088** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/lead_magnet_checklist).
+- **IDEA-0027089** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/cpa_on_completed_order).
+- **IDEA-0027090** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/primitive_component).
+- **IDEA-0027091** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/og_seo_share).
+- **IDEA-0027092** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/tier_ascension).
+- **IDEA-0027093** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/vertical_niche).
+- **IDEA-0027094** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/cod_clawback).
+- **IDEA-0027095** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/stay_onsite_wallet).
+- **IDEA-0027096** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/otp_identity).
+- **IDEA-0027097** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/rtl_locale).
+- **IDEA-0027098** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/seller_gate).
+- **IDEA-0027099** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/buyer_gate).
+- **IDEA-0027100** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/weekly_leak_report).
+- **IDEA-0027101** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/printable_qr).
+- **IDEA-0027102** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/COD/starter_kit_bundle).
+- **IDEA-0027103** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/numbered_anxiety_hook).
+- **IDEA-0027104** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/comment_keyword_gate).
+- **IDEA-0027105** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/proof_over_theory).
+- **IDEA-0027106** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/lead_magnet_checklist).
+- **IDEA-0027107** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/cpa_on_completed_order).
+- **IDEA-0027108** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/primitive_component).
+- **IDEA-0027109** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/og_seo_share).
+- **IDEA-0027110** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/tier_ascension).
+- **IDEA-0027111** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/vertical_niche).
+- **IDEA-0027112** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/cod_clawback).
+- **IDEA-0027113** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/stay_onsite_wallet).
+- **IDEA-0027114** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/otp_identity).
+- **IDEA-0027115** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/rtl_locale).
+- **IDEA-0027116** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/seller_gate).
+- **IDEA-0027117** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/buyer_gate).
+- **IDEA-0027118** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/weekly_leak_report).
+- **IDEA-0027119** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/printable_qr).
+- **IDEA-0027120** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FIB/starter_kit_bundle).
+- **IDEA-0027121** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/numbered_anxiety_hook).
+- **IDEA-0027122** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/comment_keyword_gate).
+- **IDEA-0027123** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/proof_over_theory).
+- **IDEA-0027124** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/lead_magnet_checklist).
+- **IDEA-0027125** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/cpa_on_completed_order).
+- **IDEA-0027126** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/primitive_component).
+- **IDEA-0027127** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/og_seo_share).
+- **IDEA-0027128** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/tier_ascension).
+- **IDEA-0027129** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/vertical_niche).
+- **IDEA-0027130** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/cod_clawback).
+- **IDEA-0027131** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/stay_onsite_wallet).
+- **IDEA-0027132** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/otp_identity).
+- **IDEA-0027133** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/rtl_locale).
+- **IDEA-0027134** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/seller_gate).
+- **IDEA-0027135** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/buyer_gate).
+- **IDEA-0027136** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/weekly_leak_report).
+- **IDEA-0027137** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/printable_qr).
+- **IDEA-0027138** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/FastPay/starter_kit_bundle).
+- **IDEA-0027139** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/numbered_anxiety_hook).
+- **IDEA-0027140** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/comment_keyword_gate).
+- **IDEA-0027141** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/proof_over_theory).
+- **IDEA-0027142** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/lead_magnet_checklist).
+- **IDEA-0027143** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/cpa_on_completed_order).
+- **IDEA-0027144** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/primitive_component).
+- **IDEA-0027145** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/og_seo_share).
+- **IDEA-0027146** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/tier_ascension).
+- **IDEA-0027147** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/vertical_niche).
+- **IDEA-0027148** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/cod_clawback).
+- **IDEA-0027149** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/stay_onsite_wallet).
+- **IDEA-0027150** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/otp_identity).
+- **IDEA-0027151** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/rtl_locale).
+- **IDEA-0027152** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/seller_gate).
+- **IDEA-0027153** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/buyer_gate).
+- **IDEA-0027154** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/weekly_leak_report).
+- **IDEA-0027155** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/printable_qr).
+- **IDEA-0027156** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/ZainCash/starter_kit_bundle).
+- **IDEA-0027157** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/numbered_anxiety_hook).
+- **IDEA-0027158** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/comment_keyword_gate).
+- **IDEA-0027159** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/proof_over_theory).
+- **IDEA-0027160** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/lead_magnet_checklist).
+- **IDEA-0027161** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/cpa_on_completed_order).
+- **IDEA-0027162** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/primitive_component).
+- **IDEA-0027163** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/og_seo_share).
+- **IDEA-0027164** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/tier_ascension).
+- **IDEA-0027165** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/vertical_niche).
+- **IDEA-0027166** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/cod_clawback).
+- **IDEA-0027167** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/stay_onsite_wallet).
+- **IDEA-0027168** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/otp_identity).
+- **IDEA-0027169** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/rtl_locale).
+- **IDEA-0027170** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/seller_gate).
+- **IDEA-0027171** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/buyer_gate).
+- **IDEA-0027172** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/weekly_leak_report).
+- **IDEA-0027173** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/printable_qr).
+- **IDEA-0027174** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/SuperQi/starter_kit_bundle).
+- **IDEA-0027175** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/numbered_anxiety_hook).
+- **IDEA-0027176** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/comment_keyword_gate).
+- **IDEA-0027177** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/proof_over_theory).
+- **IDEA-0027178** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/lead_magnet_checklist).
+- **IDEA-0027179** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/cpa_on_completed_order).
+- **IDEA-0027180** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/primitive_component).
+- **IDEA-0027181** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/og_seo_share).
+- **IDEA-0027182** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/tier_ascension).
+- **IDEA-0027183** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/vertical_niche).
+- **IDEA-0027184** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/cod_clawback).
+- **IDEA-0027185** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/stay_onsite_wallet).
+- **IDEA-0027186** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/otp_identity).
+- **IDEA-0027187** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/rtl_locale).
+- **IDEA-0027188** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/seller_gate).
+- **IDEA-0027189** [P0|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/buyer_gate).
+- **IDEA-0027190** [P1|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/weekly_leak_report).
+- **IDEA-0027191** [P2|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/printable_qr).
+- **IDEA-0027192** [P3|AR|mosul] Add empty-state education for retail_buyer on home_feed to discover (AR/mosul/AsiaPay/starter_kit_bundle).
+- **IDEA-0027193** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/numbered_anxiety_hook).
+- **IDEA-0027194** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/comment_keyword_gate).
+- **IDEA-0027195** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/proof_over_theory).
+- **IDEA-0027196** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/lead_magnet_checklist).
+- **IDEA-0027197** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/cpa_on_completed_order).
+- **IDEA-0027198** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/primitive_component).
+- **IDEA-0027199** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/og_seo_share).
+- **IDEA-0027200** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/tier_ascension).
+- **IDEA-0027201** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/vertical_niche).
+- **IDEA-0027202** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/cod_clawback).
+- **IDEA-0027203** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/stay_onsite_wallet).
+- **IDEA-0027204** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/otp_identity).
+- **IDEA-0027205** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/rtl_locale).
+- **IDEA-0027206** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/seller_gate).
+- **IDEA-0027207** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/buyer_gate).
+- **IDEA-0027208** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/weekly_leak_report).
+- **IDEA-0027209** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/printable_qr).
+- **IDEA-0027210** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/COD/starter_kit_bundle).
+- **IDEA-0027211** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/numbered_anxiety_hook).
+- **IDEA-0027212** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/comment_keyword_gate).
+- **IDEA-0027213** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/proof_over_theory).
+- **IDEA-0027214** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/lead_magnet_checklist).
+- **IDEA-0027215** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/cpa_on_completed_order).
+- **IDEA-0027216** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/primitive_component).
+- **IDEA-0027217** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/og_seo_share).
+- **IDEA-0027218** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/tier_ascension).
+- **IDEA-0027219** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/vertical_niche).
+- **IDEA-0027220** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/cod_clawback).
+- **IDEA-0027221** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/stay_onsite_wallet).
+- **IDEA-0027222** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/otp_identity).
+- **IDEA-0027223** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/rtl_locale).
+- **IDEA-0027224** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/seller_gate).
+- **IDEA-0027225** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/buyer_gate).
+- **IDEA-0027226** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/weekly_leak_report).
+- **IDEA-0027227** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/printable_qr).
+- **IDEA-0027228** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FIB/starter_kit_bundle).
+- **IDEA-0027229** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/numbered_anxiety_hook).
+- **IDEA-0027230** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/comment_keyword_gate).
+- **IDEA-0027231** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/proof_over_theory).
+- **IDEA-0027232** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/lead_magnet_checklist).
+- **IDEA-0027233** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/cpa_on_completed_order).
+- **IDEA-0027234** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/primitive_component).
+- **IDEA-0027235** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/og_seo_share).
+- **IDEA-0027236** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/tier_ascension).
+- **IDEA-0027237** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/vertical_niche).
+- **IDEA-0027238** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/cod_clawback).
+- **IDEA-0027239** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/stay_onsite_wallet).
+- **IDEA-0027240** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/otp_identity).
+- **IDEA-0027241** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/rtl_locale).
+- **IDEA-0027242** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/seller_gate).
+- **IDEA-0027243** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/buyer_gate).
+- **IDEA-0027244** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/weekly_leak_report).
+- **IDEA-0027245** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/printable_qr).
+- **IDEA-0027246** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/FastPay/starter_kit_bundle).
+- **IDEA-0027247** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/numbered_anxiety_hook).
+- **IDEA-0027248** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/comment_keyword_gate).
+- **IDEA-0027249** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/proof_over_theory).
+- **IDEA-0027250** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/lead_magnet_checklist).
+- **IDEA-0027251** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/cpa_on_completed_order).
+- **IDEA-0027252** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/primitive_component).
+- **IDEA-0027253** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/og_seo_share).
+- **IDEA-0027254** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/tier_ascension).
+- **IDEA-0027255** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/vertical_niche).
+- **IDEA-0027256** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/cod_clawback).
+- **IDEA-0027257** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/stay_onsite_wallet).
+- **IDEA-0027258** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/otp_identity).
+- **IDEA-0027259** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/rtl_locale).
+- **IDEA-0027260** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/seller_gate).
+- **IDEA-0027261** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/buyer_gate).
+- **IDEA-0027262** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/weekly_leak_report).
+- **IDEA-0027263** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/printable_qr).
+- **IDEA-0027264** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/ZainCash/starter_kit_bundle).
+- **IDEA-0027265** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/numbered_anxiety_hook).
+- **IDEA-0027266** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/comment_keyword_gate).
+- **IDEA-0027267** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/proof_over_theory).
+- **IDEA-0027268** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/lead_magnet_checklist).
+- **IDEA-0027269** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/cpa_on_completed_order).
+- **IDEA-0027270** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/primitive_component).
+- **IDEA-0027271** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/og_seo_share).
+- **IDEA-0027272** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/tier_ascension).
+- **IDEA-0027273** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/vertical_niche).
+- **IDEA-0027274** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/cod_clawback).
+- **IDEA-0027275** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/stay_onsite_wallet).
+- **IDEA-0027276** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/otp_identity).
+- **IDEA-0027277** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/rtl_locale).
+- **IDEA-0027278** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/seller_gate).
+- **IDEA-0027279** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/buyer_gate).
+- **IDEA-0027280** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/weekly_leak_report).
+- **IDEA-0027281** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/printable_qr).
+- **IDEA-0027282** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/SuperQi/starter_kit_bundle).
+- **IDEA-0027283** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/numbered_anxiety_hook).
+- **IDEA-0027284** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/comment_keyword_gate).
+- **IDEA-0027285** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/proof_over_theory).
+- **IDEA-0027286** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/lead_magnet_checklist).
+- **IDEA-0027287** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/cpa_on_completed_order).
+- **IDEA-0027288** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/primitive_component).
+- **IDEA-0027289** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/og_seo_share).
+- **IDEA-0027290** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/tier_ascension).
+- **IDEA-0027291** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/vertical_niche).
+- **IDEA-0027292** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/cod_clawback).
+- **IDEA-0027293** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/stay_onsite_wallet).
+- **IDEA-0027294** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/otp_identity).
+- **IDEA-0027295** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/rtl_locale).
+- **IDEA-0027296** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/seller_gate).
+- **IDEA-0027297** [P0|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/buyer_gate).
+- **IDEA-0027298** [P1|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/weekly_leak_report).
+- **IDEA-0027299** [P2|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/printable_qr).
+- **IDEA-0027300** [P3|AR|najaf] Add empty-state education for retail_buyer on home_feed to discover (AR/najaf/AsiaPay/starter_kit_bundle).
+- **IDEA-0027301** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/numbered_anxiety_hook).
+- **IDEA-0027302** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/comment_keyword_gate).
+- **IDEA-0027303** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/proof_over_theory).
+- **IDEA-0027304** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/lead_magnet_checklist).
+- **IDEA-0027305** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/cpa_on_completed_order).
+- **IDEA-0027306** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/primitive_component).
+- **IDEA-0027307** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/og_seo_share).
+- **IDEA-0027308** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/tier_ascension).
+- **IDEA-0027309** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/vertical_niche).
+- **IDEA-0027310** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/cod_clawback).
+- **IDEA-0027311** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/stay_onsite_wallet).
+- **IDEA-0027312** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/otp_identity).
+- **IDEA-0027313** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/rtl_locale).
+- **IDEA-0027314** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/seller_gate).
+- **IDEA-0027315** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/buyer_gate).
+- **IDEA-0027316** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/weekly_leak_report).
+- **IDEA-0027317** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/printable_qr).
+- **IDEA-0027318** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/COD/starter_kit_bundle).
+- **IDEA-0027319** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/numbered_anxiety_hook).
+- **IDEA-0027320** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/comment_keyword_gate).
+- **IDEA-0027321** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/proof_over_theory).
+- **IDEA-0027322** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/lead_magnet_checklist).
+- **IDEA-0027323** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/cpa_on_completed_order).
+- **IDEA-0027324** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/primitive_component).
+- **IDEA-0027325** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/og_seo_share).
+- **IDEA-0027326** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/tier_ascension).
+- **IDEA-0027327** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/vertical_niche).
+- **IDEA-0027328** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/cod_clawback).
+- **IDEA-0027329** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/stay_onsite_wallet).
+- **IDEA-0027330** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/otp_identity).
+- **IDEA-0027331** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/rtl_locale).
+- **IDEA-0027332** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/seller_gate).
+- **IDEA-0027333** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/buyer_gate).
+- **IDEA-0027334** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/weekly_leak_report).
+- **IDEA-0027335** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/printable_qr).
+- **IDEA-0027336** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FIB/starter_kit_bundle).
+- **IDEA-0027337** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/numbered_anxiety_hook).
+- **IDEA-0027338** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/comment_keyword_gate).
+- **IDEA-0027339** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/proof_over_theory).
+- **IDEA-0027340** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/lead_magnet_checklist).
+- **IDEA-0027341** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/cpa_on_completed_order).
+- **IDEA-0027342** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/primitive_component).
+- **IDEA-0027343** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/og_seo_share).
+- **IDEA-0027344** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/tier_ascension).
+- **IDEA-0027345** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/vertical_niche).
+- **IDEA-0027346** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/cod_clawback).
+- **IDEA-0027347** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/stay_onsite_wallet).
+- **IDEA-0027348** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/otp_identity).
+- **IDEA-0027349** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/rtl_locale).
+- **IDEA-0027350** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/seller_gate).
+- **IDEA-0027351** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/buyer_gate).
+- **IDEA-0027352** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/weekly_leak_report).
+- **IDEA-0027353** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/printable_qr).
+- **IDEA-0027354** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/FastPay/starter_kit_bundle).
+- **IDEA-0027355** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/ZainCash/numbered_anxiety_hook).
+- **IDEA-0027356** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/ZainCash/comment_keyword_gate).
+- **IDEA-0027357** [P0|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/ZainCash/proof_over_theory).
+- **IDEA-0027358** [P1|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/ZainCash/lead_magnet_checklist).
+- **IDEA-0027359** [P2|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/ZainCash/cpa_on_completed_order).
+- **IDEA-0027360** [P3|AR|karbala] Add empty-state education for retail_buyer on home_feed to discover (AR/karbala/ZainCash/primitive_component).
+
+---
+
+_Full set = 1,000,000 rows in CSV._

@@ -1,0 +1,34 @@
+name: lanicenter_pos
+description: Lani POS — standalone cashier app (indigo brand).
+publish_to: 'none'
+version: 1.0.4+5
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  lani_design:
+    path: ../packages/lani_design
+  lani_pos:
+    path: ../packages/lani_pos
+  liquid_glass_widgets: 1.6.1
+  lani_kyant_glass:
+    path: ../packages/lani_kyant_glass
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+dependency_overrides:
+  archive: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/

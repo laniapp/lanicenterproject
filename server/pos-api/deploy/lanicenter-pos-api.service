@@ -1,0 +1,21 @@
+[Unit]
+Description=Lani Center POS Sync API (NestJS)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=adminuser
+Group=adminuser
+WorkingDirectory=/home/adminuser/Documents/flutterprojects/lanicenterproject/server/pos-api
+EnvironmentFile=/home/adminuser/Documents/flutterprojects/lanicenterproject/server/pos-api/deploy/.env
+ExecStartPre=/bin/bash -lc 'cd /home/adminuser/Documents/flutterprojects/lanicenterproject/server/pos-api && test -f dist/main.js || npm run build'
+ExecStart=/usr/bin/node /home/adminuser/Documents/flutterprojects/lanicenterproject/server/pos-api/dist/main.js
+Restart=always
+RestartSec=5
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Install]
+WantedBy=multi-user.target

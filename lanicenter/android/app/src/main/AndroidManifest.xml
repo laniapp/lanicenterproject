@@ -1,0 +1,255 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Website / in-app APK updater (OpenFilex → PackageInstaller). Required on API 26+. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
+    <!-- Optional hardware: keep Huawei/Honor/Samsung/catalog open. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.faketouch" android:required="false"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.network" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.front" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
+    <uses-feature android:name="android.hardware.fingerprint" android:required="false"/>
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true"
+        android:resizeable="true"/>
+    <application
+        android:label="Lani Center"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:extractNativeLibs="false"
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:targetApi="31">
+        <!-- Liquid Glass Impeller shader (fresnel). Skia = milky frost only. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="true" />
+        <activity
+            android:name=".liquidlab.LiquidGlassLabActivity"
+            android:exported="true"
+            android:label="Liquid Glass Lab"
+            android:theme="@style/Theme.Lani.LiquidLab"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"/>
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/LaunchTheme"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:enableOnBackInvokedCallback="false">
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Custom-scheme deep links (always work; no Digital Asset Links). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/product"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/orders"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/checkout"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/profile"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/addresses"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/cart"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/search"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/support"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/settings"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/wishlist"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/ai"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/notifications"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/categories"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/deals"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/supplier"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/browse"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/loyalty"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/following"/>
+                <data android:scheme="lanicenter" android:host="app" android:pathPrefix="/legal"/>
+            </intent-filter>
+            <!-- HTTPS App Links — keep path prefixes aligned with custom scheme + go_router. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/product"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/orders"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/checkout"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/profile"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/addresses"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/cart"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/search"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/support"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/settings"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/wishlist"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/ai"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/notifications"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/categories"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/deals"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/supplier"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/browse"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/loyalty"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/following"/>
+                <data android:scheme="https" android:host="lanicenter.com" android:pathPrefix="/legal"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/product"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/orders"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/checkout"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/profile"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/addresses"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/cart"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/search"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/support"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/settings"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/wishlist"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/ai"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/notifications"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/categories"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/deals"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/supplier"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/browse"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/loyalty"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/following"/>
+                <data android:scheme="https" android:host="www.lanicenter.com" android:pathPrefix="/legal"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/product"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/orders"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/checkout"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/profile"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/addresses"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/cart"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/search"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/support"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/settings"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/wishlist"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/ai"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/notifications"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/categories"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/deals"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/supplier"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/browse"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/loyalty"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/following"/>
+                <data android:scheme="https" android:host="app.lanicenter.com" android:pathPrefix="/legal"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/product"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/orders"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/checkout"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/profile"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/addresses"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/cart"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/search"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/support"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/settings"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/wishlist"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/ai"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/notifications"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/categories"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/deals"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/supplier"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/browse"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/loyalty"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/following"/>
+                <data android:scheme="https" android:host="m.lanicenter.com" android:pathPrefix="/legal"/>
+            </intent-filter>
+        </activity>
+        <!-- Jetpack AppFunctions: generated concrete service for on-device AI agents. -->
+        <service
+            android:name="com.lanicenter.app.appfunctions.LaniBuyerAppFunctionService"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            android:exported="true"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="lani_buyer_app_function_service.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+        <property
+            android:name="android.app.appfunctions.app_metadata"
+            android:resource="@xml/app_metadata" />
+        <meta-data
+            android:name="flutter_deeplinking_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_lani" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="lani_orders_v2" />
+        <!-- Google Maps SDK (Android). Free SKU when no Map ID is used in Dart. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${GOOGLE_MAPS_API_KEY}" />
+    </application>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="geo"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="google.navigation"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="www.google.com"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="maps.google.com"/>
+        </intent>
+        <!-- Wallet / bank App Links (FIB Personal + Business stage & prod). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="http"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="fib"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="intent"/>
+        </intent>
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
+</manifest>

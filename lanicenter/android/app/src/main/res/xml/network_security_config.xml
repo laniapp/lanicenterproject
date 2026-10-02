@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Production release: HTTPS only (no cleartext localhost). -->
+    <base-config cleartextTrafficPermitted="false" />
+
+    <!--
+      TLS public-key pins for the public API (SPKI SHA-256).
+      Leaf rotates ~90d (Cloudflare/GTS); intermediate WE1 is the stable pin.
+      Expiration reminds us to refresh pins before they go stale.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">api.lanicenter.com</domain>
+        <pin-set expiration="2027-07-25">
+            <!-- Google Trust Services WE1 intermediate -->
+            <pin digest="SHA-256">kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4=</pin>
+            <!-- Current leaf (lanicenter.com / api) -->
+            <pin digest="SHA-256">AtXqL6aHBQpO+uB4wYLOQE6pmuNfftfHNhIg2vP9NWw=</pin>
+            <!-- GTS Root R4 -->
+            <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>

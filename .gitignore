@@ -1,0 +1,99 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+.cursor/
+*.iml
+
+# Local path discovery (machine-specific)
+paths.env
+
+# Env / secrets — never commit
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/*.pem
+!**/*.pem.example
+**/cakey.pem
+**/*-key.pem
+**/key.properties
+**/*.jks
+**/*.keystore
+**/firebase-adminsdk*.json
+**/serviceAccount*.json
+server/secrets/
+server/deploy/mail/mail.secrets.env
+server/deploy/mail/secrets/*
+!server/deploy/mail/secrets/README.md
+
+# Flutter / Dart
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.pub-cache/
+**/.pub/
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/macos/Flutter/ephemeral/
+**/linux/flutter/ephemeral/
+**/windows/flutter/ephemeral/
+coverage/
+*.symbols
+*.map.json
+
+# Node / server runtime
+**/node_modules/
+server/dist/
+server/.cache/
+server/deploy/run/
+server/public/
+server/data/mail-quota.json
+*.log
+
+# Local caches / scratch
+.cache/
+tmp/
+tools/
+build/
+_tmp_*/
+_buyer_*.txt
+_tmp_*.txt
+*.txt.bak
+
+# Local rewrite / recovery snapshots (keep on disk, do not commit)
+backups/
+
+# Large design / media (not needed for CI)
+*.fig
+*.penpot
+*.mp4
+HyperMart App (Community).*
+WhatsApp Video*
+
+# APK / IPA artifacts
+*.apk
+*.ipa
+*.aab
+
+# Mail deploy runtime / private keys (permissions + secrets)
+server/deploy/mail/snappymail-data/
+server/deploy/mail/state/
+server/deploy/mail/config/opendkim/keys/
+**/*.private
+server/deploy/mail/logs/
+server/deploy/mail/
+server/_recovery_from_proc/
+secrets/
+
+# AppGallery Connect API secrets
+secrets/appgallery-assets/credentials.env
+
+# Nested scratch / gateway secrets
+**/.gateway_secret
+**/credentials.env
+**/upload-key.credentials.txt

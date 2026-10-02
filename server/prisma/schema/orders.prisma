@@ -1,0 +1,149 @@
+// Orders, line items, order-scoped messaging.
+model OrderThread {
+  id        String         @id @default(uuid())
+  orderId   String         @unique
+  order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sellerId  String
+  seller    Seller         @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  buyerId   String?
+  buyer     Buyer?         @relation(fields: [buyerId], references: [id], onDelete: SetNull)
+  updatedAt DateTime       @updatedAt
+  createdAt DateTime       @default(now())
+  messages  OrderMessage[]
+
+  @@index([sellerId, updatedAt])
+  @@map("order_threads")
+}
+
+model OrderMessage {
+  id          String      @id @default(uuid())
+  threadId    String
+  thread      OrderThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderType  String
+  senderId    String
+  body        String      @db.VarChar(2000)
+  createdAt   DateTime    @default(now())
+  readAtBuyer DateTime?
+  readAtSeller DateTime?
+
+  @@index([threadId, createdAt])
+  @@map("order_messages")
+}
+
+model Order {
+  id                String           @id @default(uuid())
+  status            OrderStatus      @default(PENDING)
+  customerName      String
+  phone             String
+  governorate       String
+  district          String
+  landmark          String
+  latitude          Float?
+  longitude         Float?
+  parcelsCount      Int              @default(1)
+  totalUsd          Decimal          @db.Decimal(10, 2)
+  exchangeRate      Decimal          @db.Decimal(10, 2)
+  codAmountIqd      Decimal          @db.Decimal(12, 2)
+  vip               Boolean          @default(false)
+  paymentMethod     String           @default("COD")
+  paymentStatus     PaymentStatus    @default(NOT_REQUIRED)
+  externalPaymentId String?
+  paymentMeta       Json?
+  buyerId           String?
+  buyer             Buyer?           @relation(fields: [buyerId], references: [id], onDelete: SetNull)
+  reservedUntil     DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  sellerId          String?
+  seller            Seller?          @relation(fields: [sellerId], references: [id])
+  lines             OrderLine[]
+  settlement        OrderSettlement?
+  thread            OrderThread?
+  dropshipFulfillments DropshipFulfillment[]
+
+  @@index([externalPaymentId])
+  @@index([buyerId])
+  @@index([paymentStatus])
+  @@map("orders")
+}
+
+// Normalized line items (also mirrored in Order.paymentMeta for older rows).
+model OrderLine {
+  id        String          @id @default(uuid())
+  orderId   String
+  order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  /// Chosen SKU at checkout (nullable for legacy rows).
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  sku       String?
+  name      String
+  quantity  Int
+  unitPrice Decimal         @db.Decimal(12, 2)
+  lineTotal Decimal         @db.Decimal(12, 2)
+  tier      String?
+  createdAt DateTime        @default(now())
+  dropshipFulfillments DropshipFulfillment[]
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+  @@map("order_lines")
+}
+
+/// Platform-operated dropship purchase against Amazon / eBay / etc.
+model DropshipFulfillment {
+  id               String    @id @default(uuid())
+  orderId          String
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItemId      String?
+  orderLine        OrderLine? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  productId        String?
+  product          Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sellerId         String?
+  seller           Seller?   @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  sourceStore      String
+  sourceExternalId String?
+  sourceUrl        String?
+  quantity         Int       @default(1)
+  /// QUEUED | SUBMITTING | PURCHASED | SHIPPED | FAILED | CANCELLED
+  status           String    @default("QUEUED")
+  externalOrderId  String?
+  trackingNumber   String?
+  trackingUrl      String?
+  lastError        String?
+  attempts         Int       @default(0)
+  purchasedAt      DateTime?
+  shippedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@index([sellerId, status])
+  @@map("dropship_fulfillments")
+}
+
+enum OrderStatus {
+  PENDING
+  AWAITING_PAYMENT
+  PROCESSING
+  DISPATCHED
+  DELIVERED
+  RETURNED
+  FAILED
+  CANCELLED
+}
+
+/// Checkout / wallet payment lifecycle on Order (not MembershipPurchase).
+enum PaymentStatus {
+  NOT_REQUIRED
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+  EXCEPTION
+}

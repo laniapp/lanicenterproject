@@ -1,0 +1,94 @@
+// File: server/src/services/payments/methods.ts
+import { prisma } from '../../db.js';
+import type { PaymentMethodId, PublicPaymentMethod, ProviderCredentials } from './types.js';
+
+const METHOD_META: Record<
+  Exclude<PaymentMethodId, 'COD'>,
+  { label: string; connectedKey: string; accountKey: string; apiKeyKey: string }
+> = {
+  FIB: {
+    label: 'FIB',
+    connectedKey: 'walletFibConnected',
+    accountKey: 'walletFibAccountId',
+    apiKeyKey: 'walletFibApiKey'
+  },
+  FASTPAY: {
+    label: 'FastPay',
+    connectedKey: 'walletFastPayConnected',
+    accountKey: 'walletFastPayAccountId',
+    apiKeyKey: 'walletFastPayApiKey'
+  },
+  ZAIN: {
+    label: 'ZainCash',
+    connectedKey: 'walletZainConnected',
+    accountKey: 'walletZainAccountId',
+    apiKeyKey: 'walletZainApiKey'
+  },
+  QI: {
+    label: 'Qi Card',
+    connectedKey: 'walletQiConnected',
+    accountKey: 'walletQiAccountId',
+    apiKeyKey: 'walletQiApiKey'
+  }
+};
+
+export async function loadOrgSettingsMap(sellerId: string) {
+  const prefix = `seller:${sellerId}:`;
+  const [globalRows, orgRows] = await Promise.all([
+    prisma.setting.findMany({
+      where: {
+        key: {
+          in: Object.values(METHOD_META).flatMap((m) => [
+            m.connectedKey,
+            m.accountKey,
+            m.apiKeyKey
+          ])
+        }
+      }
+    }),
+    prisma.setting.findMany({ where: { key: { startsWith: prefix } } })
+  ]);
+  const map = new Map<string, string>();
+  for (const row of globalRows) map.set(row.key, row.value);
+  for (const row of orgRows) {
+    map.set(row.key.slice(prefix.length), row.value);
+  }
+  return map;
+}
+
+export function credentialsFor(
+  method: Exclude<PaymentMethodId, 'COD'>,
+  settings: Map<string, string>
+): ProviderCredentials | null {
+  const meta = METHOD_META[method];
+  const connected = String(settings.get(meta.connectedKey) || '').toLowerCase() === 'true';
+  const accountId = String(settings.get(meta.accountKey) || '').trim();
+  const apiKey = String(settings.get(meta.apiKeyKey) || '').trim();
+  if (!connected || !accountId || !apiKey) return null;
+  return { accountId, apiKey };
+}
+
+export async function listPublicPaymentMethods(
+  sellerId: string
+): Promise<PublicPaymentMethod[]> {
+  const settings = await loadOrgSettingsMap(sellerId);
+  const methods: PublicPaymentMethod[] = [
+    { id: 'COD', label: 'Cash on delivery (COD)', type: 'cod' }
+  ];
+  for (const id of Object.keys(METHOD_META) as Array<Exclude<PaymentMethodId, 'COD'>>) {
+    if (credentialsFor(id, settings)) {
+      methods.push({ id, label: METHOD_META[id].label, type: 'wallet' });
+    }
+  }
+  return methods;
+}
+
+export function isOnlineMethod(method: string): method is Exclude<PaymentMethodId, 'COD'> {
+  return method === 'FIB' || method === 'FASTPAY' || method === 'ZAIN' || method === 'QI';
+}
+
+export function normalizePaymentMethod(raw: unknown): PaymentMethodId {
+  const m = String(raw || 'COD').toUpperCase();
+  if (m === 'FIB' || m === 'FASTPAY' || m === 'ZAIN' || m === 'QI' || m === 'COD') return m;
+  return 'COD';
+}

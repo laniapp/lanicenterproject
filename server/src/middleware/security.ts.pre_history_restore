@@ -1,0 +1,221 @@
+import { Request, Response, NextFunction } from 'express';
+import jwt, { JwtHeader, SigningKeyCallback } from 'jsonwebtoken';
+import jwksClient from 'jwks-rsa';
+import rateLimit from 'express-rate-limit';
+import { ENV } from '../config/env.js';
+import { prisma } from '../db.js';
+
+export const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { error: 'Too many requests. API gateway speed limit reached.' }
+});
+
+/** Stricter limiter for buyer auth (brute-force protection). */
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many auth attempts. Please try again later.' }
+});
+
+/** Public storefront browse limiter. */
+export const storefrontLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please slow down.' }
+});
+
+export interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    role: string;
+    email: string;
+    sellerId?: string;
+    apiKeyId?: string;
+  };
+}
+
+const client = jwksClient({
+  jwksUri: ENV.NEON_JWKS_URL,
+  cache: true,
+  rateLimit: true,
+  jwksRequestsPerMinute: 10
+});
+
+function getKey(header: JwtHeader, callback: SigningKeyCallback) {
+  if (!header.kid) {
+    return callback(new Error('Token header missing key identifier (kid).'));
+  }
+  client.getSigningKey(header.kid, (err: Error | null, key: any) => {
+    if (err || !key) {
+      return callback(err || new Error('Verification key not found.'));
+    }
+    callback(null, key.getPublicKey());
+  });
+}
+
+export const authorizeRoles = (allowedRoles: string[]) => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Bearer token verification required.' });
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    const applyDecodedUser = (decoded: any) => {
+      const knownRoles = new Set([
+        'SUPER_ADMIN',
+        'ADMIN',
+        'WAREHOUSE_STAFF',
+        'LOGISTICS_DRIVER',
+        'SUPPORT_AGENT'
+      ]);
+      const claimed =
+        decoded.role
+        || decoded['https://neon.tech/role']
+        || 'SUPPORT_AGENT';
+      const userRole = knownRoles.has(String(claimed)) ? String(claimed) : 'SUPPORT_AGENT';
+
+      if (!allowedRoles.includes(userRole)) {
+        return res.status(403).json({ error: 'RBAC Access Denied.' });
+      }
+
+      req.user = {
+        id: decoded.userId || decoded.sub || '',
+        role: userRole,
+        email: decoded.email || '',
+        sellerId: decoded.sellerId || decoded.organizationId || decoded.orgId || undefined
+      };
+
+      next();
+    };
+
+    const decodedToken: any = jwt.decode(token, { complete: true });
+    const alg = decodedToken?.header?.alg;
+
+    if (alg && alg.startsWith('HS')) {
+      jwt.verify(token, process.env.JWT_SECRET || 'sana-jwt-secret-key-123456', { algorithms: ['HS256'] }, (err, decoded: any) => {
+        if (err || !decoded) {
+          return res.status(401).json({ error: 'Unauthorized: Secure token validation failed.' });
+        }
+        return applyDecodedUser(decoded);
+      });
+      return;
+    }
+
+    jwt.verify(token, getKey, { algorithms: ['RS256'] }, (err, decoded: any) => {
+      if (err || !decoded) {
+        return res.status(401).json({ error: 'Unauthorized: Secure token validation failed.' });
+      }
+      return applyDecodedUser(decoded);
+    });
+  };
+};
+
+export const debounceInput = (req: Request, res: Response, next: NextFunction) => {
+  setTimeout(() => next(), 300);
+};
+
+export const authorizeApiKey = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'API key required in Authorization header.' });
+    }
+
+    const token = authHeader.split(' ')[1].trim();
+    if (!token) {
+      return res.status(401).json({ error: 'API key token is empty.' });
+    }
+
+    const apiKey = await prisma.apiKey.findUnique({
+      where: { key: token }
+    });
+
+    if (!apiKey) {
+      return res.status(401).json({ error: 'Invalid API key.' });
+    }
+
+    req.user = {
+      id: `api-key:${apiKey.id}`,
+      role: 'API_CLIENT',
+      email: 'integration@sanacenter.local',
+      sellerId: apiKey.sellerId,
+      apiKeyId: apiKey.id
+    };
+
+    next();
+  } catch (error: any) {
+    return res.status(500).json({ error: error?.message || 'Failed to authorize API key.' });
+  }
+};
+
+export const maskSensitiveFields = (data: any, isManager: boolean) => {
+  if (isManager) return data;
+  if (!data) return data;
+
+  const masked = { ...data };
+  if (masked.phone) {
+    masked.phone = masked.phone.replace(/(\+\d{5})\d+/, '$1••••');
+  }
+  return masked;
+};
+
+/** SUPER_ADMIN (owner) bypasses; SellerRole.fullAccess bypasses; else require key in DB. */
+export const requirePermission = (permissionKey: string) => {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user;
+      if (!user?.id) {
+        return res.status(401).json({ error: 'Authentication required.' });
+      }
+
+      if (user.role === 'SUPER_ADMIN') {
+        return next();
+      }
+
+      if (String(user.id).startsWith('api-key:')) {
+        return res.status(403).json({ error: 'Permission denied.' });
+      }
+
+      const sellerId = user.sellerId || null;
+      if (!sellerId) {
+        return res.status(403).json({ error: 'Permission denied.' });
+      }
+
+      const dbUser = await prisma.sellerStaff.findFirst({
+        where: { id: user.id, sellerId },
+        select: {
+          sellerRole: { select: { fullAccess: true } }
+        }
+      });
+      if (dbUser?.sellerRole?.fullAccess) {
+        return next();
+      }
+
+      const granted = await prisma.sellerStaffPermission.findFirst({
+        where: {
+          sellerStaffId: user.id,
+          permission: {
+            key: permissionKey,
+            sellerId
+          }
+        },
+        select: { sellerStaffId: true }
+      });
+
+      if (!granted) {
+        return res.status(403).json({ error: 'Permission denied.' });
+      }
+
+      return next();
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Permission check failed.' });
+    }
+  };
+};

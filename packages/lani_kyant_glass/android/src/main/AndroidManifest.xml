@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  package="com.lanicenter.glass">
+  <application>
+    <activity
+      android:name="com.lanicenter.glass.liquidlab.LiquidGlassLabActivity"
+      android:exported="false"
+      android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+    <activity
+      android:name="com.lanicenter.glass.liquidlab.LiquidGlassDialogActivity"
+      android:exported="false"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+  </application>
+</manifest>

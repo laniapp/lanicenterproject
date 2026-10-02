@@ -1,0 +1,181 @@
+// File: server/src/services/payments/markPaid.ts
+import { prisma } from '../../db.js';
+import { amountsMatchIqd, toIntegerIqd } from './iqd.js';
+import { finalizeStock, releaseStock, type ReserveLine } from './stock.js';
+import type { PaymentMethodId } from './types.js';
+import { appendTimeline } from '../orderTracking.js';
+
+const balanceSettingKey: Record<Exclude<PaymentMethodId, 'COD'>, string> = {
+  FIB: 'walletFibBalance',
+  FASTPAY: 'walletFastPayBalance',
+  ZAIN: 'walletZainBalance',
+  QI: 'walletQiBalance',
+  ASIAPAY: 'walletAsiaPayBalance'
+};
+
+function linesFromMeta(meta: any): ReserveLine[] {
+  const lines = meta?.lines;
+  if (!Array.isArray(lines)) return [];
+  return lines
+    .map((l: any) => ({
+      productId: String(l.productId || ''),
+      quantity: Math.max(1, Number(l.quantity) || 1),
+      variantId: l.variantId ? String(l.variantId) : null
+    }))
+    .filter((l: ReserveLine) => l.productId);
+}
+
+async function creditLedger(
+  sellerId: string | null | undefined,
+  method: Exclude<PaymentMethodId, 'COD'>,
+  amountIqd: number,
+  orderId?: string
+) {
+  const amount = toIntegerIqd(amountIqd);
+  if (amount <= 0) return;
+  // Tenant-only balances — never credit a shared global FinancialLedger row.
+  if (!sellerId) return;
+
+  // Source of truth: WalletLedgerEntry (credit). Keep settings wallet*Balance in sync
+  // for one release while any UI still reads those keys (dashboard currently zeros them).
+  try {
+    await (prisma as any).walletLedgerEntry.create({
+      data: {
+        sellerId,
+        provider: method,
+        direction: 'credit',
+        amountIqd: amount,
+        orderId: orderId || null,
+        note: `order payment ${method}`
+      }
+    });
+  } catch (err: any) {
+    console.warn('[markPaid] wallet ledger write failed', err?.message || err);
+  }
+
+  const key = `seller:${sellerId}:${balanceSettingKey[method]}`;
+  const existing = await prisma.setting.findUnique({ where: { key } });
+  const prev = existing ? Number(existing.value || 0) : 0;
+  const next = (Number.isFinite(prev) ? prev : 0) + amount;
+  await prisma.setting.upsert({
+    where: { key },
+    create: { key, value: String(next) },
+    update: { value: String(next) }
+  });
+}
+
+/**
+ * Idempotent: only transitions PENDING → PAID once.
+ * Never trust the client — call only after provider confirmation.
+ */
+export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number) {
+  const order = await (prisma as any).order.findUnique({ where: { id: orderId } });
+  if (!order) return { ok: false as const, reason: 'not_found' };
+  if (order.paymentStatus === 'PAID') return { ok: true as const, already: true };
+  if (order.paymentMethod === 'COD') {
+    return { ok: false as const, reason: 'cod_order' };
+  }
+  if (order.paymentStatus !== 'PENDING' && order.paymentStatus !== 'FAILED') {
+    return { ok: false as const, reason: `status_${order.paymentStatus}` };
+  }
+
+  const expected = toIntegerIqd(order.codAmountIqd);
+  if (confirmedAmountIqd != null && !amountsMatchIqd(confirmedAmountIqd, expected)) {
+    return { ok: false as const, reason: 'amount_mismatch' };
+  }
+
+  const meta = (order.paymentMeta as any) || {};
+  const lines = linesFromMeta(meta);
+
+  await (prisma as any).order.update({
+    where: { id: orderId },
+    data: {
+      paymentStatus: 'PAID',
+      status: 'PROCESSING',
+      paymentMeta: appendTimeline(
+        {
+          ...meta,
+          paidAt: new Date().toISOString()
+        },
+        'PROCESSING',
+        { by: 'payment', note: 'Payment confirmed' }
+      )
+    }
+  });
+
+  if (lines.length) {
+    await finalizeStock(lines);
+  }
+
+  await creditLedger(
+    order.sellerId,
+    order.paymentMethod as Exclude<PaymentMethodId, 'COD'>,
+    expected,
+    orderId
+  );
+
+  // Burn coupon only after confirmed payment (online wallets).
+  const couponId = String(meta?.coupon?.id || '').trim();
+  if (couponId) {
+    try {
+      const { incrementCouponUse } = await import('../couponService.js');
+      await incrementCouponUse(couponId);
+    } catch {
+      /* best effort — payment already confirmed */
+    }
+  }
+
+  // Clear buyer cart after successful pay
+  if (order.buyerId) {
+    await (prisma as any).cartItem.deleteMany({ where: { buyerId: order.buyerId } });
+  }
+
+  try {
+    const { notifyBuyerOrderUpdate } = await import('../buyerPush.js');
+    void notifyBuyerOrderUpdate({
+      buyerId: order.buyerId,
+      orderId,
+      status: 'PAID'
+    });
+  } catch {
+    /* push optional */
+  }
+
+  try {
+    const { enqueueDropshipJobsForOrder } = await import('../dropship/fulfillment.js');
+    void enqueueDropshipJobsForOrder(orderId).catch((err) =>
+      console.warn('[markPaid] dropship enqueue failed', err?.message || err)
+    );
+  } catch {
+    /* dropship optional */
+  }
+
+  return { ok: true as const, already: false };
+}
+
+export async function markOrderFailedOrExpired(
+  orderId: string,
+  next: 'FAILED' | 'EXPIRED'
+) {
+  const order = await (prisma as any).order.findUnique({ where: { id: orderId } });
+  if (!order) return;
+  if (order.paymentStatus === 'PAID') return;
+  if (order.paymentStatus !== 'PENDING') return;
+
+  const meta = (order.paymentMeta as any) || {};
+  const lines = linesFromMeta(meta);
+  if (lines.length) await releaseStock(lines);
+
+  await (prisma as any).order.update({
+    where: { id: orderId },
+    data: {
+      paymentStatus: next,
+      status: 'FAILED',
+      paymentMeta: appendTimeline(
+        { ...meta, closedAt: new Date().toISOString(), closeReason: next },
+        'FAILED',
+        { by: 'payment', note: next }
+      )
+    }
+  });
+}

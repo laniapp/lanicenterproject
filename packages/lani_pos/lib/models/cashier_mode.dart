@@ -1,0 +1,1 @@
+enum CashierMode { sale, returnMode }

@@ -1,0 +1,38 @@
+[Unit]
+Description=Lani Center Storefront API (Node.js)
+Documentation=https://api.lanicenter.com/api/health
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=adminuser
+Group=adminuser
+WorkingDirectory=/opt/lanicenter/server
+ExecStart=/usr/bin/node dist/server.js
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lanicenter-api
+Environment=NODE_ENV=production
+Environment=TZ=Asia/Baghdad
+Environment=LANI_DATA_ROOT=/var/lib/lanicenter
+Environment=LANICENTER_SERVER_ROOT=/opt/lanicenter/server
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/lanicenter/server /var/lib/lanicenter /tmp
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

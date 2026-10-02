@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play / AAB builds: strip sideload updater permission (Play policy).
+     Website APK keeps REQUEST_INSTALL_PACKAGES from main/ for in-app updates.
+     extractNativeLibs=false + non-legacy jni packaging = 16KB page-size ready. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"
+        tools:node="remove" />
+    <application
+        android:extractNativeLibs="false"
+        tools:replace="android:extractNativeLibs" />
+</manifest>

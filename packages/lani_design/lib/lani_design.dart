@@ -1,0 +1,46 @@
+/// Lani design system — per-app brand primaries + shared Forui chrome.
+library lani_design;
+
+export 'package:forui/forui.dart';
+
+export 'src/tokens.dart';
+export 'src/surfaces.dart';
+export 'src/glass/lani_glass.dart';
+export 'src/glass/lani_apple_glass.dart';
+export 'src/glass/lani_apple_materials.dart';
+export 'src/glass/lani_impeller_glass_gate.dart';
+export 'src/glass/lani_impeller_glass_dock.dart';
+export 'src/glass/lani_impeller_glass_chrome.dart';
+export 'src/glass/lani_impeller_glass_surface.dart';
+export 'src/breakpoints.dart';
+export 'src/ui_font.dart';
+export 'src/theme.dart';
+export 'src/spacing.dart';
+export 'src/text_style.dart';
+export 'src/app_shell.dart';
+export 'src/motion/lani_motion.dart';
+export 'src/motion/lani_springs.dart';
+export 'src/motion/lani_liquid_press.dart';
+export 'src/motion/lani_transitions.dart';
+export 'src/motion/lani_back_swipe.dart';
+export 'src/motion/lani_hero.dart';
+export 'src/motion/lani_lottie.dart';
+export 'src/chrome/lani_page.dart';
+export 'src/chrome/lani_toast.dart';
+export 'src/chrome/lani_sheet.dart';
+export 'src/chrome/lani_form_sheet.dart';
+export 'src/chrome/lani_async.dart';
+export 'src/chrome/lani_glass_confirm.dart';
+export 'src/chrome/lani_dialogs.dart';
+export 'src/kit/lani_kit.dart';
+export 'src/kit/lani_apple_components.dart';
+export 'src/kit/lani_bar_icon.dart';
+export 'src/kit/lani_directional_icons.dart';
+export 'src/telegram_feel/lani_tg_feel.dart';
+export 'src/telegram_feel/lani_marketplace_bar.dart';
+export 'src/apk/lani_apk_download_manager.dart';
+export 'src/material_chrome.dart';
+export 'src/m3/lani_m3.dart';
+export 'src/m3/lani_scroll.dart';
+export 'src/brand/lani_brand_wordmark.dart';
+export 'src/brand/lani_brand_mark.dart';
