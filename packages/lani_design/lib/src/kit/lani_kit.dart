@@ -543,6 +543,7 @@ class LaniPanelHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -555,7 +556,7 @@ class LaniPanelHeader extends StatelessWidget {
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: LaniOcean.ink,
+                          color: scheme.onSurface,
                         ),
                   ),
                 ),
@@ -578,6 +579,7 @@ class LaniSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
       child: Text(
@@ -585,7 +587,7 @@ class LaniSectionTitle extends StatelessWidget {
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: 0,
-              color: LaniOcean.muted,
+              color: scheme.onSurfaceVariant,
             ),
       ),
     );
@@ -617,6 +619,7 @@ class LaniStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final fg = laniToneFg(tone);
     final iconBg = laniToneBg(tone);
 
@@ -635,7 +638,7 @@ class LaniStatCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: LaniOcean.muted,
+                        color: scheme.onSurfaceVariant,
                         letterSpacing: 0,
                         fontSize: 10.5,
                         height: 1.2,
@@ -651,7 +654,7 @@ class LaniStatCard extends StatelessWidget {
                     softWrap: false,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: LaniOcean.ink,
+                          color: scheme.onSurface,
                           height: 1.1,
                           letterSpacing: 0,
                           fontSize: 17,
@@ -1391,15 +1394,17 @@ class LaniDropzone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brandPrimary = context.theme.colors.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final brandPrimary = scheme.primary;
     return LaniSpringTap(
       onTap: onTap,
       child: SizedBox(
         width: width,
         height: height,
         child: DecoratedBox(
-          decoration: LaniSurfaces.card(color: LaniOcean.fieldFill).copyWith(
+          decoration: LaniSurfaces.cardM3(scheme).copyWith(
             borderRadius: BorderRadius.circular(LaniSpace.radius),
+            color: scheme.surfaceContainerHighest,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

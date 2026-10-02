@@ -92,7 +92,7 @@ Future<T?> showLaniFormSheet<T>({
                                   .titleLarge
                                   ?.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: LaniOcean.ink,
+                                    color: Theme.of(ctx).colorScheme.onSurface,
                                   ),
                               child: title,
                             ),

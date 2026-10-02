@@ -3,7 +3,6 @@ import 'package:lani_design/src/chrome/lani_sheet.dart';
 import 'package:lani_design/src/glass/lani_impeller_glass_chrome.dart';
 import 'package:lani_design/src/kit/lani_kit.dart';
 import 'package:lani_design/src/motion/lani_motion.dart';
-import 'package:lani_design/src/tokens.dart';
 
 /// Confirm dialog — Impeller GlassDialog when chrome is on, else soft sheet.
 ///
@@ -44,8 +43,8 @@ Future<bool?> showLaniGlassConfirm({
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: LaniOcean.muted,
+                style: TextStyle(
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                   height: 1.4,
                   fontSize: 15,
                 ),

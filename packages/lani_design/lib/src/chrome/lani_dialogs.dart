@@ -7,7 +7,6 @@ import 'package:lani_design/src/chrome/lani_sheet.dart';
 import 'package:lani_design/src/kit/lani_kit.dart';
 import 'package:lani_design/src/motion/lani_motion.dart';
 import 'package:lani_design/src/surfaces.dart';
-import 'package:lani_design/src/tokens.dart';
 
 /// Confirm / destructive choice — **the** app-wide confirm API.
 Future<bool?> showLaniConfirmDialog(
@@ -34,8 +33,8 @@ Future<bool?> showLaniConfirmDialog(
           if (message.isNotEmpty)
             Text(
               message,
-              style: const TextStyle(
-                color: LaniOcean.muted,
+              style: TextStyle(
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                 height: 1.4,
               ),
             ),
@@ -83,10 +82,10 @@ Future<void> showLaniMessageDialog(
           children: [
             Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 height: 1.45,
-                color: LaniOcean.muted,
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 20),
@@ -139,7 +138,7 @@ class LaniQuantityStepper extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.ltr,
       child: DecoratedBox(
-        decoration: LaniSurfaces.chip(),
+        decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: Row(
@@ -157,10 +156,10 @@ class LaniQuantityStepper extends StatelessWidget {
                   child: Center(
                     child: Text(
                       '$quantity',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
-                        color: LaniOcean.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -187,6 +186,7 @@ class _QtyIconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return LaniTapScale(
       onTap: onTap,
       child: SizedBox(
@@ -195,7 +195,9 @@ class _QtyIconBtn extends StatelessWidget {
         child: Icon(
           icon,
           size: 16,
-          color: onTap == null ? LaniOcean.muted : LaniOcean.ink,
+          color: onTap == null
+              ? scheme.onSurfaceVariant
+              : scheme.onSurface,
         ),
       ),
     );

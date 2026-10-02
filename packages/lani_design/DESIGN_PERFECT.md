@@ -211,5 +211,7 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] Kit `LaniTextField` → surfaceContainerHighest filled, no outline
 - [x] Kit `LaniSoftProgress` / `LaniProgressSteps` → ColorScheme track roles
 - [x] Kit `LaniSwitchTile` → onSurface / onSurfaceVariant
+- [x] Kit panels/stats/section/dropzone → ColorScheme onSurface roles
+- [x] Confirm/message sheets + qty stepper → onSurfaceVariant / chipM3
 - [ ] Remaining density / carousel media polish vs m3.material.io
 - [ ] Device install + visual sign-off (user) — never PRO_M2/IPTV

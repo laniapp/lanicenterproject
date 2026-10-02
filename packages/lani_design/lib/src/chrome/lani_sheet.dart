@@ -4,7 +4,6 @@ import 'package:lani_design/src/kit/lani_kit.dart';
 import 'package:lani_design/src/motion/lani_motion.dart';
 import 'package:lani_design/src/motion/lani_springs.dart';
 import 'package:lani_design/src/telegram_feel/lani_tg_feel.dart';
-import 'package:lani_design/src/tokens.dart';
 
 /// Modal sheet helper — prefer over [showModalBottomSheet].
 ///
@@ -189,10 +188,10 @@ Future<bool?> showLaniConfirmSheet({
           children: [
             Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 height: 1.4,
-                color: LaniOcean.muted,
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 18),
