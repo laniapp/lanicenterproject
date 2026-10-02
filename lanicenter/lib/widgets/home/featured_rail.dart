@@ -48,11 +48,11 @@ class FeaturedRail extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                     letterSpacing: -0.2,
-                    color: LaniOcean.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -61,10 +61,10 @@ class FeaturedRail extends StatelessWidget {
                   onTap: onViewAll,
                   child: Text(
                     viewAllLabel!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),

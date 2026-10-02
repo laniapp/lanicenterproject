@@ -88,7 +88,10 @@ class ProductCard extends ConsumerWidget {
             bottom: 8,
             child: _Badge(
               label: s.tr('out_of_stock'),
-              color: LaniOcean.ink.withValues(alpha: 0.72),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.72),
             ),
           ),
         Positioned.directional(
@@ -100,13 +103,15 @@ class ProductCard extends ConsumerWidget {
               await ref.read(wishlistProvider.notifier).toggle(product.id);
             },
             child: DecoratedBox(
-              decoration: LaniSurfaces.chip(),
+              decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme),
               child: Padding(
                 padding: EdgeInsets.all(compact ? 5 : 7),
                 child: Icon(
                   FLucideIcons.heart,
                   size: compact ? 13 : 16,
-                  color: wished ? LaniColors.danger : LaniColors.textMuted,
+                  color: wished
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ),

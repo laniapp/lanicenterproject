@@ -115,11 +115,12 @@ class DealsRail extends ConsumerWidget {
                                 _dealProductName(p, lang),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                   height: 1.2,
-                                  color: LaniOcean.ink,
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
                               const Spacer(),
