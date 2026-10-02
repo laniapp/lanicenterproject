@@ -209,5 +209,7 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] Kit `LaniSecondaryButton` → secondaryContainer tonal (M3 filled tonal)
 - [x] Kit `LaniDestructiveButton` → ColorScheme error / onError
 - [x] Kit `LaniTextField` → surfaceContainerHighest filled, no outline
+- [x] Kit `LaniSoftProgress` / `LaniProgressSteps` → ColorScheme track roles
+- [x] Kit `LaniSwitchTile` → onSurface / onSurfaceVariant
 - [ ] Remaining density / carousel media polish vs m3.material.io
 - [ ] Device install + visual sign-off (user) — never PRO_M2/IPTV

@@ -1546,8 +1546,9 @@ class LaniSoftProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brand = color ?? LaniBrandTokens.primary;
-    final track = trackColor ?? brand.withValues(alpha: 0.15);
+    final scheme = Theme.of(context).colorScheme;
+    final brand = color ?? scheme.primary;
+    final track = trackColor ?? scheme.secondaryContainer;
     final v = value;
     final r = BorderRadius.circular(999);
     return SizedBox(
@@ -1623,7 +1624,8 @@ class LaniProgressSteps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brand = LaniBrandTokens.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final brand = scheme.primary;
     return Padding(
       padding: padding,
       child: Row(
@@ -1644,7 +1646,7 @@ class LaniProgressSteps extends StatelessWidget {
                         ? (current
                             ? brand
                             : brand.withValues(alpha: 0.45))
-                        : LaniOcean.fieldFill,
+                        : scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -1660,7 +1662,9 @@ class LaniProgressSteps extends StatelessWidget {
                         current ? FontWeight.w800 : FontWeight.w500,
                     color: current
                         ? brand
-                        : (done ? LaniOcean.ink : LaniOcean.muted),
+                        : (done
+                            ? scheme.onSurface
+                            : scheme.onSurfaceVariant),
                   ),
                 ),
               ],
