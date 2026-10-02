@@ -1708,7 +1708,7 @@ class LaniSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final brand = LaniBrandTokens.primary;
+    final brand = scheme.primary;
     final base = SliderTheme.of(context);
     final slider = SizedBox(
       height: height,
@@ -1805,7 +1805,7 @@ class LaniRangeSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final brand = LaniBrandTokens.primary;
+    final brand = scheme.primary;
     final base = SliderTheme.of(context);
     return SizedBox(
       height: height,
