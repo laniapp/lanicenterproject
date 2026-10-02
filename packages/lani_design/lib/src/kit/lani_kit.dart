@@ -1116,6 +1116,8 @@ class LaniTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // m3.material.io text fields — filled tonal, no outline ring.
+    final scheme = Theme.of(context).colorScheme;
     final field = TextField(
       controller: controller,
       focusNode: focusNode,
@@ -1131,17 +1133,17 @@ class LaniTextField extends StatelessWidget {
       enableSuggestions: enableSuggestions ?? !obscure,
       autocorrect: autocorrect ?? !obscure,
       textCapitalization: textCapitalization,
-      style: const TextStyle(
+      style: TextStyle(
         fontWeight: FontWeight.w600,
         fontSize: 15,
-        color: LaniOcean.ink,
+        color: scheme.onSurface,
         height: 1.35,
       ),
-      cursorColor: LaniBrandTokens.primary,
+      cursorColor: scheme.primary,
       decoration: InputDecoration(
         hintText: hint ?? label,
         hintStyle: TextStyle(
-          color: LaniOcean.muted.withValues(alpha: 0.9),
+          color: scheme.onSurfaceVariant.withValues(alpha: 0.9),
           fontWeight: FontWeight.w500,
           fontSize: 14.5,
         ),
@@ -1168,18 +1170,20 @@ class LaniTextField extends StatelessWidget {
         if (label != null) ...[
           Text(
             label!,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 14,
-              color: LaniOcean.ink,
+              color: scheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
         ],
         DecoratedBox(
           decoration: BoxDecoration(
-            // Opaque recessed fill — readable on white cards (no washout).
-            color: enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled,
+            // M3 surfaceContainerHighest recessed fill — soft, no outline.
+            color: enabled
+                ? scheme.surfaceContainerHighest
+                : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(maxLines > 1 ? 16 : 999),
             boxShadow: LaniSurfaces.elevationSoft,
           ),
