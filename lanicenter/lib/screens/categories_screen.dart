@@ -43,7 +43,7 @@ class CategoriesScreen extends ConsumerWidget {
               trailing: LaniBarIcon(
                 tooltip: s.tr('search'),
                 icon: FLucideIcons.search,
-                color: LaniColors.text,
+                color: Theme.of(context).colorScheme.onSurface,
                 onTap: () => context.push('/search'),
               ),
             ),
@@ -201,7 +201,7 @@ class _CategoryListRow extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: LaniColors.text,
+                      color: Theme.of(context).colorScheme.onSurface,
                       height: 1.25,
                     ),
                   ),

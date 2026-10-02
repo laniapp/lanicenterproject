@@ -361,7 +361,7 @@ class _CenteredAccountHero extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 22,
-            color: LaniColors.text,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         if (email != null && email!.trim().isNotEmpty) ...[
@@ -412,7 +412,7 @@ class _CenteredGuestHero extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 22,
-            color: LaniColors.text,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 4),

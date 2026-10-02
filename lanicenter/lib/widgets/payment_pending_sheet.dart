@@ -785,7 +785,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                     fontWeight: FontWeight.w900,
                     fontSize: 18,
                     letterSpacing: 0.8,
-                    color: LaniColors.text,
+                    color: Theme.of(context).colorScheme.onSurface,
                     height: 1.3,
                   ),
                 ),

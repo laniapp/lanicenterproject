@@ -249,7 +249,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                       ),
                                       iconWidget: LaniDirectionalIcons.arrowBack(
                                         size: 21,
-                                        color: LaniOcean.ink,
+                                        color: Theme.of(context).colorScheme.onSurface,
                                       ),
                                       symbol: 'chevron.backward',
                                       onTap: () {
@@ -404,7 +404,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               const Icon(
                                                 FLucideIcons.star,
                                                 size: 14,
-                                                color: LaniColors.text,
+                                                color: Theme.of(context).colorScheme.onSurface,
                                               ),
                                               const SizedBox(width: 3),
                                               Text(
@@ -714,7 +714,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               style: const TextStyle(
                                                 height: 1.5,
                                                 fontSize: 15,
-                                                color: LaniColors.text,
+                                                color: Theme.of(context).colorScheme.onSurface,
                                               ),
                                             ),
                                           ),

@@ -136,7 +136,7 @@ class RecentOrderRail extends ConsumerWidget {
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
-                              color: LaniColors.text,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                           const SizedBox(height: 2),

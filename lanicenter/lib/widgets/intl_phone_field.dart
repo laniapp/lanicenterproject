@@ -235,7 +235,7 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
                     '+${_c.country.dial}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: LaniColors.text,
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 14,
                     ),
                   ),

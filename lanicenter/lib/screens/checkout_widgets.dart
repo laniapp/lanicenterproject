@@ -435,7 +435,7 @@ class _PaymentStep extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: LaniColors.text,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),

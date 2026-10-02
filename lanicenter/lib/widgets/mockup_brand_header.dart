@@ -54,7 +54,7 @@ class LaniPageHeader extends StatelessWidget {
               fontWeight: FontWeight.w800,
               fontSize: 28,
               letterSpacing: -0.5,
-              color: LaniColors.text,
+              color: Theme.of(context).colorScheme.onSurface,
               height: 1.15,
             ),
           ),

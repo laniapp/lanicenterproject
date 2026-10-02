@@ -116,7 +116,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
                                   '${loyalty?['points'] ?? loyalty?['balance'] ?? 0}',
                             }),
                             style:
-                                TextStyle(color: LaniOcean.muted, fontSize: 16),
+                                TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 16),
                           ),
                           Builder(
                             builder: (_) {
@@ -175,7 +175,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
                           Text(
                             s.tr('loyalty_hint'),
                             style:
-                                TextStyle(color: LaniOcean.muted, height: 1.4),
+                                TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
                           ),
                         ],
                       ),

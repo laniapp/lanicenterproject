@@ -483,7 +483,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                           bio,
                           style: const TextStyle(
                             height: 1.4,
-                            color: LaniColors.text,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ],

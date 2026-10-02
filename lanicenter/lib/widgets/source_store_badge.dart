@@ -92,7 +92,7 @@ class SourceStoreBadge extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: LaniColors.text,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: compact ? 11 : 12,
             ),

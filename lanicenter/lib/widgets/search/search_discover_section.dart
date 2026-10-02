@@ -61,7 +61,7 @@ class SearchDiscoverSection extends ConsumerWidget {
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: LaniColors.text,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -277,7 +277,7 @@ class _TrendCard extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                   height: 1.2,
-                  color: LaniColors.text,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),

@@ -259,7 +259,7 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
           TextSpan(
             text: shown,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: LaniColors.text,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                   fontSize: 13.5,
                 ),

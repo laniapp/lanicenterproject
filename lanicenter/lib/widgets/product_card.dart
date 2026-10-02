@@ -139,7 +139,7 @@ class ProductCard extends ConsumerWidget {
               fontWeight: FontWeight.w600,
               fontSize: compact ? 11 : 12.5,
               height: 1.15,
-              color: LaniColors.text,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           SizedBox(height: compact ? 6 : 8),

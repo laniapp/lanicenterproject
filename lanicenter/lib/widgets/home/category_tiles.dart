@@ -46,7 +46,7 @@ class CategoryTiles extends ConsumerWidget {
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
                     letterSpacing: -0.2,
-                    color: LaniColors.text,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),

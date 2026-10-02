@@ -40,7 +40,7 @@ Future<void> showRfqSheet(BuildContext context, WidgetRef ref) async {
               children: [
                 Text(
                   s.tr('rfq_subtitle'),
-                  style: TextStyle(color: LaniOcean.muted, height: 1.35),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.35),
                 ),
                 const SizedBox(height: 12),
                 LaniTextField(
