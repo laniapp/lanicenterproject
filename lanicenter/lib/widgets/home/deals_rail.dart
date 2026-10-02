@@ -136,8 +136,10 @@ class DealsRail extends ConsumerWidget {
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Text(
                                     '-$pct%',
-                                    style: const TextStyle(
-                                      color: LaniOcean.primary,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 12,
                                     ),
