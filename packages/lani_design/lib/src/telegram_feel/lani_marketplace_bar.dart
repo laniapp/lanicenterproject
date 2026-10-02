@@ -5,7 +5,6 @@ import 'package:lani_design/src/glass/lani_glass.dart';
 import 'package:lani_design/src/motion/lani_motion.dart';
 import 'package:lani_design/src/surfaces.dart';
 import 'package:lani_design/src/telegram_feel/lani_tg_feel.dart';
-import 'package:lani_design/src/tokens.dart';
 
 /// Sticky marketplace header — Ocean canvas chrome (matches page + nav).
 class LaniMarketplaceBar extends StatelessWidget {
@@ -30,14 +29,16 @@ class LaniMarketplaceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // m3.material.io top app bar + search — soft surface fills, no outline.
+    final scheme = Theme.of(context).colorScheme;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
       ),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: LaniOcean.canvas,
+        decoration: BoxDecoration(
+          color: scheme.surface,
         ),
         child: SafeArea(
           bottom: false,
@@ -55,8 +56,8 @@ class LaniMarketplaceBar extends StatelessWidget {
                       const Spacer(),
                     ...actions.map(
                       (w) => IconTheme(
-                        data: const IconThemeData(
-                          color: LaniOcean.ink,
+                        data: IconThemeData(
+                          color: scheme.onSurface,
                           size: 22,
                         ),
                         child: w,
@@ -72,7 +73,7 @@ class LaniMarketplaceBar extends StatelessWidget {
                   onTap: onSearchTap,
                   child: LaniGlassSurface(
                     borderRadius: BorderRadius.circular(999),
-                    tint: LaniOcean.surface2,
+                    tint: scheme.surfaceContainerLowest,
                     specular: false,
                     enabled: false,
                     padding: EdgeInsets.zero,
@@ -85,7 +86,7 @@ class LaniMarketplaceBar extends StatelessWidget {
                             Icon(
                               FLucideIcons.search,
                               size: 18,
-                              color: LaniOcean.muted,
+                              color: scheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -94,8 +95,8 @@ class LaniMarketplaceBar extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color:
-                                      LaniOcean.muted.withValues(alpha: 0.95),
+                                  color: scheme.onSurfaceVariant
+                                      .withValues(alpha: 0.95),
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -107,14 +108,14 @@ class LaniMarketplaceBar extends StatelessWidget {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: LaniOcean.primary,
+                                color: scheme.primary,
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: LaniSurfaces.elevationSoft,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 FLucideIcons.search,
                                 size: 16,
-                                color: LaniOcean.onPrimary,
+                                color: scheme.onPrimary,
                               ),
                             ),
                           ],
@@ -147,6 +148,7 @@ class LaniFlashStripHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return LaniFadeRise(
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -154,8 +156,8 @@ class LaniFlashStripHeader extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              LaniOcean.danger.withValues(alpha: 0.12),
-              LaniOcean.primary.withValues(alpha: 0.08),
+              scheme.error.withValues(alpha: 0.12),
+              scheme.primary.withValues(alpha: 0.08),
             ],
           ),
           borderRadius: BorderRadius.circular(LaniGlass.radiusSm),
@@ -163,16 +165,16 @@ class LaniFlashStripHeader extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, color: LaniOcean.danger, size: 22),
+            Icon(icon, color: scheme.error, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                   letterSpacing: -0.2,
-                  color: LaniOcean.ink,
+                  color: scheme.onSurface,
                 ),
               ),
             ),
