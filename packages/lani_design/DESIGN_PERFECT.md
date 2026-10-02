@@ -215,5 +215,6 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] Confirm/message sheets + qty stepper → onSurfaceVariant / chipM3
 - [x] `LaniTgCell` / sheet chrome → ColorScheme list roles + soft divider
 - [x] Form sheet action bar → surfaceContainerLowest
+- [x] Marketplace bar / flash strip → ColorScheme search + soft fills
 - [ ] Remaining density / carousel media polish vs m3.material.io
 - [ ] Device install + visual sign-off (user) — never PRO_M2/IPTV
