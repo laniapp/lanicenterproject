@@ -426,8 +426,9 @@ class LaniPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final panel = DecoratedBox(
-      decoration: LaniSurfaces.groupedSection(selected: selected),
+      decoration: LaniSurfaces.groupedSectionM3(scheme, selected: selected),
       child: Padding(padding: padding, child: child),
     );
     if (margin == null) return panel;
@@ -458,6 +459,7 @@ class LaniChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       selected: selected,
@@ -468,7 +470,7 @@ class LaniChoiceCard extends StatelessWidget {
           duration: LaniMotion.fast,
           curve: LaniMotion.easeOut,
           padding: padding,
-          decoration: LaniSurfaces.card(selected: selected),
+          decoration: LaniSurfaces.cardM3(scheme, selected: selected),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -487,8 +489,8 @@ class LaniChoiceCard extends StatelessWidget {
                         fontSize: 16,
                         height: 1.35,
                         color: selected
-                            ? LaniBrandTokens.primary
-                            : LaniOcean.ink,
+                            ? scheme.onSecondaryContainer
+                            : scheme.onSurface,
                       ),
                     ),
                     if ((subtitle ?? '').isNotEmpty) ...[
@@ -497,10 +499,10 @@ class LaniChoiceCard extends StatelessWidget {
                         subtitle!,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
-                          color: LaniOcean.muted,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -983,12 +985,13 @@ class LaniSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     Widget field({required bool focused}) {
       return AnimatedContainer(
         duration: LaniMotion.fast,
         curve: LaniCurves.easeOutQuint,
         height: 48,
-        decoration: LaniSurfaces.searchField().copyWith(
+        decoration: LaniSurfaces.searchFieldM3(scheme).copyWith(
           boxShadow: LaniSurfaces.elevationSoft,
         ),
         child: Material(
@@ -1002,7 +1005,7 @@ class LaniSearchField extends StatelessWidget {
                 Icon(
                   FLucideIcons.search,
                   size: 20,
-                  color: focused ? LaniBrandTokens.primary : LaniOcean.muted,
+                  color: focused ? scheme.primary : scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1013,20 +1016,20 @@ class LaniSearchField extends StatelessWidget {
                     textInputAction: TextInputAction.search,
                     onChanged: onChanged,
                     onSubmitted: onSubmitted,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w600,
-                      color: LaniOcean.ink,
+                      color: scheme.onSurface,
                       height: 1.25,
                     ),
-                    cursorColor: LaniBrandTokens.primary,
+                    cursorColor: scheme.primary,
                     decoration: InputDecoration(
                       isDense: true,
                       filled: false,
                       fillColor: Colors.transparent,
                       hintText: hint,
                       hintStyle: TextStyle(
-                        color: LaniOcean.muted.withValues(alpha: 0.9),
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.9),
                         fontWeight: FontWeight.w500,
                         fontSize: 14.5,
                       ),

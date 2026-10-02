@@ -62,7 +62,6 @@ ThemeData laniApplyMaterialChrome(
       : LaniM3.light(seed: brandPrimary);
 
   final radius = BorderRadius.circular(LaniM3.radiusSm);
-  final cardRadius = BorderRadius.circular(LaniM3.radiusMd);
   // Cards/sheets = surfaceContainerLowest (M3 white/lowest); page = surface.
   final surface = scheme.surfaceContainerLowest;
   final ink = scheme.onSurface;
@@ -230,7 +229,7 @@ ThemeData laniApplyMaterialChrome(
       shadowColor: Colors.transparent,
     ),
     dialogTheme: DialogThemeData(
-      // m3.material.io/components/dialogs — extraLarge corners, soft surface.
+      // m3.material.io/components/dialogs — extraLarge (28) corners, soft fill.
       backgroundColor: surface,
       elevation: 0,
       shadowColor: Colors.transparent,
@@ -241,8 +240,11 @@ ThemeData laniApplyMaterialChrome(
       alignment: Alignment.center,
       actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      titleTextStyle: type(color: ink, weight: FontWeight.w800, size: 24),
+      contentTextStyle: type(color: muted, weight: FontWeight.w500, size: 14),
     ),
     bottomSheetTheme: BottomSheetThemeData(
+      // m3.material.io/components/bottom-sheets — 28 top corners, soft surface.
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -251,7 +253,40 @@ ThemeData laniApplyMaterialChrome(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       showDragHandle: true,
-      dragHandleColor: scheme.surfaceContainerHighest,
+      dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+      dragHandleSize: const Size(32, 4),
+    ),
+    drawerTheme: DrawerThemeData(
+      // m3.material.io/components/navigation-drawer — soft surface, no outline.
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(16)),
+      ),
+    ),
+    navigationDrawerTheme: NavigationDrawerThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: selectedPill,
+      indicatorShape: const StadiumBorder(),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return type(
+          color: selected ? onSelectedPill : ink,
+          weight: selected ? FontWeight.w700 : FontWeight.w600,
+          size: 14,
+        );
+      }),
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(
+          color: selected ? onSelectedPill : muted,
+          size: 24,
+        );
+      }),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -348,6 +383,53 @@ ThemeData laniApplyMaterialChrome(
       ),
       textStyle: WidgetStateProperty.all(
         type(color: ink, weight: FontWeight.w600, size: 15),
+      ),
+    ),
+    searchViewTheme: SearchViewThemeData(
+      // m3.material.io/components/search — full-screen / docked search view.
+      backgroundColor: canvas,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      headerHintStyle: type(color: muted, weight: FontWeight.w500, size: 16),
+      headerTextStyle: type(color: ink, weight: FontWeight.w600, size: 16),
+      dividerColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(LaniM3.radiusLg),
+      ),
+    ),
+    dropdownMenuTheme: DropdownMenuThemeData(
+      // m3.material.io/components/menus — soft surface menu, no outline.
+      inputDecorationTheme: input,
+      menuStyle: MenuStyle(
+        backgroundColor: WidgetStateProperty.all(surface),
+        elevation: WidgetStateProperty.all(0),
+        shadowColor: WidgetStateProperty.all(Colors.transparent),
+        shape: WidgetStateProperty.all(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LaniM3.radiusMd),
+          ),
+        ),
+      ),
+      textStyle: type(color: ink, weight: FontWeight.w600, size: 14),
+    ),
+    menuButtonTheme: MenuButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((s) {
+          if (s.contains(WidgetState.selected)) return selectedPill;
+          return Colors.transparent;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((s) {
+          if (s.contains(WidgetState.selected)) return onSelectedPill;
+          return ink;
+        }),
+        shape: WidgetStateProperty.all(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(LaniM3.radiusSm),
+          ),
+        ),
+        textStyle: WidgetStateProperty.all(
+          type(weight: FontWeight.w600, size: 14),
+        ),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(

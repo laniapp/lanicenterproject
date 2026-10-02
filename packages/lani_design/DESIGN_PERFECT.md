@@ -198,6 +198,10 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] Kit `LaniSurfaces.chipM3` / `compactM3` → secondaryContainer selected
 - [x] Kit `LaniSelectChip` → ColorScheme secondaryContainer / onSecondaryContainer
 - [x] Buyer vertical switcher → M3 stadium + secondaryContainer for Ocean selected
-- [ ] Remaining M3 Expressive components (dialogs/menus/date pickers/FABs/
-      lists/carousels/search…) → match m3.material.io end-to-end
-- [ ] Emulator (Pixel_10) / device visual sign-off (user) — never PRO_M2/IPTV
+- [x] Dialog / sheet / drawer / nav-drawer themes → M3 soft fill, no outline
+- [x] SearchBar + SearchView + DropdownMenu + MenuButton → M3 soft surfaces
+- [x] Kit `LaniSearchField` → ColorScheme surfaceContainerLowest
+- [x] Kit `LaniPanel` / `LaniChoiceCard` → cardM3 / groupedSectionM3 roles
+- [ ] Remaining M3 Expressive components (carousels / date-picker chrome /
+      menu density polish…) → match m3.material.io end-to-end
+- [ ] Phone install + visual sign-off (user) — never PRO_M2/IPTV

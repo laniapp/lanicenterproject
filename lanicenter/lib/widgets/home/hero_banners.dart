@@ -272,6 +272,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
   @override
   Widget build(BuildContext context) {
     final banners = widget.banners;
+    final scheme = Theme.of(context).colorScheme;
     return LaniPopIn(
       duration: LaniMotion.dramatic,
       child: Padding(
@@ -279,7 +280,8 @@ class _HeroCarouselState extends State<_HeroCarousel> {
       child: Column(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            // m3.material.io carousel — large (16) soft corners, no outline.
+            borderRadius: BorderRadius.circular(16),
             child: SizedBox(
             height: _height,
             width: double.infinity,
@@ -333,8 +335,8 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                     height: 6,
                     decoration: BoxDecoration(
                       color: i == _index
-                          ? LaniColors.primary
-                          : LaniOcean.fieldFill,
+                          ? scheme.secondaryContainer
+                          : scheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(99),
                       boxShadow: i == _index
                           ? LaniSurfaces.elevationSoft

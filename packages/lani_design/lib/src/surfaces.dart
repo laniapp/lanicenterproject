@@ -40,6 +40,19 @@ abstract final class LaniSurfaces {
     );
   }
 
+  /// M3 filled card — surfaceContainerLowest; selected = secondaryContainer.
+  static BoxDecoration cardM3(
+    ColorScheme scheme, {
+    bool selected = false,
+  }) {
+    return card(
+      selected: selected,
+      color: selected
+          ? scheme.secondaryContainer
+          : scheme.surfaceContainerLowest,
+    );
+  }
+
   /// Inset grouped list section — borderless soft fill.
   static BoxDecoration groupedSection({bool selected = false}) {
     return BoxDecoration(
@@ -48,6 +61,20 @@ abstract final class LaniSurfaces {
           : LaniAppleMaterials.secondaryGrouped,
       borderRadius:
           BorderRadius.circular(LaniAppleMaterials.materialTileRadius),
+      boxShadow: elevationSoft,
+    );
+  }
+
+  /// M3 grouped section — surfaceContainerLow; selected = secondaryContainer.
+  static BoxDecoration groupedSectionM3(
+    ColorScheme scheme, {
+    bool selected = false,
+  }) {
+    return BoxDecoration(
+      color: selected
+          ? scheme.secondaryContainer
+          : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
       boxShadow: elevationSoft,
     );
   }
@@ -73,12 +100,18 @@ abstract final class LaniSurfaces {
   }
 
   /// Search / pill controls — soft white fill, no rim stroke.
-  static BoxDecoration searchField() {
+  /// Prefer [searchFieldM3] when a [ColorScheme] is available.
+  static BoxDecoration searchField({Color? color}) {
     return BoxDecoration(
-      color: LaniOcean.surface,
+      color: color ?? LaniOcean.surface,
       borderRadius: BorderRadius.circular(999),
       boxShadow: elevationSoft,
     );
+  }
+
+  /// M3 search bar fill from [ColorScheme] (surfaceContainerLowest).
+  static BoxDecoration searchFieldM3(ColorScheme scheme) {
+    return searchField(color: scheme.surfaceContainerLowest);
   }
 
   /// Compact chip / qty stepper — capsule, borderless.
