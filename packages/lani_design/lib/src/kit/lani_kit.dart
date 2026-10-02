@@ -203,6 +203,8 @@ class LaniSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // m3.material.io tonal button — secondaryContainer fill, no outline.
+    final scheme = Theme.of(context).colorScheme;
     final enabled = onPress != null;
     final child = LaniSpringTap(
       enabled: enabled,
@@ -210,8 +212,8 @@ class LaniSecondaryButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: enabled
-              ? LaniBrandTokens.primarySoft2
-              : LaniOcean.surface2,
+              ? scheme.secondaryContainer
+              : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(999),
           boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
         ),
@@ -227,7 +229,9 @@ class LaniSecondaryButton extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: enabled ? LaniBrandTokens.primary : LaniOcean.muted,
+                  color: enabled
+                      ? scheme.onSecondaryContainer
+                      : scheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),
@@ -284,13 +288,16 @@ class LaniDestructiveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final enabled = onPress != null;
     final child = LaniSpringTap(
       enabled: enabled,
       onTap: onPress,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: enabled ? LaniOcean.danger : LaniOcean.danger.withValues(alpha: 0.35),
+          color: enabled
+              ? scheme.error
+              : scheme.error.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(999),
           boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
         ),
@@ -305,8 +312,8 @@ class LaniDestructiveButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: LaniOcean.onPrimary,
+                style: TextStyle(
+                  color: scheme.onError,
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),
