@@ -130,12 +130,12 @@ class LaniSheetFrame extends StatelessWidget {
               if (onClose != null)
                 LaniSpringTap(
                   onTap: onClose,
-                  child: const Padding(
-                    padding: EdgeInsets.all(8),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
                     child: Icon(
                       FLucideIcons.x,
                       size: 20,
-                      color: LaniOcean.muted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -230,7 +230,9 @@ class LaniTgCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = destructive ? LaniOcean.danger : LaniOcean.ink;
+    // m3.material.io lists — onSurface / onSurfaceVariant, soft divider.
+    final scheme = Theme.of(context).colorScheme;
+    final titleColor = destructive ? scheme.error : scheme.onSurface;
     final minH = dense ? LaniTgFeel.cellMinHeightDense : LaniTgFeel.cellMinHeight;
     final vPad = dense ? 6.0 : 8.0;
     final titleSize = dense ? 14.5 : 15.0;
@@ -274,7 +276,7 @@ class LaniTgCell extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: dense ? 12 : 12.5,
-                              color: LaniOcean.muted,
+                              color: scheme.onSurfaceVariant,
                               height: 1.2,
                             ),
                           ),
@@ -285,7 +287,7 @@ class LaniTgCell extends StatelessWidget {
                   trailing ??
                       LaniDirectionalIcons.chevronForward(
                         size: 16,
-                        color: LaniOcean.muted.withValues(alpha: 0.7),
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                       ),
                 ],
               ),
@@ -296,7 +298,7 @@ class LaniTgCell extends StatelessWidget {
           Divider(
             height: 1,
             indent: dense ? 48 : 52,
-            color: LaniOcean.line,
+            color: scheme.outlineVariant.withValues(alpha: 0.35),
           ),
       ],
     );
@@ -447,11 +449,11 @@ class LaniCompactBar extends StatelessWidget implements PreferredSizeWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
                     letterSpacing: -0.3,
-                    color: LaniOcean.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),

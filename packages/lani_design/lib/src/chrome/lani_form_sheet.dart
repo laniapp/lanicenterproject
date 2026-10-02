@@ -4,8 +4,6 @@ import 'package:lani_design/src/chrome/lani_sheet.dart';
 import 'package:lani_design/src/kit/lani_kit.dart';
 import 'package:lani_design/src/motion/lani_motion.dart';
 import 'package:lani_design/src/telegram_feel/lani_tg_feel.dart';
-import 'package:lani_design/src/tokens.dart';
-
 typedef LaniFormSetLocal = void Function(VoidCallback fn);
 typedef LaniFormBodyBuilder = Widget Function(
   BuildContext context,
@@ -146,7 +144,7 @@ Future<T?> showLaniFormSheet<T>({
                           ),
                           Container(
                             padding: actionPad,
-                            color: LaniOcean.surface,
+                            color: Theme.of(ctx).colorScheme.surfaceContainerLowest,
                             child: actionRow(),
                           ),
                         ],
@@ -169,7 +167,7 @@ Future<T?> showLaniFormSheet<T>({
                           ),
                           Container(
                             padding: actionPad,
-                            color: LaniOcean.surface,
+                            color: Theme.of(ctx).colorScheme.surfaceContainerLowest,
                             child: actionRow(),
                           ),
                         ],

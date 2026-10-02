@@ -213,5 +213,7 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] Kit `LaniSwitchTile` → onSurface / onSurfaceVariant
 - [x] Kit panels/stats/section/dropzone → ColorScheme onSurface roles
 - [x] Confirm/message sheets + qty stepper → onSurfaceVariant / chipM3
+- [x] `LaniTgCell` / sheet chrome → ColorScheme list roles + soft divider
+- [x] Form sheet action bar → surfaceContainerLowest
 - [ ] Remaining density / carousel media polish vs m3.material.io
 - [ ] Device install + visual sign-off (user) — never PRO_M2/IPTV
