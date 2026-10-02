@@ -127,7 +127,7 @@ class PaymentProviderLogo extends StatelessWidget {
       child: Icon(
         fallbackIcon ?? FLucideIcons.wallet,
         size: compact ? size * 0.5 : size * 0.62,
-        color: LaniColors.primary,
+        color: Theme.of(context).colorScheme.primary,
       ),
     );
   }

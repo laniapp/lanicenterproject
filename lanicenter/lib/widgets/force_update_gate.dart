@@ -359,7 +359,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             LaniSoftProgress(
               value: _progress > 0 ? _progress : null,
               height: 6,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
               trackColor: LaniColors.surfaceMuted,
             ),
             const SizedBox(height: 8),

@@ -313,7 +313,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 style: const TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
-                  color: LaniColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -366,11 +366,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       width: 44,
                       height: 44,
                       child: DecoratedBox(
-                        decoration: LaniSurfaces.compact(selected: true),
+                        decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
                         child: const Center(
                           child: Icon(
                             FLucideIcons.messageCircle,
-                            color: LaniColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             size: 22,
                           ),
                         ),
@@ -514,7 +514,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       LaniMapMarker(
                         point: customer,
                         id: 'customer',
-                        color: LaniColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                         icon: FLucideIcons.house,
                       ),
                   ];
@@ -631,7 +631,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                               ),
                               if (customer != null)
                                 _MapLegend(
-                                  color: LaniColors.primary,
+                                  color: Theme.of(context).colorScheme.primary,
                                   icon: FLucideIcons.house,
                                   label: s.tr('map_you'),
                                 ),

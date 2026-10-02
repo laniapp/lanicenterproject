@@ -137,7 +137,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
                 child: Text(
                   s.tr('rate_seller'),
                   style: const TextStyle(
-                    color: LaniColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

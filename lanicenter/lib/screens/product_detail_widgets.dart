@@ -49,7 +49,7 @@ class _ProductFeatureRow extends ConsumerWidget {
                     Icon(
                       shown[i].icon,
                       size: 20,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -116,7 +116,7 @@ class _SellerRow extends ConsumerWidget {
                           child: const Icon(
                             FLucideIcons.store,
                             size: 20,
-                            color: LaniColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                 ),
@@ -133,7 +133,7 @@ class _SellerRow extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: LaniColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 14,
                       ),
                     ),
@@ -152,7 +152,7 @@ class _SellerRow extends ConsumerWidget {
                 ),
               ),
               LaniDirectionalIcons.chevronForward(
-                color: LaniColors.primary,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ],
           ),
@@ -532,7 +532,7 @@ class _OrderProtectionCard extends ConsumerWidget {
         }
         body = _humanizePaymentCopy(body, s);
         return DecoratedBox(
-          decoration: LaniSurfaces.card(),
+          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
           child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -540,7 +540,7 @@ class _OrderProtectionCard extends ConsumerWidget {
             children: [
               const Icon(
                 FLucideIcons.shieldCheck,
-                color: LaniColors.primary,
+                color: Theme.of(context).colorScheme.primary,
                 size: 22,
               ),
               const SizedBox(width: 10),

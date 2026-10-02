@@ -635,7 +635,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                                   child: Text(
                                     s.tr('retry'),
                                     style: const TextStyle(
-                                      color: LaniColors.primary,
+                                      color: Theme.of(context).colorScheme.primary,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -731,7 +731,7 @@ class _HeaderBar extends StatelessWidget {
             width: 40,
             height: 40,
             child: DecoratedBox(
-              decoration: LaniSurfaces.compact(selected: true),
+              decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
               child: const Center(
                 child: Icon(FLucideIcons.headset, color: LaniColors.primary),
               ),
@@ -873,7 +873,7 @@ class _Bubble extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),

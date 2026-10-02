@@ -267,7 +267,8 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: LaniSurfaces.compact(
+                  decoration: LaniSurfaces.compactM3(
+                    Theme.of(context).colorScheme,
                     selected: filter.hasActiveFilters,
                   ),
                   child: Row(
@@ -277,8 +278,8 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
                         FLucideIcons.listFilter,
                         size: 18,
                         color: filter.hasActiveFilters
-                            ? LaniColors.primary
-                            : LaniColors.text,
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurface,
                       ),
                       const SizedBox(width: 6),
                       Text(

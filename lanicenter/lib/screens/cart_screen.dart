@@ -117,7 +117,7 @@ class CartScreen extends ConsumerWidget {
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14,
-                                color: LaniColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                           ),
@@ -207,7 +207,7 @@ class CartScreen extends ConsumerWidget {
                                         line.effectiveUnit,
                                         tight: true,
                                         style: const TextStyle(
-                                          color: LaniColors.primary,
+                                          color: Theme.of(context).colorScheme.primary,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 15,
                                         ),
@@ -357,7 +357,7 @@ class CartScreen extends ConsumerWidget {
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 18,
-                            color: LaniColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
@@ -469,7 +469,7 @@ class _CartTrustTile extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: LaniSurfaces.compact(),
+            decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme),
             alignment: Alignment.center,
             child: Icon(icon, size: 18, color: LaniColors.primary),
           ),

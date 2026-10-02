@@ -359,7 +359,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 count: cartCount,
                 child: const Icon(
                   FLucideIcons.shoppingBag,
-                  color: LaniColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -463,13 +463,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         horizontal: 10,
                         vertical: 4,
                       ),
-                      decoration: LaniSurfaces.chip(selected: true),
+                      decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme, selected: true),
                       child: Text(
                         _modeLabel(s),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: LaniColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ),

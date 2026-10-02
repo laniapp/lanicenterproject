@@ -122,7 +122,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                 child: Text(
                   s.tr('write_review'),
                   style: const TextStyle(
-                    color: LaniColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

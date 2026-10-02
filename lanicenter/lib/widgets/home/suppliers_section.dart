@@ -67,7 +67,7 @@ class SuppliersSection extends StatelessWidget {
                   child: Text(
                     allLabel,
                     style: const TextStyle(
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -157,7 +157,7 @@ class _SupplierCardTile extends StatelessWidget {
       child: SizedBox(
         width: 148,
         child: DecoratedBox(
-          decoration: LaniSurfaces.card(selected: selected),
+          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme, selected: selected),
           child: ClipRRect(
             borderRadius: LaniSurfaces.radius,
             child: Column(
@@ -240,7 +240,7 @@ class _LetterAvatar extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w900,
             fontSize: 28,
-            color: LaniColors.primary,
+            color: Theme.of(context).colorScheme.primary,
           ),
         ),
       ),

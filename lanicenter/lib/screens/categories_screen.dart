@@ -175,7 +175,7 @@ class _CategoryListRow extends StatelessWidget {
       child: LaniTapScale(
         onTap: onTap,
         child: DecoratedBox(
-          decoration: LaniSurfaces.card(color: LaniOcean.surface),
+          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
             child: Row(

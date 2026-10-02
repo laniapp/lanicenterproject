@@ -67,7 +67,7 @@ class ProductCard extends ConsumerWidget {
             start: 8,
             child: _Badge(
               label: '-${product.discountPercent}%',
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           )
         else if (showNew)
@@ -77,7 +77,7 @@ class ProductCard extends ConsumerWidget {
             start: 8,
             child: _Badge(
               label: s.tr('badge_new'),
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
         if (showOutOfStockBadge &&
@@ -166,7 +166,7 @@ class ProductCard extends ConsumerWidget {
                   tight: true,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: LaniColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: compact ? 12.5 : 14,
                   ),
                 ),
@@ -196,7 +196,7 @@ class ProductCard extends ConsumerWidget {
           onTap: onTap,
           child: DecoratedBox(
             // Opaque content card — soft shadow, no outline.
-            decoration: LaniSurfaces.card(),
+            decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(LaniSpace.radiusXl),
               clipBehavior: Clip.antiAlias,

@@ -520,7 +520,7 @@ class _VariationsQuantitySheetState
                     ? 0
                     : avail.clamp(0, kMaxBuyQuantity);
                 return DecoratedBox(
-                  decoration: LaniSurfaces.card(selected: selected),
+                  decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme, selected: selected),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
                     child: Column(
@@ -577,7 +577,7 @@ class _VariationsQuantitySheetState
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: LaniColors.primary,
+                                      color: Theme.of(context).colorScheme.primary,
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                     child: Text(
@@ -719,7 +719,7 @@ class _VariationsQuantitySheetState
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 18,
-                        color: LaniColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ],

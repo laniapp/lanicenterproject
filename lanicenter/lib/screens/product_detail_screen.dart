@@ -734,7 +734,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                                       ? s.tr('read_less')
                                                       : s.tr('read_more'),
                                                   style: const TextStyle(
-                                                    color: LaniColors.primary,
+                                                    color: Theme.of(context).colorScheme.primary,
                                                     fontWeight: FontWeight.w700,
                                                   ),
                                                 ),

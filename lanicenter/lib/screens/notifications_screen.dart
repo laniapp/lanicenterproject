@@ -86,11 +86,11 @@ class NotificationsScreen extends ConsumerWidget {
                               width: 42,
                               height: 42,
                               child: DecoratedBox(
-                                decoration: LaniSurfaces.compact(selected: true),
+                                decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
                                 child: const Center(
                                   child: Icon(
                                     FLucideIcons.bell,
-                                    color: LaniColors.primary,
+                                    color: Theme.of(context).colorScheme.primary,
                                     size: 22,
                                   ),
                                 ),

@@ -880,7 +880,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 18,
-                          color: LaniColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ),
@@ -911,7 +911,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                           style: const TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 24,
-                            color: LaniColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             height: 1.2,
                           ),
                         ),
@@ -949,7 +949,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                               child: Text(
                                 s.tr('retry'),
                                 style: const TextStyle(
-                                  color: LaniColors.primary,
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

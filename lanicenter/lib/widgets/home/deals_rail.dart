@@ -66,7 +66,7 @@ class DealsRail extends ConsumerWidget {
                   child: Text(
                     s.softMin('see_more', s.tr('see_all')),
                     style: const TextStyle(
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
                     ),
@@ -95,7 +95,7 @@ class DealsRail extends ConsumerWidget {
                         child: Container(
                           width: 140,
                           padding: const EdgeInsets.all(12),
-                          decoration: LaniSurfaces.card(),
+                          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

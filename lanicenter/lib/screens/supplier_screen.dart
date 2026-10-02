@@ -558,7 +558,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: LaniSurfaces.compact(selected: true),
+      decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: Row(
@@ -571,7 +571,7 @@ class _Chip extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: LaniColors.primary,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
           ],

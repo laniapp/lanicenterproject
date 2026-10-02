@@ -238,7 +238,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                                               convert: false,
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.w800,
-                                                color: LaniColors.primary,
+                                                color: Theme.of(context).colorScheme.primary,
                                                 fontSize: 13.5,
                                               ),
                                             ),

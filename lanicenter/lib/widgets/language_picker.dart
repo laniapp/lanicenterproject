@@ -69,7 +69,7 @@ class LanguagePickerButton extends ConsumerWidget {
               trailing: selected
                   ? const Icon(
                       FLucideIcons.check,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       size: 20,
                     )
                   : const SizedBox.shrink(),
@@ -106,7 +106,7 @@ class LanguagePickerButton extends ConsumerWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 12,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
         ],

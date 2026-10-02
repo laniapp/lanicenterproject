@@ -753,7 +753,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   color: LaniOcean.ink.withValues(alpha: 0.28),
                   child: Center(
                     child: Container(
-                      decoration: LaniSurfaces.card(),
+                      decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 28,
                         vertical: 22,

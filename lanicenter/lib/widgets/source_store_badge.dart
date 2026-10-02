@@ -66,7 +66,7 @@ class SourceStoreBadge extends StatelessWidget {
         start: 4,
         end: compact ? 8 : 10,
       ),
-      decoration: LaniSurfaces.chip(),
+      decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

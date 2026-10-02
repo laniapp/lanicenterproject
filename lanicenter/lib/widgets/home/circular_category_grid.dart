@@ -62,7 +62,7 @@ class CircularCategoryGrid extends ConsumerWidget {
                   child: Text(
                     s.softMin('see_all', s.tr('see_all')),
                     style: const TextStyle(
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
                     ),

@@ -66,7 +66,7 @@ class ProfileScreen extends ConsumerWidget {
         top: false,
         bottom: false,
         child: RefreshIndicator(
-          color: LaniColors.primary,
+          color: Theme.of(context).colorScheme.primary,
           onRefresh: () async {
             await ref.read(wishlistProvider.notifier).refresh();
             await ref.read(cartProvider.notifier).refresh(showLoading: false);
@@ -488,22 +488,22 @@ class _MenuTile extends StatelessWidget {
         width: 32,
         height: 32,
         child: DecoratedBox(
-          decoration: LaniSurfaces.compact(selected: true),
+          decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
           child: Center(
-            child: Icon(icon, color: LaniColors.primary, size: 18),
+            child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 18),
           ),
         ),
       ),
       trailing: badge == null
           ? null
           : DecoratedBox(
-              decoration: LaniSurfaces.chip(selected: true),
+              decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme, selected: true),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 child: Text(
                   badge!,
                   style: const TextStyle(
-                    color: LaniColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),

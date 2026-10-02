@@ -83,7 +83,7 @@ class ProfileAvatar extends StatelessWidget {
         style: TextStyle(
           fontSize: size * 0.34,
           fontWeight: FontWeight.w800,
-          color: LaniColors.primary,
+          color: Theme.of(context).colorScheme.primary,
         ),
       ),
     );

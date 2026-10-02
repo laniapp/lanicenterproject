@@ -131,7 +131,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                         ),
                                         child: const Icon(
                                           FLucideIcons.mapPin,
-                                          color: LaniColors.primary,
+                                          color: Theme.of(context).colorScheme.primary,
                                           size: 22,
                                         ),
                                       ),
@@ -356,7 +356,7 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 18,
-                        color: LaniColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     const LaniFieldGap(),

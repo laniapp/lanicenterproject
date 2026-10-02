@@ -59,13 +59,13 @@ class StoresSection extends StatelessWidget {
                         const Icon(
                           FLucideIcons.map,
                           size: 18,
-                          color: LaniColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           mapLabel ?? 'Map',
                           style: const TextStyle(
-                            color: LaniColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -88,7 +88,7 @@ class StoresSection extends StatelessWidget {
               return LaniTapScale(
                 onTap: () => onTap(store),
                 child: DecoratedBox(
-                  decoration: LaniSurfaces.card(),
+                  decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
                   child: SizedBox(
                     width: 220,
                     child: Row(

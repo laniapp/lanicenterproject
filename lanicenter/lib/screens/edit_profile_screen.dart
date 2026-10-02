@@ -322,7 +322,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 child: Text(
                                   s.tr('profile_change_photo'),
                                   style: const TextStyle(
-                                    color: LaniColors.primary,
+                                    color: Theme.of(context).colorScheme.primary,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -370,7 +370,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   ? s.tr('profile_cancel')
                                   : s.tr('profile_change_password'),
                               style: const TextStyle(
-                                color: LaniColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

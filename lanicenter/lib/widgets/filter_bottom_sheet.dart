@@ -218,7 +218,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                           child: Text(
                             s.tr('reset'),
                             style: const TextStyle(
-                              color: LaniColors.primary,
+                              color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

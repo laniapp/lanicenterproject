@@ -103,7 +103,9 @@ class RecentOrderRail extends ConsumerWidget {
               context.push('/orders/$id');
             },
             child: DecoratedBox(
-              decoration: LaniSurfaces.card(color: LaniColors.accentSoft),
+              decoration: LaniSurfaces.card(
+                color: Theme.of(context).colorScheme.tertiaryContainer,
+              ),
               child: Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
                 child: Row(
@@ -112,7 +114,7 @@ class RecentOrderRail extends ConsumerWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: LaniColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: LaniSurfaces.elevationSoft,
                       ),
@@ -161,7 +163,7 @@ class RecentOrderRail extends ConsumerWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
-                          color: LaniColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                       const SizedBox(width: 4),

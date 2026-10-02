@@ -1280,7 +1280,7 @@ class _GoogleGMark extends StatelessWidget {
       errorBuilder: (_, _, _) => Icon(
         FLucideIcons.logIn,
         size: size,
-        color: LaniColors.primary,
+        color: Theme.of(context).colorScheme.primary,
       ),
     );
   }

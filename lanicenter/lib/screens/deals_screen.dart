@@ -155,7 +155,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
               );
             }
             return RefreshIndicator(
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
               onRefresh: () async {
                 ref.invalidate(dealsProvider);
                 await ref.read(dealsProvider.future);
@@ -183,7 +183,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                               count: cartCount,
                               child: const Icon(
                                 FLucideIcons.shoppingBag,
-                                color: LaniColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                           ),
@@ -263,7 +263,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                             children: [
                               const Icon(
                                 FLucideIcons.tag,
-                                color: LaniColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(width: 10),
                               Expanded(

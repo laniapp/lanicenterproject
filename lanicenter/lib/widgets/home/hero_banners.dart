@@ -376,7 +376,7 @@ class _HeroSlide extends ConsumerWidget {
       enabled: productId.isNotEmpty,
       onTap: () => context.push('/product/$productId'),
       child: ColoredBox(
-        color: LaniColors.primary,
+        color: Theme.of(context).colorScheme.primary,
         child: Stack(
           fit: StackFit.expand,
           children: [

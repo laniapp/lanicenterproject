@@ -262,7 +262,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       // alone would still paint under the status bar (red-box overlap).
       body: StatusBarSafePad(
         child: RefreshIndicator(
-          color: LaniColors.primary,
+          color: Theme.of(context).colorScheme.primary,
           onRefresh: () async {
             ref.invalidate(discoveryProvider);
             ref.invalidate(categoriesProvider);

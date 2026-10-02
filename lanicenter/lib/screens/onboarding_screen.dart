@@ -84,7 +84,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: Text(
                     s.tr('onboarding_skip'),
                     style: const TextStyle(
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -196,7 +196,7 @@ class _LangPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -260,7 +260,7 @@ class _CurrencyPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -316,7 +316,7 @@ class _FontPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 8),
@@ -386,7 +386,7 @@ class _InfoPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 12),
@@ -428,7 +428,7 @@ class _SupplierInvitePage extends StatelessWidget {
             child: const Icon(
               FLucideIcons.handshake,
               size: 44,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           )
               .animate()
@@ -441,7 +441,7 @@ class _SupplierInvitePage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 12),
@@ -466,7 +466,7 @@ class _SupplierInvitePage extends StatelessWidget {
                 strings.tr('onboarding_supplier_cta'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: LaniColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w700,
                   decoration: TextDecoration.underline,
                 ),

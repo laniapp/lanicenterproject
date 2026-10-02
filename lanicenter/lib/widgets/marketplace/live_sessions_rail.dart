@@ -87,7 +87,12 @@ class _LiveSessionsRailState extends ConsumerState<LiveSessionsRail> {
                   child: Container(
                   width: 220,
                   padding: const EdgeInsets.all(12),
-                  decoration: LaniSurfaces.card(color: LaniOcean.primarySoft),
+                  decoration: LaniSurfaces.card(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer
+                        .withValues(alpha: 0.55),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

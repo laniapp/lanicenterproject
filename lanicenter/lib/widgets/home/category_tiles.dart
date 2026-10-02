@@ -60,11 +60,11 @@ class CategoryTiles extends ConsumerWidget {
                     horizontal: 12,
                     vertical: 6,
                   ),
-                  decoration: LaniSurfaces.chip(),
+                  decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme),
                   child: Text(
                     s.tr('see_all'),
                     style: const TextStyle(
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                       fontSize: 12.5,
                     ),
@@ -161,7 +161,7 @@ class _IconTile extends StatelessWidget {
               width: 56,
               height: 56,
               alignment: Alignment.center,
-              decoration: LaniSurfaces.compact(selected: selected),
+              decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: selected),
               child: Icon(
                 icon,
                 size: 24,

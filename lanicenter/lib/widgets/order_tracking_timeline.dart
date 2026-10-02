@@ -117,7 +117,7 @@ class OrderTrackingTimeline extends StatelessWidget {
                     const Icon(
                       FLucideIcons.truck,
                       size: 20,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -251,7 +251,7 @@ class _HorizontalStepper extends StatelessWidget {
                         width: ((w - 28) * progress).clamp(0.0, w - 28),
                         height: 3,
                         decoration: BoxDecoration(
-                          color: LaniColors.primary,
+                          color: Theme.of(context).colorScheme.primary,
                           borderRadius: BorderRadius.circular(99),
                         ),
                       ),
@@ -323,7 +323,7 @@ class _StepDot extends StatelessWidget {
                     height: 8,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 )

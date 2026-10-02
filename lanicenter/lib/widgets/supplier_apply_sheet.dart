@@ -122,7 +122,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
-                    color: LaniColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 const SizedBox(height: 6),

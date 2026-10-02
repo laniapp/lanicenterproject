@@ -109,7 +109,7 @@ class ProductVariantPicker extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: LaniSurfaces.compact(selected: true),
+            decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
             child: Text(
               '$selectedLabel: $attrs',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),

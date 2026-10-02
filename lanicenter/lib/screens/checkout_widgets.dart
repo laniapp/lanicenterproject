@@ -37,7 +37,7 @@ class _SummaryStep extends StatelessWidget {
                       tight: true,
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
-                        color: LaniColors.primary,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     showDivider: cart.savings > 0 || cart.items.isNotEmpty,
@@ -120,7 +120,7 @@ class _SummaryStep extends StatelessWidget {
                                       tight: true,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w800,
-                                        color: LaniColors.primary,
+                                        color: Theme.of(context).colorScheme.primary,
                                       ),
                                     ),
                                   ],
@@ -457,7 +457,7 @@ class _PaymentStep extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 28,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                   if (discount is num && discount > 0) ...[
@@ -609,7 +609,7 @@ class _PaymentStep extends StatelessWidget {
                             child: Text(
                               s.tr('retry'),
                               style: const TextStyle(
-                                color: LaniColors.primary,
+                                color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -721,7 +721,7 @@ class _PaymentStep extends StatelessWidget {
                           child: Text(
                             s.tr('coupon_clear'),
                             style: const TextStyle(
-                              color: LaniColors.primary,
+                              color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

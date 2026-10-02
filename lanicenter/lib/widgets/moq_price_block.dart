@@ -54,7 +54,7 @@ class MoqPriceBlock extends StatelessWidget {
                 style: TextStyle(
                   fontSize: compact ? 14 : 26,
                   fontWeight: FontWeight.w900,
-                  color: LaniColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),

@@ -154,7 +154,7 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 18,
-                    color: LaniColors.primary,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -190,7 +190,7 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
                         child: Text(
                           s.tr('change_phone'),
                           style: const TextStyle(
-                            color: LaniColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

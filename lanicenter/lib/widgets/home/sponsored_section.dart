@@ -68,7 +68,7 @@ class SponsoredSection extends StatelessWidget {
                   child: Text(
                     viewAllLabel!,
                     style: const TextStyle(
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -120,7 +120,7 @@ class SponsoredSection extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: LaniColors.primary,
+                            color: Theme.of(context).colorScheme.primary,
                             borderRadius: BorderRadius.circular(999),
                             boxShadow: LaniSurfaces.elevationSoft,
                           ),

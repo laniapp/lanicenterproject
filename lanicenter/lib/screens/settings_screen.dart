@@ -387,7 +387,7 @@ class _SettingsCell extends StatelessWidget {
                   borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
                   boxShadow: LaniSurfaces.elevationSoft,
                 )
-              : LaniSurfaces.compact(selected: true),
+              : LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
           child: Center(
             child: Icon(icon, color: color, size: 22),
           ),
@@ -442,11 +442,11 @@ class _IdleTimeoutTileState extends State<_IdleTimeoutTile> {
             width: 42,
             height: 42,
             child: DecoratedBox(
-              decoration: LaniSurfaces.compact(selected: true),
+              decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
               child: const Center(
                 child: Icon(
                   FLucideIcons.timer,
-                  color: LaniColors.primary,
+                  color: Theme.of(context).colorScheme.primary,
                   size: 22,
                 ),
               ),
@@ -506,11 +506,11 @@ class _NotifyTileState extends State<_NotifyTile> {
         width: 42,
         height: 42,
         child: DecoratedBox(
-          decoration: LaniSurfaces.compact(selected: true),
+          decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
           child: const Center(
             child: Icon(
               FLucideIcons.bellRing,
-              color: LaniColors.primary,
+              color: Theme.of(context).colorScheme.primary,
               size: 22,
             ),
           ),
@@ -613,11 +613,11 @@ class _BiometricTileState extends State<_BiometricTile> {
       width: 42,
       height: 42,
       child: DecoratedBox(
-        decoration: LaniSurfaces.compact(selected: true),
+        decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
         child: const Center(
           child: Icon(
             FLucideIcons.fingerprint,
-            color: LaniColors.primary,
+            color: Theme.of(context).colorScheme.primary,
             size: 22,
           ),
         ),

@@ -454,7 +454,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
         if (_loading && !_done)
           const LaniSoftProgress(
             height: 2,
-            color: LaniColors.primary,
+            color: Theme.of(context).colorScheme.primary,
           ),
         webStack,
       ],
@@ -473,7 +473,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                       boxShadow: LaniSurfaces.elevationSoft,
                     ),
                     child: SafeArea(
@@ -512,7 +512,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                   if (_loading && !_done)
                     const LaniSoftProgress(
                       height: 2,
-                      color: LaniColors.primary,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   webStack,
                 ],
