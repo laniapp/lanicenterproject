@@ -206,5 +206,8 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] DatePicker / TimePicker themes → M3 soft fill, range/today pills, no outline
 - [x] Menu / PopupMenu → soft surface, zero elevation/shadow
 - [x] Kit `LaniPrimaryIconButton` → ColorScheme primary / onPrimary
+- [x] Kit `LaniSecondaryButton` → secondaryContainer tonal (M3 filled tonal)
+- [x] Kit `LaniDestructiveButton` → ColorScheme error / onError
+- [x] Kit `LaniTextField` → surfaceContainerHighest filled, no outline
 - [ ] Remaining density / carousel media polish vs m3.material.io
 - [ ] Device install + visual sign-off (user) — never PRO_M2/IPTV

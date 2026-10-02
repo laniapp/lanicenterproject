@@ -1477,6 +1477,7 @@ class LaniSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -1494,7 +1495,7 @@ class LaniSwitchTile extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: LaniOcean.ink,
+                        color: scheme.onSurface,
                       ),
                 ),
                 if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
@@ -1502,7 +1503,7 @@ class LaniSwitchTile extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: LaniOcean.muted,
+                          color: scheme.onSurfaceVariant,
                           height: 1.3,
                         ),
                   ),
