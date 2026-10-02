@@ -127,7 +127,7 @@ class SponsoredSection extends StatelessWidget {
                           child: Text(
                             badgeLabel,
                             style: TextStyle(
-                              color: LaniOcean.onPrimary,
+                              color: Theme.of(context).colorScheme.onPrimary,
                               fontWeight: FontWeight.w800,
                               fontSize: 10,
                             ),
@@ -146,7 +146,7 @@ class SponsoredSection extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: LaniOcean.onPrimary,
+                                color: Theme.of(context).colorScheme.onPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 13,
                               ),
@@ -154,7 +154,7 @@ class SponsoredSection extends StatelessWidget {
                             Text(
                               Money.format(hero.price),
                               style: TextStyle(
-                                color: LaniOcean.onPrimary,
+                                color: Theme.of(context).colorScheme.onPrimary,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),

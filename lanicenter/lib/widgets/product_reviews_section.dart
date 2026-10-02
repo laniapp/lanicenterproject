@@ -148,7 +148,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             child: Center(child: FCircularProgress(size: .sm)),
           )
         else if (_error != null)
-          Text(_error!, style: TextStyle(color: LaniColors.danger))
+          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))
         else if (_count == 0 || _items.isEmpty) ...[
           Text(
             s.tr('reviews_empty'),

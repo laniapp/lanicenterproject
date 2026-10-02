@@ -217,5 +217,7 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] Form sheet action bar → surfaceContainerLowest
 - [x] Marketplace bar / flash strip → ColorScheme search + soft fills
 - [x] Buyer screens/widgets → textMuted/text/ink/muted → ColorScheme roles
+- [x] Buyer Surfaces chip/card/compact → chipM3/cardM3/compactM3
+- [x] Buyer `color: LaniColors.primary` → ColorScheme.primary
 - [ ] Remaining density / carousel media polish vs m3.material.io
 - [ ] Device install + visual sign-off (user) — never PRO_M2/IPTV

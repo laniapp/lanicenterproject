@@ -366,7 +366,7 @@ class _VariationsQuantitySheetState
                               child: Icon(
                                 FLucideIcons.maximize,
                                 size: 14,
-                                color: LaniOcean.onPrimary,
+                                color: Theme.of(context).colorScheme.onPrimary,
                               ),
                             ),
                           ),
@@ -539,7 +539,7 @@ class _VariationsQuantitySheetState
                                 bottom: 0,
                                 child: Container(
                                   height: 48,
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       begin: Alignment.bottomCenter,
                                       end: Alignment.topCenter,
@@ -563,7 +563,7 @@ class _VariationsQuantitySheetState
                                   child: Icon(
                                     FLucideIcons.maximize,
                                     size: 16,
-                                    color: LaniOcean.onPrimary,
+                                    color: Theme.of(context).colorScheme.onPrimary,
                                   ),
                                 ),
                               ),
@@ -583,7 +583,7 @@ class _VariationsQuantitySheetState
                                     child: Text(
                                       '×$q',
                                       style: TextStyle(
-                                        color: LaniOcean.onPrimary,
+                                        color: Theme.of(context).colorScheme.onPrimary,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12,
                                       ),
@@ -644,7 +644,7 @@ class _VariationsQuantitySheetState
                                     ? Text(
                                         s.tr('out_of_stock'),
                                         style: TextStyle(
-                                          color: LaniColors.danger,
+                                          color: Theme.of(context).colorScheme.error,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
                                         ),

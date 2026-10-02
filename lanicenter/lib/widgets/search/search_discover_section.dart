@@ -245,7 +245,7 @@ class _TrendCard extends StatelessWidget {
         curve: LaniCurves.easeOutQuint,
         padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 12, 10),
         decoration: BoxDecoration(
-          color: LaniOcean.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(LaniSpace.radiusLg),
           boxShadow: LaniSurfaces.elevationSoft,
         ),

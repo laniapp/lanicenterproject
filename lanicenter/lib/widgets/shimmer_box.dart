@@ -46,7 +46,7 @@ class PageSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: LaniOcean.canvas,
+      color: Theme.of(context).colorScheme.surface,
       child: ListView(
         padding: padding,
         physics: const NeverScrollableScrollPhysics(),

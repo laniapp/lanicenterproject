@@ -1,8 +1,6 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:lani_design/lani_design.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/widgets/iraq_flag_bytes.dart';
 import 'package:lanicenter/widgets/kurdistan_flag_bytes.dart';
@@ -346,7 +344,8 @@ class _IsoFallbackPainter extends CustomPainter {
       text: TextSpan(
         text: iso.isEmpty ? '?' : iso,
         style: TextStyle(
-          color: LaniOcean.onPrimary,
+          // Painter has no BuildContext — keep light glyph on slate fallback.
+          color: const Color(0xFFFFFFFF),
           fontSize: size.height * 0.42,
           fontWeight: FontWeight.w800,
         ),

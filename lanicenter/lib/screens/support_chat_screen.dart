@@ -647,7 +647,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                       ),
                     Expanded(
                       child: DecoratedBox(
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
@@ -721,9 +721,9 @@ class _HeaderBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         // Page chrome stays on canvas — no white header seam under LaniPage.
-        color: LaniOcean.canvas,
+        color: Theme.of(context).colorScheme.surface,
       ),
       child: Row(
         children: [
@@ -812,7 +812,7 @@ class _TypingIndicator extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: LaniOcean.surface,
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(14),
             boxShadow: LaniSurfaces.elevationSoft,
           ),
@@ -966,9 +966,9 @@ class _Composer extends StatelessWidget {
   Widget build(BuildContext context) {
     final canSend = enabled && !sending;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         // Match shell dock / page canvas — soft fieldFill lives on the input.
-        color: LaniOcean.canvas,
+        color: Theme.of(context).colorScheme.surface,
       ),
       child: SafeArea(
         top: false,

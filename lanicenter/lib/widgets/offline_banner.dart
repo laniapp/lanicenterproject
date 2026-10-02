@@ -21,13 +21,13 @@ class OfflineBanner extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             children: [
-              const Icon(FLucideIcons.wifiOff, color: LaniOcean.onPrimary, size: 18),
+              Icon(FLucideIcons.wifiOff, color: Theme.of(context).colorScheme.onPrimary, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   s.tr('offline_banner'),
-                  style: const TextStyle(
-                    color: LaniOcean.onPrimary,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),

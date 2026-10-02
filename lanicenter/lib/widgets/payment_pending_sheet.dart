@@ -1006,7 +1006,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                             style: TextStyle(
                               fontSize: 12,
                               height: 1.45,
-                              color: LaniColors.danger,
+                              color: Theme.of(context).colorScheme.error,
                             ),
                           ),
                         ],

@@ -156,7 +156,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
             child: Center(child: FCircularProgress(size: .sm)),
           )
         else if (_error != null)
-          Text(_error!, style: TextStyle(color: LaniColors.danger))
+          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))
         else ...[
           const SizedBox(height: 8),
           Row(

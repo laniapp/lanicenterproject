@@ -156,7 +156,7 @@ class _ImageAlbumViewerState extends State<ImageAlbumViewer> {
                             LaniBarIcon(
                               tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                               icon: FLucideIcons.x,
-                              color: LaniOcean.onPrimary,
+                              color: Theme.of(context).colorScheme.onPrimary,
                               onTap: () => Navigator.of(context).maybePop(),
                             ),
                             const Spacer(),
@@ -176,8 +176,8 @@ class _ImageAlbumViewerState extends State<ImageAlbumViewer> {
                                 ),
                                 child: Text(
                                   '${_index + 1} / ${widget.images.length}',
-                                  style: const TextStyle(
-                                    color: LaniOcean.onPrimary,
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.onPrimary,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,
                                     letterSpacing: 0.3,
@@ -245,8 +245,8 @@ class _ImageAlbumViewerState extends State<ImageAlbumViewer> {
                                 textAlign: TextAlign.center,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: LaniOcean.onPrimary,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.onPrimary,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 17,
                                   height: 1.25,

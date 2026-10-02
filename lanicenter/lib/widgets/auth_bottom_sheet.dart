@@ -469,7 +469,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
         height: sheetH,
         width: double.infinity,
         child: Material(
-          color: LaniOcean.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

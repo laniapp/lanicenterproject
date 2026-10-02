@@ -191,7 +191,7 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
                 !chipCtx.chips.any((c) => c.id == _activeId)));
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: LaniCompactBar.of(
         context,
         title: title,

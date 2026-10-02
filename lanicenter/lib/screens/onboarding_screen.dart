@@ -71,7 +71,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final lang = ref.watch(localeProvider);
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -150,7 +150,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   width: on ? 20 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: on ? LaniColors.primary : LaniOcean.fieldFill,
+                    color: on ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 );

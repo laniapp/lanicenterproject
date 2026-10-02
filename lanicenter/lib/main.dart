@@ -220,7 +220,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           child: child ?? const SizedBox.shrink(),
         ),
         home: Scaffold(
-          backgroundColor: LaniOcean.canvas,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -363,7 +363,7 @@ class _BootSplashState extends State<_BootSplash>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Center(
         child: FadeTransition(
           opacity: Tween<double>(

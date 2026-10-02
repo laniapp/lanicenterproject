@@ -31,7 +31,7 @@ class CartScreen extends ConsumerWidget {
 
     final canPop = Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('shopping_cart_title'),
@@ -234,7 +234,7 @@ class CartScreen extends ConsumerWidget {
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
-                                            color: LaniOcean.danger,
+                                            color: Theme.of(context).colorScheme.error,
                                           ),
                                         ),
                                       ],
@@ -280,7 +280,7 @@ class CartScreen extends ConsumerWidget {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: LaniOcean.surface,
+                  color: Theme.of(context).colorScheme.surfaceContainerLowest,
                   boxShadow: LaniSurfaces.elevationSoft,
                 ),
                 child: Padding(

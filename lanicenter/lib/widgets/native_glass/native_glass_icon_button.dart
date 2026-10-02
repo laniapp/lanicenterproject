@@ -2,18 +2,20 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show BuildContext, Theme;
 import 'package:flutter/services.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
-Decoration _solidFill({
+Decoration _solidFill(
+  BuildContext context, {
   required BorderRadius radius,
   bool circle = false,
 }) {
   return BoxDecoration(
     shape: circle ? BoxShape.circle : BoxShape.rectangle,
     borderRadius: circle ? null : radius,
-    color: LaniOcean.surface,
+    color: Theme.of(context).colorScheme.surfaceContainerLowest,
     boxShadow: LaniSurfaces.elevationSoft,
   );
 }
@@ -61,12 +63,12 @@ class NativeGlassIconButton extends StatelessWidget {
       );
     }
 
-    final tint = activeColor ?? LaniOcean.danger;
+    final tint = activeColor ?? Theme.of(context).colorScheme.error;
     final glyph = iconWidget ??
         Icon(
           icon,
           size: size * 0.48,
-          color: active ? tint : LaniOcean.ink,
+          color: active ? tint : Theme.of(context).colorScheme.onSurface,
         );
 
     return SizedBox(
@@ -77,6 +79,7 @@ class NativeGlassIconButton extends StatelessWidget {
         pressedScale: 0.90,
         child: DecoratedBox(
           decoration: _solidFill(
+            context,
             radius: BorderRadius.circular(999),
             circle: true,
           ),
@@ -153,7 +156,7 @@ class LaniFrostActionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: _solidFill(radius: BorderRadius.circular(24)),
+      decoration: _solidFill(context, radius: BorderRadius.circular(24)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
         child: Row(
@@ -183,7 +186,7 @@ class LaniFrostBuyBar extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          color: LaniOcean.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           boxShadow: LaniSurfaces.elevationSoft,
         ),
         child: Padding(padding: padding, child: child),

@@ -52,7 +52,7 @@ class GlassIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = activeColor ?? LaniOcean.danger;
+    final tint = activeColor ?? Theme.of(context).colorScheme.error;
     return PressScale(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -62,9 +62,9 @@ class GlassIconButton extends StatelessWidget {
         width: 44,
         height: 44,
         child: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: LaniOcean.surface,
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
             boxShadow: LaniSurfaces.elevationSoft,
           ),
           child: Center(

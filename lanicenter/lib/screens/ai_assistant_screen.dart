@@ -318,7 +318,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('ai_assistant_title'),
@@ -370,7 +370,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: LaniOcean.surface,
+                        color: Theme.of(context).colorScheme.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: LaniSurfaces.elevationSoft,
                       ),

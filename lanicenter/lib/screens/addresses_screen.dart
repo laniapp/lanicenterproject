@@ -158,12 +158,14 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                               await _svc.delete(a.id);
                                               await _reload();
                                             },
-                                            child: const Padding(
-                                              padding: EdgeInsets.all(8),
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(8),
                                               child: Icon(
                                                 FLucideIcons.trash2,
                                                 size: 18,
-                                                color: LaniColors.danger,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .error,
                                               ),
                                             ),
                                           ),
@@ -386,7 +388,7 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
                       Text(
                         _phoneError!,
                         style: TextStyle(
-                          color: LaniColors.danger,
+                          color: Theme.of(context).colorScheme.error,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),

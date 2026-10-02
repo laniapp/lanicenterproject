@@ -93,7 +93,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
     final secs = remaining.inSeconds.remainder(60).clamp(0, 59);
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         top: false,
         bottom: false,
@@ -345,7 +345,7 @@ class _DealsCountdownBanner extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  color: LaniOcean.onPrimary,
+                  color: Theme.of(context).colorScheme.onPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
@@ -391,7 +391,7 @@ class _Unit extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
-                color: LaniOcean.onPrimary,
+                color: Theme.of(context).colorScheme.onPrimary,
                 fontWeight: FontWeight.w800,
                 fontSize: 20,
               ),

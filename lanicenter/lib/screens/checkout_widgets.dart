@@ -278,7 +278,7 @@ class _AddressStep extends StatelessWidget {
           Text(
             phoneError!,
             style: TextStyle(
-              color: LaniColors.danger,
+              color: Theme.of(context).colorScheme.error,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -594,7 +594,7 @@ class _PaymentStep extends StatelessWidget {
                             s.tr('payment_methods_load_failed'),
                             style: TextStyle(
                               fontSize: 13,
-                              color: LaniColors.danger,
+                              color: Theme.of(context).colorScheme.error,
                               height: 1.35,
                             ),
                           ),
@@ -690,7 +690,7 @@ class _PaymentStep extends StatelessWidget {
                   Text(
                     couponError!,
                     style: TextStyle(
-                      color: LaniColors.danger,
+                      color: Theme.of(context).colorScheme.error,
                       fontSize: 12,
                     ),
                   ),

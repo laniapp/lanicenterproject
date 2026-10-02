@@ -28,7 +28,7 @@ class CategoriesScreen extends ConsumerWidget {
     final lang = ref.watch(localeProvider);
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         // Shell owns status-bar + dock limits.
         top: false,

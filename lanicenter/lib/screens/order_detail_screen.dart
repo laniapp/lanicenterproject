@@ -232,7 +232,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final s = ref.watch(stringsProvider);
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('order_detail_title'),

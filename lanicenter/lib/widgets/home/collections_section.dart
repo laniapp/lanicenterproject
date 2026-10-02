@@ -95,8 +95,8 @@ class CollectionsSection extends StatelessWidget {
                           children: [
                             Text(
                               collections[i].localizedTitle(lang),
-                              style: const TextStyle(
-                                color: LaniOcean.onPrimary,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 20,
                               ),

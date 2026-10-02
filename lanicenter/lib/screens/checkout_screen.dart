@@ -582,7 +582,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final appStrings = s.valueOrNull;
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       resizeToAvoidBottomInset: true,
       appBar: LaniCompactBar.of(
         context,

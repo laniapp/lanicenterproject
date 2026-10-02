@@ -106,7 +106,7 @@ class OrderTrackingTimeline extends StatelessWidget {
             },
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: LaniColors.surfaceMuted,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(AppTheme.radiusSm),
                 boxShadow: LaniSurfaces.elevationSoft,
               ),
@@ -383,14 +383,14 @@ class _EventRow extends StatelessWidget {
                       ? Icon(
                           failed ? FLucideIcons.x : FLucideIcons.check,
                           size: 12,
-                          color: LaniOcean.onPrimary,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         )
                       : active
                           ? Container(
                               margin: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: LaniOcean.surface,
+                                color: Theme.of(context).colorScheme.surfaceContainerLowest,
                               ),
                             )
                           : null,

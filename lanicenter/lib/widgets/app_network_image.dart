@@ -32,7 +32,7 @@ class AppNetworkImage extends StatelessWidget {
     final src = (url ?? '').trim();
     final headers = networkImageHeadersFor(src);
     final child = src.isEmpty
-        ? _fallback()
+        ? _fallback(context)
         : CachedNetworkImage(
             imageUrl: src,
             httpHeaders: headers.isEmpty ? null : headers,
@@ -44,12 +44,15 @@ class AppNetworkImage extends StatelessWidget {
             fadeOutDuration: _fadeOut,
             fadeInCurve: Curves.easeOutCubic,
             fadeOutCurve: Curves.easeOut,
-            placeholder: (_, _) => Shimmer.fromColors(
-              baseColor: LaniColors.surfaceMuted,
-              highlightColor: LaniOcean.surface,
-              child: Container(color: LaniColors.surfaceMuted),
-            ),
-            errorWidget: (_, _, _) => _fallback(),
+            placeholder: (_, _) {
+              final scheme = Theme.of(context).colorScheme;
+              return Shimmer.fromColors(
+                baseColor: scheme.surfaceContainerHighest,
+                highlightColor: scheme.surfaceContainerLowest,
+                child: Container(color: scheme.surfaceContainerHighest),
+              );
+            },
+            errorWidget: (_, _, _) => _fallback(context),
           );
 
     if (borderRadius != null) {
@@ -58,15 +61,16 @@ class AppNetworkImage extends StatelessWidget {
     return child;
   }
 
-  Widget _fallback() {
+  Widget _fallback(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: width,
       height: height,
-      color: LaniColors.surfaceMuted,
+      color: scheme.surfaceContainerHighest,
       alignment: Alignment.center,
       child: Icon(
         FLucideIcons.imageOff,
-        color: LaniColors.textMuted.withValues(alpha: 0.7),
+        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
         size: 36,
       ),
     );

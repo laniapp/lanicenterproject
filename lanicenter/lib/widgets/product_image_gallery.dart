@@ -88,9 +88,9 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                     child: CircleAvatar(
                       backgroundColor:
                           LaniOcean.ink.withValues(alpha: 0.54),
-                      child: const Icon(
+                      child: Icon(
                         FLucideIcons.x,
-                        color: LaniOcean.onPrimary,
+                        color: Theme.of(context).colorScheme.onPrimary,
                       ),
                     ),
                   ),
@@ -132,8 +132,8 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
       final url = images[imageIndex];
       return url.isEmpty
           ? Container(
-              color: LaniColors.surfaceMuted,
-              child: const Icon(FLucideIcons.sofa, size: 64),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              child: Icon(FLucideIcons.sofa, size: 64),
             )
           : GestureDetector(
               onTap: () => _openZoom(imageIndex),
@@ -214,19 +214,19 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                       color: LaniOcean.ink.withValues(alpha: 0.54),
                       borderRadius: BorderRadius.circular(99),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           FLucideIcons.play,
-                          color: LaniOcean.onPrimary,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           size: 14,
                         ),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         Text(
                           'Video',
                           style: TextStyle(
-                            color: LaniOcean.onPrimary,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
                           ),
@@ -259,8 +259,8 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                       ),
                       child: Text(
                         '${_page + 1} / $slideCount',
-                        style: const TextStyle(
-                          color: LaniOcean.onPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
@@ -343,7 +343,7 @@ class _ZoomViewerState extends State<_ZoomViewer> {
               itemBuilder: (_, i) {
                 final url = widget.images[i];
                 if (url.isEmpty) {
-                  return const Center(child: Icon(FLucideIcons.imageOff));
+                  return Center(child: Icon(FLucideIcons.imageOff));
                 }
                 return InteractiveViewer(
                   minScale: 1,
@@ -371,8 +371,8 @@ class _ZoomViewerState extends State<_ZoomViewer> {
                     ),
                     child: Text(
                       '${_page + 1} / $total',
-                      style: const TextStyle(
-                        color: LaniOcean.onPrimary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary,
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
@@ -387,9 +387,9 @@ class _ZoomViewerState extends State<_ZoomViewer> {
                 onTap: () => Navigator.pop(context),
                 child: CircleAvatar(
                   backgroundColor: LaniOcean.ink.withValues(alpha: 0.54),
-                  child: const Icon(
+                  child: Icon(
                     FLucideIcons.x,
-                    color: LaniOcean.onPrimary,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 ),
               ),

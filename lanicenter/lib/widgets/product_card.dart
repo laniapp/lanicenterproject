@@ -201,7 +201,7 @@ class ProductCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(LaniSpace.radiusXl),
               clipBehavior: Clip.antiAlias,
               child: ColoredBox(
-                color: LaniOcean.surface,
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 child: compact
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -271,7 +271,7 @@ class _Badge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: LaniOcean.onPrimary,
+          color: Theme.of(context).colorScheme.onPrimary,
           fontWeight: FontWeight.w800,
           fontSize: 11,
         ),

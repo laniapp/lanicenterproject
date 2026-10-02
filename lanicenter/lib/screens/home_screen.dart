@@ -237,7 +237,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final vertical = ref.watch(appVerticalProvider);
     if (!vertical.isShop) {
       return Scaffold(
-        backgroundColor: LaniOcean.canvas,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         body: SafeArea(
           top: false,
           bottom: false,
@@ -257,7 +257,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       // viewPadding top — edge-to-edge zeroes MediaQuery.padding, so SafeArea
       // alone would still paint under the status bar (red-box overlap).
       body: StatusBarSafePad(
@@ -278,7 +278,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: ColoredBox(
-                  color: LaniOcean.canvas,
+                  color: Theme.of(context).colorScheme.surface,
                   child: Column(
                     children: [
                       VerticalSwitcher(

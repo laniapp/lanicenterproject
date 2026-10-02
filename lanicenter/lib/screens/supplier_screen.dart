@@ -130,7 +130,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                     const SizedBox(height: 8),
                     Text(
                       error!,
-                      style: TextStyle(color: LaniColors.danger, fontSize: 13),
+                      style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -243,21 +243,21 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
     final cols = Responsive.productColumns(context);
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: async.hasError
           ? LaniCompactBar.of(context, title: s.tr('supplier_title'))
           : null,
       body: async.when(
-        loading: () => const CustomScrollView(
+        loading: () => CustomScrollView(
           slivers: [
             SliverAppBar(
               pinned: true,
-              backgroundColor: LaniOcean.canvas,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
             ),
-            SliverToBoxAdapter(
+            const SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.all(16),
                 child: Column(
@@ -321,7 +321,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
             slivers: [
               SliverAppBar(
                 pinned: true,
-                backgroundColor: LaniOcean.canvas,
+                backgroundColor: Theme.of(context).colorScheme.surface,
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,
@@ -367,7 +367,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                               child: logo.isNotEmpty
                                   ? AppNetworkImage(url: logo, fit: BoxFit.cover)
                                   : Container(
-                                      color: LaniColors.surfaceMuted,
+                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                       child: Icon(
                                         FLucideIcons.store,
                                         size: 36,

@@ -44,7 +44,7 @@ class RecentOrderRail extends ConsumerWidget {
           onTap: () => ref.invalidate(ordersProvider),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: LaniColors.surfaceMuted,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(16),
               boxShadow: LaniSurfaces.elevationSoft,
             ),
@@ -122,7 +122,7 @@ class RecentOrderRail extends ConsumerWidget {
                         isActive
                             ? FLucideIcons.truck
                             : FLucideIcons.receiptText,
-                        color: LaniOcean.onPrimary,
+                        color: Theme.of(context).colorScheme.onPrimary,
                         size: 22,
                       ),
                     ),

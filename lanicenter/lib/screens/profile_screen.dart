@@ -60,7 +60,7 @@ class ProfileScreen extends ConsumerWidget {
         : 0;
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         // Shell owns status-bar + dock limits.
         top: false,

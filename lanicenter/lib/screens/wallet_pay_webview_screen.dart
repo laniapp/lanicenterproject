@@ -419,7 +419,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
           if (!_done) WebViewWidget(controller: _controller),
           if (_done)
             ColoredBox(
-              color: LaniOcean.canvas,
+              color: Theme.of(context).colorScheme.surface,
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(28),
@@ -466,9 +466,9 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
         if (!didPop) _finish(false);
       },
       child: widget.embedded
-          ? Material(color: LaniOcean.canvas, child: body)
+          ? Material(color: Theme.of(context).colorScheme.surface, child: body)
           : Scaffold(
-              backgroundColor: LaniOcean.canvas,
+              backgroundColor: Theme.of(context).colorScheme.surface,
               body: Column(
                 children: [
                   DecoratedBox(
@@ -486,7 +486,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                             LaniBarIcon(
                               tooltip: s.tr('done'),
                               icon: FLucideIcons.x,
-                              color: LaniOcean.onPrimary,
+                              color: Theme.of(context).colorScheme.onPrimary,
                               padding: const EdgeInsets.all(12),
                               onTap: () => _finish(_done),
                             ),
@@ -497,7 +497,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: LaniOcean.onPrimary,
+                                  color: Theme.of(context).colorScheme.onPrimary,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 16,
                                 ),

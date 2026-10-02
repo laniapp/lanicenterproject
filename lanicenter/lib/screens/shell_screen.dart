@@ -398,9 +398,9 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
 
     // Solid Lani canvas under the bottom nav (Android / iOS <26).
     // iOS 26+ real glass tab refracts whatever content scrolls behind.
-    final canvas = const ColoredBox(
-      color: LaniOcean.canvas,
-      child: SizedBox.expand(),
+    final canvas = ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: const SizedBox.expand(),
     );
 
     final body = _locked
@@ -437,7 +437,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         viewPadding: EdgeInsets.zero,
       );
       final columnShell = ColoredBox(
-        color: LaniOcean.canvas,
+        color: Theme.of(context).colorScheme.surface,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -511,7 +511,7 @@ class _LockGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: LaniOcean.canvas,
+      color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: Center(
           child: Padding(

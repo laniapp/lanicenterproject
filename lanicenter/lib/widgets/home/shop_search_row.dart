@@ -302,7 +302,7 @@ class _RoundIcon extends StatelessWidget {
         onTap: onTap,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: LaniOcean.surface,
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
             shape: BoxShape.circle,
             boxShadow: LaniSurfaces.elevationSoft,
           ),

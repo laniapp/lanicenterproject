@@ -195,7 +195,7 @@ class _ModelPreviewStrip extends StatelessWidget {
               width: 74,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                color: LaniOcean.surface,
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 // Selected marked by overlay/check; soft lift only (no fringe).
                 boxShadow: LaniSurfaces.elevationSoft,
               ),
@@ -219,7 +219,7 @@ class _ModelPreviewStrip extends StatelessWidget {
                         child: Icon(
                           FLucideIcons.check,
                           size: 14,
-                          color: LaniOcean.onPrimary,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
                     ),
@@ -406,7 +406,7 @@ class _InquirySheetState extends State<_InquirySheet> {
             const SizedBox(height: 8),
             Text(
               _error!,
-              style: TextStyle(color: LaniColors.danger, fontSize: 13),
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
             ),
           ],
           const SizedBox(height: 12),

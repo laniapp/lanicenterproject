@@ -336,7 +336,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       },
       child: Scaffold(
         resizeToAvoidBottomInset: true,
-        backgroundColor: LaniOcean.canvas,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: LaniCompactBar.of(
           context,
           title: s.tr('search_page_title'),

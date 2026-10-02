@@ -187,7 +187,7 @@ class _ProductVideoPlayerState extends State<ProductVideoPlayer> {
         );
       }
       if (!_ready || _controller == null) {
-        return const Center(
+        return Center(
           child: SizedBox(
             width: 28,
             height: 28,
@@ -234,7 +234,7 @@ class _ProductVideoPlayerState extends State<ProductVideoPlayer> {
                 child: IgnorePointer(
                   child: Icon(
                     FLucideIcons.maximize,
-                    color: LaniOcean.onPrimary,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     size: 28,
                     shadows: [
                       Shadow(

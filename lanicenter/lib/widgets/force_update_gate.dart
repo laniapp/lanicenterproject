@@ -376,7 +376,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             const SizedBox(height: 12),
             Text(
               _error!,
-              style: TextStyle(color: LaniColors.danger, fontSize: 13),
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
             ),
           ],
           const SizedBox(height: 20),

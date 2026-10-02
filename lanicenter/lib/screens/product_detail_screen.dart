@@ -131,7 +131,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     final viewPad = MediaQuery.viewPaddingOf(context);
 
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: async.when(
         loading: () => Padding(
           padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),
@@ -266,7 +266,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                           _PdpGlassAction(
                                             icon: FLucideIcons.heart,
                                             color: wished
-                                                ? LaniOcean.danger
+                                                ? Theme.of(context).colorScheme.error
                                                 : LaniOcean.railBg,
                                             onTap: () async {
                                               final ok = await requireAuth(
@@ -330,7 +330,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                           'pct': '${product.discountPercent}',
                                         }),
                                         style: TextStyle(
-                                          color: LaniOcean.onPrimary,
+                                          color: Theme.of(context).colorScheme.onPrimary,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12,
                                         ),
@@ -347,7 +347,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                           offset: const Offset(0, -28),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: LaniOcean.surface,
+                              color: Theme.of(context).colorScheme.surfaceContainerLowest,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(28),
                               ),

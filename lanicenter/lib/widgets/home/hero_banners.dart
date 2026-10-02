@@ -177,7 +177,7 @@ class _DefaultHeroPromo extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: DefaultTextStyle.of(context).style.copyWith(
-                                color: LaniOcean.onPrimary,
+                                color: Theme.of(context).colorScheme.onPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
                                 height: 1.15,
@@ -426,7 +426,7 @@ class _HeroSlide extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: DefaultTextStyle.of(context).style.copyWith(
-                            color: LaniOcean.onPrimary,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
                             height: 1.15,
@@ -439,7 +439,7 @@ class _HeroSlide extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: DefaultTextStyle.of(context).style.copyWith(
-                            color: LaniOcean.onPrimary,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
                             height: 1.15,
@@ -499,7 +499,7 @@ class _HeroRetry extends StatelessWidget {
           onTap: onRetry,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: LaniColors.surfaceMuted,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(18),
               boxShadow: LaniSurfaces.elevationSoft,
             ),

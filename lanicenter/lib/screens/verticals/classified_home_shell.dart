@@ -40,7 +40,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
       AppVertical.shop => '',
     };
     return ColoredBox(
-      color: LaniOcean.canvas,
+      color: Theme.of(context).colorScheme.surface,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: LaniScrollPhysics(),
@@ -83,7 +83,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
                               Text(
                                 title,
                                 style: TextStyle(
-                                  color: LaniOcean.onPrimary,
+                                  color: Theme.of(context).colorScheme.onPrimary,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 18,
                                 ),
@@ -103,7 +103,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
                               IgnorePointer(
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: LaniOcean.onPrimary,
+                                    color: Theme.of(context).colorScheme.onPrimary,
                                     borderRadius: BorderRadius.circular(
                                       LaniSpace.radiusSm,
                                     ),

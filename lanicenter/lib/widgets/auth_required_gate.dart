@@ -60,9 +60,9 @@ class _AuthRequiredGateState extends ConsumerState<AuthRequiredGate> {
     final auth = ref.watch(authProvider);
     final s = ref.watch(stringsProvider);
     if (auth.loading && auth.buyer == null) {
-      return const Scaffold(
-        backgroundColor: LaniOcean.canvas,
-        body: PageSkeleton(),
+      return Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        body: const PageSkeleton(),
       );
     }
     if (auth.isAuthenticated) {
@@ -70,7 +70,7 @@ class _AuthRequiredGateState extends ConsumerState<AuthRequiredGate> {
     }
     // Show reason + retry instead of a blank loader while signed out.
     return Scaffold(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: LaniErrorBody(
         message: s.tr(widget.reasonKey),
         retryLabel: s.tr('sign_in'),
