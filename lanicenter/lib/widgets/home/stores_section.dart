@@ -133,7 +133,7 @@ class StoresSection extends StatelessWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    color: LaniColors.textMuted,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -146,7 +146,7 @@ class StoresSection extends StatelessWidget {
                           child: Icon(
                             FLucideIcons.map,
                             size: 18,
-                            color: LaniColors.textMuted,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],

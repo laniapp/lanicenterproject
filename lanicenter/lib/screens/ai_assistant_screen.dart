@@ -340,7 +340,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                     'limit': '$_limit',
                   }),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: LaniColors.textMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                 ),
               ),

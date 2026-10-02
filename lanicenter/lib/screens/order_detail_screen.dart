@@ -440,7 +440,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     height: 1.4,
-                                    color: LaniColors.textMuted,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -464,7 +464,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                       style: const TextStyle(
                                         fontSize: 13,
                                         height: 1.45,
-                                        color: LaniColors.textMuted,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                   );
@@ -693,7 +693,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                             '×$qty',
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: LaniColors.textMuted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           showDivider: i < lines.length - 1,
@@ -877,7 +877,7 @@ class _RatePromptCardState extends ConsumerState<_RatePromptCard> {
             const SizedBox(height: 4),
             Text(
               s.tr('rate_prompt_body'),
-              style: const TextStyle(color: LaniColors.textMuted, height: 1.35),
+              style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.35),
             ),
             const SizedBox(height: 10),
             Row(

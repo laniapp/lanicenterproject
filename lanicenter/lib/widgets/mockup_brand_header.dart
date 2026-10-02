@@ -63,7 +63,7 @@ class LaniPageHeader extends StatelessWidget {
             Text(
               subtitle!,
               style: const TextStyle(
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),

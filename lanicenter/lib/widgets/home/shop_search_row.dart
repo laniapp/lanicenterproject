@@ -69,7 +69,7 @@ class ShopSearchRow extends ConsumerWidget {
                         Icon(
                           FLucideIcons.search,
                           size: 20,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 8),
                         Expanded(

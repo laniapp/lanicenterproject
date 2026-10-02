@@ -115,7 +115,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                 children: [
                   Text(
                     s.tr('inquiry_anonymous_hint'),
-                    style: const TextStyle(color: LaniColors.textMuted, height: 1.35),
+                    style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.35),
                   ),
                   const SizedBox(height: 12),
                   LaniTextField(
@@ -392,7 +392,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                   Text(
                                     city,
                                     style: const TextStyle(
-                                      color: LaniColors.textMuted,
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -435,7 +435,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                             'count': '$reviewCount',
                                           }),
                                           style: const TextStyle(
-                                            color: LaniColors.textMuted,
+                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             fontSize: 12,
                                           ),
                                         ),
@@ -472,7 +472,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                 '${(raw['followerCount'] as num).toInt()}',
                           }),
                           style: const TextStyle(
-                            color: LaniColors.textMuted,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 12,
                           ),
                         ),

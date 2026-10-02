@@ -167,7 +167,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
                   'ئەم بەشە بەم زووانە بە تەواوی چالاک دەبێت — ئێستا دەتوانیت کاتالۆگی لانی بگەڕێیت.',
                 ),
                 style: const TextStyle(
-                  color: LaniColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13,
                   height: 1.35,
                 ),

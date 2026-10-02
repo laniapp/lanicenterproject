@@ -148,7 +148,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
         if (_sellerName.isNotEmpty)
           Text(
             _sellerName,
-            style: const TextStyle(color: LaniColors.textMuted, fontSize: 13),
+            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
           ),
         if (_loading)
           const Padding(

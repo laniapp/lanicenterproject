@@ -110,7 +110,7 @@ class _SummaryStep extends StatelessWidget {
                                       '×${line.quantity}',
                                       style: const TextStyle(
                                         fontSize: 13,
-                                        color: LaniColors.textMuted,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         height: 1.3,
                                       ),
                                     ),
@@ -446,7 +446,7 @@ class _PaymentStep extends StatelessWidget {
                     s.tr('total'),
                     style: const TextStyle(
                       fontSize: 12,
-                      color: LaniColors.textMuted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -469,7 +469,7 @@ class _PaymentStep extends StatelessWidget {
                             s.tr('subtotal'),
                             style: const TextStyle(
                               fontSize: 13,
-                              color: LaniColors.textMuted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -480,7 +480,7 @@ class _PaymentStep extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: LaniColors.textMuted,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
@@ -522,7 +522,7 @@ class _PaymentStep extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: LaniColors.textMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -542,7 +542,7 @@ class _PaymentStep extends StatelessWidget {
                         deliveryPhone,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.4,
                         ),
                       ),
@@ -555,7 +555,7 @@ class _PaymentStep extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.45,
                         ),
                       ),
@@ -579,7 +579,7 @@ class _PaymentStep extends StatelessWidget {
                   s.tr('checkout_pick_payment_hint'),
                   style: const TextStyle(
                     fontSize: 13,
-                    color: LaniColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
                 ),
@@ -625,7 +625,7 @@ class _PaymentStep extends StatelessWidget {
                       s.tr('payment_wallets_unavailable'),
                       style: const TextStyle(
                         fontSize: 13,
-                        color: LaniColors.textMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.35,
                       ),
                     ),

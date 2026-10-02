@@ -299,7 +299,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                 s.tr('or_divider'),
                 style: TextStyle(
                   fontSize: 12,
-                  color: LaniColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -502,7 +502,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                         child: Icon(
                           FLucideIcons.x,
                           size: 20,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -603,7 +603,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                                   s.tr('totp_login_hint'),
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: LaniColors.textMuted,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                                 const SizedBox(height: 10),
@@ -629,7 +629,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                                       s.tr('login_phone_otp_hint'),
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: LaniColors.textMuted,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                     const SizedBox(height: 10),
@@ -646,7 +646,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
-                                          color: LaniColors.textMuted,
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -831,7 +831,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                             s.tr('register_otp_hint'),
                             style: TextStyle(
                               fontSize: 12,
-                              color: LaniColors.textMuted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -840,7 +840,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: LaniColors.textMuted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 8),

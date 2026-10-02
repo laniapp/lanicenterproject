@@ -242,7 +242,7 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
                   const Icon(
                     FLucideIcons.chevronDown,
                     size: 18,
-                    color: LaniColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ],
               ),

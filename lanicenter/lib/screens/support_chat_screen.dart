@@ -440,7 +440,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                     s.tr('support_csat_body'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: LaniColors.textMuted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       height: 1.35,
                     ),
                   ),
@@ -1046,7 +1046,7 @@ class _ErrorPane extends StatelessWidget {
                 message,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: LaniColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.35,
                 ),
               ),

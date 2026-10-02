@@ -297,7 +297,7 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],

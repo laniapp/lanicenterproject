@@ -340,7 +340,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                     ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: LaniColors.textMuted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -539,7 +539,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
               _facetLabel(a.attributeName, s),
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 13,
               ),
             ),

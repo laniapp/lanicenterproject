@@ -473,7 +473,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       'count': '${p.total}',
                                     }),
                                     style: const TextStyle(
-                                      color: LaniColors.textMuted,
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       fontSize: 13,
                                     ),
                                   ),

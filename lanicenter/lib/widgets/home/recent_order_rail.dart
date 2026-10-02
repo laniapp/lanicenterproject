@@ -59,13 +59,13 @@ class RecentOrderRail extends ConsumerWidget {
                   const Icon(
                     FLucideIcons.refreshCw,
                     size: 16,
-                    color: LaniColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     s.tr('retry'),
                     style: const TextStyle(
-                      color: LaniColors.textMuted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -146,7 +146,7 @@ class RecentOrderRail extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: LaniColors.textMuted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -167,7 +167,7 @@ class RecentOrderRail extends ConsumerWidget {
                       const SizedBox(width: 4),
                     ],
                     LaniDirectionalIcons.chevronForward(
-                      color: LaniColors.textMuted,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ],
                 ),

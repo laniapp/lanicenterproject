@@ -185,13 +185,13 @@ class _RailRetry extends StatelessWidget {
               const Icon(
                 FLucideIcons.refreshCw,
                 size: 16,
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
               Text(
                 message,
                 style: const TextStyle(
-                  color: LaniColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),

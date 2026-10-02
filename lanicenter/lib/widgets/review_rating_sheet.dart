@@ -112,7 +112,7 @@ Future<ReviewDraft?> showReviewRatingSheet(
             ),
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 13,
               height: 1.35,
             ),
@@ -132,7 +132,7 @@ Future<ReviewDraft?> showReviewRatingSheet(
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

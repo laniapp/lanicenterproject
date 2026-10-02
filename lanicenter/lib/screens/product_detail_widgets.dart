@@ -60,7 +60,7 @@ class _ProductFeatureRow extends ConsumerWidget {
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: LaniColors.textMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.35,
                       ),
                     ),
@@ -144,7 +144,7 @@ class _SellerRow extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
@@ -294,7 +294,7 @@ class _SpecRow extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -388,7 +388,7 @@ class _InquirySheetState extends State<_InquirySheet> {
           Text(
             widget.subtitle,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.35,
               fontSize: 13,
             ),
@@ -562,7 +562,7 @@ class _OrderProtectionCard extends ConsumerWidget {
                         style: const TextStyle(
                           fontSize: 12.5,
                           height: 1.35,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],

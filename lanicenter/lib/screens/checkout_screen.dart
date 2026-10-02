@@ -610,7 +610,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     child: Text(
                       s.tr('checkout_subtitle'),
                       style: const TextStyle(
-                        color: LaniColors.textMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         height: 1.35,

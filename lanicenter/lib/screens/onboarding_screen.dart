@@ -203,7 +203,7 @@ class _LangPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_lang_body'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: LaniColors.textMuted, height: 1.4),
+            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 28),
           // Buyer langs only: Sorani, Badînî, Arabic, English — with flags.
@@ -267,7 +267,7 @@ class _CurrencyPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_currency_body'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: LaniColors.textMuted, height: 1.4),
+            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 28),
           for (final code in const ['IQD', 'USD', 'EUR']) ...[
@@ -323,7 +323,7 @@ class _FontPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_font_body'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: LaniColors.textMuted, height: 1.4),
+            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 28),
           for (final font in LaniUiFont.settingsChoices) ...[
@@ -394,7 +394,7 @@ class _InfoPage extends StatelessWidget {
             body,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.45,
               fontSize: 15,
             ),
@@ -449,7 +449,7 @@ class _SupplierInvitePage extends StatelessWidget {
             strings.tr('onboarding_supplier_body'),
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.45,
               fontSize: 15,
             ),
@@ -478,7 +478,7 @@ class _SupplierInvitePage extends StatelessWidget {
             strings.tr('onboarding_supplier_cta_hint'),
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
             ),
           ),

@@ -395,7 +395,7 @@ class _VariationsQuantitySheetState
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 13,
-                            color: LaniColors.textMuted,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -435,7 +435,7 @@ class _VariationsQuantitySheetState
               s.tr('variations_multi_hint'),
               style: const TextStyle(
                 fontSize: 12,
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.35,
               ),
             ),
@@ -704,7 +704,7 @@ class _VariationsQuantitySheetState
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),

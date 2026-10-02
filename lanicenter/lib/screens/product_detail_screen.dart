@@ -480,7 +480,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                       return Text(
                                         line,
                                         style: const TextStyle(
-                                          color: LaniColors.textMuted,
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       );
@@ -584,7 +584,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                                     '${product.variants.length}',
                                               }),
                                               style: const TextStyle(
-                                                color: LaniColors.textMuted,
+                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                                                 fontWeight: FontWeight.w600,
                                                 fontSize: 12,
                                               ),

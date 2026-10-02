@@ -136,7 +136,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             child: Text(
               s.tr('review_need_purchase'),
               style: const TextStyle(
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 13,
                 height: 1.35,
               ),
@@ -152,7 +152,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
         else if (_count == 0 || _items.isEmpty) ...[
           Text(
             s.tr('reviews_empty'),
-            style: const TextStyle(color: LaniColors.textMuted, height: 1.4),
+            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
         ] else ...[
           Row(

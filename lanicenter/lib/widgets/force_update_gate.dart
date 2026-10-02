@@ -350,7 +350,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           Text(
             _ready ? widget.readyBody : widget.body,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.4,
             ),
           ),
@@ -367,7 +367,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               '${widget.downloadingLabel} ${(_progress * 100).clamp(0, 100).toStringAsFixed(0)}%',
               style: const TextStyle(
                 fontSize: 12,
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
             ),

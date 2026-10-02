@@ -208,7 +208,7 @@ class _CategoryListRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 LaniDirectionalIcons.chevronForward(
-                  color: LaniColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 18,
                 ),
               ],

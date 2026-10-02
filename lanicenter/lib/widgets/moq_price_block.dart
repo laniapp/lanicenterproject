@@ -82,7 +82,7 @@ class MoqPriceBlock extends StatelessWidget {
               child: Text(
                 s.t('per_unit'),
                 style: const TextStyle(
-                  color: LaniColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),
@@ -102,7 +102,7 @@ class MoqPriceBlock extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),

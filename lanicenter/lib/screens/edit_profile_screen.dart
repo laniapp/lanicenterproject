@@ -174,7 +174,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             Text(
               s.tr('totp_setup_hint'),
               style: const TextStyle(
-                color: LaniColors.textMuted,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.4,
               ),
             ),
@@ -417,7 +417,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             : s.tr('totp_disabled'),
                         style: TextStyle(
                           fontSize: 13,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 12),

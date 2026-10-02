@@ -129,7 +129,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
                 Text(
                   s.tr('supplier_apply_form_body'),
                   style: const TextStyle(
-                    color: LaniColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
                 ),
@@ -142,7 +142,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
                 Text(
                   s.tr('supplier_apply_type_hint'),
                   style: const TextStyle(
-                    color: LaniColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.35,
                     fontSize: 13,
                   ),

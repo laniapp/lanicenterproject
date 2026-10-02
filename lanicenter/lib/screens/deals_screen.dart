@@ -276,7 +276,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                                 ),
                               ),
                               LaniDirectionalIcons.chevronForward(
-                                color: LaniColors.textMuted,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ],
                           ),

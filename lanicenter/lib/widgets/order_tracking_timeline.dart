@@ -176,7 +176,7 @@ class OrderTrackingTimeline extends StatelessWidget {
             s.tr('tracking_history'),
             style: const TextStyle(
               fontWeight: FontWeight.w700,
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 13,
             ),
           ),
@@ -191,7 +191,7 @@ class OrderTrackingTimeline extends StatelessWidget {
                 '${note.isNotEmpty ? ' — $note' : ''}',
                 style: const TextStyle(
                   fontSize: 12,
-                  color: LaniColors.textMuted,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.35,
                 ),
               ),
@@ -428,7 +428,7 @@ class _EventRow extends StatelessWidget {
                       subtitle!,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: LaniColors.textMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.35,
                       ),
                     ),

@@ -484,7 +484,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: LaniColors.textMuted,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -505,7 +505,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: LaniColors.textMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -595,7 +595,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                         child: Icon(
                                           FLucideIcons.trash2,
                                           size: 18,
-                                          color: LaniColors.textMuted,
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ),
@@ -711,7 +711,7 @@ class _SearchField extends StatelessWidget {
             child: Icon(
               FLucideIcons.x,
               size: 18,
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           );
         }

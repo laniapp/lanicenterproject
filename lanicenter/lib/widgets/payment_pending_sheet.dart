@@ -638,7 +638,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
             ),
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.45,
               fontSize: 13,
             ),
@@ -748,7 +748,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                   style: const TextStyle(
                     fontSize: 12,
                     height: 1.35,
-                    color: LaniColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -774,7 +774,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: LaniColors.textMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.35,
                   ),
                 ),
@@ -923,7 +923,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                             _waitingCopy(s),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              color: LaniColors.textMuted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               height: 1.45,
                               fontSize: 13,
                             ),
@@ -971,7 +971,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                                     style: const TextStyle(
                                       fontSize: 12,
                                       height: 1.4,
-                                      color: LaniColors.textMuted,
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
@@ -991,7 +991,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                             style: const TextStyle(
                               fontSize: 12,
                               height: 1.4,
-                              color: LaniColors.textMuted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -1019,7 +1019,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                           style: const TextStyle(
                             fontSize: 12,
                             height: 1.35,
-                            color: LaniColors.textMuted,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 8),

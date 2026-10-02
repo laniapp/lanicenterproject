@@ -144,7 +144,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
                                       Text(
                                         s.tr('loyalty_how_earn_body'),
                                         style: const TextStyle(
-                                          color: LaniColors.textMuted,
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           height: 1.45,
                                           fontSize: 13.5,
                                         ),
