@@ -397,7 +397,7 @@ class _SettingsCell extends StatelessWidget {
           ? const SizedBox.shrink()
           : LaniDirectionalIcons.chevronForward(
               size: 18,
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
     );
   }

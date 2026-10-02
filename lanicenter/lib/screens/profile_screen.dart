@@ -372,7 +372,7 @@ class _CenteredAccountHero extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -383,7 +383,7 @@ class _CenteredAccountHero extends StatelessWidget {
             phoneLabel,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: LaniColors.textMuted,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -420,7 +420,7 @@ class _CenteredGuestHero extends StatelessWidget {
           s.tr('profile_guest_hint'),
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: LaniColors.textMuted,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
