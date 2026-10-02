@@ -338,7 +338,7 @@ class _ChipPreference extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 14,
             ),
@@ -443,7 +443,7 @@ class _IdleTimeoutTileState extends State<_IdleTimeoutTile> {
             height: 42,
             child: DecoratedBox(
               decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-              child: const Center(
+              child: Center(
                 child: Icon(
                   FLucideIcons.timer,
                   color: Theme.of(context).colorScheme.primary,
@@ -507,7 +507,7 @@ class _NotifyTileState extends State<_NotifyTile> {
         height: 42,
         child: DecoratedBox(
           decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-          child: const Center(
+          child: Center(
             child: Icon(
               FLucideIcons.bellRing,
               color: Theme.of(context).colorScheme.primary,
@@ -614,7 +614,7 @@ class _BiometricTileState extends State<_BiometricTile> {
       height: 42,
       child: DecoratedBox(
         decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-        child: const Center(
+        child: Center(
           child: Icon(
             FLucideIcons.fingerprint,
             color: Theme.of(context).colorScheme.primary,

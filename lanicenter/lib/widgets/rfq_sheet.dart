@@ -67,7 +67,7 @@ Future<void> showRfqSheet(BuildContext context, WidgetRef ref) async {
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 8),
-                  Text(error!, style: const TextStyle(color: LaniOcean.danger)),
+                  Text(error!, style: TextStyle(color: LaniOcean.danger)),
                 ],
                 const SizedBox(height: 12),
                 LaniPrimaryButton(

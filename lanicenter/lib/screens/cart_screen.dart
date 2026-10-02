@@ -114,7 +114,7 @@ class CartScreen extends ConsumerWidget {
                             padding: const EdgeInsets.only(top: 8, bottom: 6),
                             child: Text(
                               s.tr('sold_by', {'name': name}),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14,
                                 color: Theme.of(context).colorScheme.primary,
@@ -173,7 +173,7 @@ class CartScreen extends ConsumerWidget {
                                               p.localizedName(lang),
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 14,
                                                 color: Theme.of(context).colorScheme.onSurface,
@@ -195,7 +195,7 @@ class CartScreen extends ConsumerWidget {
                                               line.variantLabel!,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -206,7 +206,7 @@ class CartScreen extends ConsumerWidget {
                                       PriceText(
                                         line.effectiveUnit,
                                         tight: true,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: Theme.of(context).colorScheme.primary,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 15,
@@ -220,7 +220,7 @@ class CartScreen extends ConsumerWidget {
                                                 ? 'tier_divider'
                                                 : 'tier_wholesale',
                                           ),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
                                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -231,7 +231,7 @@ class CartScreen extends ConsumerWidget {
                                         const SizedBox(height: 6),
                                         Text(
                                           s.tr('out_of_stock'),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
                                             color: LaniOcean.danger,
@@ -299,7 +299,7 @@ class CartScreen extends ConsumerWidget {
                           snap.subtotal,
                           tight: true,
                           textAlign: TextAlign.end,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             color: Theme.of(context).colorScheme.onSurface,
@@ -313,7 +313,7 @@ class CartScreen extends ConsumerWidget {
                             ? Text(
                                 s.tr('shipping_quote_free'),
                                 textAlign: TextAlign.end,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 15,
                                   color: LaniOcean.success,
@@ -322,7 +322,7 @@ class CartScreen extends ConsumerWidget {
                             : Text(
                                 s.tr('shipping_at_checkout'),
                                 textAlign: TextAlign.end,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
                                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -337,7 +337,7 @@ class CartScreen extends ConsumerWidget {
                             snap.savings,
                             tight: true,
                             textAlign: TextAlign.end,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: LaniColors.discount,
                               fontWeight: FontWeight.w800,
                               fontSize: 13,
@@ -354,7 +354,7 @@ class CartScreen extends ConsumerWidget {
                           snap.subtotal,
                           tight: true,
                           textAlign: TextAlign.end,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 18,
                             color: Theme.of(context).colorScheme.primary,
@@ -440,7 +440,7 @@ class _SummaryRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 14,
             color: Theme.of(context).colorScheme.onSurface,
@@ -479,7 +479,7 @@ class _CartTrustTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: Theme.of(context).colorScheme.onSurfaceVariant,

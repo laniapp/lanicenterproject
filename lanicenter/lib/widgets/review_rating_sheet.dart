@@ -111,7 +111,7 @@ Future<ReviewDraft?> showReviewRatingSheet(
               'Tap a star to rate',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 13,
               height: 1.35,
@@ -129,7 +129,7 @@ Future<ReviewDraft?> showReviewRatingSheet(
             child: Text(
               rating > 0 ? '$rating / 5' : ' ',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

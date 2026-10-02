@@ -151,7 +151,7 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
               children: [
                 Text(
                   s.tr('reset_password_title'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 18,
                     color: Theme.of(context).colorScheme.primary,
@@ -189,7 +189,7 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
                         ),
                         child: Text(
                           s.tr('change_phone'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
@@ -232,7 +232,7 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: _busy
-                ? const Center(
+                ? Center(
                     child: SizedBox(
                       width: 22,
                       height: 22,

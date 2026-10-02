@@ -472,7 +472,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     s.tr('items_count', {
                                       'count': '${p.total}',
                                     }),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       fontSize: 13,
                                     ),

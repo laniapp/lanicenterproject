@@ -83,7 +83,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Text(
                     s.tr('onboarding_skip'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                     ),
@@ -193,7 +193,7 @@ class _LangPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_lang_title'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.primary,
@@ -203,7 +203,7 @@ class _LangPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_lang_body'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 28),
           // Buyer langs only: Sorani, Badînî, Arabic, English — with flags.
@@ -257,7 +257,7 @@ class _CurrencyPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_currency_title'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.primary,
@@ -267,7 +267,7 @@ class _CurrencyPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_currency_body'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 28),
           for (final code in const ['IQD', 'USD', 'EUR']) ...[
@@ -313,7 +313,7 @@ class _FontPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_font_title'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.primary,
@@ -323,7 +323,7 @@ class _FontPage extends StatelessWidget {
           Text(
             strings.tr('onboarding_font_body'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
           const SizedBox(height: 28),
           for (final font in LaniUiFont.settingsChoices) ...[
@@ -383,7 +383,7 @@ class _InfoPage extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.primary,
@@ -393,7 +393,7 @@ class _InfoPage extends StatelessWidget {
           Text(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.45,
               fontSize: 15,
@@ -425,7 +425,7 @@ class _SupplierInvitePage extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: LaniSurfaces.elevationSoft,
             ),
-            child: const Icon(
+            child: Icon(
               FLucideIcons.handshake,
               size: 44,
               color: Theme.of(context).colorScheme.primary,
@@ -438,7 +438,7 @@ class _SupplierInvitePage extends StatelessWidget {
           Text(
             strings.tr('onboarding_supplier_title'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.primary,
@@ -448,7 +448,7 @@ class _SupplierInvitePage extends StatelessWidget {
           Text(
             strings.tr('onboarding_supplier_body'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.45,
               fontSize: 15,
@@ -465,7 +465,7 @@ class _SupplierInvitePage extends StatelessWidget {
               child: Text(
                 strings.tr('onboarding_supplier_cta'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w700,
                   decoration: TextDecoration.underline,
@@ -477,7 +477,7 @@ class _SupplierInvitePage extends StatelessWidget {
           Text(
             strings.tr('onboarding_supplier_cta_hint'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
             ),

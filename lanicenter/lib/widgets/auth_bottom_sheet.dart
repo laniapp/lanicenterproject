@@ -497,8 +497,8 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                     ),
                     LaniSpringTap(
                       onTap: () => Navigator.pop(context, false),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
                         child: Icon(
                           FLucideIcons.x,
                           size: 20,

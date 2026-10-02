@@ -48,7 +48,7 @@ class CircularCategoryGrid extends ConsumerWidget {
                       'section_popular_categories',
                       s.tr('section_top_categories'),
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
                       color: Theme.of(context).colorScheme.onSurface,
@@ -61,7 +61,7 @@ class CircularCategoryGrid extends ConsumerWidget {
                   },
                   child: Text(
                     s.softMin('see_all', s.tr('see_all')),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
@@ -152,7 +152,7 @@ class PopularCategoryScroller extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(pad, 8, pad, 10),
           child: Text(
             s.softMin('section_popular_products', 'بەرهەمە بەناوبانگەکان'),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 14,
               color: Theme.of(context).colorScheme.onSurface,
@@ -221,7 +221,7 @@ class PopularCategoryScroller extends ConsumerWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           height: 1.15,

@@ -65,7 +65,7 @@ class DealsRail extends ConsumerWidget {
                   },
                   child: Text(
                     s.softMin('see_more', s.tr('see_all')),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
@@ -126,7 +126,7 @@ class DealsRail extends ConsumerWidget {
                               const Spacer(),
                               PriceText(
                                 num.tryParse('${p['price'] ?? 0}') ?? 0,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                 ),
                                 tight: true,
@@ -182,7 +182,7 @@ class _RailRetry extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 FLucideIcons.refreshCw,
                 size: 16,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -190,7 +190,7 @@ class _RailRetry extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 message,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,

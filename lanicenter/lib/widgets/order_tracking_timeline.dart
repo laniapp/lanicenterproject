@@ -94,7 +94,7 @@ class OrderTrackingTimeline extends StatelessWidget {
       children: [
         Text(
           s.tr('tracking_title'),
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         if (code != null && code.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -114,7 +114,7 @@ class OrderTrackingTimeline extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       FLucideIcons.truck,
                       size: 20,
                       color: Theme.of(context).colorScheme.primary,
@@ -123,7 +123,7 @@ class OrderTrackingTimeline extends StatelessWidget {
                     Expanded(
                       child: Text(
                         s.tr('tracking_code', {'code': code}),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -174,7 +174,7 @@ class OrderTrackingTimeline extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             s.tr('tracking_history'),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 13,
@@ -189,7 +189,7 @@ class OrderTrackingTimeline extends StatelessWidget {
               child: Text(
                 '${_fmt(e['at']?.toString())} · ${statusLabel(st)}'
                 '${note.isNotEmpty ? ' — $note' : ''}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.35,
@@ -315,13 +315,13 @@ class _StepDot extends StatelessWidget {
                 : LaniOcean.surface2,
       ),
       child: done
-          ? const Icon(FLucideIcons.check, size: 14, color: LaniOcean.onPrimary)
+          ? Icon(FLucideIcons.check, size: 14, color: LaniOcean.onPrimary)
           : active
               ? Center(
                   child: Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Theme.of(context).colorScheme.primary,
                     ),
@@ -426,7 +426,7 @@ class _EventRow extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.35,
@@ -437,7 +437,7 @@ class _EventRow extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       note!,
-                      style: const TextStyle(fontSize: 13, height: 1.35),
+                      style: TextStyle(fontSize: 13, height: 1.35),
                     ),
                   ],
                 ],

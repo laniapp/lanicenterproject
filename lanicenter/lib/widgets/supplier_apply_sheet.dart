@@ -119,7 +119,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
               children: [
                 Text(
                   s.tr('supplier_apply_form_title'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                     color: Theme.of(context).colorScheme.primary,
@@ -128,7 +128,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
                 const SizedBox(height: 6),
                 Text(
                   s.tr('supplier_apply_form_body'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
@@ -136,12 +136,12 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
                 const SizedBox(height: 18),
                 Text(
                   s.tr('supplier_apply_type'),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   s.tr('supplier_apply_type_hint'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.35,
                     fontSize: 13,
@@ -238,7 +238,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
           Padding(
             padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
             child: _busy
-                ? const Center(
+                ? Center(
                     child: SizedBox(
                       width: 22,
                       height: 22,

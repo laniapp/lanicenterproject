@@ -21,7 +21,7 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final src = source.trim();
-    if (src.isEmpty) return _initials();
+    if (src.isEmpty) return _initials(context);
 
     if (src.startsWith('data:image')) {
       try {
@@ -33,11 +33,11 @@ class ProfileAvatar extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => _initials(),
+            errorBuilder: (_, _, _) => _initials(context),
           ),
         );
       } catch (_) {
-        return _initials();
+        return _initials(context);
       }
     }
 
@@ -53,11 +53,11 @@ class ProfileAvatar extends StatelessWidget {
             width: size,
             height: size,
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => _initials(),
+            errorBuilder: (_, _, _) => _initials(context),
           ),
         );
       }
-      return _initials();
+      return _initials(context);
     }
 
     return ClipOval(
@@ -71,19 +71,20 @@ class ProfileAvatar extends StatelessWidget {
     );
   }
 
-  Widget _initials() {
+  Widget _initials(BuildContext context) {
     final initial = nameFallback.trim().isNotEmpty
         ? nameFallback.trim()[0].toUpperCase()
         : 'L';
+    final scheme = Theme.of(context).colorScheme;
     return CircleAvatar(
       radius: size / 2,
-      backgroundColor: LaniColors.primarySoft,
+      backgroundColor: scheme.primaryContainer,
       child: Text(
         initial,
         style: TextStyle(
           fontSize: size * 0.34,
           fontWeight: FontWeight.w800,
-          color: Theme.of(context).colorScheme.primary,
+          color: scheme.primary,
         ),
       ),
     );

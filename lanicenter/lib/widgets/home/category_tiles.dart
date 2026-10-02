@@ -42,7 +42,7 @@ class CategoryTiles extends ConsumerWidget {
               Expanded(
                 child: Text(
                   s.tr('section_top_categories'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
                     letterSpacing: -0.2,
@@ -63,7 +63,7 @@ class CategoryTiles extends ConsumerWidget {
                   decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme),
                   child: Text(
                     s.tr('see_all'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                       fontSize: 12.5,

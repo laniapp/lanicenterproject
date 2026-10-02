@@ -115,7 +115,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                 children: [
                   Text(
                     s.tr('inquiry_anonymous_hint'),
-                    style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.35),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.35),
                   ),
                   const SizedBox(height: 12),
                   LaniTextField(
@@ -130,7 +130,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                     const SizedBox(height: 8),
                     Text(
                       error!,
-                      style: const TextStyle(color: LaniColors.danger, fontSize: 13),
+                      style: TextStyle(color: LaniColors.danger, fontSize: 13),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -368,7 +368,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                   ? AppNetworkImage(url: logo, fit: BoxFit.cover)
                                   : Container(
                                       color: LaniColors.surfaceMuted,
-                                      child: const Icon(
+                                      child: Icon(
                                         FLucideIcons.store,
                                         size: 36,
                                       ),
@@ -382,7 +382,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                               children: [
                                 Text(
                                   name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 18,
                                   ),
@@ -391,7 +391,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                   const SizedBox(height: 2),
                                   Text(
                                     city,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       fontSize: 13,
                                     ),
@@ -415,7 +415,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           FLucideIcons.star,
                                           size: 16,
                                           color: LaniColors.accent,
@@ -425,7 +425,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                           ratingAvg == null
                                               ? '—'
                                               : ratingAvg.toStringAsFixed(1),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
@@ -434,7 +434,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                                           s.tr('reviews_count', {
                                             'count': '$reviewCount',
                                           }),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             fontSize: 12,
                                           ),
@@ -471,7 +471,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                             'count':
                                 '${(raw['followerCount'] as num).toInt()}',
                           }),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 12,
                           ),
@@ -481,7 +481,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                         const SizedBox(height: 12),
                         Text(
                           bio,
-                          style: const TextStyle(
+                          style: TextStyle(
                             height: 1.4,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
@@ -491,7 +491,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                       const SizedBox(height: 16),
                       Text(
                         s.tr('supplier_products'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                         ),
@@ -568,7 +568,7 @@ class _Chip extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Theme.of(context).colorScheme.primary,

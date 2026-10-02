@@ -39,7 +39,7 @@ class StoresSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
                   ),
@@ -56,7 +56,7 @@ class StoresSection extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           FLucideIcons.map,
                           size: 18,
                           color: Theme.of(context).colorScheme.primary,
@@ -64,7 +64,7 @@ class StoresSection extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           mapLabel ?? 'Map',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
@@ -122,7 +122,7 @@ class StoresSection extends StatelessWidget {
                                   store.localizedName(lang),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 13,
                                   ),
@@ -132,7 +132,7 @@ class StoresSection extends StatelessWidget {
                                   store.address,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     fontSize: 11,
                                   ),
@@ -141,8 +141,8 @@ class StoresSection extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const Padding(
-                          padding: EdgeInsetsDirectional.only(end: 8),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
                           child: Icon(
                             FLucideIcons.map,
                             size: 18,

@@ -357,7 +357,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               onTap: () => context.go('/cart'),
               child: LaniCountBadge(
                 count: cartCount,
-                child: const Icon(
+                child: Icon(
                   FLucideIcons.shoppingBag,
                   color: Theme.of(context).colorScheme.primary,
                 ),
@@ -368,7 +368,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               onTap: () => unawaited(showFilterBottomSheet(context)),
               child: LaniCountBadge(
                 dot: filter.hasActiveFilters && !filter.searchActive,
-                child: const Icon(FLucideIcons.listFilter, color: LaniColors.primary),
+                child: Icon(FLucideIcons.listFilter, color: LaniColors.primary),
               ),
             ),
           ],
@@ -466,7 +466,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme, selected: true),
                       child: Text(
                         _modeLabel(s),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Theme.of(context).colorScheme.primary,
@@ -482,7 +482,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           s.tr('search_understood_as', {'q': _rewritten}),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -502,7 +502,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         s.tr('search_result_count', {
                           'count': '$resultTotal',
                         }),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -516,7 +516,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       },
                       child: LaniMenuChip(
                         label: s.tr('filters'),
-                        leading: const Icon(FLucideIcons.listFilter),
+                        leading: Icon(FLucideIcons.listFilter),
                       ),
                     ),
                   ],
@@ -538,7 +538,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           child: LaniFilterChip(
                             label: q,
                             selected: false,
-                            avatar: const Icon(FLucideIcons.sparkles, size: 16),
+                            avatar: Icon(FLucideIcons.sparkles, size: 16),
                             onSelected: (_) => _applySuggestion(q),
                           ),
                         ),
@@ -582,7 +582,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                           'recent_searches',
                                           s.tr('recent_searches'),
                                         ),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w800,
                                         ),

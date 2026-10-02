@@ -217,7 +217,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                           ),
                           child: Text(
                             s.tr('reset'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w700,
                             ),
@@ -339,7 +339,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                       '${Money.display(_price.start, tight: true)} – ${Money.display(_price.end, tight: true)}',
                     ),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -537,7 +537,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
           for (final a in facetable) ...[
             Text(
               _facetLabel(a.attributeName, s),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 13,
@@ -584,7 +584,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
     );
   }
 }

@@ -233,13 +233,13 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
                   const SizedBox(width: 6),
                   Text(
                     '+${_c.country.dial}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 14,
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     FLucideIcons.chevronDown,
                     size: 18,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,

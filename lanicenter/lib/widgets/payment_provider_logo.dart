@@ -91,7 +91,7 @@ class PaymentProviderLogo extends StatelessWidget {
     final id = providerId.toUpperCase();
     final asset = PaymentAssets.logoFor(id);
     if (asset == null) {
-      return _fallback(id);
+      return _fallback(context, id);
     }
 
     final frame = _frame(id);
@@ -113,13 +113,13 @@ class PaymentProviderLogo extends StatelessWidget {
           alignment: Alignment.center,
           filterQuality: FilterQuality.high,
           isAntiAlias: true,
-          errorBuilder: (_, e, st) => _fallback(id, compact: true),
+          errorBuilder: (_, e, st) => _fallback(context, id, compact: true),
         ),
       ),
     );
   }
 
-  Widget _fallback(String id, {bool compact = false}) {
+  Widget _fallback(BuildContext context, String id, {bool compact = false}) {
     final frame = _frame(id);
     return SizedBox(
       width: frame.width,

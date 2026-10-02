@@ -112,7 +112,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             Expanded(
               child: Text(
                 s.tr('reviews_title'),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
               ),
             ),
             LaniSpringTap(
@@ -121,7 +121,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Text(
                   s.tr('write_review'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
@@ -135,7 +135,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               s.tr('review_need_purchase'),
-              style: const TextStyle(
+              style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 13,
                 height: 1.35,
@@ -148,25 +148,25 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
             child: Center(child: FCircularProgress(size: .sm)),
           )
         else if (_error != null)
-          Text(_error!, style: const TextStyle(color: LaniColors.danger))
+          Text(_error!, style: TextStyle(color: LaniColors.danger))
         else if (_count == 0 || _items.isEmpty) ...[
           Text(
             s.tr('reviews_empty'),
-            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
           ),
         ] else ...[
           Row(
             children: [
-              const Icon(FLucideIcons.star, color: kLaniStar, size: 22),
+              Icon(FLucideIcons.star, color: kLaniStar, size: 22),
               const SizedBox(width: 4),
               Text(
                 _avg == null ? '—' : _avg!.toStringAsFixed(1),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
               ),
               const SizedBox(width: 8),
               Text(
                 s.tr('reviews_count', {'count': '$_count'}),
-                style: const TextStyle(color: LaniColors.textMuted),
+                style: TextStyle(color: LaniColors.textMuted),
               ),
             ],
           ),
@@ -188,7 +188,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                         Expanded(
                           child: Text(
                             '${r['buyerName'] ?? ''}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
@@ -201,7 +201,7 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
                       const SizedBox(height: 4),
                       Text(
                         comment,
-                        style: const TextStyle(height: 1.35, fontSize: 14),
+                        style: TextStyle(height: 1.35, fontSize: 14),
                       ),
                     ],
                   ],

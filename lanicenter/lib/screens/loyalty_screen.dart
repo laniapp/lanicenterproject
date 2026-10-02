@@ -104,7 +104,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
                                 '${loyalty?['tier'] ?? 'BRONZE'}',
                               ),
                             }),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 22,
                             ),
@@ -135,7 +135,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
                                     children: [
                                       Text(
                                         s.tr('loyalty_how_earn_title'),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 15,
                                         ),
@@ -143,7 +143,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
                                       const SizedBox(height: 8),
                                       Text(
                                         s.tr('loyalty_how_earn_body'),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           height: 1.45,
                                           fontSize: 13.5,

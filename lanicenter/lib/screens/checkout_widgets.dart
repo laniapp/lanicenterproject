@@ -35,7 +35,7 @@ class _SummaryStep extends StatelessWidget {
                     trailing: PriceText(
                       cart.subtotal,
                       tight: true,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w900,
                         color: Theme.of(context).colorScheme.primary,
                       ),
@@ -48,7 +48,7 @@ class _SummaryStep extends StatelessWidget {
                       trailing: PriceText(
                         cart.savings,
                         tight: true,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: LaniColors.discount,
                           fontWeight: FontWeight.w800,
                         ),
@@ -99,7 +99,7 @@ class _SummaryStep extends StatelessWidget {
                                       name,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 15,
                                         height: 1.35,
@@ -108,7 +108,7 @@ class _SummaryStep extends StatelessWidget {
                                     const SizedBox(height: 6),
                                     Text(
                                       '×${line.quantity}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
                                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         height: 1.3,
@@ -118,7 +118,7 @@ class _SummaryStep extends StatelessWidget {
                                     PriceText(
                                       line.lineTotal,
                                       tight: true,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w800,
                                         color: Theme.of(context).colorScheme.primary,
                                       ),
@@ -233,7 +233,7 @@ class _AddressStep extends StatelessWidget {
             children: [
               Text(
                 s.tr('use_saved_address'),
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: TextStyle(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               LaniTgSection(
@@ -255,7 +255,7 @@ class _AddressStep extends StatelessWidget {
           label: s.tr('full_name'),
           hint: s.tr('full_name'),
           controller: name,
-          prefix: const Icon(FLucideIcons.user),
+          prefix: Icon(FLucideIcons.user),
           textInputAction: TextInputAction.next,
           textCapitalization: TextCapitalization.words,
           autofillHints: const [AutofillHints.name],
@@ -269,7 +269,7 @@ class _AddressStep extends StatelessWidget {
             labelText: s.tr('phone'),
             hintText: '07XXXXXXXXX',
             errorText: phoneError,
-            prefixIcon: const Icon(FLucideIcons.phone),
+            prefixIcon: Icon(FLucideIcons.phone),
           ),
           onChanged: (_) => onPhoneErrorClear(),
         ),
@@ -277,7 +277,7 @@ class _AddressStep extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             phoneError!,
-            style: const TextStyle(
+            style: TextStyle(
               color: LaniColors.danger,
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -289,7 +289,7 @@ class _AddressStep extends StatelessWidget {
           label: s.tr('governorate'),
           hint: s.tr('governorate'),
           controller: gov,
-          prefix: const Icon(FLucideIcons.mapPin),
+          prefix: Icon(FLucideIcons.mapPin),
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.addressState],
         ),
@@ -298,7 +298,7 @@ class _AddressStep extends StatelessWidget {
           label: s.tr('district'),
           hint: s.tr('district'),
           controller: district,
-          prefix: const Icon(FLucideIcons.building2),
+          prefix: Icon(FLucideIcons.building2),
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.addressCity],
         ),
@@ -308,7 +308,7 @@ class _AddressStep extends StatelessWidget {
           hint: s.tr('landmark'),
           controller: landmark,
           maxLines: 2,
-          prefix: const Icon(FLucideIcons.signpost),
+          prefix: Icon(FLucideIcons.signpost),
           textInputAction: TextInputAction.done,
           autofillHints: const [
             AutofillHints.streetAddressLine1,
@@ -432,7 +432,7 @@ class _PaymentStep extends StatelessWidget {
                       Expanded(
                         child: Text(
                           s.tr('checkout_secure_pay'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.onSurface,
@@ -444,7 +444,7 @@ class _PaymentStep extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     s.tr('total'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
@@ -454,7 +454,7 @@ class _PaymentStep extends StatelessWidget {
                   PriceText(
                     displayTotal,
                     tight: true,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 28,
                       color: Theme.of(context).colorScheme.primary,
@@ -467,7 +467,7 @@ class _PaymentStep extends StatelessWidget {
                         Expanded(
                           child: Text(
                             s.tr('subtotal'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
@@ -477,7 +477,7 @@ class _PaymentStep extends StatelessWidget {
                         PriceText(
                           cartTotal,
                           tight: true,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -492,7 +492,7 @@ class _PaymentStep extends StatelessWidget {
                         Expanded(
                           child: Text(
                             s.tr('you_save'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               color: LaniColors.discount,
                               fontWeight: FontWeight.w700,
@@ -502,7 +502,7 @@ class _PaymentStep extends StatelessWidget {
                         PriceText(
                           discount.toDouble(),
                           tight: true,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: LaniColors.discount,
@@ -519,7 +519,7 @@ class _PaymentStep extends StatelessWidget {
                     const SizedBox(height: 12),
                     Text(
                       s.tr('checkout_step_address'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -529,7 +529,7 @@ class _PaymentStep extends StatelessWidget {
                     if (deliveryName.isNotEmpty) ...[
                       Text(
                         deliveryName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                           height: 1.35,
@@ -540,7 +540,7 @@ class _PaymentStep extends StatelessWidget {
                     if (deliveryPhone.isNotEmpty) ...[
                       Text(
                         deliveryPhone,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.4,
@@ -553,7 +553,7 @@ class _PaymentStep extends StatelessWidget {
                         deliveryAddress,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           height: 1.45,
@@ -569,7 +569,7 @@ class _PaymentStep extends StatelessWidget {
               children: [
                 Text(
                   s.tr('payment_method'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
                   ),
@@ -577,7 +577,7 @@ class _PaymentStep extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   s.tr('checkout_pick_payment_hint'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
@@ -592,7 +592,7 @@ class _PaymentStep extends StatelessWidget {
                         Expanded(
                           child: Text(
                             s.tr('payment_methods_load_failed'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               color: LaniColors.danger,
                               height: 1.35,
@@ -608,7 +608,7 @@ class _PaymentStep extends StatelessWidget {
                             ),
                             child: Text(
                               s.tr('retry'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -623,7 +623,7 @@ class _PaymentStep extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
                       s.tr('payment_wallets_unavailable'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.35,
@@ -676,7 +676,7 @@ class _PaymentStep extends StatelessWidget {
               children: [
                 Text(
                   s.tr('coupon_code'),
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 LaniTextField(
@@ -689,7 +689,7 @@ class _PaymentStep extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     couponError!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: LaniColors.danger,
                       fontSize: 12,
                     ),
@@ -705,7 +705,7 @@ class _PaymentStep extends StatelessWidget {
                             'code': '${couponQuote!['code'] ?? ''}',
                             'discount': '${discount ?? 0}',
                           }),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: LaniColors.success,
                             fontWeight: FontWeight.w700,
                           ),
@@ -720,7 +720,7 @@ class _PaymentStep extends StatelessWidget {
                           ),
                           child: Text(
                             s.tr('coupon_clear'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w700,
                             ),
@@ -732,7 +732,7 @@ class _PaymentStep extends StatelessWidget {
                   if (quotedTotal != null)
                     Text(
                       s.tr('coupon_new_total', {'total': '$quotedTotal'}),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                 ],
               ],

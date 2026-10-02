@@ -243,11 +243,11 @@ class ProductCard extends ConsumerWidget {
             fadeOutDuration: const Duration(milliseconds: 180),
             fadeInCurve: Curves.easeOutCubic,
             placeholder: (_, _) => const ShimmerBox(height: double.infinity),
-            errorWidget: (_, _, _) => const Center(
+            errorWidget: (_, _, _) => Center(
               child: Icon(FLucideIcons.imageOff, color: LaniColors.textMuted),
             ),
           )
-        : const Center(
+        : Center(
             child: Icon(FLucideIcons.imageOff, color: LaniColors.textMuted),
           );
     if (!enableHero) return image;
@@ -270,7 +270,7 @@ class _Badge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           color: LaniOcean.onPrimary,
           fontWeight: FontWeight.w800,
           fontSize: 11,

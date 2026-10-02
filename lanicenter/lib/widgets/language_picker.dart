@@ -67,7 +67,7 @@ class LanguagePickerButton extends ConsumerWidget {
               leading: LanguageFlag(value, size: value == AppLang.ar ? 44 : 28),
               showDivider: i < kBuyerLangs.length - 1,
               trailing: selected
-                  ? const Icon(
+                  ? Icon(
                       FLucideIcons.check,
                       color: Theme.of(context).colorScheme.primary,
                       size: 20,
@@ -103,7 +103,7 @@ class LanguagePickerButton extends ConsumerWidget {
           const SizedBox(width: 4),
           Text(
             languageShortCode(lang),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 12,
               color: Theme.of(context).colorScheme.primary,

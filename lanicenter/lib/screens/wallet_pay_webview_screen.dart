@@ -426,7 +426,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         FLucideIcons.circleCheck,
                         size: 72,
                         color: LaniColors.success,
@@ -435,7 +435,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                       Text(
                         s.tr('payment_return_title'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
                         ),
@@ -452,7 +452,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
     final body = Column(
       children: [
         if (_loading && !_done)
-          const LaniSoftProgress(
+          LaniSoftProgress(
             height: 2,
             color: Theme.of(context).colorScheme.primary,
           ),
@@ -496,7 +496,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: LaniOcean.onPrimary,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 16,
@@ -510,7 +510,7 @@ class _WalletPayWebViewScreenState extends ConsumerState<WalletPayWebViewScreen>
                     ),
                   ),
                   if (_loading && !_done)
-                    const LaniSoftProgress(
+                    LaniSoftProgress(
                       height: 2,
                       color: Theme.of(context).colorScheme.primary,
                     ),

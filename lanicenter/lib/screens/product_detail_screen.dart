@@ -135,7 +135,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
       body: async.when(
         loading: () => Padding(
           padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),
-          child: const Center(child: ShimmerBox(height: 240, width: 240)),
+          child: Center(child: ShimmerBox(height: 240, width: 240)),
         ),
         error: (e, _) => Padding(
           padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),
@@ -329,7 +329,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                         s.tr('off_percent', {
                                           'pct': '${product.discountPercent}',
                                         }),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: LaniOcean.onPrimary,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12,
@@ -401,7 +401,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(
+                                              Icon(
                                                 FLucideIcons.star,
                                                 size: 14,
                                                 color: Theme.of(context).colorScheme.onSurface,
@@ -410,7 +410,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               Text(
                                                 _reviewAvg!
                                                     .toStringAsFixed(1),
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontWeight: FontWeight.w800,
                                                   fontSize: 12,
                                                 ),
@@ -479,7 +479,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                       }
                                       return Text(
                                         line,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -583,7 +583,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                                 'n':
                                                     '${product.variants.length}',
                                               }),
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                                                 fontWeight: FontWeight.w600,
                                                 fontSize: 12,
@@ -649,7 +649,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               Expanded(
                                                 child: Text(
                                                   '${s.tr('variations_count', {'n': '${product.variants.length}'})} — ${s.tr('choose_models_cta')}',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontWeight: FontWeight.w700,
                                                     fontSize: 14,
                                                   ),
@@ -672,7 +672,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   index: 8,
                                   child: Text(
                                     s.tr('description'),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 16,
                                     ),
@@ -711,7 +711,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               overflow: _descExpanded || !long
                                                   ? TextOverflow.visible
                                                   : TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 height: 1.5,
                                                 fontSize: 15,
                                                 color: Theme.of(context).colorScheme.onSurface,
@@ -733,7 +733,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                                   _descExpanded
                                                       ? s.tr('read_less')
                                                       : s.tr('read_more'),
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     color: Theme.of(context).colorScheme.primary,
                                                     fontWeight: FontWeight.w700,
                                                   ),

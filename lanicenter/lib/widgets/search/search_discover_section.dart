@@ -58,7 +58,7 @@ class SearchDiscoverSection extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(pad, 8, pad, 10),
               child: Text(
                 s.softMin('search_trending', 'گەڕانی ترێند'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: Theme.of(context).colorScheme.onSurface,
@@ -273,7 +273,7 @@ class _TrendCard extends StatelessWidget {
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                   height: 1.2,

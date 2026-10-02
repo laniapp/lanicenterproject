@@ -81,7 +81,7 @@ class MoqPriceBlock extends StatelessWidget {
               padding: EdgeInsets.only(bottom: compact ? 1 : 4),
               child: Text(
                 s.t('per_unit'),
-                style: const TextStyle(
+                style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
@@ -99,7 +99,7 @@ class MoqPriceBlock extends StatelessWidget {
           ),
           child: Text(
             s.t('active_tier', {'tier': _tierLabel(resolved.tier)}),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -110,7 +110,7 @@ class MoqPriceBlock extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             s.t('moq_pricing'),
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            style: TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
           ...tiers.map((t) {
@@ -172,7 +172,7 @@ class MoqPriceBlock extends StatelessWidget {
             children: [
               Text(
                 s.t('you_save'),
-                style: const TextStyle(
+                style: TextStyle(
                   color: LaniColors.discount,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
@@ -183,7 +183,7 @@ class MoqPriceBlock extends StatelessWidget {
                 child: PriceText(
                   savings,
                   tight: true,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: LaniColors.discount,
                     fontWeight: FontWeight.w800,
                     fontSize: 13,

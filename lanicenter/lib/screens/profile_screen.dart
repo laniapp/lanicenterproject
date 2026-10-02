@@ -358,7 +358,7 @@ class _CenteredAccountHero extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 22,
             color: Theme.of(context).colorScheme.onSurface,
@@ -371,7 +371,7 @@ class _CenteredAccountHero extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -382,7 +382,7 @@ class _CenteredAccountHero extends StatelessWidget {
           Text(
             phoneLabel,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -409,7 +409,7 @@ class _CenteredGuestHero extends StatelessWidget {
         Text(
           s.tr('profile_guest_name'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 22,
             color: Theme.of(context).colorScheme.onSurface,
@@ -419,7 +419,7 @@ class _CenteredGuestHero extends StatelessWidget {
         Text(
           s.tr('profile_guest_hint'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -502,7 +502,7 @@ class _MenuTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 child: Text(
                   badge!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,

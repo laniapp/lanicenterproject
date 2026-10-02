@@ -173,7 +173,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           children: [
             Text(
               s.tr('totp_setup_hint'),
-              style: const TextStyle(
+              style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.4,
               ),
@@ -321,7 +321,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 ),
                                 child: Text(
                                   s.tr('profile_change_photo'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Theme.of(context).colorScheme.primary,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -369,7 +369,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               _changingPassword
                                   ? s.tr('profile_cancel')
                                   : s.tr('profile_change_password'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -408,7 +408,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     children: [
                       Text(
                         s.tr('totp_title'),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -437,7 +437,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   const SizedBox(height: 12),
                   Text(
                     _error!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: LaniColors.danger,
                       fontWeight: FontWeight.w600,
                     ),

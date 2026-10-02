@@ -57,7 +57,7 @@ class _ProductFeatureRow extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -113,7 +113,7 @@ class _SellerRow extends ConsumerWidget {
                       : Container(
                           color: LaniColors.primary.withValues(alpha: 0.12),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             FLucideIcons.store,
                             size: 20,
                             color: Theme.of(context).colorScheme.primary,
@@ -131,7 +131,7 @@ class _SellerRow extends ConsumerWidget {
                       displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: Theme.of(context).colorScheme.primary,
                         fontSize: 14,
@@ -142,7 +142,7 @@ class _SellerRow extends ConsumerWidget {
                         viewLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
@@ -216,7 +216,7 @@ class _ModelPreviewStrip extends StatelessWidget {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         color: LaniColors.accent.withValues(alpha: 0.92),
-                        child: const Icon(
+                        child: Icon(
                           FLucideIcons.check,
                           size: 14,
                           color: LaniOcean.onPrimary,
@@ -293,7 +293,7 @@ class _SpecRow extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
@@ -302,7 +302,7 @@ class _SpecRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -382,12 +382,12 @@ class _InquirySheetState extends State<_InquirySheet> {
         children: [
           Text(
             widget.title,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
           ),
           const SizedBox(height: 8),
           Text(
             widget.subtitle,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.35,
               fontSize: 13,
@@ -406,7 +406,7 @@ class _InquirySheetState extends State<_InquirySheet> {
             const SizedBox(height: 8),
             Text(
               _error!,
-              style: const TextStyle(color: LaniColors.danger, fontSize: 13),
+              style: TextStyle(color: LaniColors.danger, fontSize: 13),
             ),
           ],
           const SizedBox(height: 12),
@@ -538,7 +538,7 @@ class _OrderProtectionCard extends ConsumerWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 FLucideIcons.shieldCheck,
                 color: Theme.of(context).colorScheme.primary,
                 size: 22,
@@ -550,7 +550,7 @@ class _OrderProtectionCard extends ConsumerWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
@@ -559,7 +559,7 @@ class _OrderProtectionCard extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         body,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           height: 1.35,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

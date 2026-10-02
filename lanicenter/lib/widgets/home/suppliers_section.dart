@@ -48,7 +48,7 @@ class SuppliersSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 18,
                   ),
@@ -66,7 +66,7 @@ class SuppliersSection extends StatelessWidget {
                   ),
                   child: Text(
                     allLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                     ),
@@ -205,7 +205,7 @@ class _SupplierCardTile extends StatelessWidget {
                           productsLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                             fontSize: 11,
@@ -237,7 +237,7 @@ class _LetterAvatar extends StatelessWidget {
       child: Center(
         child: Text(
           letter,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w900,
             fontSize: 28,
             color: Theme.of(context).colorScheme.primary,

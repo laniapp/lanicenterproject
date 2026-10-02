@@ -439,7 +439,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                   Text(
                     s.tr('support_csat_body'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       height: 1.35,
                     ),
@@ -577,7 +577,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         ),
       ],
       child: _loading
-          ? const Center(
+          ? Center(
               child: FCircularProgress(),
             )
           : _error != null && session == null
@@ -612,13 +612,13 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                           child: Row(
                             children: [
-                              const Icon(FLucideIcons.wifiOff,
+                              Icon(FLucideIcons.wifiOff,
                                   size: 18, color: LaniOcean.warningDeep),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   s.tr('support_connection_lost'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: LaniOcean.warningInk,
@@ -634,7 +634,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                                   ),
                                   child: Text(
                                     s.tr('retry'),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: Theme.of(context).colorScheme.primary,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -732,7 +732,7 @@ class _HeaderBar extends StatelessWidget {
             height: 40,
             child: DecoratedBox(
               decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-              child: const Center(
+              child: Center(
                 child: Icon(FLucideIcons.headset, color: LaniColors.primary),
               ),
             ),
@@ -744,7 +744,7 @@ class _HeaderBar extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                   ),
@@ -768,7 +768,7 @@ class _HeaderBar extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           color: LaniOcean.slate,
                         ),
@@ -818,7 +818,7 @@ class _TypingIndicator extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: LaniOcean.slate,
@@ -870,7 +870,7 @@ class _Bubble extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
                     message.senderName!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: Theme.of(context).colorScheme.primary,
@@ -1039,13 +1039,13 @@ class _ErrorPane extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(FLucideIcons.headset,
+              Icon(FLucideIcons.headset,
                   size: 48, color: LaniColors.primary),
               const SizedBox(height: 12),
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.35,
                 ),

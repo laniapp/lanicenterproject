@@ -112,7 +112,7 @@ class ProductVariantPicker extends StatelessWidget {
             decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
             child: Text(
               '$selectedLabel: $attrs',
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ),
           const SizedBox(height: 14),
@@ -120,7 +120,7 @@ class ProductVariantPicker extends StatelessWidget {
         if (colors.isNotEmpty) ...[
           Text(
             colorLabel,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -164,7 +164,7 @@ class ProductVariantPicker extends StatelessWidget {
         if (sizes.isNotEmpty) ...[
           Text(
             sizeLabel,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
           ),
           const SizedBox(height: 10),
           Wrap(

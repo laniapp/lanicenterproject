@@ -127,7 +127,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
             Expanded(
               child: Text(
                 s.tr('seller_reviews_title'),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
               ),
             ),
             LaniSpringTap(
@@ -136,7 +136,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Text(
                   s.tr('rate_seller'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,
                   ),
@@ -148,7 +148,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
         if (_sellerName.isNotEmpty)
           Text(
             _sellerName,
-            style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
           ),
         if (_loading)
           const Padding(
@@ -156,21 +156,21 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
             child: Center(child: FCircularProgress(size: .sm)),
           )
         else if (_error != null)
-          Text(_error!, style: const TextStyle(color: LaniColors.danger))
+          Text(_error!, style: TextStyle(color: LaniColors.danger))
         else ...[
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(FLucideIcons.star, color: kLaniStar, size: 20),
+              Icon(FLucideIcons.star, color: kLaniStar, size: 20),
               const SizedBox(width: 4),
               Text(
                 _avg == null ? '—' : _avg!.toStringAsFixed(1),
-                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
               ),
               const SizedBox(width: 8),
               Text(
                 s.tr('reviews_count', {'count': '$_count'}),
-                style: const TextStyle(color: LaniColors.textMuted),
+                style: TextStyle(color: LaniColors.textMuted),
               ),
             ],
           ),
@@ -178,7 +178,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
           if (_items.isEmpty)
             Text(
               s.tr('seller_reviews_empty'),
-              style: const TextStyle(color: LaniColors.textMuted),
+              style: TextStyle(color: LaniColors.textMuted),
             )
           else
             ..._items.take(5).map((r) {
@@ -199,7 +199,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
                           child: Text(
                             '${r['buyerName'] ?? ''}',
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 12,
                             ),
@@ -209,7 +209,7 @@ class _SellerReviewsSectionState extends ConsumerState<SellerReviewsSection> {
                     ),
                     if (comment.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Text(comment, style: const TextStyle(fontSize: 13)),
+                      Text(comment, style: TextStyle(fontSize: 13)),
                     ],
                   ],
                 ),

@@ -637,7 +637,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
               'Securely enter your card information to proceed with payment.',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
               height: 1.45,
               fontSize: 13,
@@ -745,7 +745,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                     'qi_card_secure_note',
                     'All payment data is transmitted securely. CVC is never saved.',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     height: 1.35,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -771,7 +771,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
               children: [
                 Text(
                   s.tr('payment_code_label'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -781,7 +781,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                 const SizedBox(height: 6),
                 SelectableText(
                   code,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 18,
                     letterSpacing: 0.8,
@@ -877,7 +877,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                         }),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 18,
                           color: Theme.of(context).colorScheme.primary,
@@ -908,7 +908,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                         PriceText(
                           widget.total,
                           tight: true,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 24,
                             color: Theme.of(context).colorScheme.primary,
@@ -922,7 +922,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                           Text(
                             _waitingCopy(s),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                               height: 1.45,
                               fontSize: 13,
@@ -948,7 +948,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                               ),
                               child: Text(
                                 s.tr('retry'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: Theme.of(context).colorScheme.primary,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -968,7 +968,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                                   Text(
                                     s.tr('payment_fib_scan_hint'),
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       height: 1.4,
                                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -988,7 +988,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                           Text(
                             hint,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               height: 1.4,
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1003,7 +1003,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                           Text(
                             s.tr('payment_link_missing'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               height: 1.45,
                               color: LaniColors.danger,
@@ -1016,7 +1016,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                             'payment_status_label',
                             {'status': _statusLabel(s)},
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             height: 1.35,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,

@@ -56,7 +56,7 @@ class RecentOrderRail extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     FLucideIcons.refreshCw,
                     size: 16,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -64,7 +64,7 @@ class RecentOrderRail extends ConsumerWidget {
                   const SizedBox(width: 6),
                   Text(
                     s.tr('retry'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
@@ -135,7 +135,7 @@ class RecentOrderRail extends ConsumerWidget {
                             isActive
                                 ? s.tr('section_track_order')
                                 : s.tr('section_previous_order'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
                               color: Theme.of(context).colorScheme.onSurface,
@@ -146,7 +146,7 @@ class RecentOrderRail extends ConsumerWidget {
                             label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
@@ -160,7 +160,7 @@ class RecentOrderRail extends ConsumerWidget {
                         total,
                         tight: true,
                         convert: false,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.primary,

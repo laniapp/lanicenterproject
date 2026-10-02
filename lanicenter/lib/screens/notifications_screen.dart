@@ -87,7 +87,7 @@ class NotificationsScreen extends ConsumerWidget {
                               height: 42,
                               child: DecoratedBox(
                                 decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-                                child: const Center(
+                                child: Center(
                                   child: Icon(
                                     FLucideIcons.bell,
                                     color: Theme.of(context).colorScheme.primary,

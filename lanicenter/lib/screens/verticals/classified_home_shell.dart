@@ -82,7 +82,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
                             children: [
                               Text(
                                 title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: LaniOcean.onPrimary,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 18,
@@ -166,7 +166,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
                   'vertical_shell_soon',
                   'ئەم بەشە بەم زووانە بە تەواوی چالاک دەبێت — ئێستا دەتوانیت کاتالۆگی لانی بگەڕێیت.',
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 13,
                   height: 1.35,

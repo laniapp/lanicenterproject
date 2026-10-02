@@ -181,7 +181,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                             onTap: () => context.go('/cart'),
                             child: LaniCountBadge(
                               count: cartCount,
-                              child: const Icon(
+                              child: Icon(
                                 FLucideIcons.shoppingBag,
                                 color: Theme.of(context).colorScheme.primary,
                               ),
@@ -261,7 +261,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                           decoration: LaniSurfaces.panel(),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 FLucideIcons.tag,
                                 color: Theme.of(context).colorScheme.primary,
                               ),
@@ -269,7 +269,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                               Expanded(
                                 child: Text(
                                   s.tr('view_all_deals'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
                                   ),
@@ -344,7 +344,7 @@ class _DealsCountdownBanner extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: LaniOcean.onPrimary,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
@@ -390,7 +390,7 @@ class _Unit extends StatelessWidget {
           children: [
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 color: LaniOcean.onPrimary,
                 fontWeight: FontWeight.w800,
                 fontSize: 20,

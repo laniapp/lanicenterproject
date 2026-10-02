@@ -609,7 +609,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       s.tr('checkout_subtitle'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -769,7 +769,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           const SizedBox(height: 14),
                           Text(
                             s.tr('please_wait'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),

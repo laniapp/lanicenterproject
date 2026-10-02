@@ -236,7 +236,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                                               total,
                                               tight: true,
                                               convert: false,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontWeight: FontWeight.w800,
                                                 color: Theme.of(context).colorScheme.primary,
                                                 fontSize: 13.5,

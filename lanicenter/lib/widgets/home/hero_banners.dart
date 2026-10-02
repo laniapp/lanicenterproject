@@ -507,7 +507,7 @@ class _HeroRetry extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     FLucideIcons.refreshCw,
                     size: 18,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -515,7 +515,7 @@ class _HeroRetry extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     message,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                     ),

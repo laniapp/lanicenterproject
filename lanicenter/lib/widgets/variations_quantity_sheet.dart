@@ -363,7 +363,7 @@ class _VariationsQuantitySheetState
                                 color: LaniOcean.ink.withValues(alpha: 0.55),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 FLucideIcons.maximize,
                                 size: 14,
                                 color: LaniOcean.onPrimary,
@@ -382,7 +382,7 @@ class _VariationsQuantitySheetState
                     children: [
                       Text(
                         s.tr('variations_sheet_title'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                         ),
@@ -393,7 +393,7 @@ class _VariationsQuantitySheetState
                           _rowLabel(preview, lang.code),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w600,
@@ -433,7 +433,7 @@ class _VariationsQuantitySheetState
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
             child: Text(
               s.tr('variations_multi_hint'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 height: 1.35,
@@ -560,7 +560,7 @@ class _VariationsQuantitySheetState
                                     color: LaniOcean.ink.withValues(alpha: 0.45),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     FLucideIcons.maximize,
                                     size: 16,
                                     color: LaniOcean.onPrimary,
@@ -582,7 +582,7 @@ class _VariationsQuantitySheetState
                                     ),
                                     child: Text(
                                       '×$q',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: LaniOcean.onPrimary,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12,
@@ -605,7 +605,7 @@ class _VariationsQuantitySheetState
                                 _rowLabel(v, lang.code),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 13,
                                 ),
@@ -643,7 +643,7 @@ class _VariationsQuantitySheetState
                                 child: disabled
                                     ? Text(
                                         s.tr('out_of_stock'),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: LaniColors.danger,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w800,
@@ -701,7 +701,7 @@ class _VariationsQuantitySheetState
                                 'models': '$_selectedModels',
                                 'qty': '$total',
                               }),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -710,13 +710,13 @@ class _VariationsQuantitySheetState
                     ),
                     Text(
                       s.tr('subtotal'),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(width: 8),
                     PriceText(
                       _subtotal,
                       tight: true,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 18,
                         color: Theme.of(context).colorScheme.primary,

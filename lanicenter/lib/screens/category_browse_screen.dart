@@ -206,7 +206,7 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
             onTap: () => context.go('/cart'),
             child: LaniCountBadge(
               count: cartCount,
-              child: const Icon(FLucideIcons.shoppingBag, color: LaniColors.primary),
+              child: Icon(FLucideIcons.shoppingBag, color: LaniColors.primary),
             ),
           ),
         ],

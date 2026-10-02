@@ -52,7 +52,7 @@ class SponsoredSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                     letterSpacing: -0.2,
@@ -67,7 +67,7 @@ class SponsoredSection extends StatelessWidget {
                   },
                   child: Text(
                     viewAllLabel!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
@@ -126,7 +126,7 @@ class SponsoredSection extends StatelessWidget {
                           ),
                           child: Text(
                             badgeLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: LaniOcean.onPrimary,
                               fontWeight: FontWeight.w800,
                               fontSize: 10,
@@ -145,7 +145,7 @@ class SponsoredSection extends StatelessWidget {
                               hero.localizedName(lang),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: LaniOcean.onPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 13,
@@ -153,7 +153,7 @@ class SponsoredSection extends StatelessWidget {
                             ),
                             Text(
                               Money.format(hero.price),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: LaniOcean.onPrimary,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12,

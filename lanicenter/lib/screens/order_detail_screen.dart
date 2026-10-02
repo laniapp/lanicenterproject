@@ -310,7 +310,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       '\u2066${orderId.length > 8 ? orderId.substring(0, 8).toUpperCase() : orderId.toUpperCase()}\u2069',
                 }),
                 textAlign: TextAlign.start,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
                   color: Theme.of(context).colorScheme.primary,
@@ -328,7 +328,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     'status': _paymentStatusLabel(s.valueOrNull, payStatus),
                   }),
                   textAlign: TextAlign.start,
-                  style: const TextStyle(color: LaniColors.textMuted),
+                  style: TextStyle(color: LaniColors.textMuted),
                 ),
               ],
               const SizedBox(height: 16),
@@ -367,7 +367,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       height: 44,
                       child: DecoratedBox(
                         decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             FLucideIcons.messageCircle,
                             color: Theme.of(context).colorScheme.primary,
@@ -425,7 +425,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                         .isNotEmpty
                                     ? '${order['customerName']}'
                                     : s.tr('shipping_address'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 15,
                                   height: 1.35,
@@ -437,7 +437,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                 const SizedBox(height: 6),
                                 Text(
                                   '${order['phone']}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     height: 1.4,
                                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -461,7 +461,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                     padding: const EdgeInsets.only(top: 8),
                                     child: Text(
                                       line,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
                                         height: 1.45,
                                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -592,7 +592,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       children: [
                         Text(
                           s.tr('map_tracking_title'),
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          style: TextStyle(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 8),
                         if (markers.isNotEmpty) ...[
@@ -691,7 +691,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                           ),
                           trailing: Text(
                             '×$qty',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
@@ -709,7 +709,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 children: [
                   Text(
                     s.tr('subtotal'),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   const Spacer(),
                   PriceText(total, tight: true, convert: false),
@@ -798,7 +798,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 const SizedBox(height: 12),
                 Text(
                   s.tr('return_order_done'),
-                  style: const TextStyle(color: LaniColors.textMuted),
+                  style: TextStyle(color: LaniColors.textMuted),
                 ),
               ],
                 ],
@@ -872,12 +872,12 @@ class _RatePromptCardState extends ConsumerState<_RatePromptCard> {
           children: [
             Text(
               s.tr('rate_prompt_title'),
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
             const SizedBox(height: 4),
             Text(
               s.tr('rate_prompt_body'),
-              style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.35),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.35),
             ),
             const SizedBox(height: 10),
             Row(

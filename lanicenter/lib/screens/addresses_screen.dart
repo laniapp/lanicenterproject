@@ -129,7 +129,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                               BorderRadius.circular(22),
                                           boxShadow: LaniSurfaces.elevationSoft,
                                         ),
-                                        child: const Icon(
+                                        child: Icon(
                                           FLucideIcons.mapPin,
                                           color: Theme.of(context).colorScheme.primary,
                                           size: 22,
@@ -353,7 +353,7 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
                       widget.initial == null
                           ? s.tr('add_address')
                           : s.tr('edit_address'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 18,
                         color: Theme.of(context).colorScheme.primary,
@@ -385,7 +385,7 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
                       const SizedBox(height: 6),
                       Text(
                         _phoneError!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: LaniColors.danger,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
