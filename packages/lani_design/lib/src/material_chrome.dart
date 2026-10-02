@@ -594,13 +594,19 @@ ThemeData laniApplyMaterialChrome(
       ),
     ),
     menuTheme: MenuThemeData(
+      // m3.material.io/components/menus — soft surface, no outline/elevation.
       style: MenuStyle(
         backgroundColor: WidgetStateProperty.all(surface),
         elevation: WidgetStateProperty.all(0),
+        shadowColor: WidgetStateProperty.all(Colors.transparent),
+        surfaceTintColor: WidgetStateProperty.all(Colors.transparent),
         shape: WidgetStateProperty.all(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LaniM3.radiusMd),
           ),
+        ),
+        padding: WidgetStateProperty.all(
+          const EdgeInsets.symmetric(vertical: 8),
         ),
       ),
     ),
@@ -608,15 +614,33 @@ ThemeData laniApplyMaterialChrome(
       color: surface,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LaniM3.radiusMd),
       ),
+      textStyle: type(color: ink, weight: FontWeight.w600, size: 14),
+      labelTextStyle: WidgetStateProperty.all(
+        type(color: ink, weight: FontWeight.w600, size: 14),
+      ),
     ),
     datePickerTheme: DatePickerThemeData(
+      // m3.material.io/components/date-pickers — soft dialog, filled selection.
       backgroundColor: surface,
       headerBackgroundColor: brandPrimary,
       headerForegroundColor: scheme.onPrimary,
+      headerHeadlineStyle: type(
+        color: scheme.onPrimary,
+        weight: FontWeight.w800,
+        size: 32,
+      ),
+      headerHelpStyle: type(
+        color: scheme.onPrimary,
+        weight: FontWeight.w600,
+        size: 14,
+      ),
       surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shadowColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LaniM3.radiusLg),
       ),
@@ -626,18 +650,49 @@ ThemeData laniApplyMaterialChrome(
       }),
       dayForegroundColor: WidgetStateProperty.resolveWith((s) {
         if (s.contains(WidgetState.selected)) return scheme.onPrimary;
+        if (s.contains(WidgetState.disabled)) {
+          return ink.withValues(alpha: 0.38);
+        }
         return ink;
       }),
+      dayShape: WidgetStateProperty.all(const CircleBorder()),
       todayForegroundColor: WidgetStateProperty.all(brandPrimary),
+      todayBackgroundColor: WidgetStateProperty.resolveWith((s) {
+        if (s.contains(WidgetState.selected)) return brandPrimary;
+        return selectedPill;
+      }),
       todayBorder: BorderSide.none,
+      weekdayStyle: type(color: muted, weight: FontWeight.w600, size: 12),
+      yearBackgroundColor: WidgetStateProperty.resolveWith((s) {
+        if (s.contains(WidgetState.selected)) return brandPrimary;
+        return null;
+      }),
+      yearForegroundColor: WidgetStateProperty.resolveWith((s) {
+        if (s.contains(WidgetState.selected)) return scheme.onPrimary;
+        return ink;
+      }),
+      rangeSelectionBackgroundColor: selectedPill,
+      rangeSelectionOverlayColor: WidgetStateProperty.all(
+        selectedPill.withValues(alpha: 0.24),
+      ),
+      dividerColor: Colors.transparent,
     ),
     timePickerTheme: TimePickerThemeData(
+      // m3.material.io/components/time-pickers — soft dial + container chips.
       backgroundColor: surface,
+      elevation: 0,
+      dialBackgroundColor: scheme.surfaceContainerHighest,
       dialHandColor: brandPrimary,
+      dialTextColor: ink,
       hourMinuteColor: scheme.secondaryContainer,
       hourMinuteTextColor: scheme.onSecondaryContainer,
+      hourMinuteShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(LaniM3.radiusSm),
+      ),
       dayPeriodColor: scheme.secondaryContainer,
       dayPeriodTextColor: scheme.onSecondaryContainer,
+      dayPeriodShape: const StadiumBorder(),
+      dayPeriodBorderSide: BorderSide.none,
       entryModeIconColor: brandPrimary,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LaniM3.radiusLg),

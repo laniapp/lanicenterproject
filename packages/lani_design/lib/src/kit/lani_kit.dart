@@ -133,6 +133,7 @@ class LaniPrimaryIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final enabled = onPress != null && !busy;
     final radius = borderRadius ?? 999;
     final child = LaniSpringTap(
@@ -141,8 +142,8 @@ class LaniPrimaryIconButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: enabled
-              ? LaniBrandTokens.primary
-              : LaniBrandTokens.primary.withValues(alpha: 0.55),
+              ? scheme.primary
+              : scheme.primary.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(radius),
           boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
         ),
@@ -158,7 +159,7 @@ class LaniPrimaryIconButton extends StatelessWidget {
                       size: .sm,
                       style: FCircularProgressStyle(
                         iconStyle: IconThemeData(
-                          color: LaniOcean.onPrimary,
+                          color: scheme.onPrimary,
                           size: iconSize,
                         ),
                       ),
@@ -167,7 +168,7 @@ class LaniPrimaryIconButton extends StatelessWidget {
                 : Icon(
                     icon,
                     size: iconSize,
-                    color: LaniOcean.onPrimary,
+                    color: scheme.onPrimary,
                   ),
           ),
         ),

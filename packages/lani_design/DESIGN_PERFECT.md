@@ -202,6 +202,9 @@ rule lives in `packages/lani_design`. Apps only compose.
 - [x] SearchBar + SearchView + DropdownMenu + MenuButton → M3 soft surfaces
 - [x] Kit `LaniSearchField` → ColorScheme surfaceContainerLowest
 - [x] Kit `LaniPanel` / `LaniChoiceCard` → cardM3 / groupedSectionM3 roles
-- [ ] Remaining M3 Expressive components (carousels / date-picker chrome /
-      menu density polish…) → match m3.material.io end-to-end
-- [ ] Phone install + visual sign-off (user) — never PRO_M2/IPTV
+- [x] Hero carousel → 16dp corners + secondaryContainer dots
+- [x] DatePicker / TimePicker themes → M3 soft fill, range/today pills, no outline
+- [x] Menu / PopupMenu → soft surface, zero elevation/shadow
+- [x] Kit `LaniPrimaryIconButton` → ColorScheme primary / onPrimary
+- [ ] Remaining density / carousel media polish vs m3.material.io
+- [ ] Device install + visual sign-off (user) — never PRO_M2/IPTV
