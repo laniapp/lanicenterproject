@@ -56,3 +56,50 @@ This is the product contract for `packages/lani_pos` + `lanicenter_pos`.
 ## Packaging
 
 Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lanicenter_pos`).
+
+## Deep plan (phone ↔ Windows perfect parity)
+
+### Phase A — Contract & gates (done in code)
+1. Document SoT: live sync for sales; Drive for catalog/photo handoff.
+2. Centralize capabilities in `PosPlatform` (camera, stickers, Server Manager, window chrome, device name).
+3. Data-entry mode on both phone and Windows; till mode default on desktop.
+4. Conflict UX: confirm live sync + Drive overlap; block emergency restore while sync ON.
+
+### Phase B — Shared product features (verify on both hosts)
+1. Login, roles, dashboard, products, categories, customers, debt, inventory, reports.
+2. Cashier on both when data-entry mode is off.
+3. Barcode / price labels: PDF on both; sticker printers desktop-only.
+4. Product photos: gallery both; camera capture phone-only.
+5. Device Security when cloud sync is enabled.
+
+### Phase C — Sync paths
+1. **Preferred:** live JWT sync on every till that sells (same API URL, auto login).
+2. **Bridge:** phone publishes `Lani_POS_Bridge_phone.zip` → PC Import (safe merge); reverse for catalog push to phone.
+3. Never use Drive merge to reconcile concurrent sales — that is live sync’s job.
+4. Heartbeat device names: `Lani POS Phone` / `Lani POS PC`.
+
+### Phase D — Packaging & release
+1. Android APK/AAB from `lanicenter_pos` / `packages/lani_pos`.
+2. Windows installer via `packaging/apps.json` app id `pos` (build on Windows host).
+3. Same version number on phone and PC for Device Security update pushes.
+
+### Phase E — Acceptance QA (required before goal complete)
+| # | Scenario | Phone | Windows | Pass? |
+|---|----------|-------|---------|-------|
+| 1 | Login + role menu | | | |
+| 2 | Add product + photo (gallery) | | | |
+| 3 | Camera photo | ✓ | N/A | |
+| 4 | Data-entry mode hides Cashier | | | |
+| 5 | Till mode shows Cashier + complete sale | | | |
+| 6 | Live sync sale appears on peer | | | |
+| 7 | Drive Publish → peer Import (sales kept) | | | |
+| 8 | Live sync ON → Bridge publish warns | | | |
+| 9 | Emergency restore blocked while sync ON | | | |
+| 10 | PDF barcode/label | | | |
+| 11 | Sticker printer | N/A | | |
+| 12 | Server Manager visible only on desktop | hidden | | |
+
+### Definition of done
+- All Phase E rows pass on a real Android device and a Windows PC.
+- Automated parity tests green (`packages/lani_pos/test/platform_parity_test.dart`).
+- Installers ship the same feature set except intentional hardware gaps.
