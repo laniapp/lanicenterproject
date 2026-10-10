@@ -24,8 +24,8 @@ class PosPlatform {
   /// Camera capture for product photos (gallery works on both).
   static bool get supportsCameraCapture => isMobile;
 
-  /// Win32 / TSPL sticker printers.
-  static bool get supportsStickerPrinters => isDesktop;
+  /// Win32 / TSPL sticker printers (Windows only — not Linux/macOS desktop).
+  static bool get supportsStickerPrinters => isWindows;
 
   /// PDF preview / system print / share (phone + PC).
   static bool get supportsPdfPrint => true;

@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import '../helpers/database_helper.dart';
 import 'app_localizations.dart';
+import 'picked_file_helper.dart';
 
 class BackupHelper {
   static Future<void> createBackup(BuildContext context) async {
@@ -56,20 +57,20 @@ class BackupHelper {
   static Future<void> restoreBackup(BuildContext context) async {
     final loc = AppLocalizations.of(context);
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final paths = await PickedFileHelper.pickAndMaterialize(
         type: FileType.custom,
-        allowedExtensions: ['db'],
+        allowedExtensions: const ['db'],
         dialogTitle: loc?.translate('select_backup_file') ?? 'Select backup file',
       );
-      if (result != null && result.files.single.path != null) {
-        final source = File(result.files.single.path!);
-        
+      if (paths.isNotEmpty) {
+        final source = File(paths.first);
+
         final dbPath = await DatabaseHelper.getDbPath();
         // Close open DB before overwriting the file (critical on Android).
         await DatabaseHelper().closeDatabase();
         final destination = File(dbPath);
         await destination.parent.create(recursive: true);
-        
+
         await destination.writeAsBytes(await source.readAsBytes());
 
         if (context.mounted) {

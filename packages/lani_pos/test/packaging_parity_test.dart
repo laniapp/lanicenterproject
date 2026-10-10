@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lani_pos/constants/app_constants.dart';
 
 /// Ensures Windows packaging knows about the POS app (phone + PC shell).
 void main() {
@@ -39,5 +40,27 @@ void main() {
         ? File('../../packaging/windows/assets/setup-pos.ico')
         : File('packaging/windows/assets/setup-pos.ico');
     expect(icon.existsSync(), isTrue);
+  });
+
+  test('host + package pubspec semver match AppConstants.appVersion', () {
+    String semver(String path) {
+      final f = File(path).existsSync() ? File(path) : File('../../$path');
+      expect(f.existsSync(), isTrue, reason: path);
+      final line = f
+          .readAsLinesSync()
+          .firstWhere((l) => l.startsWith('version:'));
+      final raw = line.split(':').last.trim();
+      return raw.split('+').first;
+    }
+
+    expect(semver('lanicenter_pos/pubspec.yaml'), AppConstants.appVersion);
+    expect(semver('packages/lani_pos/pubspec.yaml'), AppConstants.appVersion);
+  });
+
+  test('AppConstants version compare treats build suffix as equal core', () {
+    expect(AppConstants.isRemoteVersionNewer('2.0.2', '2.0.1'), isTrue);
+    expect(AppConstants.isRemoteVersionNewer('2.0.1', '2.0.1+6'), isFalse);
+    expect(AppConstants.isRemoteVersionNewer('2.0.1+9', '2.0.1+6'), isFalse);
+    expect(AppConstants.isRemoteVersionNewer('1.9.9', '2.0.1'), isFalse);
   });
 }

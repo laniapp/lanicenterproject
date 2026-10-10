@@ -81,7 +81,9 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 ### Phase D — Packaging & release
 1. Android APK/AAB from `lanicenter_pos` / `packages/lani_pos`.
 2. Windows installer via `packaging/apps.json` app id `pos` (build on Windows host).
-3. Same version number on phone and PC for Device Security update pushes.
+3. Same version number on phone and PC for Device Security update pushes:
+   `lanicenter_pos/pubspec.yaml`, `packages/lani_pos/pubspec.yaml`, and
+   `AppConstants.appVersion` must match (semver before `+build`).
 
 ### Phase E — Acceptance QA (required before goal complete)
 | # | Scenario | Phone | Windows | Pass? |

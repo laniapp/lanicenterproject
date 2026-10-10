@@ -104,12 +104,13 @@ class SyncEngine extends ChangeNotifier {
       refreshToken: body['refreshToken'] as String?,
     );
     _settings.setCloudUsername(username);
-    await client.registerDevice(
+    final reg = await client.registerDevice(
       deviceId: _settings.ensureDeviceId(),
       name: PosPlatform.deviceDisplayName,
       platform: Platform.operatingSystem,
       appVersion: AppConstants.appVersion,
     );
+    await _maybePromptLatestRelease(reg);
     _client = client;
     await syncNow(forceSnapshotIfEmpty: true);
   }
@@ -270,11 +271,26 @@ class SyncEngine extends ChangeNotifier {
       syncCursor: syncCursor,
       syncedOk: syncedOk,
     );
+    await _maybePromptLatestRelease(res);
     final commands = (res['commands'] as List?) ?? [];
     for (final raw in commands) {
       final c = Map<String, dynamic>.from(raw as Map);
       await _applyRemoteCommand(c);
     }
+  }
+
+  /// If Device Security published a newer release, surface the same dialog as
+  /// `show_update` — works on phone and Windows without a per-device push.
+  Future<void> _maybePromptLatestRelease(Map<String, dynamic> registerBody) async {
+    final raw = registerBody['latestRelease'];
+    if (raw is! Map) return;
+    final release = Map<String, dynamic>.from(raw);
+    final remoteVersion = release['version']?.toString() ?? '';
+    if (remoteVersion.isEmpty) return;
+    if (!AppConstants.isRemoteVersionNewer(remoteVersion, AppConstants.appVersion)) {
+      return;
+    }
+    await onUpdateAvailable?.call(release);
   }
 
   Future<void> _applyRemoteCommand(Map<String, dynamic> command) async {

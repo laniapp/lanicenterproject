@@ -1,8 +1,10 @@
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../helpers/database_helper.dart';
+import '../helpers/picked_file_helper.dart';
+import '../helpers/platform_capabilities.dart';
 
 class RestoreProductsHelper {
   /// Imports products from a backup `.db`.
@@ -19,15 +21,13 @@ class RestoreProductsHelper {
     try {
       String? backupPath = dbPath;
       if (backupPath == null) {
-        final result = await FilePicker.platform.pickFiles(
+        final paths = await PickedFileHelper.pickAndMaterialize(
           type: FileType.custom,
-          allowedExtensions: ['db'],
+          allowedExtensions: const ['db'],
           dialogTitle: 'Select a backup DB to import products from',
         );
-        if (result == null || result.files.single.path == null) {
-          return summary;
-        }
-        backupPath = result.files.single.path!;
+        if (paths.isEmpty) return summary;
+        backupPath = paths.first;
       }
 
       if (!File(backupPath).existsSync()) {
@@ -347,21 +347,21 @@ class RestoreProductsHelper {
   static Future<Map<String, int>> importCountsFromBackup({String? dbPath}) async {
     String? backupPath = dbPath;
     if (backupPath == null) {
-      final result = await FilePicker.platform.pickFiles(
+      final paths = await PickedFileHelper.pickAndMaterialize(
         type: FileType.custom,
-        allowedExtensions: ['db'],
+        allowedExtensions: const ['db'],
         dialogTitle: 'Select a backup DB to import counts from',
       );
-      if (result == null || result.files.single.path == null) {
+      if (paths.isEmpty) {
         return {'countsAdded': 0, 'countsUpdated': 0, 'countLines': 0};
       }
-      backupPath = result.files.single.path!;
+      backupPath = paths.first;
     }
     return mergeCountsFromBackup(backupPath: backupPath);
   }
 
   static Future<Database> _openReadOnly(String path) async {
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    if (PosPlatform.isDesktop) {
       sqfliteFfiInit();
       return databaseFactoryFfi.openDatabase(
         path,

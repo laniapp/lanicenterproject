@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:path/path.dart' as p;
@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import '../helpers/app_localizations.dart';
+import '../helpers/picked_file_helper.dart';
 import '../helpers/platform_capabilities.dart';
 import '../helpers/price_label_bitmap_helper.dart';
 import '../helpers/price_label_pdf_helper.dart';
@@ -246,15 +247,28 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     if (picked != null) settings.setSelectedPrinterName(picked);
   }
 
-  Future<void> _printPdf() async {
+  Future<void> _printPdf({bool testOne = false}) async {
     if (_queue.isEmpty) return;
     setState(() => _busy = true);
     try {
       await _saveLayout();
       final settings = Provider.of<SettingsProvider>(context, listen: false);
+      final items = testOne
+          ? [
+              PriceLabelItem(
+                productId: _queue[_previewIndex].productId,
+                name: _queue[_previewIndex].name,
+                barcode: _queue[_previewIndex].barcode,
+                price: _queue[_previewIndex].price,
+                wholesalePrice: _queue[_previewIndex].wholesalePrice,
+                packPcs: _queue[_previewIndex].packPcs,
+                copies: 1,
+              )
+            ]
+          : _queue;
       await PriceLabelPdfHelper.previewAndPrint(
         layout: _layout,
-        items: _queue,
+        items: items,
         companyLogoPath: settings.logoPath,
       );
     } catch (e) {
@@ -298,7 +312,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     try {
       await _saveLayout();
       final companyLogo = settings.logoPath;
-      if (Platform.isWindows) {
+      if (PosPlatform.isWindows) {
         // Prefer PDF direct print when available; fall back to bitmap
         final ok = await PriceLabelPdfHelper.directPrint(
           printerName: printer,
@@ -345,9 +359,9 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   Future<void> _pickLabelLogo() async {
     final loc = AppLocalizations.of(context);
     try {
-      final result = await FilePicker.platform.pickFiles(type: FileType.image);
-      if (result == null || result.files.single.path == null) return;
-      final source = File(result.files.single.path!);
+      final paths = await PickedFileHelper.pickAndMaterialize(type: FileType.image);
+      if (paths.isEmpty) return;
+      final source = File(paths.first);
       final appDir = await getApplicationDocumentsDirectory();
       final ext = p.extension(source.path);
       final dest = p.join(appDir.path, 'price_label_logo$ext');
@@ -725,7 +739,16 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
           alignment: WrapAlignment.center,
           children: [
             OutlinedButton.icon(
-              onPressed: _busy || _queue.isEmpty ? null : () => _printStickers(testOne: true),
+              onPressed: _busy || _queue.isEmpty
+                  ? null
+                  : () {
+                      // Phone (and non-Windows): PDF test. Windows: sticker test.
+                      if (PosPlatform.supportsStickerPrinters) {
+                        _printStickers(testOne: true);
+                      } else {
+                        _printPdf(testOne: true);
+                      }
+                    },
               icon: const Icon(Icons.science_outlined, size: 18),
               label: Text(loc?.translate('test_print') ?? 'Test print 1'),
             ),

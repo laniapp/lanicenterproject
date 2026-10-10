@@ -1,7 +1,7 @@
 name: lani_pos
 description: Lani POS / cashier — standalone app package (lanicenter_pos).
 publish_to: 'none'
-version: 2.0.1
+version: 2.0.1+6
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

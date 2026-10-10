@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart';
+import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +6,7 @@ import '../providers/product_provider.dart';
 import '../widgets/product_list_item.dart';
 import './add_edit_product_screen.dart';
 import '../helpers/app_localizations.dart';
+import '../helpers/picked_file_helper.dart';
 import '../helpers/responsive.dart';
 import '../widgets/elegant_logo_animation.dart';
 
@@ -155,30 +156,28 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   }
 
   Future<void> _pickAndImportCsv(BuildContext context) async {
-    final result = await FilePicker.platform.pickFiles(
+    final paths = await PickedFileHelper.pickAndMaterialize(
       type: FileType.custom,
-      allowedExtensions: ['csv'],
+      allowedExtensions: const ['csv'],
     );
-    if (!context.mounted) return;
+    if (!context.mounted || paths.isEmpty) return;
 
-    if (result != null && result.files.single.path != null) {
-      final filePath = result.files.single.path!;
-      final productProvider = Provider.of<ProductProvider>(context, listen: false);
+    final filePath = paths.first;
+    final productProvider = Provider.of<ProductProvider>(context, listen: false);
 
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context)?.importingData ?? 'Importing data...')),
+    );
+
+    final String message = await productProvider.addProductsFromCsv(filePath);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)?.importingData ?? 'Importing data...')),
+        SnackBar(
+          content: Text(message),
+          backgroundColor: message.startsWith('Error') ? LaniOcean.danger : LaniOcean.success,
+        ),
       );
-
-      final String message = await productProvider.addProductsFromCsv(filePath);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: message.startsWith('Error') ? LaniOcean.danger : LaniOcean.success,
-          ),
-        );
-      }
     }
   }
 

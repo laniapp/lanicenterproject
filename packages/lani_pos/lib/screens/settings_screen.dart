@@ -14,6 +14,7 @@ import '../helpers/app_localizations.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/google_drive_helper.dart';
 import '../helpers/backup_package_helper.dart';
+import '../helpers/picked_file_helper.dart';
 import '../helpers/restore_products_helper.dart';
 import '../providers/settings_provider.dart';
 import '../providers/user_provider.dart';
@@ -662,19 +663,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     Future<void> pickLogo() async {
       try {
-        FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.image);
-        if (result != null && result.files.single.path != null) {
-          final sourceFile = File(result.files.single.path!);
-          final appDir = await getApplicationDocumentsDirectory();
-          final fileExtension = p.extension(sourceFile.path);
-          final newPath = p.join(appDir.path, 'custom_logo$fileExtension');
-          await sourceFile.copy(newPath);
-          if (context.mounted) {
-            settingsProvider.updateLogo(newPath);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(AppLocalizations.of(context)?.logoUpdated ?? 'Logo updated'), backgroundColor: Colors.green),
-            );
-          }
+        final paths = await PickedFileHelper.pickAndMaterialize(type: FileType.image);
+        if (paths.isEmpty) return;
+        final sourceFile = File(paths.first);
+        final appDir = await getApplicationDocumentsDirectory();
+        final fileExtension = p.extension(sourceFile.path);
+        final newPath = p.join(appDir.path, 'custom_logo$fileExtension');
+        await sourceFile.copy(newPath);
+        if (context.mounted) {
+          settingsProvider.updateLogo(newPath);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)?.logoUpdated ?? 'Logo updated'), backgroundColor: Colors.green),
+          );
         }
       } catch (e) {
         if (context.mounted) {

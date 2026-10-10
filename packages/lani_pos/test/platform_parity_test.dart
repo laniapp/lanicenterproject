@@ -15,8 +15,7 @@ void main() {
       );
     });
 
-    test('camera and sticker printers are mutually exclusive by class', () {
-      // On a given host: either mobile (camera) or desktop (stickers/Server Manager).
+    test('camera and sticker printers follow hardware class', () {
       if (PosPlatform.isMobile) {
         expect(PosPlatform.supportsCameraCapture, isTrue);
         expect(PosPlatform.supportsStickerPrinters, isFalse);
@@ -24,7 +23,8 @@ void main() {
         expect(PosPlatform.supportsWindowChrome, isFalse);
       } else if (PosPlatform.isDesktop) {
         expect(PosPlatform.supportsCameraCapture, isFalse);
-        expect(PosPlatform.supportsStickerPrinters, isTrue);
+        // Win32/TSPL stickers are Windows-only; Linux/macOS desktop still get PDF.
+        expect(PosPlatform.supportsStickerPrinters, PosPlatform.isWindows);
         expect(PosPlatform.supportsServerManager, isTrue);
         expect(PosPlatform.supportsWindowChrome, isTrue);
       }
