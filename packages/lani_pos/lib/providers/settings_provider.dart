@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:math_expressions/math_expressions.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -10,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import '../constants/app_constants.dart';
+import '../helpers/platform_capabilities.dart';
 
 // ENUMS AND EXTENSIONS (must be at top-level, outside any class)
 enum AppFont { amiri, scheherazadeNew, lateef, notoNaskhArabic, notoSansArabic, speda, rudaw, notoKufiArabic }
@@ -601,15 +601,11 @@ class SettingsProvider with ChangeNotifier {
   _autoRateEnabled = prefs.getBool('autoRateEnabled') ?? true; // Enable by default for professional system
   // Defaults: phone starts in data-entry; Windows/desktop starts as till (Cashier on).
   // User can switch either device in Settings — both platforms support both modes.
-  _phoneDataEntryMode = prefs.getBool('phoneDataEntryMode') ??
-      (!kIsWeb && (Platform.isAndroid || Platform.isIOS));
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    _phoneFriendlyMode = prefs.getBool('phoneFriendlyMode') ?? true;
-    _enableProductImages = prefs.getBool('enableProductImages') ?? true;
-  } else {
-    _phoneFriendlyMode = prefs.getBool('phoneFriendlyMode') ?? false;
-    _enableProductImages = prefs.getBool('enableProductImages') ?? false;
-  }
+  _phoneDataEntryMode =
+      prefs.getBool('phoneDataEntryMode') ?? PosPlatform.isMobile;
+  _phoneFriendlyMode = prefs.getBool('phoneFriendlyMode') ?? PosPlatform.isMobile;
+  // Product photos (gallery) work on phone and Windows; camera capture stays phone-only.
+  _enableProductImages = prefs.getBool('enableProductImages') ?? true;
 
     notifyListeners();
     

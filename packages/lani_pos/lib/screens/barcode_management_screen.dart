@@ -182,7 +182,8 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : Text(loc?.translate('print') ?? 'Print'),
                   ),
-                if (PosPlatform.isMobile)
+                // PDF works on phone and Windows (system print / preview).
+                if (PosPlatform.supportsPdfPrint)
                   ElevatedButton(
                     onPressed: _printingNow ? null : () async {
                       final code = _barcodeController.text.trim();
@@ -322,39 +323,55 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
           ],
         ),
         ),
-        // Desktop: sticker printers. Phone: PDF preview / share.
+        // Stickers (desktop) + PDF (phone and Windows).
         if (_batchSelection.isNotEmpty)
         Positioned(
           bottom: 16,
           right: 16,
           child: Builder(builder: (ctx) {
-            final isDesktopPrint = PosPlatform.supportsStickerPrinters;
-            return ElevatedButton.icon(
-              onPressed: _printing
-                  ? null
-                  : () async {
-                      if (isDesktopPrint) {
-                        await _batchPrintStickers(ctx, prov);
-                      } else {
-                        await _printOrSharePdf();
-                      }
-                    },
-              icon: Icon(isDesktopPrint ? Icons.print : Icons.picture_as_pdf_outlined),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 6.0),
-                child: Text(
-                  isDesktopPrint
-                      ? (loc?.translate('print') ?? 'Print')
-                      : (loc?.translate('print_pdf') ?? 'PDF'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            Widget batchBtn({
+              required IconData icon,
+              required String label,
+              required Future<void> Function() onPressed,
+            }) {
+              return ElevatedButton.icon(
+                onPressed: _printing ? null : onPressed,
+                icon: Icon(icon),
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 6.0),
+                  child: Text(
+                    label,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                minimumSize: const Size(150, 56),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 6,
-              ),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  minimumSize: const Size(150, 56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 6,
+                ),
+              );
+            }
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (PosPlatform.supportsStickerPrinters) ...[
+                  batchBtn(
+                    icon: Icons.print,
+                    label: loc?.translate('print') ?? 'Print',
+                    onPressed: () => _batchPrintStickers(ctx, prov),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (PosPlatform.supportsPdfPrint)
+                  batchBtn(
+                    icon: Icons.picture_as_pdf_outlined,
+                    label: loc?.translate('print_pdf') ?? 'PDF',
+                    onPressed: () => _printOrSharePdf(),
+                  ),
+              ],
             );
           }),
         ),

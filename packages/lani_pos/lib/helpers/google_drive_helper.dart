@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../helpers/database_helper.dart';
 import '../helpers/backup_package_helper.dart';
+import '../helpers/platform_capabilities.dart';
 
 class GoogleDriveHelper {
   /// Web OAuth client (desktop consent + mobile browser fallback).
@@ -37,20 +38,12 @@ class GoogleDriveHelper {
   static const pcBridgeFileName = 'Lani_POS_Bridge_pc.zip';
 
   /// This device publishes under this name (phone ↔ PC never overwrite each other).
-  static String get deviceBridgeFileName {
-    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-      return phoneBridgeFileName;
-    }
-    return pcBridgeFileName;
-  }
+  static String get deviceBridgeFileName =>
+      PosPlatform.isMobile ? phoneBridgeFileName : pcBridgeFileName;
 
   /// Prefer the other device's package when importing (safe phone↔PC bridge).
-  static String get peerBridgeFileName {
-    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-      return pcBridgeFileName;
-    }
-    return phoneBridgeFileName;
-  }
+  static String get peerBridgeFileName =>
+      PosPlatform.isMobile ? pcBridgeFileName : phoneBridgeFileName;
 
   /// Alternate Lani Drive folder names still accepted when restoring.
   static const _legacyFolderNames = <String>[

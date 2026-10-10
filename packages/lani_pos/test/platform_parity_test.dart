@@ -67,5 +67,19 @@ void main() {
       expect(summary.toLowerCase(), contains('phone'));
       expect(summary.toLowerCase(), contains('windows'));
     });
+
+    test('mobile publishes phone zip; desktop publishes pc zip', () {
+      if (PosPlatform.isMobile) {
+        expect(GoogleDriveHelper.deviceBridgeFileName,
+            GoogleDriveHelper.phoneBridgeFileName);
+        expect(GoogleDriveHelper.peerBridgeFileName,
+            GoogleDriveHelper.pcBridgeFileName);
+      } else {
+        expect(GoogleDriveHelper.deviceBridgeFileName,
+            GoogleDriveHelper.pcBridgeFileName);
+        expect(GoogleDriveHelper.peerBridgeFileName,
+            GoogleDriveHelper.phoneBridgeFileName);
+      }
+    });
   });
 }

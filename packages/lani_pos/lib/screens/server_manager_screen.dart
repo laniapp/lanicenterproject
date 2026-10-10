@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:lani_design/lani_design.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../services/server_host_control.dart';
+import '../helpers/platform_capabilities.dart';
 
 /// Beautiful desktop Server Manager — run / restart / stop API + tunnel.
 class ServerManagerScreen extends StatefulWidget {
@@ -177,7 +177,7 @@ class _ServerManagerScreenState extends State<ServerManagerScreen>
                       onRefresh: () => _refresh(),
                       onClose: () async {
                         if (widget.standaloneWindow &&
-                            (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
+                            PosPlatform.supportsWindowChrome) {
                           await windowManager.close();
                         } else if (Navigator.of(context).canPop()) {
                           Navigator.of(context).pop();

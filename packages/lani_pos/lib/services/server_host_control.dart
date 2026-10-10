@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import '../helpers/platform_capabilities.dart';
 
 /// Controls the Lani POS Nest API from the Flutter desktop app.
 class ServerHostControl {
@@ -107,7 +108,7 @@ class ServerHostControl {
 
   /// Open Server Manager in a brand-new OS window (second app process).
   static Future<void> openInNewWindow() async {
-    if (!(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!PosPlatform.supportsServerManager) {
       throw UnsupportedError('Server Manager window is desktop-only');
     }
     final exe = Platform.resolvedExecutable;

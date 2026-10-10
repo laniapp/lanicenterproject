@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:io';
 import 'package:window_manager/window_manager.dart';
+import '../helpers/platform_capabilities.dart';
 
 /// A widget that handles full screen toggling with F11 key on desktop platforms
 class FullScreenToggleWrapper extends StatefulWidget {
@@ -31,9 +31,7 @@ class _FullScreenToggleWrapperState extends State<FullScreenToggleWrapper> with 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focusNode.requestFocus();
     });
-    // Only add window listener on desktop platforms
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      // Delay initialization slightly to ensure context is ready
+    if (PosPlatform.supportsWindowChrome) {
       Future.microtask(() {
         if (mounted) {
           windowManager.addListener(this);
@@ -45,8 +43,7 @@ class _FullScreenToggleWrapperState extends State<FullScreenToggleWrapper> with 
 
   @override
   void dispose() {
-    // Remove window listener when widget is disposed
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    if (PosPlatform.supportsWindowChrome) {
       windowManager.removeListener(this);
     }
   _focusNode.dispose();
@@ -94,7 +91,7 @@ class _FullScreenToggleWrapperState extends State<FullScreenToggleWrapper> with 
     if (_isToggling || !mounted) return;
     _isToggling = true;
     try {
-      if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      if (PosPlatform.supportsWindowChrome) {
         // Default to false if null
         final wasFullScreen = _isFullScreen ?? false;
         _isFullScreen = !wasFullScreen;

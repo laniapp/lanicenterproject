@@ -33,7 +33,7 @@ This is the product contract for `packages/lani_pos` + `lanicenter_pos`.
 | Customers / debt | ✓ | ✓ | Same |
 | Inventory | ✓ | ✓ | Same |
 | Reports / PDF | ✓ | ✓ | Same |
-| Barcodes | ✓ PDF | ✓ PDF + stickers | Stickers = desktop printers |
+| Barcodes | ✓ PDF | ✓ PDF + stickers | PDF on both; stickers = desktop printers |
 | Price labels | ✓ PDF | ✓ PDF + stickers | Same |
 | Drive Bridge | ✓ | ✓ | `Lani_POS_Bridge_phone.zip` ↔ `…_pc.zip` |
 | Live cloud sync | ✓ | ✓ | Register as Phone or PC by OS class |
