@@ -11,7 +11,7 @@
   If LANI_WIN_PFX_PATH + LANI_WIN_PFX_PASSWORD are set, Setup EXEs are Authenticode-signed.
 #>
 param(
-  [ValidateSet('buyer', 'supplier', 'admin', 'all')]
+  [ValidateSet('buyer', 'supplier', 'admin', 'pos', 'all')]
   [string]$App = 'all',
   [string]$RepoRoot = ''
 )
@@ -96,7 +96,7 @@ foreach ($needed in @($fallbackSetupIcon, $wizardImage, $wizardSmall)) {
 }
 New-Item -ItemType Directory -Force -Path $outRoot | Out-Null
 
-$ids = if ($App -eq 'all') { @('buyer', 'supplier', 'admin') } else { @($App) }
+$ids = if ($App -eq 'all') { @('buyer', 'supplier', 'admin', 'pos') } else { @($App) }
 $builtFiles = @()
 
 foreach ($id in $ids) {
@@ -108,6 +108,7 @@ foreach ($id in $ids) {
     'buyer' { 'Buyer' }
     'supplier' { 'Supplier' }
     'admin' { 'Admin' }
+    'pos' { 'POS' }
   }
   $outputBase = [IO.Path]::GetFileNameWithoutExtension($meta.outExe)
 

@@ -63,3 +63,6 @@ Publish destinations match existing release trees:
 | Buyer | `server/public/site/releases/lanicenter-windows.exe` | `…/lanicenter-linux.deb` |
 | Supplier | `server/public/seller/releases/lanicenter-supplier-windows.exe` | `…/lanicenter-supplier-linux.deb` |
 | Admin | `server/public/staff/releases/lanicenter-admin-windows.exe` | `…/lanicenter-admin-linux.deb` |
+| POS | `server/public/pos/releases/lanicenter-pos-windows.exe` | `…/lanicenter-pos-linux.deb` |
+
+Phone ↔ Windows POS feature contract: `docs/POS_PHONE_PC_PARITY.md`.

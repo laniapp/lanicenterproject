@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
@@ -12,6 +11,7 @@ import '../models/category.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/restore_products_helper.dart';
 import '../helpers/image_optimizer.dart';
+import '../helpers/platform_capabilities.dart';
 import '../widgets/product_image.dart';
 
 class AddEditProductScreen extends StatefulWidget {
@@ -131,7 +131,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   }
 
   Future<bool> _ensureCameraPermission() async {
-    if (!(Platform.isAndroid || Platform.isIOS)) return true;
+    if (!PosPlatform.supportsCameraCapture) return true;
 
     var status = await Permission.camera.status;
     if (status.isGranted || status.isLimited) return true;
@@ -439,7 +439,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                                 ),
                               ],
                             ),
-                          if (Platform.isAndroid || Platform.isIOS)
+                          if (PosPlatform.supportsCameraCapture)
                             OutlinedButton.icon(
                               onPressed: _takeProductPhoto,
                               icon: const Icon(Icons.photo_camera),

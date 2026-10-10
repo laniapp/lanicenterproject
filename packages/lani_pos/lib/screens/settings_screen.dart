@@ -890,7 +890,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                               child: Text(
                                 AppLocalizations.of(context)?.translate('cloud_full_sync_help') ??
-                                    'Full live sync: products, sales, stock, customers, purchases, returns, banks, inventory, and photos across all devices. Keep this ON on every till.',
+                                    'Full live sync for phone and Windows: products, sales, stock, customers, purchases, returns, banks, inventory, and photos. Keep this ON on every device that sells. Drive Bridge is for catalog/photo handoff and backup — not a second sales ledger.',
                                 style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                               ),
                             ),
@@ -1180,19 +1180,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (value) => settingsProvider.updateThemeMode(value ? ThemeMode.dark : ThemeMode.light),
                     ),
                     const Divider(),
-                    if (Platform.isAndroid || Platform.isIOS)
-                      SwitchListTile(
-                        title: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode') ?? 'Phone: data entry & reports'),
-                        subtitle: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode_sub') ??
-                            'Hides Cashier. Use phone for products/reports; sell on PC.'),
-                        secondary: const Icon(Icons.edit_note_outlined),
-                        value: settingsProvider.phoneDataEntryMode,
-                        onChanged: settingsProvider.setPhoneDataEntryMode,
-                      ),
                     SwitchListTile(
-                      title: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode') ?? 'Phone-friendly layout'),
-                      subtitle: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode_sub') ?? 'Larger taps and product cards for phone use'),
-                      secondary: const Icon(Icons.phone_android),
+                      title: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode') ??
+                          'Data entry mode (hide Cashier)'),
+                      subtitle: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode_sub') ??
+                          'Works on phone and Windows. Hide Cashier to focus on products, stock, and reports. Turn off to sell on this device.'),
+                      secondary: const Icon(Icons.edit_note_outlined),
+                      value: settingsProvider.phoneDataEntryMode,
+                      onChanged: settingsProvider.setPhoneDataEntryMode,
+                    ),
+                    SwitchListTile(
+                      title: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode') ?? 'Large-tap layout'),
+                      subtitle: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode_sub') ??
+                          'Larger taps and product cards — useful on phone and touch PCs'),
+                      secondary: const Icon(Icons.touch_app_outlined),
                       value: settingsProvider.phoneFriendlyMode,
                       onChanged: settingsProvider.setPhoneFriendlyMode,
                     ),

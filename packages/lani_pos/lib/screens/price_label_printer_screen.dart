@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
-import 'package:lani_kyant_glass/lani_kyant_glass.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import '../helpers/app_localizations.dart';
+import '../helpers/platform_capabilities.dart';
 import '../helpers/price_label_bitmap_helper.dart';
 import '../helpers/price_label_pdf_helper.dart';
 import '../helpers/windows_printer_helper.dart';
@@ -734,7 +734,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
               icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
               label: Text(loc?.translate('print_pdf') ?? 'Print PDF'),
             ),
-            if (!Platform.isAndroid && !Platform.isIOS)
+            if (PosPlatform.supportsStickerPrinters) // sticker printers = desktop
               FilledButton.icon(
                 onPressed: _busy || _queue.isEmpty ? null : () => _printStickers(),
                 icon: _busy
@@ -976,7 +976,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
           _saveLayout();
         }),
         const Divider(),
-        if (!Platform.isAndroid && !Platform.isIOS) ...[
+        if (PosPlatform.supportsStickerPrinters) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
@@ -1094,7 +1094,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
               foregroundColor: LaniPos.onPrimary,
               title: Text(loc?.translate('price_label_printing') ?? 'Price Label Studio'),
               actions: [
-                if (!Platform.isAndroid && !Platform.isIOS)
+                if (PosPlatform.supportsStickerPrinters)
                   IconButton(
                     tooltip: loc?.translate('select_printer') ?? 'Printer',
                     icon: const Icon(Icons.print_outlined),

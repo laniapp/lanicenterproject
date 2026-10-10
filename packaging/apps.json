@@ -58,5 +58,25 @@
     "iconSrc": "lanicenter_admin/assets/brand/logo-app-icon.png",
     "winIcon": "lanicenter_admin/windows/runner/resources/app_icon.ico",
     "setupIcon": "packaging/windows/assets/setup-admin.ico"
+  },
+  "pos": {
+    "id": "pos",
+    "package": "lanicenter-pos",
+    "displayName": "Lani POS",
+    "description": "Lani POS cashier — phone and Windows till with shared catalog sync.",
+    "binary": "lanicenter_pos",
+    "appId": "com.lanicenter.pos",
+    "innoAppId": "E8F3A2B1-4C5D-4E6F-8A9B-0C1D2E3F4A5E",
+    "flutterDir": "lanicenter_pos",
+    "zipDirName": "lanicenter_pos-linux",
+    "winZipName": "lanicenter-pos-windows.zip",
+    "linuxZipRel": "server/public/pos/releases/lanicenter-pos-linux.zip",
+    "publishDir": "server/public/pos/releases",
+    "outExe": "lanicenter-pos-windows.exe",
+    "outDeb": "lanicenter-pos-linux.deb",
+    "categories": "Office;Finance;",
+    "iconSrc": "lanicenter_pos/assets/brand/logo-app-icon.png",
+    "winIcon": "lanicenter_pos/windows/runner/resources/app_icon.ico",
+    "setupIcon": "packaging/windows/assets/setup-pos.ico"
   }
 }

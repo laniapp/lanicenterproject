@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build polished amd64 .deb installers for Lani Center desktop apps.
-# Usage: ./packaging/linux/build-deb.sh [buyer|supplier|admin|all]
+# Usage: ./packaging/linux/build-deb.sh [buyer|supplier|admin|pos|all]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -225,9 +225,9 @@ EOF
 
 ids=()
 case "$APP_FILTER" in
-  all) ids=(buyer supplier admin) ;;
-  buyer|supplier|admin) ids=("$APP_FILTER") ;;
-  *) echo "Usage: $0 [buyer|supplier|admin|all]" >&2; exit 1 ;;
+  all) ids=(buyer supplier admin pos) ;;
+  buyer|supplier|admin|pos) ids=("$APP_FILTER") ;;
+  *) echo "Usage: $0 [buyer|supplier|admin|pos|all]" >&2; exit 1 ;;
 esac
 
 for id in "${ids[@]}"; do

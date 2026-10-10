@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../helpers/database_helper.dart';
 import '../helpers/logger.dart';
 import '../helpers/app_paths.dart';
+import '../helpers/platform_capabilities.dart';
 import '../constants/app_constants.dart';
 import '../providers/settings_provider.dart';
 import 'package:path/path.dart' as p;
@@ -105,7 +106,7 @@ class SyncEngine extends ChangeNotifier {
     _settings.setCloudUsername(username);
     await client.registerDevice(
       deviceId: _settings.ensureDeviceId(),
-      name: Platform.isAndroid ? 'Lani POS Phone' : 'Lani POS PC',
+      name: PosPlatform.deviceDisplayName,
       platform: Platform.operatingSystem,
       appVersion: AppConstants.appVersion,
     );
@@ -261,7 +262,7 @@ class SyncEngine extends ChangeNotifier {
     await refreshPending();
     final res = await _client!.registerDevice(
       deviceId: _settings.ensureDeviceId(),
-      name: Platform.isAndroid ? 'Lani POS Phone' : 'Lani POS PC',
+      name: PosPlatform.deviceDisplayName,
       platform: Platform.operatingSystem,
       appVersion: AppConstants.appVersion,
       pendingOutbox: _pending,

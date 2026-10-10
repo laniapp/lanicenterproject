@@ -1,0 +1,38 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+/// Single source of truth for phone ↔ PC POS capabilities.
+///
+/// Hardware-only features stay gated; product features should work on both.
+class PosPlatform {
+  PosPlatform._();
+
+  static bool get isMobile =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  static bool get isDesktop =>
+      !kIsWeb &&
+      (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+
+  static bool get isWindows => !kIsWeb && Platform.isWindows;
+
+  /// Display name for cloud device registration / sync heartbeat.
+  static String get deviceDisplayName =>
+      isMobile ? 'Lani POS Phone' : 'Lani POS PC';
+
+  /// Camera capture for product photos (gallery works on both).
+  static bool get supportsCameraCapture => isMobile;
+
+  /// Win32 / TSPL sticker printers.
+  static bool get supportsStickerPrinters => isDesktop;
+
+  /// PDF preview / system print / share (phone + PC).
+  static bool get supportsPdfPrint => true;
+
+  /// Nest API Server Manager window (desktop ops; Linux-shaped today).
+  static bool get supportsServerManager => isDesktop;
+
+  /// window_manager fullscreen / F11 chrome.
+  static bool get supportsWindowChrome => isDesktop;
+}
