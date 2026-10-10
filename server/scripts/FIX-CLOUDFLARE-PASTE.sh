@@ -7,7 +7,7 @@ PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMCPi6WTYHDZ1Jkk7iuLOuazvlvVGqvfF304
 echo "== Cloudflare tunnel repair =="
 
 echo "-- units --"
-systemctl list-units --type=service --all 'cloudflared*' 'lani*tunnel*' 'sana*tunnel*' --no-pager 2>/dev/null || true
+systemctl list-units --type=service --all 'cloudflared*' 'lani*tunnel*' 'sana*tunnel*' --no-pager 2>/dev/null || true  # sana* = pre-Lani
 
 restart_unit() {
   local u="$1"

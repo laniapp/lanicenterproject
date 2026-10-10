@@ -7,8 +7,14 @@ import 'package:open_filex/open_filex.dart';
 class AppPaths {
   AppPaths._();
 
-  /// Root data folder. Prefer existing legacy `%APPDATA%/sana_center` (read),
-  /// else write/use `lanicenter_pos`.
+  /// Current on-disk app folder name for new installs.
+  static const currentAppFolder = 'lanicenter_pos';
+
+  /// Pre-Lani folder name — still read so existing shop data is not lost.
+  static const preLaniAppFolder = 'sana_center';
+
+  /// Root data folder. Prefer an existing pre-Lani data dir if present,
+  /// else write/use [currentAppFolder].
   static Future<String> appRoot() async {
     final legacy = await _legacyAppRoot();
     if (legacy != null && await Directory(legacy).exists()) {
@@ -17,22 +23,22 @@ class AppPaths {
     if (Platform.isWindows) {
       final appData = Platform.environment['APPDATA'];
       if (appData != null && appData.isNotEmpty) {
-        return p.join(appData, 'lanicenter_pos');
+        return p.join(appData, currentAppFolder);
       }
     }
     final docs = await getApplicationDocumentsDirectory();
-    return p.join(docs.path, 'lanicenter_pos');
+    return p.join(docs.path, currentAppFolder);
   }
 
   static Future<String?> _legacyAppRoot() async {
     if (Platform.isWindows) {
       final appData = Platform.environment['APPDATA'];
       if (appData != null && appData.isNotEmpty) {
-        return p.join(appData, 'sana_center');
+        return p.join(appData, preLaniAppFolder);
       }
     }
     final docs = await getApplicationDocumentsDirectory();
-    return p.join(docs.path, 'sana_center');
+    return p.join(docs.path, preLaniAppFolder);
   }
 
   /// Ensures and returns `…/<appRoot>/invoices/<subfolder>`.
@@ -67,7 +73,7 @@ class AppPaths {
   static Future<String?> _legacyProductImagesDir() async {
     try {
       final docs = await getApplicationDocumentsDirectory();
-      return p.join(docs.path, 'sana_center', 'product_images');
+      return p.join(docs.path, preLaniAppFolder, 'product_images');
     } catch (_) {
       return null;
     }

@@ -222,7 +222,16 @@ async function resolveSeller() {
   }
   return (
     (await prisma.seller.findFirst({
-      where: { isActive: true, name: { contains: 'سانا' } },
+      where: {
+        isActive: true,
+        OR: [
+          { name: { equals: 'Lani Center', mode: 'insensitive' } },
+          { name: { contains: 'Lani', mode: 'insensitive' } },
+          { name: { contains: 'لانی' } },
+          // Pre-Lani storefront rows still present on some DBs:
+          { name: { contains: 'سانا' } },
+        ],
+      },
       select: { id: true, name: true }
     })) ||
     (await prisma.seller.findFirst({

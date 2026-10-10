@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Open Sana Center Server Manager in a NEW terminal window (app-like).
+# Open Lani Center Server Manager in a NEW terminal window (app-like).
 # Usage: ./deploy/scripts/open-server-manager.sh
 
 set -euo pipefail
@@ -12,7 +12,7 @@ while [ -L "$_SRC" ]; do
 done
 _SCRIPT_DIR="$(cd -P "$(dirname "$_SRC")" && pwd)"
 MANAGER="$_SCRIPT_DIR/server-manager.sh"
-TITLE="Sana Center Server Manager"
+TITLE="Lani Center Server Manager"
 
 # Keep window open if the manager ever exits unexpectedly
 HOLD='echo; read -r -p "Press Enter to close this window…" _'

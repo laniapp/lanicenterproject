@@ -1,6 +1,6 @@
 /**
  * Wipe ALL products for a seller by name (after transactional fresh-clean).
- *   SELLER_NAME='ناوەندی سانا' APPLY=1 node scripts/wipe-seller-catalog.mjs
+ *   SELLER_NAME='ناوەندی لانی' APPLY=1 node scripts/wipe-seller-catalog.mjs
  *   (legacy alias: SELLER_NAME='ناوەندی Lani')
  */
 import { PrismaClient } from '@prisma/client';

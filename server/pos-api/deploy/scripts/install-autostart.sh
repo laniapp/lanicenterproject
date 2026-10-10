@@ -54,7 +54,7 @@ systemctl daemon-reload
 systemctl enable lanicenter-pos-api.service
 systemctl restart lanicenter-pos-api.service
 
-# Retire legacy Sana Center units (POS now lives under lanicenterproject).
+# Retire pre-Lani systemd units if still present (POS now lives under lanicenterproject).
 for legacy in sana-center-api sana-center-tunnel; do
   if systemctl list-unit-files "${legacy}.service" 2>/dev/null | grep -q "${legacy}.service"; then
     systemctl stop "${legacy}.service" 2>/dev/null || true

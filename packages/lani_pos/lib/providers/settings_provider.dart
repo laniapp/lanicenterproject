@@ -523,7 +523,7 @@ class SettingsProvider with ChangeNotifier {
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     _businessName = prefs.getString('businessName') ?? _businessName;
-    // Migrate legacy Roshnbir / Sana Center branding to Lani POS.
+    // Migrate pre-Lani / Roshnbir business names to Lani POS.
     final bn = _businessName.trim();
     final bnLower = bn.toLowerCase();
     if (bn.contains('ڕۆشنبیر') ||

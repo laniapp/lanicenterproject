@@ -50,7 +50,7 @@ class _ProductImageState extends State<ProductImage> {
     try {
       final docs = await getApplicationDocumentsDirectory();
       _cachedLegacyDir ??=
-          p.join(docs.path, 'sana_center', 'product_images');
+          p.join(docs.path, AppPaths.preLaniAppFolder, 'product_images');
     } catch (_) {}
     final path = AppPaths.resolveImageSync(
       widget.storedPath,

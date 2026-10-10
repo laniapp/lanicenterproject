@@ -1,3 +1,4 @@
+/** One-shot: rename seller display names from pre-Lani branding to Lani Center. */
 import { PrismaClient } from '@prisma/client';
 
 const p = new PrismaClient();

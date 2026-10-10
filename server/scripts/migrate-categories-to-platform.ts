@@ -1,6 +1,6 @@
 /**
  * Migrate seller-scoped categories → platform-owned (sellerId = null).
- * 1) Prefer ناوەندی سانا / STOREFRONT_ORG / Lani as source tree
+ * 1) Prefer Lani Center / STOREFRONT_ORG (also matches pre-Lani ناوەندی سانا rows) as source tree
  * 2) Remap other sellers' products onto source categories by slug/name
  * 3) Delete non-source category rows
  * 4) Null out sellerId on remaining (platform) tree

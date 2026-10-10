@@ -9,7 +9,7 @@ import { JwtStrategy } from './jwt.strategy';
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'change-me-sana-center-jwt',
+      secret: process.env.JWT_SECRET || 'change-me-lani-center-jwt',
       signOptions: { expiresIn: '15m' },
     }),
   ],

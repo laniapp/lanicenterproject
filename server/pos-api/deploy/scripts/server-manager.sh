@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Sana Center Server Manager — persistent terminal control panel for POS API + tunnel
+# Lani Center Server Manager — persistent terminal control panel for POS API + tunnel
 #
 # Open in a NEW window (recommended):
 #   ./deploy/scripts/open-server-manager.sh
-#   or double-click “Sana Center Server Manager” on the Desktop
+#   or double-click “Lani Center Server Manager” on the Desktop
 #
 # In current terminal:
 #   ./server-manager
@@ -22,10 +22,21 @@ while [ -L "$_SRC" ]; do
   [[ "$_SRC" != /* ]] && _SRC="$_DIR/$_SRC"
 done
 _SCRIPT_DIR="$(cd -P "$(dirname "$_SRC")" && pwd)"
-ROOT="$(cd "$_SCRIPT_DIR/../.." && pwd)"  # …/server
+ROOT="$(cd "$_SCRIPT_DIR/../.." && pwd)"  # …/server/pos-api
 DEPLOY="$ROOT/deploy"
-API_UNIT="sana-center-api"
-TUNNEL_UNIT="sana-center-tunnel"
+# Prefer current units; fall back to pre-Lani names if still installed on the host.
+API_UNIT="lanicenter-pos-api"
+TUNNEL_UNIT="cloudflared"
+if ! systemctl list-unit-files "${API_UNIT}.service" 2>/dev/null | grep -q "${API_UNIT}.service"; then
+  if systemctl list-unit-files sana-center-api.service 2>/dev/null | grep -q sana-center-api.service; then
+    API_UNIT="sana-center-api"
+  fi
+fi
+if ! systemctl list-unit-files "${TUNNEL_UNIT}.service" 2>/dev/null | grep -q "${TUNNEL_UNIT}.service"; then
+  if systemctl list-unit-files sana-center-tunnel.service 2>/dev/null | grep -q sana-center-tunnel.service; then
+    TUNNEL_UNIT="sana-center-tunnel"
+  fi
+fi
 PORT="${PORT:-3000}"
 PUBLIC_URL="${PUBLIC_API_URL:-https://api.lanicenter.com/api/pos}"
 
@@ -195,8 +206,8 @@ _draw_header() {
 ${C_CYAN}${C_BOLD}
    ╔══════════════════════════════════════════════════════════╗
    ║                                                          ║
-   ║              SANA CENTER — SERVER MANAGER                     ║
-   ║         Sana Center POS API + Cloudflare Tunnel          ║
+   ║              LANI CENTER — SERVER MANAGER                ║
+   ║         Lani Center POS API + Cloudflare Tunnel          ║
    ║                                                          ║
    ╚══════════════════════════════════════════════════════════╝
 ${C_RESET}
@@ -234,7 +245,7 @@ _menu() {
         _pause
         ;;
       0|q|Q)
-        echo "  ${C_DIM}Closing Sana Center Server Manager.${C_RESET}"
+        echo "  ${C_DIM}Closing Lani Center Server Manager.${C_RESET}"
         echo
         read -r -p "  Press Enter to close this window…" _
         exit 0

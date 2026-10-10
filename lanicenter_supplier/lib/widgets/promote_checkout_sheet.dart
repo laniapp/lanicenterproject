@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lanicenter_supplier/core/money/sana_money.dart';
+import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -178,7 +178,7 @@ class _PromoteCheckoutSheetState extends ConsumerState<_PromoteCheckoutSheet> {
     String Function(String key, [Map<String, String>? vars]) tr,
   ) {
     return switch (id.toUpperCase()) {
-      'WALLET' => SanaMoney.formatIqd(widget.walletBalanceIqd),
+      'WALLET' => LaniMoney.formatIqd(widget.walletBalanceIqd),
       'QI' => tr('pay_qi_desc'),
       'FIB' => tr('payment_wallet_desc'),
       'FASTPAY' => tr('payment_wallet_desc'),
@@ -624,7 +624,7 @@ class _PromoteCheckoutSheetState extends ConsumerState<_PromoteCheckoutSheet> {
                       ),
                       const Spacer(),
                       Text(
-                        SanaMoney.formatIqd(widget.priceIqd),
+                        LaniMoney.formatIqd(widget.priceIqd),
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: LaniColors.primary,
@@ -645,7 +645,7 @@ class _PromoteCheckoutSheetState extends ConsumerState<_PromoteCheckoutSheet> {
                       ),
                       const Spacer(),
                       Text(
-                        SanaMoney.formatIqd(widget.walletBalanceIqd),
+                        LaniMoney.formatIqd(widget.walletBalanceIqd),
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           color: LaniOcean.ink,

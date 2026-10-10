@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# One-time / update setup for Sana Center API on Node.js (no Docker).
+# One-time / update setup for Lani Center POS API on Node.js (no Docker).
 # Usage: from repo → ./server/deploy/scripts/setup-nodejs.sh
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-echo "==> Sana Center API — Node.js setup"
+echo "==> Lani Center POS API — Node.js setup"
 echo "    root: $ROOT"
 
 if ! command -v node >/dev/null 2>&1; then

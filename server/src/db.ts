@@ -41,15 +41,15 @@ function neonAwareDatabaseUrl(raw: string): string {
 }
 
 const globalForPrisma = globalThis as unknown as {
-  __sanaPrisma?: PrismaClient;
-  __sanaPrismaRetryHooked?: boolean;
-  __sanaPrismaKeepalive?: ReturnType<typeof setInterval>;
+  __laniPrisma?: PrismaClient;
+  __laniPrismaRetryHooked?: boolean;
+  __laniPrismaKeepalive?: ReturnType<typeof setInterval>;
 };
 
 const datasourceUrl = neonAwareDatabaseUrl(process.env.DATABASE_URL || '');
 
 export const prisma =
-  globalForPrisma.__sanaPrisma ||
+  globalForPrisma.__laniPrisma ||
   new PrismaClient({
     datasources: datasourceUrl ? { db: { url: datasourceUrl } } : undefined,
     // Engine still prints some Closed lines; keep app logs quiet.
@@ -72,7 +72,7 @@ const isTransientDbError = (err: unknown) => {
   );
 };
 
-if (!globalForPrisma.__sanaPrismaRetryHooked) {
+if (!globalForPrisma.__laniPrismaRetryHooked) {
   // Soft retry only — full disconnect/reconnect thrashes the pool and multiplies Closed errors.
   prisma.$use(async (params, next) => {
     try {
@@ -82,28 +82,28 @@ if (!globalForPrisma.__sanaPrismaRetryHooked) {
       return next(params);
     }
   });
-  globalForPrisma.__sanaPrismaRetryHooked = true;
+  globalForPrisma.__laniPrismaRetryHooked = true;
 }
 
 // Keep the single pooled socket warm so Neon is less likely to idle-close it.
-if (!globalForPrisma.__sanaPrismaKeepalive) {
-  globalForPrisma.__sanaPrismaKeepalive = setInterval(() => {
+if (!globalForPrisma.__laniPrismaKeepalive) {
+  globalForPrisma.__laniPrismaKeepalive = setInterval(() => {
     prisma.$queryRaw`SELECT 1`.catch(() => {
       /* next real query will soft-retry */
     });
   }, 45_000);
   // Don't keep the process alive solely for the timer in tests/scripts.
-  globalForPrisma.__sanaPrismaKeepalive.unref?.();
+  globalForPrisma.__laniPrismaKeepalive.unref?.();
 }
 
 if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.__sanaPrisma = prisma;
+  globalForPrisma.__laniPrisma = prisma;
 }
 
 process.once('beforeExit', async () => {
-  if (globalForPrisma.__sanaPrismaKeepalive) {
-    clearInterval(globalForPrisma.__sanaPrismaKeepalive);
-    globalForPrisma.__sanaPrismaKeepalive = undefined;
+  if (globalForPrisma.__laniPrismaKeepalive) {
+    clearInterval(globalForPrisma.__laniPrismaKeepalive);
+    globalForPrisma.__laniPrismaKeepalive = undefined;
   }
   try {
     await prisma.$disconnect();

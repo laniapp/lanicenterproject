@@ -23,7 +23,7 @@ export class DatabaseService implements OnModuleDestroy {
     const connectionString =
       process.env.DATABASE_URL ||
       _buildDatabaseUrlFromParts() ||
-      'postgresql://sana_pos:sana_secret@127.0.0.1:5432/sana_center_pos';
+      'postgresql://lani_pos:lani_secret@127.0.0.1:5432/lani_center_pos';
     this.pool = new Pool({ connectionString });
     await this.pool.query('SELECT 1');
   }

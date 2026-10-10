@@ -52,11 +52,12 @@ class GoogleDriveHelper {
     return phoneBridgeFileName;
   }
 
-  /// Older / alternate names still accepted when restoring or importing.
+  /// Older / alternate Drive folder names still accepted when restoring.
   static const _legacyFolderNames = <String>[
     'Lani Center POS',
     'Roshnbir POS',
   ];
+  /// Pre-Lani / alternate backup file names still accepted on import.
   static const _legacyBackupNames = <String>[
     'Sana_Center_Backup.zip',
     'Sana_Center_Bridge_phone.zip',
@@ -142,9 +143,9 @@ class GoogleDriveHelper {
     final text = e.toString();
     if (text.contains('canceled') || text.contains('Account reauth failed')) {
       return 'Google sign-in was cancelled or needs setup. '
-          // Legacy Android applicationId (OAuth client); keep for Cloud Console setup.
           'Add an Android OAuth client in Google Cloud for package '
-          'com.lanicenter.app.sanacenter (SHA-1: 8C:B7:67:A1:3A:0B:A5:3C:64:79:FD:D5:74:4F:ED:E4:7F:81:11:23), '
+          'com.lanicenter.pos (and any older client still registered for this SHA-1: '
+          '8C:B7:67:A1:3A:0B:A5:3C:64:79:FD:D5:74:4F:ED:E4:7F:81:11:23), '
           'then try again. Browser sign-in will be used as fallback.';
     }
     return text;

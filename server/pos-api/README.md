@@ -26,4 +26,4 @@ Default cloud URL: `https://api.lanicenter.com/api/pos`
 
 ## Database
 
-Dedicated PostgreSQL (`sana_center_pos` by default). Never share the marketplace Prisma database.
+Dedicated PostgreSQL (`lani_center_pos` by default). Never share the marketplace Prisma database.

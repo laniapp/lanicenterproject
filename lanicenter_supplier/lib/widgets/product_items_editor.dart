@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lanicenter_supplier/core/money/sana_money.dart';
+import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/product_item.dart';
@@ -56,7 +56,7 @@ class _ProductPricesAndItemsEditorState
       final priceText = widget.tierPrice[i].text.trim();
       if (moqText.isEmpty || priceText.isEmpty) continue;
       final moq = int.tryParse(moqText) ?? 0;
-      final price = SanaMoney.toIqd(priceText);
+      final price = LaniMoney.toIqd(priceText);
       if (moq < 1 || price <= 0 || seen.contains(moq)) continue;
       seen.add(moq);
       out.add(MoqPriceTier(moq: moq, price: price));
@@ -424,7 +424,7 @@ class _ItemEditorSheetState extends ConsumerState<_ItemEditorSheet> {
     _prices = List.generate(5, (i) {
       final p = i < v.prices.length ? v.prices[i] : null;
       return TextEditingController(
-        text: p == null || p <= 0 ? '' : SanaMoney.inputValue(p),
+        text: p == null || p <= 0 ? '' : LaniMoney.inputValue(p),
       );
     });
   }
@@ -467,7 +467,7 @@ class _ItemEditorSheetState extends ConsumerState<_ItemEditorSheet> {
     final prices = List<double?>.generate(5, (i) {
       final t = _prices[i].text.trim();
       if (t.isEmpty) return null;
-      final n = SanaMoney.toIqd(t);
+      final n = LaniMoney.toIqd(t);
       return n > 0 ? n : null;
     });
     Navigator.pop(

@@ -11,6 +11,7 @@ import '../models/user.dart';
 import '../models/expenditure.dart';
 import './logger.dart';
 import './inventory_schema.dart';
+import './app_paths.dart';
 import '../sync/sync_outbox.dart';
 
 class DatabaseHelper {
@@ -304,21 +305,41 @@ class DatabaseHelper {
 
   // CHANGED: Final, more direct approach for getting the correct path.
   static Future<String> getDbPath() async {
-    // Windows: prefer existing Roaming/sana_center DB, else lanicenter_pos.
+    // Prefer existing pre-Lani DB if present; otherwise lanicenter_pos.
     if (Platform.isWindows) {
       final appData = Platform.environment['APPDATA'];
       if (appData != null && appData.isNotEmpty) {
-        final legacy = p.join(appData, 'sana_center', 'databace', 'sana_center.db');
+        final legacy = p.join(
+          appData,
+          AppPaths.preLaniAppFolder,
+          'databace',
+          '${AppPaths.preLaniAppFolder}.db',
+        );
         if (await File(legacy).exists()) return legacy;
-        return p.join(appData, 'lanicenter_pos', 'databace', 'lanicenter_pos.db');
+        return p.join(
+          appData,
+          AppPaths.currentAppFolder,
+          'databace',
+          '${AppPaths.currentAppFolder}.db',
+        );
       }
     }
 
     final support = await getApplicationSupportDirectory();
-    final legacy = p.join(p.dirname(support.path), 'sana_center', 'databace', 'sana_center.db');
+    final legacy = p.join(
+      p.dirname(support.path),
+      AppPaths.preLaniAppFolder,
+      'databace',
+      '${AppPaths.preLaniAppFolder}.db',
+    );
     if (await File(legacy).exists()) return legacy;
 
-    return p.join(support.path, 'lanicenter_pos', 'databace', 'lanicenter_pos.db');
+    return p.join(
+      support.path,
+      AppPaths.currentAppFolder,
+      'databace',
+      '${AppPaths.currentAppFolder}.db',
+    );
   }
 
   Future<Database> get database async {

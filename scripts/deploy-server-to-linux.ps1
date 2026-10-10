@@ -100,7 +100,7 @@ if [ '__SKIP_RESTART__' != '1' ]; then
       sudo bash pos-api/deploy/scripts/install-autostart.sh || true
     fi
   fi
-  for legacy in sana-center-api sana-center-tunnel; do
+  for legacy in sana-center-api sana-center-tunnel; do  # pre-Lani unit names
     sudo /usr/bin/systemctl stop "$legacy" 2>/dev/null || true
     sudo /usr/bin/systemctl disable "$legacy" 2>/dev/null || true
     sudo /usr/bin/systemctl mask "$legacy" 2>/dev/null || true

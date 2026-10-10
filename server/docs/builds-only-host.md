@@ -13,9 +13,9 @@ Applied 2026-08-31. Day-to-day project work is on Windows; this machine is for F
 
 Do **not** disable these again unless production moves off this box — Cloudflare Error 1033 means the tunnel is down.
 
-## Retired (Sana Center — do not re-enable)
+## Retired (pre-Lani units — do not re-enable)
 
-- `sana-center-api.service` / `sana-center-tunnel.service` — migrated into `lanicenterproject/server/pos-api`
+- `sana-center-api.service` / `sana-center-tunnel.service` — migrated into `lanicenterproject/server/pos-api` as `lanicenter-pos-api`
 - `pos-api.lanicenter.com` — **retired**; remove from Cloudflare tunnel + DNS; POS only at `api.lanicenter.com/api/pos`
 
 ## Still stopped (builds-only extras)

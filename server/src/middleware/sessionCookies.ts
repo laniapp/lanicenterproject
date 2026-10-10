@@ -9,15 +9,17 @@ import {
 } from '../services/sellerSecurityService.js';
 import { SESSION_COOKIE_SEC, SESSION_IDLE_MS } from '../config/sessionTtl.js';
 
-/** Legacy cookie (cleared on migration). */
+/** Pre-Lani cookie name — cleared on login/logout; never accepted as session. */
 export const ORG_SESS_COOKIE_LEGACY = 'sana_sess';
-export const PLATFORM_SESS_COOKIE = 'sana_plat_sess';
+/** Pre-Lani platform cookie — cleared when setting the modern cookie. */
+export const PLATFORM_SESS_COOKIE_LEGACY = 'sana_plat_sess';
+export const PLATFORM_SESS_COOKIE = 'lani_plat_sess';
 
 /** Production uses __Host- prefix (Secure + Path=/ + no Domain). Dev uses plain name. */
 export const orgSessionCookieName = () =>
   process.env.NODE_ENV === 'production' ? '__Host-lani_sess' : 'lani_sess';
 
-const secret = () => process.env.JWT_SECRET || 'sana-session-secret';
+const secret = () => process.env.JWT_SECRET || 'lani-session-secret';
 
 const sign = (payload: string) =>
   crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
@@ -122,7 +124,7 @@ export const clearOrgSessionCookie = async (res: Response, req?: Request, sessio
 };
 
 export const readOrgSessionRawId = (req: Request) => {
-  // Modern cookie only — never treat legacy sana_sess HMAC as a session id.
+  // Modern cookie only — never treat pre-Lani HMAC packs as a session id.
   return parseCookie(req, orgSessionCookieName());
 };
 
@@ -161,13 +163,17 @@ export const setPlatformSessionCookie = (res: Response, user: { id: string; role
     'Set-Cookie',
     `${PLATFORM_SESS_COOKIE}=${packPlatform(user.id, user.role)}; ${cookieFlags('/', SESSION_COOKIE_SEC, req)}`
   );
+  res.append('Set-Cookie', `${PLATFORM_SESS_COOKIE_LEGACY}=; ${cookieFlags('/', 0, req)}`);
 };
 
 export const clearPlatformSessionCookie = (res: Response, req?: Request) => {
   res.append('Set-Cookie', `${PLATFORM_SESS_COOKIE}=; ${cookieFlags('/', 0, req)}`);
+  res.append('Set-Cookie', `${PLATFORM_SESS_COOKIE_LEGACY}=; ${cookieFlags('/', 0, req)}`);
 };
 
-export const readPlatformSession = (req: Request) => unpackPlatform(parseCookie(req, PLATFORM_SESS_COOKIE));
+export const readPlatformSession = (req: Request) =>
+  unpackPlatform(parseCookie(req, PLATFORM_SESS_COOKIE))
+  || unpackPlatform(parseCookie(req, PLATFORM_SESS_COOKIE_LEGACY));
 
 export const verifySessionCsrf = (sessionCsrfHash: string | null | undefined, presented: string) => {
   if (!sessionCsrfHash || !presented) return false;

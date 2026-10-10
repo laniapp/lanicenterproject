@@ -24,7 +24,10 @@ async function main() {
 
   const seller =
     (await prisma.seller.findFirst({
-      where: { isActive: true, name: { contains: 'sana', mode: 'insensitive' } },
+      where: { isActive: true, OR: [
+        { name: { contains: 'lani', mode: 'insensitive' } },
+        { name: { contains: 'sana', mode: 'insensitive' } },
+      ] },
       select: { id: true, name: true }
     })) ||
     (await prisma.seller.findFirst({

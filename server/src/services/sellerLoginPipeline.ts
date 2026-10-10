@@ -334,7 +334,7 @@ export const issueSessionResponse = async (
     body.token = issueAuthToken(user, created.sessionId);
   }
   res.setHeader('Cache-Control', 'no-store');
-  // Drop forgeable legacy sana_sess if the browser still has it.
+  // Drop forgeable pre-Lani session cookie if the browser still has it.
   res.append(
     'Set-Cookie',
     `${ORG_SESS_COOKIE_LEGACY}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure`

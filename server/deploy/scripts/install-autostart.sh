@@ -94,13 +94,13 @@ if systemctl list-unit-files cloudflared.service 2>/dev/null | grep -q cloudflar
   systemctl start cloudflared.service >/dev/null 2>&1 || true
   echo "✓ cloudflared (Lani Center tunnel) started"
 elif systemctl list-unit-files sana-center-tunnel.service 2>/dev/null | grep -q sana-center-tunnel.service; then
-  # Legacy unit — only start if it does not hardcode a missing tunnel name.
+  # Pre-Lani unit — only start if it does not hardcode a missing tunnel name.
   if ! grep -q 'run sana-pos' /etc/systemd/system/sana-center-tunnel.service 2>/dev/null; then
     systemctl enable sana-center-tunnel.service >/dev/null 2>&1 || true
     systemctl start sana-center-tunnel.service >/dev/null 2>&1 || true
-    echo "✓ sana-center-tunnel started"
+    echo "✓ pre-Lani tunnel unit started (migrate to cloudflared when possible)"
   else
-    echo "⚠ sana-center-tunnel is misconfigured (run sana-pos) — leaving cloudflared alone"
+    echo "⚠ pre-Lani tunnel unit is misconfigured — leaving cloudflared alone"
   fi
 elif [ -n "$CLOUDFLARED" ] && [ -f "$HOME_DIR/.cloudflared/config.yml" ]; then
   cat > /etc/systemd/system/lani-center-tunnel.service <<EOF

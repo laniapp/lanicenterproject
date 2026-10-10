@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install “Sana Center Server Manager” on Desktop + app menu.
+# Install “Lani Center Server Manager” on Desktop + app menu.
 set -euo pipefail
 
 _SRC="${BASH_SOURCE[0]:-$0}"
@@ -10,7 +10,7 @@ while [ -L "$_SRC" ]; do
 done
 _SCRIPT_DIR="$(cd -P "$(dirname "$_SRC")" && pwd)"
 DEPLOY="$(cd "$_SCRIPT_DIR/.." && pwd)"
-SRC_DESKTOP="$DEPLOY/SanaCenter-ServerManager.desktop"
+SRC_DESKTOP="$DEPLOY/LaniCenter-ServerManager.desktop"
 OPEN="$DEPLOY/scripts/open-server-manager.sh"
 MANAGER="$DEPLOY/scripts/server-manager.sh"
 
@@ -20,13 +20,16 @@ DESKTOP_DIR="${XDG_DESKTOP_DIR:-$HOME/Desktop}"
 [ -d "$DESKTOP_DIR" ] || DESKTOP_DIR="$HOME/Desktop"
 mkdir -p "$DESKTOP_DIR" "$HOME/.local/share/applications"
 
-DEST_DESKTOP="$DESKTOP_DIR/SanaCenter-ServerManager.desktop"
-DEST_APPS="$HOME/.local/share/applications/SanaCenter-ServerManager.desktop"
+DEST_DESKTOP="$DESKTOP_DIR/LaniCenter-ServerManager.desktop"
+DEST_APPS="$HOME/.local/share/applications/LaniCenter-ServerManager.desktop"
 
-# Remove mistaken Lani Center Hosting shortcuts if present
+# Remove mistaken / pre-Lani shortcuts if present
 rm -f "$DESKTOP_DIR/LaniCenter-Hosting.desktop" \
       "$HOME/.local/share/applications/LaniCenter-Hosting.desktop" \
-      "$DEPLOY/LaniCenter-Hosting.desktop"
+      "$DEPLOY/LaniCenter-Hosting.desktop" \
+      "$DESKTOP_DIR/SanaCenter-ServerManager.desktop" \
+      "$HOME/.local/share/applications/SanaCenter-ServerManager.desktop" \
+      "$DEPLOY/SanaCenter-ServerManager.desktop"
 
 cp -f "$SRC_DESKTOP" "$DEST_DESKTOP"
 cp -f "$SRC_DESKTOP" "$DEST_APPS"
@@ -44,4 +47,4 @@ echo "Installed:"
 echo "  Desktop : $DEST_DESKTOP"
 echo "  Apps    : $DEST_APPS"
 echo
-echo "Double-click “Sana Center Server Manager” on your Desktop."
+echo "Double-click “Lani Center Server Manager” on your Desktop."

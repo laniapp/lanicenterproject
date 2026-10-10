@@ -3160,7 +3160,7 @@ export class AdminController {
           if (cur === 'IQD') codAmountIqd = disp;
           else if (cur === 'USD') codAmountIqd = disp * exchangeRate;
           else if (cur === 'EUR') {
-            // EUR≈USD for NRX preview when no EUR rate (same as SanaMoney fallback)
+            // EUR≈USD for NRX preview when no EUR rate (same as LaniMoney fallback)
             const eurPerUsd = Number(rateDetails?.rates?.EUR) || 1;
             codAmountIqd = (disp / (eurPerUsd > 0 ? eurPerUsd : 1)) * exchangeRate;
           } else codAmountIqd = disp * exchangeRate;

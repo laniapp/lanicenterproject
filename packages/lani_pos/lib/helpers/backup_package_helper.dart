@@ -12,11 +12,10 @@ import 'database_helper.dart';
 class BackupPackageHelper {
   BackupPackageHelper._();
 
-  /// Zip entry name for new packages. Legacy zips may still use `sana_center.db`
-  /// (accepted on import via `.db` suffix / legacy allow-list).
+  /// Zip entry name for new packages.
   static const dbEntryName = 'lanicenter_pos.db';
   static const imagesFolderInZip = 'product_images';
-  /// Legacy DB entry names still accepted when unpacking old backups.
+  /// Pre-Lani DB entry names still accepted when unpacking old backups.
   static const _legacyDbEntryNames = <String>['sana_center.db'];
 
   /// Build a zip: database + all files under product_images/.

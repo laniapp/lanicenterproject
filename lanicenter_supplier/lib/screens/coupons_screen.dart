@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lanicenter_supplier/core/money/sana_money.dart';
+import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -66,12 +66,12 @@ class CouponsScreen extends ConsumerWidget {
                                 ? strings.tr('coupon_fixed')
                                 : strings.tr('coupon_percent');
                             final valueLabel = c.type == 'FIXED_IQD'
-                                ? money.format(SanaMoney.asNum(c.value))
+                                ? money.format(LaniMoney.asNum(c.value))
                                 : '${c.value}%';
                             final meta = [
                               valueLabel,
                               if (c.minOrderIqd > 0)
-                                '${strings.tr('min_order')}: ${money.format(SanaMoney.asNum(c.minOrderIqd))}',
+                                '${strings.tr('min_order')}: ${money.format(LaniMoney.asNum(c.minOrderIqd))}',
                               if (c.maxUses != null)
                                 '${strings.tr('max_uses')}: ${c.maxUses}',
                               if (c.endsAt != null)

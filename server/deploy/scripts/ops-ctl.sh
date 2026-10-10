@@ -91,6 +91,7 @@ _resolve_tunnel_unit() {
     TUNNEL_UNIT="cloudflared"
     return
   fi
+  # Pre-Lani tunnel unit name (only if still installed on the host).
   if _has_unit sana-center-tunnel; then
     TUNNEL_UNIT="sana-center-tunnel"
     return
