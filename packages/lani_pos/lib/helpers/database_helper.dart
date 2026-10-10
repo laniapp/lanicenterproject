@@ -303,19 +303,10 @@ class DatabaseHelper {
   static Database? _database;
   static bool _ffiInitialized = false;
 
-  // CHANGED: Final, more direct approach for getting the correct path.
   static Future<String> getDbPath() async {
-    // Prefer existing pre-Lani DB if present; otherwise lanicenter_pos.
     if (Platform.isWindows) {
       final appData = Platform.environment['APPDATA'];
       if (appData != null && appData.isNotEmpty) {
-        final legacy = p.join(
-          appData,
-          AppPaths.preLaniAppFolder,
-          'databace',
-          '${AppPaths.preLaniAppFolder}.db',
-        );
-        if (await File(legacy).exists()) return legacy;
         return p.join(
           appData,
           AppPaths.currentAppFolder,
@@ -326,14 +317,6 @@ class DatabaseHelper {
     }
 
     final support = await getApplicationSupportDirectory();
-    final legacy = p.join(
-      p.dirname(support.path),
-      AppPaths.preLaniAppFolder,
-      'databace',
-      '${AppPaths.preLaniAppFolder}.db',
-    );
-    if (await File(legacy).exists()) return legacy;
-
     return p.join(
       support.path,
       AppPaths.currentAppFolder,

@@ -9,15 +9,14 @@ import {
 } from '../services/sellerSecurityService.js';
 import { SESSION_COOKIE_SEC, SESSION_IDLE_MS } from '../config/sessionTtl.js';
 
-/** Pre-Lani cookie name — cleared on login/logout; never accepted as session. */
-export const ORG_SESS_COOKIE_LEGACY = 'sana_sess';
-/** Pre-Lani platform cookie — cleared when setting the modern cookie. */
-export const PLATFORM_SESS_COOKIE_LEGACY = 'sana_plat_sess';
 export const PLATFORM_SESS_COOKIE = 'lani_plat_sess';
 
 /** Production uses __Host- prefix (Secure + Path=/ + no Domain). Dev uses plain name. */
 export const orgSessionCookieName = () =>
   process.env.NODE_ENV === 'production' ? '__Host-lani_sess' : 'lani_sess';
+
+/** Alias for callers that historically imported ORG_SESS_COOKIE. */
+export const ORG_SESS_COOKIE = 'lani_sess';
 
 const secret = () => process.env.JWT_SECRET || 'lani-session-secret';
 
@@ -102,8 +101,6 @@ export const setOrgSessionCookie = async (
   const name = orgSessionCookieName();
   const maxAge = SESSION_COOKIE_SEC;
   res.append('Set-Cookie', `${name}=${encodeURIComponent(created.sessionId)}; ${cookieFlags('/', maxAge, opts.req, true)}`);
-  // Clear legacy cookie if present.
-  res.append('Set-Cookie', `${ORG_SESS_COOKIE_LEGACY}=; ${cookieFlags('/', 0, opts.req)}`);
   // Stash for response handlers (CSRF bootstrap).
   (res as any).locals = (res as any).locals || {};
   (res as any).locals.orgSessionId = created.sessionId;
@@ -120,11 +117,9 @@ export const clearOrgSessionCookie = async (res: Response, req?: Request, sessio
   if (sessionId) await revokeSessionByRawId(sessionId, 'logout');
   const name = orgSessionCookieName();
   res.append('Set-Cookie', `${name}=; ${cookieFlags('/', 0, req, true)}`);
-  res.append('Set-Cookie', `${ORG_SESS_COOKIE_LEGACY}=; ${cookieFlags('/', 0, req)}`);
 };
 
 export const readOrgSessionRawId = (req: Request) => {
-  // Modern cookie only — never treat pre-Lani HMAC packs as a session id.
   return parseCookie(req, orgSessionCookieName());
 };
 
@@ -141,44 +136,23 @@ export const readOrgSecuritySession = async (req: Request) => {
   return { rawId: raw, row };
 };
 
-/** Compatibility shim used by hostSurface / older callers expecting {u,r,e,p}. */
-export const readOrgSession = (req: Request) => {
-  // Sync unpack of legacy cookie only (modern sessions are async via readOrgSecuritySession).
-  const legacy = parseCookie(req, ORG_SESS_COOKIE_LEGACY);
-  if (!legacy) return null;
-  // Legacy HMAC packs looked like body.sig — try unpack for migration window.
-  const [body, sig] = String(legacy || '').split('.');
-  if (!body || !sig || sig !== sign(body)) return null;
-  try {
-    const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-    if (!data?.u || !data?.e || Number(data.e) < Date.now()) return null;
-    return data as { u: string; r: string; e: number; p?: string };
-  } catch {
-    return null;
-  }
-};
+/** Compatibility shim — org sessions are DB-backed via [readOrgSecuritySession]. */
+export const readOrgSession = (_req: Request) => null;
 
 export const setPlatformSessionCookie = (res: Response, user: { id: string; role: string }, req?: Request) => {
   res.append(
     'Set-Cookie',
     `${PLATFORM_SESS_COOKIE}=${packPlatform(user.id, user.role)}; ${cookieFlags('/', SESSION_COOKIE_SEC, req)}`
   );
-  res.append('Set-Cookie', `${PLATFORM_SESS_COOKIE_LEGACY}=; ${cookieFlags('/', 0, req)}`);
 };
 
 export const clearPlatformSessionCookie = (res: Response, req?: Request) => {
   res.append('Set-Cookie', `${PLATFORM_SESS_COOKIE}=; ${cookieFlags('/', 0, req)}`);
-  res.append('Set-Cookie', `${PLATFORM_SESS_COOKIE_LEGACY}=; ${cookieFlags('/', 0, req)}`);
 };
 
-export const readPlatformSession = (req: Request) =>
-  unpackPlatform(parseCookie(req, PLATFORM_SESS_COOKIE))
-  || unpackPlatform(parseCookie(req, PLATFORM_SESS_COOKIE_LEGACY));
+export const readPlatformSession = (req: Request) => unpackPlatform(parseCookie(req, PLATFORM_SESS_COOKIE));
 
 export const verifySessionCsrf = (sessionCsrfHash: string | null | undefined, presented: string) => {
   if (!sessionCsrfHash || !presented) return false;
   return sha256(presented) === sessionCsrfHash;
 };
-
-// Re-export legacy name for gradual migration.
-export const ORG_SESS_COOKIE = ORG_SESS_COOKIE_LEGACY;

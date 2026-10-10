@@ -152,21 +152,9 @@ class PriceListPdfHelper {
     }
 
     final pdf = pw.Document();
-    var business = settings.businessName.isNotEmpty
+    final business = settings.businessName.isNotEmpty
         ? settings.businessName
         : loc.translate('business_name');
-    final bnLower = business.toLowerCase();
-    if (business.contains('ڕۆشنبیر') ||
-        bnLower.contains('roshnbir') ||
-        bnLower.contains('roshnibir') ||
-        bnLower.contains('roshnber') ||
-        bnLower.contains('sana center') ||
-        bnLower.contains('sanacenter') ||
-        bnLower.contains('sana_center') ||
-        business.contains('سانا') ||
-        bnLower.contains('lani center')) {
-      business = loc.translate('business_name');
-    }
 
     if (layout == PriceListLayout.photoCatalog) {
       _addCatalogPages(

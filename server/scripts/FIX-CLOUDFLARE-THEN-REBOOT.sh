@@ -22,7 +22,6 @@ restart_unit() {
 
 restart_unit cloudflared.service \
   || restart_unit lani-center-tunnel.service \
-  || restart_unit sana-center-tunnel.service \
   || true
 
 # Fallback: token / config run

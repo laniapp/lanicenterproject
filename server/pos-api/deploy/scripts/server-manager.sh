@@ -24,19 +24,8 @@ done
 _SCRIPT_DIR="$(cd -P "$(dirname "$_SRC")" && pwd)"
 ROOT="$(cd "$_SCRIPT_DIR/../.." && pwd)"  # …/server/pos-api
 DEPLOY="$ROOT/deploy"
-# Prefer current units; fall back to pre-Lani names if still installed on the host.
 API_UNIT="lanicenter-pos-api"
 TUNNEL_UNIT="cloudflared"
-if ! systemctl list-unit-files "${API_UNIT}.service" 2>/dev/null | grep -q "${API_UNIT}.service"; then
-  if systemctl list-unit-files sana-center-api.service 2>/dev/null | grep -q sana-center-api.service; then
-    API_UNIT="sana-center-api"
-  fi
-fi
-if ! systemctl list-unit-files "${TUNNEL_UNIT}.service" 2>/dev/null | grep -q "${TUNNEL_UNIT}.service"; then
-  if systemctl list-unit-files sana-center-tunnel.service 2>/dev/null | grep -q sana-center-tunnel.service; then
-    TUNNEL_UNIT="sana-center-tunnel"
-  fi
-fi
 PORT="${PORT:-3000}"
 PUBLIC_URL="${PUBLIC_API_URL:-https://api.lanicenter.com/api/pos}"
 

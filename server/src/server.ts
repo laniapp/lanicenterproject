@@ -1037,7 +1037,7 @@ app.get(['/login', '/signin'], async (req, res, next) => {
     const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     return res.redirect(302, `/login${q}`);
   }
-  // Only modern DB session cookie counts — pre-Lani session cookie cannot bounce past login.
+  // Only DB-backed org session cookie counts for login bounce.
   if ((await readOrgSecuritySession(req))?.row) {
     const force = String(req.query.logout || req.query.reauth || '') === '1';
     if (force) {
@@ -1384,7 +1384,7 @@ const devBypassAuth = async (req: express.Request, res: express.Response, next: 
 
 const attachUserFromSession = async (req: express.Request) => {
   // Modern revocable session only (__Host-lani_sess / lani_sess).
-  // Pre-Lani session cookie HMAC packs are refused — they are forgeable via document.cookie.
+  // Unsigned / client-forged session packs are refused.
   const live = await readOrgSecuritySession(req);
   if (!live?.row?.sellerStaffId) return false;
 

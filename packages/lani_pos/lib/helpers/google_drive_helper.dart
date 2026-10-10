@@ -52,21 +52,12 @@ class GoogleDriveHelper {
     return phoneBridgeFileName;
   }
 
-  /// Older / alternate Drive folder names still accepted when restoring.
+  /// Alternate Lani Drive folder names still accepted when restoring.
   static const _legacyFolderNames = <String>[
     'Lani Center POS',
-    'Roshnbir POS',
   ];
-  /// Pre-Lani / alternate backup file names still accepted on import.
-  static const _legacyBackupNames = <String>[
-    'Sana_Center_Backup.zip',
-    'Sana_Center_Bridge_phone.zip',
-    'Sana_Center_Bridge_pc.zip',
-    'Sana_Center_Backup.db',
-    'sana_center_cloud.db',
-    'roshnbir_pos_cloud.zip',
-    'roshnbir_pos_cloud.db',
-  ];
+  /// No alternate backup filenames — Lani POS names only.
+  static const _legacyBackupNames = <String>[];
 
   /// Full Drive access so PC can read backups created on the phone
   /// (drive.file alone cannot see files created by another OAuth client).

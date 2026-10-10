@@ -1,7 +1,5 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import '../helpers/app_paths.dart';
 
 /// Resolves portable product image refs (basename or absolute) for display.
@@ -27,7 +25,6 @@ class ProductImage extends StatefulWidget {
 
 class _ProductImageState extends State<ProductImage> {
   static String? _cachedImagesDir;
-  static String? _cachedLegacyDir;
 
   String? _resolved;
 
@@ -47,15 +44,9 @@ class _ProductImageState extends State<ProductImage> {
 
   Future<void> _resolve() async {
     _cachedImagesDir ??= await AppPaths.productImagesDir();
-    try {
-      final docs = await getApplicationDocumentsDirectory();
-      _cachedLegacyDir ??=
-          p.join(docs.path, AppPaths.preLaniAppFolder, 'product_images');
-    } catch (_) {}
     final path = AppPaths.resolveImageSync(
       widget.storedPath,
       imagesDir: _cachedImagesDir,
-      legacyImagesDir: _cachedLegacyDir,
     );
     if (!mounted) return;
     setState(() => _resolved = path);

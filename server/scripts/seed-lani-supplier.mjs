@@ -13,7 +13,7 @@ const prisma = new PrismaClient();
 const __dir = dirname(fileURLToPath(import.meta.url));
 const BRAND = 'ناوەندی لانی';
 function loadNames() {
-  for (const file of ['_lani_names.json', '_sana_names.json']) {
+  for (const file of ['_lani_names.json']) {
     try {
       return JSON.parse(readFileSync(join(__dir, file), 'utf8'));
     } catch {
@@ -248,9 +248,6 @@ async function resolveSeller() {
         { name: { equals: 'Lani Center', mode: 'insensitive' } },
         { name: { contains: 'Lani', mode: 'insensitive' } },
         { name: { contains: 'لانی' } },
-        // Pre-Lani brand still present on some DBs:
-        { name: { equals: 'sana', mode: 'insensitive' } },
-        { name: { contains: 'سانا' } },
       ],
     },
     select: { id: true, name: true },

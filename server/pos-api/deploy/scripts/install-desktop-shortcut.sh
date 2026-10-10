@@ -23,13 +23,10 @@ mkdir -p "$DESKTOP_DIR" "$HOME/.local/share/applications"
 DEST_DESKTOP="$DESKTOP_DIR/LaniCenter-ServerManager.desktop"
 DEST_APPS="$HOME/.local/share/applications/LaniCenter-ServerManager.desktop"
 
-# Remove mistaken / pre-Lani shortcuts if present
+# Remove mistaken Hosting shortcuts if present
 rm -f "$DESKTOP_DIR/LaniCenter-Hosting.desktop" \
       "$HOME/.local/share/applications/LaniCenter-Hosting.desktop" \
-      "$DEPLOY/LaniCenter-Hosting.desktop" \
-      "$DESKTOP_DIR/SanaCenter-ServerManager.desktop" \
-      "$HOME/.local/share/applications/SanaCenter-ServerManager.desktop" \
-      "$DEPLOY/SanaCenter-ServerManager.desktop"
+      "$DEPLOY/LaniCenter-Hosting.desktop"
 
 cp -f "$SRC_DESKTOP" "$DEST_DESKTOP"
 cp -f "$SRC_DESKTOP" "$DEST_APPS"

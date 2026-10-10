@@ -523,19 +523,7 @@ class SettingsProvider with ChangeNotifier {
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     _businessName = prefs.getString('businessName') ?? _businessName;
-    // Migrate pre-Lani / Roshnbir business names to Lani POS.
-    final bn = _businessName.trim();
-    final bnLower = bn.toLowerCase();
-    if (bn.contains('ڕۆشنبیر') ||
-        bnLower.contains('roshnbir') ||
-        bnLower.contains('roshnibir') ||
-        bnLower.contains('roshnber') ||
-        bnLower.contains('sana center') ||
-        bnLower.contains('sanacenter') ||
-        bnLower.contains('sana_center') ||
-        bn.contains('سانا') ||
-        bn.contains('ناوەندی لانی') ||
-        bnLower.contains('lani center')) {
+    if (_businessName.trim().isEmpty) {
       _businessName = 'لانی پۆس';
       await prefs.setString('businessName', _businessName);
     }

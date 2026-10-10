@@ -228,8 +228,6 @@ async function resolveSeller() {
           { name: { equals: 'Lani Center', mode: 'insensitive' } },
           { name: { contains: 'Lani', mode: 'insensitive' } },
           { name: { contains: 'لانی' } },
-          // Pre-Lani storefront rows still present on some DBs:
-          { name: { contains: 'سانا' } },
         ],
       },
       select: { id: true, name: true }

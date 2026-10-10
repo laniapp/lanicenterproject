@@ -12,11 +12,9 @@ import 'database_helper.dart';
 class BackupPackageHelper {
   BackupPackageHelper._();
 
-  /// Zip entry name for new packages.
+  /// Zip entry name for packages.
   static const dbEntryName = 'lanicenter_pos.db';
   static const imagesFolderInZip = 'product_images';
-  /// Pre-Lani DB entry names still accepted when unpacking old backups.
-  static const _legacyDbEntryNames = <String>['sana_center.db'];
 
   /// Build a zip: database + all files under product_images/.
   static Future<File> createCloudPackage() async {
@@ -108,7 +106,6 @@ class BackupPackageHelper {
 
       final isDbEntry = name == dbEntryName ||
           name.endsWith('/$dbEntryName') ||
-          _legacyDbEntryNames.any((n) => name == n || name.endsWith('/$n')) ||
           baseName.endsWith('.db');
       if (isDbEntry) {
         extractedDb = File(p.join(extractRoot.path, dbEntryName));
