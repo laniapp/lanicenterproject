@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app_paths.dart';
 import 'database_helper.dart';
+import 'platform_capabilities.dart';
 
 /// Packs / unpacks DB + product images so phone ↔ PC cloud backup keeps photos.
 class BackupPackageHelper {
@@ -15,8 +16,9 @@ class BackupPackageHelper {
   /// Zip entry name for packages.
   static const dbEntryName = 'lanicenter_pos.db';
   static const imagesFolderInZip = 'product_images';
+  static const brandFolderInZip = 'brand';
 
-  /// Build a zip: database + all files under product_images/.
+  /// Build a zip: database + product_images + brand (logo) for phone ↔ PC.
   static Future<File> createCloudPackage() async {
     final dbPath = await DatabaseHelper.getDbPath();
     final dbFile = File(dbPath);
@@ -49,6 +51,17 @@ class BackupPackageHelper {
         if (entity is File) {
           final name = p.basename(entity.path);
           encoder.addFile(entity, '$imagesFolderInZip/$name');
+        }
+      }
+    }
+
+    final brandDirPath = await AppPaths.brandDir();
+    final brandDir = Directory(brandDirPath);
+    if (await brandDir.exists()) {
+      await for (final entity in brandDir.list(followLinks: false)) {
+        if (entity is File) {
+          final name = p.basename(entity.path);
+          encoder.addFile(entity, '$brandFolderInZip/$name');
         }
       }
     }
@@ -97,6 +110,7 @@ class BackupPackageHelper {
 
     File? extractedDb;
     final imagesDest = await AppPaths.productImagesDir();
+    final brandDest = await AppPaths.brandDir();
 
     for (final file in archive) {
       if (!file.isFile) continue;
@@ -117,6 +131,15 @@ class BackupPackageHelper {
         final base = p.basename(name);
         if (base.isEmpty || base == imagesFolderInZip) continue;
         final out = File(p.join(imagesDest, base));
+        await out.parent.create(recursive: true);
+        await out.writeAsBytes(data);
+        continue;
+      }
+
+      if (name.contains(brandFolderInZip)) {
+        final base = p.basename(name);
+        if (base.isEmpty || base == brandFolderInZip) continue;
+        final out = File(p.join(brandDest, base));
         await out.parent.create(recursive: true);
         await out.writeAsBytes(data);
       }
@@ -142,7 +165,7 @@ class BackupPackageHelper {
   /// Rewrite absolute phone/PC paths → basenames so photos resolve locally.
   static Future<void> remapImagePathsInDatabase(String dbPath) async {
     late final sqflite.Database db;
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    if (PosPlatform.isDesktop) {
       sqfliteFfiInit();
       db = await databaseFactoryFfi.openDatabase(dbPath);
     } else {
@@ -194,7 +217,7 @@ class BackupPackageHelper {
     String? imagesSourceDir,
   }) async {
     late final sqflite.Database backupDb;
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    if (PosPlatform.isDesktop) {
       sqfliteFfiInit();
       backupDb = await databaseFactoryFfi.openDatabase(
         backupDbPath,

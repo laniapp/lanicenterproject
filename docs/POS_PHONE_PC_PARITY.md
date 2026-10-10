@@ -35,7 +35,7 @@ This is the product contract for `packages/lani_pos` + `lanicenter_pos`.
 | Reports / PDF | ✓ | ✓ | Same |
 | Barcodes | ✓ PDF | ✓ PDF + stickers | PDF on both; stickers = desktop printers |
 | Price labels | ✓ PDF | ✓ PDF + stickers | Same |
-| Drive Bridge | ✓ | ✓ | `Lani_POS_Bridge_phone.zip` ↔ `…_pc.zip` |
+| Drive Bridge | ✓ | ✓ | `Lani_POS_Bridge_phone.zip` ↔ `…_pc.zip` (DB + product photos + brand logo) |
 | Live cloud sync | ✓ | ✓ | Register as Phone or PC by OS class |
 | Device security | ✓ | ✓ | Needs cloud sync |
 | Server Manager | — | ✓ | Desktop ops only |

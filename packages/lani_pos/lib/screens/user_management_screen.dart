@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import '../helpers/app_localizations.dart';
+import '../helpers/csv_helper.dart';
 import '../helpers/responsive.dart';
 import '../providers/user_provider.dart';
 import '../models/user.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 class UserManagementScreen extends StatelessWidget {
   // --- FIX: Add a static routeName for safe navigation ---
@@ -235,15 +233,25 @@ class UserManagementScreen extends StatelessWidget {
     final loc = AppLocalizations.of(context);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
     final users = userProvider.allUsers;
-    final csvBuffer = StringBuffer();
-    csvBuffer.writeln(loc?.translate('name_username_role_phone_id') ?? 'Name,Username,Role,Phone,ID Number');
-    for (final user in users) {
-      csvBuffer.writeln('"${user.name}","${user.username}","${user.role.toString().split('.').last}","${user.phoneNumber}","${user.idNumber}"');
-    }
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/users_export.csv');
-    await file.writeAsString(csvBuffer.toString());
-    await Share.shareXFiles([XFile(file.path)], text: loc?.translate('user_export') ?? 'User export');
+    final rows = <List<dynamic>>[
+      [
+        loc?.translate('name') ?? 'Name',
+        loc?.translate('username') ?? 'Username',
+        loc?.translate('role') ?? 'Role',
+        loc?.translate('phone') ?? 'Phone',
+        loc?.translate('id_number') ?? 'ID Number',
+      ],
+      ...users.map(
+        (user) => [
+          user.name,
+          user.username,
+          user.role.toString().split('.').last,
+          user.phoneNumber,
+          user.idNumber,
+        ],
+      ),
+    ];
+    await CsvHelper.exportCustomRows(rows, context, filePrefix: 'users_export');
   }
 
   @override

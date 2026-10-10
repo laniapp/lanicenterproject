@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lani_pos/helpers/backup_package_helper.dart';
 import 'package:lani_pos/helpers/google_drive_helper.dart';
 import 'package:lani_pos/helpers/platform_capabilities.dart';
 
@@ -80,6 +81,12 @@ void main() {
         expect(GoogleDriveHelper.peerBridgeFileName,
             GoogleDriveHelper.phoneBridgeFileName);
       }
+    });
+
+    test('bridge zip packs brand logo folder alongside product images', () {
+      expect(BackupPackageHelper.imagesFolderInZip, 'product_images');
+      expect(BackupPackageHelper.brandFolderInZip, 'brand');
+      expect(BackupPackageHelper.dbEntryName, 'lanicenter_pos.db');
     });
   });
 }

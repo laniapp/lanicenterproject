@@ -7,7 +7,6 @@ import 'package:lani_kyant_glass/lani_kyant_glass.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:lani_pos/helpers/backup_helper.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/app_localizations.dart';
@@ -15,6 +14,7 @@ import '../helpers/app_paths.dart';
 import '../helpers/google_drive_helper.dart';
 import '../helpers/backup_package_helper.dart';
 import '../helpers/picked_file_helper.dart';
+import '../helpers/platform_capabilities.dart';
 import '../helpers/restore_products_helper.dart';
 import '../providers/settings_provider.dart';
 import '../providers/user_provider.dart';
@@ -352,6 +352,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await context.read<StockLedgerProvider>().refresh();
         await context.read<InventoryOpsProvider>().refreshAll();
       } catch (_) {}
+      await _relinkLogoFromBrandBridge();
 
       final added = summary['added'] ?? 0;
       final updated = summary['updated'] ?? 0;
@@ -499,6 +500,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         if (success) {
+          await _relinkLogoFromBrandBridge();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(AppLocalizations.of(context)?.translate('restore_successful_reopen') ?? AppLocalizations.of(context)?.restoreSuccessful ?? 'Restore successful. Please close and reopen the application.'), backgroundColor: Colors.green),
           );
@@ -520,6 +522,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
   
+  /// After Drive Bridge unpack, point Settings logo at brand/custom_logo* if present.
+  Future<void> _relinkLogoFromBrandBridge() async {
+    try {
+      final brandDir = await AppPaths.brandDir();
+      final dir = Directory(brandDir);
+      if (!await dir.exists()) return;
+      File? logo;
+      await for (final entity in dir.list()) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (name.startsWith('custom_logo')) {
+          logo = entity;
+          break;
+        }
+      }
+      if (logo == null || !await logo.exists()) return;
+      if (!mounted) return;
+      Provider.of<SettingsProvider>(context, listen: false).updateLogo(logo.path);
+    } catch (_) {}
+  }
+
   String _getIntervalText(AutoBackupInterval interval) {
     switch (interval) {
       case AutoBackupInterval.onExit: 
@@ -666,9 +689,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final paths = await PickedFileHelper.pickAndMaterialize(type: FileType.image);
         if (paths.isEmpty) return;
         final sourceFile = File(paths.first);
-        final appDir = await getApplicationDocumentsDirectory();
+        final brandDir = await AppPaths.brandDir();
         final fileExtension = p.extension(sourceFile.path);
-        final newPath = p.join(appDir.path, 'custom_logo$fileExtension');
+        final newPath = p.join(brandDir, 'custom_logo$fileExtension');
+        // Drop older custom_logo.* so Drive Bridge has one clear logo file.
+        await for (final entity in Directory(brandDir).list()) {
+          if (entity is File && p.basename(entity.path).startsWith('custom_logo')) {
+            try {
+              await entity.delete();
+            } catch (_) {}
+          }
+        }
         await sourceFile.copy(newPath);
         if (context.mounted) {
           settingsProvider.updateLogo(newPath);
@@ -686,7 +717,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
 
     Future<void> pickAutoBackupPath() async {
-      String? directoryPath = await FilePicker.platform.getDirectoryPath(dialogTitle: AppLocalizations.of(context)?.translate('choose_auto_backup_folder') ?? 'Choose a folder for automatic backups');
+      if (PosPlatform.isMobile) {
+        // Android directory pickers are unreliable — use app-local folder.
+        final dir = await AppPaths.autoBackupsDir();
+        settingsProvider.setAutoBackupPath(dir);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.translate('auto_backup_app_folder') ??
+                    'Using app folder for automatic backups (works offline on phone).',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+      final directoryPath = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: AppLocalizations.of(context)?.translate('choose_auto_backup_folder') ??
+            'Choose a folder for automatic backups',
+      );
       if (directoryPath != null) {
         settingsProvider.setAutoBackupPath(directoryPath);
       }
@@ -1182,18 +1232,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: GestureDetector(
                         onTap: () async {
                           final invoicesBase = p.join(await AppPaths.appRoot(), 'invoices');
-                          await Directory(invoicesBase).create(recursive: true);
-                          if (Platform.isWindows) {
-                            await Process.run('explorer', [invoicesBase]);
-                          } else {
-                            await AppPaths.openFile(invoicesBase);
-                          }
+                          await AppPaths.openDirectory(invoicesBase);
                         },
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              Platform.isWindows
+                              PosPlatform.isWindows
                                   ? 'AppData/Roaming/lanicenter_pos/invoices/'
                                   : 'App Documents/lanicenter_pos/invoices/',
                               style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),

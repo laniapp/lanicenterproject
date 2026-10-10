@@ -42,6 +42,26 @@ class AppPaths {
     return folder;
   }
 
+  /// Business logo / brand assets (included in Drive Bridge zip).
+  static Future<String> brandDir() async {
+    final folder = p.join(await appRoot(), 'brand');
+    final dir = Directory(folder);
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return folder;
+  }
+
+  /// Local automatic DB backups (reliable on Android where directory pick fails).
+  static Future<String> autoBackupsDir() async {
+    final folder = p.join(await appRoot(), 'auto_backups');
+    final dir = Directory(folder);
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return folder;
+  }
+
   /// Turn a DB-stored path (basename or absolute) into a local file path.
   static Future<String?> resolveImage(String? stored) async {
     return resolveImageSync(
@@ -97,5 +117,37 @@ class AppPaths {
     if (Platform.isLinux) {
       await Process.run('xdg-open', [filePath]);
     }
+  }
+
+  /// Open a folder in the OS file manager (phone + PC).
+  ///
+  /// Android/iOS cannot reliably open a directory URI — we open a small
+  /// README inside the folder so the user lands in the right place.
+  static Future<void> openDirectory(String dirPath) async {
+    final dir = Directory(dirPath);
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    if (Platform.isWindows) {
+      await Process.run('explorer', [dirPath]);
+      return;
+    }
+    if (Platform.isMacOS) {
+      await Process.run('open', [dirPath]);
+      return;
+    }
+    if (Platform.isLinux) {
+      await Process.run('xdg-open', [dirPath]);
+      return;
+    }
+    // Mobile: open a file inside the folder.
+    final readme = File(p.join(dirPath, 'LANI_POS_FOLDER.txt'));
+    if (!await readme.exists()) {
+      await readme.writeAsString(
+        'Lani POS stores invoices and reports in this folder '
+        '(and its subfolders).\n',
+      );
+    }
+    await OpenFilex.open(readme.path);
   }
 }

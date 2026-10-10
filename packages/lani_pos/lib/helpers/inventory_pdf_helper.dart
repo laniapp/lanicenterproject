@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:kurdish_pdf/pdf.dart';
 import 'package:kurdish_pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
-import 'package:open_filex/open_filex.dart';
 import '../models/inventory_models.dart';
 import '../providers/product_provider.dart';
+import 'app_paths.dart';
 import 'kurdish_printing_helper.dart';
 
 class InventoryPdfHelper {
@@ -13,7 +13,7 @@ class InventoryPdfHelper {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$name');
     await file.writeAsBytes(bytes, flush: true);
-    await OpenFilex.open(file.path);
+    await AppPaths.openFile(file.path);
   }
 
   static Future<pw.Font?> _font() async {
