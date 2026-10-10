@@ -123,7 +123,7 @@ const _locationWords = [
   'raparin', 'salim street', 'malik mahmud', 'malta', 'masike', 'sharia',
   'kurani ainkawa', 'naza city', 'royal city', 'mr5', 'mr4', 'mr7',
   'istanbul', 'ankara', 'diyarbakir', 'van', 'hakkari', 'sirnak',
-  'tehran', 'urmia', 'orumiyeh', 'sanandaj', 'kermanshah', 'mahabad',
+  'tehran', 'urmia', 'orumiyeh', 'kermanshah', 'mahabad',
   'damascus', 'aleppo', 'qamishli', 'hasakah', 'dubai', 'sharjah',
   'abu dhabi', 'doha', 'kuwait', 'amman', 'beirut', 'riyadh', 'jeddah',
   'governorate', 'province', 'municipality', 'address', 'location',

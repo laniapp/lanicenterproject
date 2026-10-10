@@ -37,7 +37,7 @@ const LOCATION_WORDS = [
   'kurani ainkawa', 'naza city', 'royal city', 'mr5', 'mr4', 'mr7',
   // Nearby / common leak cities
   'istanbul', 'ankara', 'diyarbakir', 'van', 'hakkari', 'sirnak',
-  'tehran', 'urmia', 'orumiyeh', 'sanandaj', 'kermanshah', 'mahabad',
+  'tehran', 'urmia', 'orumiyeh', 'kermanshah', 'mahabad',
   'damascus', 'aleppo', 'qamishli', 'hasakah', 'dubai', 'sharjah',
   'abu dhabi', 'doha', 'kuwait', 'amman', 'beirut', 'riyadh', 'jeddah',
   // Generic location nouns
