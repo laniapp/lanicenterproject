@@ -1066,6 +1066,8 @@ class AppLocalizations {
   'live_sync_drive_conflict_title': 'هاوکاتکردنی زیندوو + پردی Drive',
   'live_sync_drive_conflict_enable':
       'هاوکاتکردنی زیندوو سەرچاوەی ڕاستی دەبێت بۆ فرۆشتن و کۆگا لە هەموو کاشێرەکان.\n\nپردی Drive بۆ کاتالۆگ/وێنە و فریاکەوتن دەمێنێتەوە — وەک دەفتەری فرۆشتنی دووەم بەکاری مەهێنە کاتێک هاوکاتکردن کارایە.',
+  'live_sync_enable_confirm':
+      'هاوکاتکردنی زیندوو سەرچاوەی ڕاستی دەبێت بۆ فرۆشتن و کۆگا لە هەموو کاشێرەکان.\n\nپردی Drive (خوارەوە) تەنها بۆ کاتالۆگ/وێنەیە — نەک دەفتەری فرۆشتنی دووەم.',
   'live_sync_drive_conflict_bridge':
       'هاوکاتکردنی زیندوو پێشتر فرۆشتن و کۆگا لە نێوان ئامێرەکان هاوبەش دەکات.\n\n"{action}" لە ڕێگەی پردی Drive تەنها بۆ کاتالۆگ/وێنە/ژماردنە. دەفتەری فرۆشتنی زیندوو ناگۆڕێت.',
   'continue_anyway': 'بەردەوام بە',
@@ -2043,6 +2045,8 @@ class AppLocalizations {
   'live_sync_drive_conflict_title': 'المزامنة المباشرة + جسر Drive',
   'live_sync_drive_conflict_enable':
       'تصبح المزامنة المباشرة مصدر الحقيقة للمبيعات والمخزون على كل نقطة بيع.\n\nيبقى جسر Drive لنقل الكتالوج/الصور والنسخ الاحتياطي الطارئ — لا تستخدم دمج Drive كدفتر مبيعات ثانٍ أثناء تفعيل المزامنة.',
+  'live_sync_enable_confirm':
+      'تصبح المزامنة المباشرة مصدر الحقيقة للمبيعات والمخزون على كل نقطة بيع.\n\nجسر Drive (أدناه) مخصص فقط لنقل الكتالوج/الصور — وليس دفتر مبيعات ثانٍ.',
   'live_sync_drive_conflict_bridge':
       'المزامنة المباشرة تشارك بالفعل المبيعات والمخزون بين الأجهزة.\n\n"{action}" عبر جسر Drive مخصص فقط لنقل الكتالوج/الصور/الجرد. لن يستبدل دفتر المبيعات المباشر.',
   'continue_anyway': 'متابعة',
@@ -3132,6 +3136,8 @@ class AppLocalizations {
   'live_sync_drive_conflict_title': 'Live sync + Drive Bridge',
   'live_sync_drive_conflict_enable':
       'Live cloud sync becomes the source of truth for sales and stock on every till.\n\nDrive Bridge stays available for catalog/photo handoff and emergency backup — do not use Drive merges as a second sales ledger while sync is ON.',
+  'live_sync_enable_confirm':
+      'Live cloud sync becomes the source of truth for sales and stock on every till.\n\nDrive Bridge (below) stays for catalog/photo handoff only — not a second sales ledger.',
   'live_sync_drive_conflict_bridge':
       'Live sync already shares sales and stock across devices.\n\n"{action}" via Drive Bridge is only for catalog/photo/count handoff. It will not replace the live sales ledger.',
   'continue_anyway': 'Continue',

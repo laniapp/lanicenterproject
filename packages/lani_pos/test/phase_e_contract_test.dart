@@ -66,7 +66,16 @@ void main() {
       final text = settings.readAsStringSync();
       expect(text.contains('_confirmDriveWhileLiveSync'), isTrue);
       expect(text.contains('live_sync_drive_conflict'), isTrue);
+      expect(text.contains('live_sync_enable_confirm'), isTrue);
       expect(text.contains('disable_live_sync_before_drive_restore'), isTrue);
+      final locales = File('lib/helpers/app_localizations.dart').existsSync()
+          ? File('lib/helpers/app_localizations.dart')
+          : File('../../packages/lani_pos/lib/helpers/app_localizations.dart');
+      final localeText = locales.readAsStringSync();
+      expect(
+        RegExp(r"'live_sync_enable_confirm'").allMatches(localeText).length,
+        greaterThanOrEqualTo(3),
+      );
     });
 
     test('E10 PDF barcode path is not mobile-only', () {

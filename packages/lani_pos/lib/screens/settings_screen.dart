@@ -69,8 +69,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _cloudUrlController.text = SettingsProvider.defaultCloudApiUrl;
     }
 
-    // Warn when turning live sync ON while Drive is also connected.
-    if (enabled && _googleDriveHelper.isSignedIn) {
+    // Always confirm when turning live sync ON: sync becomes SoT for sales.
+    // Stronger copy when Drive is already signed in.
+    if (enabled) {
+      final driveConnected = _googleDriveHelper.isSignedIn;
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -79,10 +81,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Live sync + Drive Bridge',
           ),
           content: Text(
-            AppLocalizations.of(context)?.translate('live_sync_drive_conflict_enable') ??
-                'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
-                'Drive Bridge stays available for catalog/photo handoff and emergency backup — '
-                'do not use Drive merges as a second sales ledger while sync is ON.',
+            driveConnected
+                ? (AppLocalizations.of(context)?.translate('live_sync_drive_conflict_enable') ??
+                    'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
+                        'Drive Bridge stays available for catalog/photo handoff and emergency backup — '
+                        'do not use Drive merges as a second sales ledger while sync is ON.')
+                : (AppLocalizations.of(context)?.translate('live_sync_enable_confirm') ??
+                    'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
+                        'Drive Bridge (below) stays for catalog/photo handoff only — not a second sales ledger.'),
           ),
           actions: [
             TextButton(
