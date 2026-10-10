@@ -103,5 +103,10 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 
 ### Definition of done
 - All Phase E rows pass on a real Android device and a Windows PC.
-- Automated parity tests green (`packages/lani_pos/test/platform_parity_test.dart`).
+- Automated parity tests green (`packages/lani_pos/test/*parity*.dart`, `phase_e_contract_test.dart`).
 - Installers ship the same feature set except intentional hardware gaps.
+
+### Desktop smoke (not a substitute for Windows QA)
+`lanicenter_pos` includes a Linux desktop runner so CI/agents can compile and
+launch the shared Flutter shell. Linux proves desktop boot + SQLite + UI path;
+it does **not** replace Windows sticker-printer or Setup.exe verification.

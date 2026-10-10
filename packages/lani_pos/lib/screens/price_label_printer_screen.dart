@@ -4,12 +4,12 @@ import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import '../helpers/app_localizations.dart';
+import '../helpers/app_paths.dart';
 import '../helpers/picked_file_helper.dart';
 import '../helpers/platform_capabilities.dart';
 import '../helpers/price_label_bitmap_helper.dart';
@@ -362,9 +362,9 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
       final paths = await PickedFileHelper.pickAndMaterialize(type: FileType.image);
       if (paths.isEmpty) return;
       final source = File(paths.first);
-      final appDir = await getApplicationDocumentsDirectory();
+      final brandDir = await AppPaths.brandDir();
       final ext = p.extension(source.path);
-      final dest = p.join(appDir.path, 'price_label_logo$ext');
+      final dest = p.join(brandDir, 'price_label_logo$ext');
       await source.copy(dest);
       setState(() {
         _layout.logoPath = dest;

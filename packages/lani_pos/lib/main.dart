@@ -4,11 +4,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:intl/date_symbol_data_local.dart';
-import 'dart:io';
 import 'package:window_manager/window_manager.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'helpers/database_helper.dart';
 import 'helpers/google_drive_helper.dart';
+import 'helpers/platform_capabilities.dart';
 
 
 import 'helpers/app_localizations.dart';
@@ -62,8 +62,8 @@ Future<void> main(List<String> args) async {
   final serverManagerOnly = args.contains(ServerManagerScreen.argFlag) ||
       args.contains('--server_manager');
 
-  // Edge-to-edge on mobile; allow portrait and landscape
-  if (Platform.isAndroid || Platform.isIOS) {
+  // Edge-to-edge on mobile; desktop prefers landscape till layout.
+  if (PosPlatform.isMobile) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
@@ -78,9 +78,8 @@ Future<void> main(List<String> args) async {
       DeviceOrientation.landscapeRight,
     ]);
   }
-  
-  // Initialize window manager for desktop platforms
-  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+
+  if (PosPlatform.supportsWindowChrome) {
     await windowManager.ensureInitialized();
 
     final WindowOptions windowOptions = serverManagerOnly
@@ -319,7 +318,7 @@ class MyApp extends StatelessWidget {
                 child: FullScreenToggleWrapper(child: child!),
               );
               // Avoid Windows AXTree spam from Tooltip overlays / semantics.
-              if (Platform.isWindows) {
+              if (PosPlatform.isWindows) {
                 content = TooltipVisibility(
                   visible: false,
                   child: ExcludeSemantics(child: content),
