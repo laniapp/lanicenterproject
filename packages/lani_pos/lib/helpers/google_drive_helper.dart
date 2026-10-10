@@ -86,11 +86,24 @@ class GoogleDriveHelper {
   /// Last human-readable error from download/restore, for UI snackbars.
   String? lastDownloadError;
 
+  /// Remote Drive file name used by the last successful download (for UI feedback).
+  String? lastDownloadedRemoteName;
+
+  /// Remote Drive file name used by the last successful upload.
+  String? lastUploadedRemoteName;
+
   GoogleDriveHelper._privateConstructor();
   static final GoogleDriveHelper _instance = GoogleDriveHelper._privateConstructor();
   factory GoogleDriveHelper() => _instance;
 
   bool get isSignedIn => _client != null;
+
+  /// One-line phone ↔ PC bridge explanation for Settings.
+  static String bridgeWorkflowSummary() {
+    return 'This device publishes "$deviceBridgeFileName". '
+        'Safe import prefers peer "$peerBridgeFileName" '
+        '(same Google account on phone and Windows).';
+  }
 
   Future<void> initialize() {
     return _initializeFuture ??= _doInitialize();
@@ -639,8 +652,18 @@ class GoogleDriveHelper {
       driveFile.parents = [folderId];
       await driveApi.files.create(driveFile, uploadMedia: media);
     }
+
+    // Verify the device zip is visible for the peer to import.
+    final verified = await _findBackupInFolder(driveApi, folderId, name);
+    if (verified?.id == null) {
+      throw Exception(
+        'Upload finished but "$name" was not found in Drive folder "$driveFolderName". '
+        'Check Google account permissions and try again.',
+      );
+    }
+    lastUploadedRemoteName = name;
     debugPrint(
-      'GoogleDrive: Uploaded $name into folder "$driveFolderName"',
+      'GoogleDrive: Uploaded+verified $name into folder "$driveFolderName"',
     );
   }
 
@@ -744,12 +767,15 @@ class GoogleDriveHelper {
 
     if (remote?.id == null) {
       lastDownloadError =
-          'No Drive bridge found. On the other device: Settings → Phone ↔ PC Drive Bridge → Publish this device to Drive (same Google account).';
+          'No Drive bridge found. On the other device: Settings → Phone ↔ PC Drive Bridge → '
+          'Publish this device to Drive as "$peerBridgeFileName" (same Google account). '
+          'This device looks for that peer zip first.';
       return null;
     }
 
+    lastDownloadedRemoteName = remote!.name;
     debugPrint(
-      'GoogleDrive: Downloading backup "${remote!.name}" (${remote.id})',
+      'GoogleDrive: Downloading backup "${remote.name}" (${remote.id})',
     );
 
     final media = await driveApi.files.get(

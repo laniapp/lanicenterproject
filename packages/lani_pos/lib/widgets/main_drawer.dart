@@ -20,8 +20,8 @@ import '../screens/inventory_hub_screen.dart';
 import '../screens/device_security_screen.dart';
 import '../screens/server_manager_screen.dart';
 import '../services/server_host_control.dart';
+import '../helpers/platform_capabilities.dart';
 import 'role_display_widget.dart';
-import 'dart:io';
 
 class MainDrawer extends StatelessWidget {
   const MainDrawer({super.key, required this.onSelectScreen});
@@ -252,8 +252,7 @@ class MainDrawer extends StatelessWidget {
           title: loc?.translate('device_security_title') ?? 'Device Security',
           onTap: () => navigate(DeviceSecurityScreen.routeName),
         ),
-      if (user.isAdmin &&
-          (Platform.isLinux || Platform.isWindows || Platform.isMacOS))
+      if (user.isAdmin && PosPlatform.supportsServerManager)
         LaniTgCell(
           leading: _icon(FLucideIcons.server),
           title: loc?.translate('server_manager_title') ?? 'Server Manager',

@@ -67,6 +67,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
       settings.setCloudApiUrl(SettingsProvider.defaultCloudApiUrl);
       _cloudUrlController.text = SettingsProvider.defaultCloudApiUrl;
     }
+
+    // Warn when turning live sync ON while Drive is also connected.
+    if (enabled && _googleDriveHelper.isSignedIn) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            AppLocalizations.of(context)?.translate('live_sync_drive_conflict_title') ??
+                'Live sync + Drive Bridge',
+          ),
+          content: Text(
+            AppLocalizations.of(context)?.translate('live_sync_drive_conflict_enable') ??
+                'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
+                'Drive Bridge stays available for catalog/photo handoff and emergency backup — '
+                'do not use Drive merges as a second sales ledger while sync is ON.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(
+                AppLocalizations.of(context)?.translate('enable_cloud_sync') ??
+                    'Enable live cloud sync',
+              ),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+
     settings.setCloudSyncEnabled(enabled);
     if (!enabled) return;
     setState(() => _isLoading = true);
@@ -95,6 +129,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// Confirm Drive Bridge actions while live sync owns multi-device sales.
+  Future<bool> _confirmDriveWhileLiveSync({required String actionLabel}) async {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (!settings.cloudSyncEnabled) return true;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          AppLocalizations.of(context)?.translate('live_sync_drive_conflict_title') ??
+              'Live sync is ON',
+        ),
+        content: Text(
+          (AppLocalizations.of(context)?.translate('live_sync_drive_conflict_bridge') ??
+                  'Live sync already shares sales and stock across devices.\n\n'
+                  '"{action}" via Drive Bridge is only for catalog/photo/count handoff. '
+                  'It will not replace the live sales ledger.')
+              .replaceAll('{action}', actionLabel),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              AppLocalizations.of(context)?.translate('continue_anyway') ?? 'Continue',
+            ),
+          ),
+        ],
+      ),
+    );
+    return proceed == true;
   }
 
   Future<void> _testTunnel() async {
@@ -201,18 +270,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _handleBackupToCloud() async {
+    final ok = await _confirmDriveWhileLiveSync(
+      actionLabel: AppLocalizations.of(context)?.translate('publish_bridge_to_drive') ??
+          'Publish this device to Drive',
+    );
+    if (!ok) return;
+
     setState(() => _isLoading = true);
     File? package;
     try {
       package = await BackupPackageHelper.createCloudPackage();
       await _googleDriveHelper.upload(package);
       if (mounted) {
+        final remote = _googleDriveHelper.lastUploadedRemoteName ??
+            GoogleDriveHelper.deviceBridgeFileName;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${AppLocalizations.of(context)?.translate('bridge_published') ?? 'Published to Drive'}: ${GoogleDriveHelper.deviceBridgeFileName}',
+              '${AppLocalizations.of(context)?.translate('bridge_published') ?? 'Published to Drive'}: $remote\n'
+              '${AppLocalizations.of(context)?.translate('bridge_peer_hint') ?? 'On the other device, use Import (safe merge).'}',
             ),
             backgroundColor: LaniOcean.success,
+            duration: const Duration(seconds: 5),
           ),
         );
       }
@@ -244,6 +323,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
+    final ok = await _confirmDriveWhileLiveSync(
+      actionLabel: AppLocalizations.of(context)?.translate('import_from_peer_device') ??
+          'Import from other device (safe merge)',
+    );
+    if (!ok) return;
+
     setState(() => _isLoading = true);
     try {
       final importDbPath = await _googleDriveHelper.downloadForProductImport();
@@ -273,9 +358,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final countsAdded = summary['countsAdded'] ?? 0;
       final countsUpdated = summary['countsUpdated'] ?? 0;
       final countLines = summary['countLines'] ?? 0;
+      final remote = _googleDriveHelper.lastDownloadedRemoteName;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
+            '${remote != null ? '[$remote] ' : ''}'
             '${AppLocalizations.of(context)?.translate('products_imported_from_cloud') ?? 'Products synced from cloud: +$added new, $updated updated, $skipped skipped. Sales kept.'}'
             '${(countsAdded + countsUpdated) > 0 ? ' · ${AppLocalizations.of(context)?.translate('counts_imported_short') ?? 'Counts'}: +$countsAdded / ~$countsUpdated ($countLines lines)' : ''}',
           ),
@@ -308,6 +395,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       return;
     }
+
+    final ok = await _confirmDriveWhileLiveSync(
+      actionLabel: AppLocalizations.of(context)?.translate('import_counts_only') ??
+          'Import counting only',
+    );
+    if (!ok) return;
 
     setState(() => _isLoading = true);
     try {
@@ -742,9 +835,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             child: Text(
-                              AppLocalizations.of(context)?.translate('phone_pc_drive_bridge_help') ??
-                                  'Safe workflow: Phone publishes products/counts → PC imports (sales never wiped). '
-                                  'PC publishes catalog → Phone imports. Separate zip files per device.',
+                              '${AppLocalizations.of(context)?.translate('phone_pc_drive_bridge_help') ??
+                                      'Safe workflow: Phone publishes products/counts → PC imports (sales never wiped). '
+                                      'PC publishes catalog → Phone imports. Separate zip files per device.'}\n'
+                              '${GoogleDriveHelper.bridgeWorkflowSummary()}',
                               style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                             ),
                           ),
