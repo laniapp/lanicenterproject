@@ -110,3 +110,9 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 `lanicenter_pos` includes a Linux desktop runner so CI/agents can compile and
 launch the shared Flutter shell. Linux proves desktop boot + SQLite + UI path;
 it does **not** replace Windows sticker-printer or Setup.exe verification.
+
+### Android debug APK (agent / CI)
+`flutter build apk --debug` must succeed without `android/key.properties`.
+Release tasks still require a real keystore (`key.properties`).
+Debug APK proves the phone shell compiles; install on a device is still required
+for Phase E acceptance.

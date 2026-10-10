@@ -50,16 +50,24 @@ android {
 
     buildTypes {
         release {
-            check(keystorePropertiesFile.exists()) {
-                "Missing android/key.properties — refuse debug-signed release APKs."
+            // Only enforce a release keystore when a Release task is requested.
+            // Config-time checks would also break `flutter build apk --debug`.
+            val requestingRelease = gradle.startParameter.taskNames.any {
+                it.contains("Release", ignoreCase = true)
             }
-            signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(
+                    getDefaultProguardFile("proguard-android-optimize.txt"),
+                    "proguard-rules.pro",
+                )
+            } else {
+                check(!requestingRelease) {
+                    "Missing android/key.properties — refuse debug-signed release APKs."
+                }
+            }
         }
     }
 }
