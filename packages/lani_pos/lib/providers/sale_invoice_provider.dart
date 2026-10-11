@@ -94,25 +94,20 @@ class SaleInvoiceProvider with ChangeNotifier {
     final pendingItemIds = <String>[];
     final pendingItems = <InvoiceItem>[];
 
+    // Capture counter for outbox AFTER the transaction — SyncOutbox.enqueue uses
+    // DatabaseHelper().database and will deadlock if called while txn is open.
+    var saleCounterNext = 0;
     await db.transaction((txn) async {
       // Keep a monotonic local counter for reporting; invoice PK is UUID (multi-device safe).
       final counterRows = await txn.query('counters', where: 'key = ?', whereArgs: ['sale_invoice_id']);
       final currentCounter = counterRows.isEmpty ? 0 : ((counterRows.first['value'] as int?) ?? 0);
       final next = currentCounter + 1;
+      saleCounterNext = next;
       if (counterRows.isEmpty) {
         await txn.insert('counters', {'key': 'sale_invoice_id', 'value': next});
       } else {
         await txn.update('counters', {'value': next}, where: 'key = ?', whereArgs: ['sale_invoice_id']);
       }
-      // Sync reporting counter so other devices take GREATEST(value).
-      try {
-        await SyncOutbox.instance.enqueue(
-          entityType: 'counters',
-          entityId: 'sale_invoice_id',
-          operation: 'upsert',
-          payload: {'key': 'sale_invoice_id', 'value': next},
-        );
-      } catch (_) {}
 
       // UUID avoids multi-device collisions (padded numeric IDs conflict offline).
       final newId = const Uuid().v4();
@@ -152,6 +147,16 @@ class SaleInvoiceProvider with ChangeNotifier {
       }
     });
 
+    // Sync reporting counter so other devices take GREATEST(value).
+    try {
+      await SyncOutbox.instance.enqueue(
+        entityType: 'counters',
+        entityId: 'sale_invoice_id',
+        operation: 'upsert',
+        payload: {'key': 'sale_invoice_id', 'value': saleCounterNext},
+      );
+    } catch (_) {}
+
     await _productProvider.fetchAndSetProducts();
     _invoices.insert(0, newInvoice);
     await SyncHooks.upsert('sale_invoices', newInvoice.id, newInvoice.toMap());
@@ -164,6 +169,40 @@ class SaleInvoiceProvider with ChangeNotifier {
         ...item.toMap(),
       });
     }
+    // Stock ledger writes ran inside the sale txn without outbox (avoid deadlock).
+    // Enqueue movements + balances now that the transaction has committed.
+    try {
+      final moves = await db.query(
+        'stock_movements',
+        where: 'refId = ?',
+        whereArgs: [newInvoice.id],
+      );
+      for (final row in moves) {
+        final id = row['id'] as String?;
+        if (id == null) continue;
+        await SyncHooks.upsert('stock_movements', id, Map<String, dynamic>.from(row));
+        final productId = row['productId'] as String?;
+        final locationId = row['locationId'] as String?;
+        if (productId != null && locationId != null) {
+          final bal = await db.query(
+            'stock_balances',
+            where: 'productId = ? AND locationId = ?',
+            whereArgs: [productId, locationId],
+            limit: 1,
+          );
+          if (bal.isNotEmpty) {
+            await SyncHooks.upsert(
+              'stock_balances',
+              '$productId|$locationId',
+              {
+                'id': '$productId|$locationId',
+                ...Map<String, dynamic>.from(bal.first),
+              },
+            );
+          }
+        }
+      }
+    } catch (_) {}
     if (!_disposed) {
       notifyListeners();
     }

@@ -232,13 +232,16 @@ class StockLedgerProvider with ChangeNotifier {
     }
 
     if (txn != null) {
+      // Nested in caller's transaction: do not SyncHooks/outbox here — enqueue uses
+      // DatabaseHelper().database and deadlocks while [txn] is still open.
       await run(txn);
-    } else {
-      final db = await DatabaseHelper().database;
-      await db.transaction(run);
-      await productProvider.fetchAndSetProducts();
-      await refresh();
+      return;
     }
+
+    final db = await DatabaseHelper().database;
+    await db.transaction(run);
+    await productProvider.fetchAndSetProducts();
+    await refresh();
     if (pendingMovement != null) {
       await SyncHooks.upsert('stock_movements', pendingMovement!.id, pendingMovement!.toMap());
       await SyncHooks.upsert('stock_balances', '$productId|$locationId', {
