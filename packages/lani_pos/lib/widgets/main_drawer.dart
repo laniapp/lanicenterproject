@@ -176,6 +176,7 @@ class MainDrawer extends StatelessWidget {
         ),
       if (!hideCashier && (user.isCashier || user.isAdmin))
         LaniTgCell(
+          key: const Key('drawer_cashier'),
           leading: _icon(FLucideIcons.calculator),
           title: loc?.cashier ?? 'Cashier',
           onTap: () => navigate(CashierScreen.routeName),
@@ -221,6 +222,7 @@ class MainDrawer extends StatelessWidget {
       final last = mainCells.last;
       if (last is LaniTgCell && last.showDivider) {
         mainCells[mainCells.length - 1] = LaniTgCell(
+          key: last.key,
           leading: last.leading,
           title: last.title,
           subtitle: last.subtitle,
@@ -290,6 +292,7 @@ class MainDrawer extends StatelessWidget {
       final last = adminCells.last;
       if (last is LaniTgCell && last.showDivider) {
         adminCells[adminCells.length - 1] = LaniTgCell(
+          key: last.key,
           leading: last.leading,
           title: last.title,
           subtitle: last.subtitle,

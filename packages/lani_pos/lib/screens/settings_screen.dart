@@ -1061,6 +1061,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             SwitchListTile(
+                              key: const Key('settings_live_cloud_sync_switch'),
                               secondary: Icon(Icons.cloud_sync, color: Theme.of(context).colorScheme.primary),
                               title: Text(AppLocalizations.of(context)?.translate('enable_cloud_sync') ??
                                   'Enable live cloud sync'),
@@ -1342,6 +1343,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const Divider(),
                     SwitchListTile(
+                      key: const Key('settings_phone_data_entry_switch'),
                       title: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode') ??
                           'Data entry mode (hide Cashier)'),
                       subtitle: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode_sub') ??
@@ -1615,42 +1617,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(AppLocalizations.of(context)?.translate('auto_rate_refresh') ??
-                                'Auto-refresh every 10 minutes'),
-                            value: settingsProvider.autoRateEnabled,
-                            onChanged: settingsProvider.setAutoRateEnabled,
+                          // Own Material so ink/background aren't masked by the rate panel DecoratedBox.
+                          Material(
+                            color: Colors.transparent,
+                            child: SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(AppLocalizations.of(context)?.translate('auto_rate_refresh') ??
+                                  'Auto-refresh every 10 minutes'),
+                              value: settingsProvider.autoRateEnabled,
+                              onChanged: settingsProvider.setAutoRateEnabled,
+                            ),
                           ),
-                          Theme(
-                            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                            child: ExpansionTile(
-                              tilePadding: EdgeInsets.zero,
-                              title: Text(
-                                AppLocalizations.of(context)?.translate('manual_rate_override') ??
-                                    'Manual override (offline)',
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                              children: [
-                                TextFormField(
-                                  initialValue: settingsProvider.usdToIqdRaw ??
-                                      settingsProvider.getCurrentExchangeRate().toStringAsFixed(2),
-                                  decoration: InputDecoration(
-                                    labelText: AppLocalizations.of(context)?.translate('exchange_rate_input_label') ??
-                                        'IQD per 1 USD (e.g. 1510)',
-                                    border: const OutlineInputBorder(),
-                                    prefixIcon: const Icon(Icons.edit),
+                          Material(
+                            color: Colors.transparent,
+                            child: Theme(
+                              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                              child: ExpansionTile(
+                                tilePadding: EdgeInsets.zero,
+                                title: Text(
+                                  AppLocalizations.of(context)?.translate('manual_rate_override') ??
+                                      'Manual override (offline)',
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                                children: [
+                                  TextFormField(
+                                    initialValue: settingsProvider.usdToIqdRaw ??
+                                        settingsProvider.getCurrentExchangeRate().toStringAsFixed(2),
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)?.translate('exchange_rate_input_label') ??
+                                          'IQD per 1 USD (e.g. 1510)',
+                                      border: const OutlineInputBorder(),
+                                      prefixIcon: const Icon(Icons.edit),
+                                    ),
+                                    keyboardType: TextInputType.text,
+                                    onChanged: (val) => settingsProvider.usdToIqdRaw = val,
                                   ),
-                                  keyboardType: TextInputType.text,
-                                  onChanged: (val) => settingsProvider.usdToIqdRaw = val,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  AppLocalizations.of(context)?.translate('manual_override_hint') ??
-                                      'Only if internet is down. Live NRX overwrites this on next successful refresh.',
-                                  style: TextStyle(fontSize: 11, color: Colors.grey[600], fontStyle: FontStyle.italic),
-                                ),
-                              ],
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    AppLocalizations.of(context)?.translate('manual_override_hint') ??
+                                        'Only if internet is down. Live NRX overwrites this on next successful refresh.',
+                                    style: TextStyle(fontSize: 11, color: Colors.grey[600], fontStyle: FontStyle.italic),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
