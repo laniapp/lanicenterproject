@@ -7,11 +7,19 @@ import 'package:open_filex/open_filex.dart';
 class AppPaths {
   AppPaths._();
 
-  /// On-disk app folder name.
+  /// Current on-disk app folder name for new installs.
   static const currentAppFolder = 'lanicenter_pos';
 
-  /// Root data folder under [currentAppFolder].
+  /// Pre-Lani folder name — still read so existing shop data is not lost.
+  static const preLaniAppFolder = 'sana_center';
+
+  /// Root data folder. Prefer an existing pre-Lani data dir if present,
+  /// else write/use [currentAppFolder].
   static Future<String> appRoot() async {
+    final legacy = await _legacyAppRoot();
+    if (legacy != null && await Directory(legacy).exists()) {
+      return legacy;
+    }
     if (Platform.isWindows) {
       final appData = Platform.environment['APPDATA'];
       if (appData != null && appData.isNotEmpty) {
@@ -20,6 +28,17 @@ class AppPaths {
     }
     final docs = await getApplicationDocumentsDirectory();
     return p.join(docs.path, currentAppFolder);
+  }
+
+  static Future<String?> _legacyAppRoot() async {
+    if (Platform.isWindows) {
+      final appData = Platform.environment['APPDATA'];
+      if (appData != null && appData.isNotEmpty) {
+        return p.join(appData, preLaniAppFolder);
+      }
+    }
+    final docs = await getApplicationDocumentsDirectory();
+    return p.join(docs.path, preLaniAppFolder);
   }
 
   /// Ensures and returns `…/<appRoot>/invoices/<subfolder>`.
@@ -67,7 +86,23 @@ class AppPaths {
     return resolveImageSync(
       stored,
       imagesDir: await productImagesDir(),
+      legacyImagesDir: await _legacyProductImagesDir(),
     );
+  }
+
+  static Future<String?> _legacyProductImagesDir() async {
+    try {
+      if (Platform.isWindows) {
+        final appData = Platform.environment['APPDATA'];
+        if (appData != null && appData.isNotEmpty) {
+          return p.join(appData, preLaniAppFolder, 'product_images');
+        }
+      }
+      final docs = await getApplicationDocumentsDirectory();
+      return p.join(docs.path, preLaniAppFolder, 'product_images');
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Sync resolve for widgets. Pass [imagesDir] when already known.
