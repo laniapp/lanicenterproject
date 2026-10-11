@@ -462,6 +462,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// Local DB file restore wipes sales — blocked while live sync is SoT.
+  Future<void> _handleRestoreLocalBackup() async {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (settings.cloudSyncEnabled) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.translate('disable_live_sync_before_local_restore') ??
+              'Disable live cloud sync before restoring a local backup file.'),
+          backgroundColor: Colors.orange[800],
+        ),
+      );
+      return;
+    }
+    await BackupHelper.restoreBackup(context);
+  }
+
   Future<void> _handleRestoreFromCloud() async {
     if (!_googleDriveHelper.isSignedIn) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1216,7 +1232,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             leading: const Icon(Icons.restore_page),
                             title: Text(AppLocalizations.of(context)?.translate('restore_backup') ?? 'Restore from File'),
                             subtitle: Text(AppLocalizations.of(context)?.translate('restore_database_from_backup_file') ?? 'Restore database from a local backup file'),
-                            onTap: () => BackupHelper.restoreBackup(context),
+                            onTap: _handleRestoreLocalBackup,
                           ),
                         ],
                       ),
