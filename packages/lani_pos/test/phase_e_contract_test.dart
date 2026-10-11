@@ -38,9 +38,29 @@ void main() {
               .readAsStringSync();
       expect(text.contains('phoneDataEntryMode'), isTrue);
       expect(text.contains('PosPlatform.isMobile'), isTrue);
+
+      final drawer = File('lib/widgets/main_drawer.dart').existsSync()
+          ? File('lib/widgets/main_drawer.dart')
+          : File('../../packages/lani_pos/lib/widgets/main_drawer.dart');
+      final drawerText = drawer.readAsStringSync();
+      // Data-entry mode must gate Cashier on both hosts (not mobile-only).
+      expect(drawerText.contains('phoneDataEntryMode'), isTrue);
+      expect(drawerText.contains('hideCashier'), isTrue);
+      expect(
+        drawerText.contains('if (!hideCashier && (user.isCashier || user.isAdmin))'),
+        isTrue,
+      );
+      // Settings exposes the toggle under Appearance for phone *and* desktop.
+      final settingsUi = File('lib/screens/settings_screen.dart').existsSync()
+          ? File('lib/screens/settings_screen.dart')
+          : File('../../packages/lani_pos/lib/screens/settings_screen.dart');
+      expect(
+        settingsUi.readAsStringSync().contains('phoneDataEntryMode'),
+        isTrue,
+      );
     });
 
-    test('E6 live sync registers Phone/PC display names', () {
+    test('E6 live sync registers Phone/PC display names and syncs sales tables', () {
       final sync = File('lib/sync/sync_engine.dart').existsSync()
           ? File('lib/sync/sync_engine.dart')
           : File('../../packages/lani_pos/lib/sync/sync_engine.dart');
@@ -48,15 +68,55 @@ void main() {
       expect(text.contains('PosPlatform.deviceDisplayName'), isTrue);
       expect(text.contains('latestRelease'), isTrue);
       expect(text.contains('AppConstants.appVersion'), isTrue);
+      // Peer sale visibility requires invoices on the live sync entity map.
+      expect(text.contains("'sale_invoices': 'sale_invoices'"), isTrue);
+      expect(text.contains("'sale_invoice_items': 'sale_invoice_items'"), isTrue);
+      expect(text.contains("'return_invoices': 'return_invoices'"), isTrue);
+      expect(text.contains("'stock_movements': 'stock_movements'"), isTrue);
     });
 
-    test('E7 Drive Bridge peer zips are distinct', () {
+    test('E7 Drive Bridge peer zips are distinct; safe import prefers peer + keeps sales', () {
       expect(
         GoogleDriveHelper.deviceBridgeFileName,
         isNot(GoogleDriveHelper.peerBridgeFileName),
       );
       expect(BackupPackageHelper.brandFolderInZip, 'brand');
       expect(BackupPackageHelper.imagesFolderInZip, 'product_images');
+
+      final drive = File('lib/helpers/google_drive_helper.dart').existsSync()
+          ? File('lib/helpers/google_drive_helper.dart')
+          : File('../../packages/lani_pos/lib/helpers/google_drive_helper.dart');
+      final driveText = drive.readAsStringSync();
+      // Publish uses this device zip; product import prefers peer zip first.
+      expect(driveText.contains('fileName ?? deviceBridgeFileName'), isTrue);
+      expect(
+        driveText.contains('downloadForProductImport'),
+        isTrue,
+      );
+      expect(
+        driveText.contains('preferPeerBridge: true'),
+        isTrue,
+      );
+
+      final restore =
+          File('lib/helpers/restore_products_helper.dart').existsSync()
+              ? File('lib/helpers/restore_products_helper.dart')
+              : File(
+                  '../../packages/lani_pos/lib/helpers/restore_products_helper.dart',
+                );
+      final restoreText = restore.readAsStringSync();
+      // Safe merge must never wipe/replace sales ledger tables.
+      expect(restoreText.contains('sale_invoices'), isFalse);
+      expect(restoreText.contains('sale_invoice_items'), isFalse);
+      expect(restoreText.contains('keeps local sales'), isTrue);
+
+      final settings = File('lib/screens/settings_screen.dart').existsSync()
+          ? File('lib/screens/settings_screen.dart')
+          : File('../../packages/lani_pos/lib/screens/settings_screen.dart');
+      final settingsText = settings.readAsStringSync();
+      expect(settingsText.contains('_handleBackupToCloud'), isTrue);
+      expect(settingsText.contains('_handleImportProductsFromCloud'), isTrue);
+      expect(settingsText.contains('Sales kept'), isTrue);
     });
 
     test('E8/E9 live-sync vs Drive/local restore conflict UX is present in Settings', () {
@@ -70,6 +130,14 @@ void main() {
       expect(text.contains('disable_live_sync_before_drive_restore'), isTrue);
       expect(text.contains('disable_live_sync_before_local_restore'), isTrue);
       expect(text.contains('_handleRestoreLocalBackup'), isTrue);
+      // Publish + safe import + counts import all go through live-sync warning.
+      expect(
+        RegExp(r'_confirmDriveWhileLiveSync\(').allMatches(text).length,
+        greaterThanOrEqualTo(3),
+      );
+      // Emergency restore path checks cloudSyncEnabled before wiping.
+      expect(text.contains('_handleRestoreFromCloud'), isTrue);
+      expect(text.contains('cloudSyncEnabled'), isTrue);
       final locales = File('lib/helpers/app_localizations.dart').existsSync()
           ? File('lib/helpers/app_localizations.dart')
           : File('../../packages/lani_pos/lib/helpers/app_localizations.dart');
@@ -80,6 +148,12 @@ void main() {
       );
       expect(
         RegExp(r"'disable_live_sync_before_local_restore'")
+            .allMatches(localeText)
+            .length,
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        RegExp(r"'disable_live_sync_before_drive_restore'")
             .allMatches(localeText)
             .length,
         greaterThanOrEqualTo(3),
