@@ -6,7 +6,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import '../helpers/database_helper.dart';
 import 'app_localizations.dart';
+import 'app_paths.dart';
 import 'picked_file_helper.dart';
+import 'platform_capabilities.dart';
 
 class BackupHelper {
   static Future<void> createBackup(BuildContext context) async {
@@ -24,9 +26,13 @@ class BackupHelper {
         return;
       }
 
-      final String? directoryPath = await FilePicker.platform.getDirectoryPath(
+      String? directoryPath = await FilePicker.platform.getDirectoryPath(
         dialogTitle: loc?.translate('select_backup_folder') ?? 'Select a folder for backup',
       );
+      // Android/iOS directory pick often fails or is unavailable — use app storage.
+      if (directoryPath == null && PosPlatform.isMobile) {
+        directoryPath = await AppPaths.autoBackupsDir();
+      }
       if (directoryPath != null) {
         final timestamp = DateFormat('yyyy-MM-dd_HH-mm-ss').format(DateTime.now());
         final destination = File(join(directoryPath, 'lani_pos_backup_$timestamp.db'));
