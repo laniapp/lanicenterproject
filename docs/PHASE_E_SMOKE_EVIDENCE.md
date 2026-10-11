@@ -8,20 +8,41 @@ This is **not** full goal completion. Real Android device + Windows PC QA still 
 
 ## Re-audit summary (this session)
 
+Status vocabulary: **Proven** / **Partial** / **Blocked** / **Needs-user-device** / **N/A**.
+
 | # | Scenario | Linux desktop (agent) | Phone (emulator) | Windows | Notes |
 |---|----------|----------------------:|------------------:|---------|-------|
-| E1 | Login + role menu | **PROVEN** | Partial (login→Manager) | NOT RUN | prior artifacts |
-| E2 | Add product + photo (gallery) | **PARTIAL** | BLOCKED | NOT RUN | prior |
-| E3 | Camera photo | N/A (desktop) | BLOCKED | N/A | Phone-only hardware |
-| E4 | Data-entry hides Cashier | **PROVEN** | BLOCKED | NOT RUN | prior |
-| E5 | Till mode shows Cashier + sale | **PROVEN (sale complete)** | BLOCKED | NOT RUN | invoice `6e9b6bf5-…` |
-| E6 | Live sync sale on peer | **LOCAL DUAL-CLIENT PROVEN** | NOT RUN | NOT RUN | SyncApiClient HTTP A→B; dual Flutter UI not run |
-| E7 | Drive Publish → peer Import | **LOCAL MERGE PROVEN** | NOT RUN | NOT RUN | Offline zip+merge (no OAuth); Drive UI still needed |
-| E8 | Live sync ON → Bridge publish warns | **PARTIAL** | BLOCKED | NOT RUN | Drive not signed in |
-| E9 | Emergency/local restore blocked while sync ON | **PROVEN** | BLOCKED | NOT RUN | prior |
-| E10 | PDF barcode/label | **PROVEN** | BLOCKED | NOT RUN | prior |
-| E11 | Sticker printer | **N/A on Linux** | N/A | NOT RUN | Windows/desktop stickers only |
-| E12 | Server Manager Linux-only | **PROVEN** | hidden | hidden (expected) | prior |
+| E1 | Login + role menu | **Proven** | **Partial** (login→Manager once) | **Needs-user-device** | Emulator now stuck on system ANR |
+| E2 | Add product + photo (gallery) | **Partial** | **Blocked** (ANR) | **Needs-user-device** | prior Linux UI |
+| E3 | Camera photo | **N/A** (desktop) | **Blocked** (ANR) / **Needs-user-device** | **N/A** | Phone-only hardware |
+| E4 | Data-entry hides Cashier | **Proven** | **Blocked** (ANR) | **Needs-user-device** | prior Linux UI |
+| E5 | Till mode shows Cashier + sale | **Proven** | **Blocked** (ANR) | **Needs-user-device** | invoice `6e9b6bf5-…` |
+| E6 | Live sync sale on peer | **Partial** (HTTP dual-client Proven) | **Needs-user-device** | **Needs-user-device** | SyncApiClient A→B; dual Flutter UI not run |
+| E7 | Drive Publish → peer Import | **Partial** (offline merge Proven) | **Needs-user-device** | **Needs-user-device** | No Google OAuth in agent VM |
+| E8 | Live sync ON → Bridge publish warns | **Partial** (widget/fake Drive Proven) | **Blocked** (ANR) | **Needs-user-device** | `e8_live_sync_drive_warn_test.dart`; real Drive UI still needed |
+| E9 | Emergency/local restore blocked while sync ON | **Proven** | **Blocked** (ANR) | **Needs-user-device** | prior |
+| E10 | PDF barcode/label | **Proven** | **Blocked** (ANR) | **Needs-user-device** | prior |
+| E11 | Sticker printer | **N/A** on Linux | **N/A** | **Needs-user-device** | Windows/desktop stickers only |
+| E12 | Server Manager Linux-only | **Proven** | **Proven** (hidden) | **Proven** (hidden expected) | prior |
+
+### Phone emulator probe (this session, ≤5 min)
+
+- Emulator `emulator-5554` / AVD `lani_pos_phone` was **online** (`sys.boot_completed=1`).
+- Focus: `Application Not Responding: system` while `com.lanicenter.pos/.MainActivity` is top.
+- UI dump: “Process system isn't responding” with **Close app** / **Wait**.
+- Artifact: `/opt/cursor/artifacts/pos_phone_e8_session_probe.png`
+- **Stop** — no further TCG/emulator waits. Physical Android (or cleared ANR) required.
+
+### Packaging audit (this session)
+
+| Check | Result |
+|-------|--------|
+| `packaging/apps.json` `pos` entry | **OK** — `lanicenter_pos`, `com.lanicenter.pos`, exe/deb/publish paths |
+| `packaging/windows/apps.json` mirror | **OK** — same ids/paths (em-dash `\u2014` encoding only) |
+| Icons `iconSrc` / `winIcon` / `setupIcon` | **OK** — files present |
+| `publishDir` `server/public/pos/releases` | **OK** |
+| pubspec `2.0.1+6` ↔ `AppConstants.appVersion` `2.0.1` | **OK** (host + package) |
+| Setup.exe build | **Blocked** on this Linux agent (Windows-only) |
 
 ## Cloud `/api/pos` proxy (404 root cause)
 
@@ -119,11 +140,27 @@ Use the same Google account on both devices. Live sync may stay ON; confirm Brid
 5. **E8:** With live sync ON, Publish/Import must show the live-sync Bridge warning before proceeding.
 6. Record pass/fail in the Phase E table in `docs/POS_PHONE_PC_PARITY.md` (phone + Windows columns).
 
+## E8 Bridge live-sync warn — this session (no Google OAuth)
+
+| Layer | Result | Notes |
+|-------|--------|-------|
+| Fake `GoogleDriveHelper.isSignedIn` | **PASS** | `debugSetSignedInForTest` |
+| Gate: sync ON + Drive signed-in | **PASS** | publish / import / counts all require confirm |
+| Widget dialog Cancel / Continue | **PASS** | `LiveSyncDriveConflict.confirmBridgeAction` |
+| Settings wiring (signed-in → confirm) | **PASS** | publish now also gates on `isSignedIn` |
+| Real Drive OAuth + device UI | **NOT RUN** | Still required for DoD |
+
+```bash
+cd packages/lani_pos
+flutter test test/e8_live_sync_drive_warn_test.dart \
+  test/packaging_parity_test.dart test/phase_e_contract_test.dart
+```
+
 ## Still missing for goal complete (Definition of Done)
 
-- Same Phase E rows on a **physical Android phone** (or stable interactive emulator — ANR cleared)
+- Same Phase E rows on a **physical Android phone** (or stable interactive emulator — **ANR still present** this session)
 - Same Phase E rows on **Windows** (incl. sticker printers E11 + Setup.exe)
-- E8 Bridge **publish** warn with Drive signed in
+- E8 Bridge warn with **real** Drive signed-in on device UI (automated fake-Drive path is Proven; not a DoD substitute)
 - E6/E7 **two-device Flutter UI** live sync + Drive peer import (OAuth)
 - Redeploy main API with proxy gate fix for Content-Type-only clients
 - Supplier ↔ POS link remains **QUEUED** (do not implement)
@@ -137,5 +174,7 @@ Use the same Google account on both devices. Live sync may stay ON; confirm Brid
 - `/opt/cursor/artifacts/pos_e6_flutter_cloud_header_smoke.log` — cloud old vs new header probes
 - `/opt/cursor/artifacts/pos_e7_bridge_merge.json` — E7 offline merge evidence PASS
 - `/opt/cursor/artifacts/pos_e7_bridge_merge.log` — flutter test log
+- `/opt/cursor/artifacts/pos_e8_live_sync_warn_test.log` — E8 widget/gate + packaging + contracts PASS
+- `/opt/cursor/artifacts/pos_phone_e8_session_probe.png` — emulator still system ANR
 - `/opt/cursor/artifacts/Lani_POS_Bridge_phone.zip` / `Lani_POS_Bridge_pc.zip` — seeded bridge packages
 - `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md` — session copy (updated with this file)

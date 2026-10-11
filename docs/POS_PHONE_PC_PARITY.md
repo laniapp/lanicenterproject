@@ -87,22 +87,27 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
    `AppConstants.appVersion` must match (semver before `+build`).
 
 ### Phase E — Acceptance QA (required before goal complete)
-| # | Scenario | Phone | Windows | Pass? |
-|---|----------|-------|---------|-------|
-| 1 | Login + role menu | partial (emulator) | | |
-| 2 | Add product + photo (gallery) | | | |
-| 3 | Camera photo | ✓ | N/A | |
-| 4 | Data-entry mode hides Cashier | | | Linux desktop ✓ (not a DoD substitute) |
-| 5 | Till mode shows Cashier + complete sale | | | Linux Cashier UI ✓; sale needs catalog |
-| 6 | Live sync sale appears on peer | | | |
-| 7 | Drive Publish → peer Import (sales kept) | | | Linux offline merge ✓ (no OAuth; not DoD) |
-| 8 | Live sync ON → Bridge publish warns | | | Linux: sync ON + enable confirm ✓; publish warn needs Drive OAuth |
-| 9 | Emergency restore blocked while sync ON | | | Linux local-restore dialog ✓ |
-| 10 | PDF barcode/label | | | Linux PDF button ✓ |
-| 11 | Sticker printer | N/A | | Linux N/A (Windows-only) |
-| 12 | Server Manager visible only on Linux | hidden | hidden (Linux ✓) | Linux drawer ✓ |
 
-Agent evidence log (not DoD): `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md`. **Parity / DoD still incomplete** until physical phone + Windows rows pass.
+Status: **Proven** / **Partial** / **Blocked** / **Needs-user-device** / **N/A**. Agent Linux column is evidence only — not DoD.
+
+| # | Scenario | Phone | Windows | Agent Linux | Pass? |
+|---|----------|-------|---------|-------------|-------|
+| 1 | Login + role menu | Partial → Blocked (ANR) | Needs-user-device | Proven | NO |
+| 2 | Add product + photo (gallery) | Blocked (ANR) | Needs-user-device | Partial | NO |
+| 3 | Camera photo | Needs-user-device | N/A | N/A | NO |
+| 4 | Data-entry mode hides Cashier | Blocked (ANR) | Needs-user-device | Proven | NO |
+| 5 | Till mode shows Cashier + complete sale | Blocked (ANR) | Needs-user-device | Proven | NO |
+| 6 | Live sync sale appears on peer | Needs-user-device | Needs-user-device | Partial (HTTP dual-client) | NO |
+| 7 | Drive Publish → peer Import (sales kept) | Needs-user-device | Needs-user-device | Partial (offline merge) | NO |
+| 8 | Live sync ON → Bridge publish warns | Blocked (ANR) | Needs-user-device | Partial (fake Drive widget) | NO |
+| 9 | Emergency restore blocked while sync ON | Blocked (ANR) | Needs-user-device | Proven | NO |
+| 10 | PDF barcode/label | Blocked (ANR) | Needs-user-device | Proven | NO |
+| 11 | Sticker printer | N/A | Needs-user-device | N/A | NO |
+| 12 | Server Manager visible only on Linux | Proven (hidden) | Proven (hidden) | Proven | Partial* |
+
+\*E12 intentional host gating is Proven in code/UI; phone+Windows “hidden” is expected, not a full DoD pass alone.
+
+Agent evidence log (not DoD): `docs/PHASE_E_SMOKE_EVIDENCE.md` / `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md`. **Parity / DoD still incomplete.**
 
 ### Physical QA runbook — Drive Bridge (E7/E8)
 
@@ -112,6 +117,7 @@ Agent evidence log (not DoD): `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md`.
 4. Reverse: Windows **Publish** → `Lani_POS_Bridge_pc.zip` → phone **Import** (sales on phone kept).
 5. E8: with live sync ON, Publish/Import must warn before continuing.
 6. Automated offline proof (not a DoD substitute): `packages/lani_pos/test/e7_drive_bridge_merge_test.dart`.
+7. Automated E8 warn proof (fake Drive signed-in; not a DoD substitute): `packages/lani_pos/test/e8_live_sync_drive_warn_test.dart`.
 
 ### Definition of done
 - All Phase E rows pass on a real Android device and a Windows PC.
