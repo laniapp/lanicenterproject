@@ -16,7 +16,12 @@ class RestoreProductsHelper {
   ///   run this on the PC *before* selling if the phone changed stock.
   ///
   /// Returns `added`, `updated`, `skipped`.
-  static Future<Map<String, int>> importProductsFromBackup({String? dbPath}) async {
+  ///
+  /// [intoDatabase] overrides the live POS DB (used by offline E7 merge tests).
+  static Future<Map<String, int>> importProductsFromBackup({
+    String? dbPath,
+    Database? intoDatabase,
+  }) async {
     final Map<String, int> summary = {'added': 0, 'updated': 0, 'skipped': 0};
     try {
       String? backupPath = dbPath;
@@ -49,7 +54,7 @@ class RestoreProductsHelper {
         return summary;
       }
 
-      final db = await DatabaseHelper().database;
+      final db = intoDatabase ?? await DatabaseHelper().database;
 
       for (final row in backupRows) {
         try {

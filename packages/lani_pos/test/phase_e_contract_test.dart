@@ -83,6 +83,15 @@ void main() {
       expect(BackupPackageHelper.brandFolderInZip, 'brand');
       expect(BackupPackageHelper.imagesFolderInZip, 'product_images');
 
+      final preferPeer = GoogleDriveHelper.bridgeDownloadNamePriority(
+        preferPeerBridge: true,
+      );
+      expect(preferPeer.first, GoogleDriveHelper.peerBridgeFileName);
+      expect(
+        preferPeer.indexOf(GoogleDriveHelper.peerBridgeFileName),
+        lessThan(preferPeer.indexOf(GoogleDriveHelper.deviceBridgeFileName)),
+      );
+
       final drive = File('lib/helpers/google_drive_helper.dart').existsSync()
           ? File('lib/helpers/google_drive_helper.dart')
           : File('../../packages/lani_pos/lib/helpers/google_drive_helper.dart');
@@ -95,6 +104,15 @@ void main() {
       );
       expect(
         driveText.contains('preferPeerBridge: true'),
+        isTrue,
+      );
+      expect(driveText.contains('bridgeDownloadNamePriority'), isTrue);
+
+      final backup = File('lib/helpers/backup_package_helper.dart').existsSync()
+          ? File('lib/helpers/backup_package_helper.dart')
+          : File('../../packages/lani_pos/lib/helpers/backup_package_helper.dart');
+      expect(
+        backup.readAsStringSync().contains('createPackageFromPaths'),
         isTrue,
       );
 

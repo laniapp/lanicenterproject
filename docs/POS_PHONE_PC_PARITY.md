@@ -95,7 +95,7 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 | 4 | Data-entry mode hides Cashier | | | Linux desktop ✓ (not a DoD substitute) |
 | 5 | Till mode shows Cashier + complete sale | | | Linux Cashier UI ✓; sale needs catalog |
 | 6 | Live sync sale appears on peer | | | |
-| 7 | Drive Publish → peer Import (sales kept) | | | |
+| 7 | Drive Publish → peer Import (sales kept) | | | Linux offline merge ✓ (no OAuth; not DoD) |
 | 8 | Live sync ON → Bridge publish warns | | | Linux: sync ON + enable confirm ✓; publish warn needs Drive OAuth |
 | 9 | Emergency restore blocked while sync ON | | | Linux local-restore dialog ✓ |
 | 10 | PDF barcode/label | | | Linux PDF button ✓ |
@@ -103,6 +103,15 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 | 12 | Server Manager visible only on Linux | hidden | hidden (Linux ✓) | Linux drawer ✓ |
 
 Agent evidence log (not DoD): `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md`. **Parity / DoD still incomplete** until physical phone + Windows rows pass.
+
+### Physical QA runbook — Drive Bridge (E7/E8)
+
+1. Same Google account on phone and Windows. Live sync may stay ON; accept Bridge handoff confirms.
+2. Phone: Settings → Phone ↔ PC Drive Bridge → **Publish** → `Lani_POS_Bridge_phone.zip`.
+3. Windows: **Import from other device (safe merge)** → snackbar shows peer zip + Sales kept; PC-only sales remain; phone catalog/photos/logo merge in.
+4. Reverse: Windows **Publish** → `Lani_POS_Bridge_pc.zip` → phone **Import** (sales on phone kept).
+5. E8: with live sync ON, Publish/Import must warn before continuing.
+6. Automated offline proof (not a DoD substitute): `packages/lani_pos/test/e7_drive_bridge_merge_test.dart`.
 
 ### Definition of done
 - All Phase E rows pass on a real Android device and a Windows PC.

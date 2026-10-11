@@ -16,7 +16,7 @@ This is **not** full goal completion. Real Android device + Windows PC QA still 
 | E4 | Data-entry hides Cashier | **PROVEN** | BLOCKED | NOT RUN | prior |
 | E5 | Till mode shows Cashier + sale | **PROVEN (sale complete)** | BLOCKED | NOT RUN | invoice `6e9b6bf5-…` |
 | E6 | Live sync sale on peer | **LOCAL DUAL-CLIENT PROVEN** | NOT RUN | NOT RUN | SyncApiClient HTTP A→B; dual Flutter UI not run |
-| E7 | Drive Publish → peer Import | NOT RUN | NOT RUN | NOT RUN | Needs Google OAuth + peer |
+| E7 | Drive Publish → peer Import | **LOCAL MERGE PROVEN** | NOT RUN | NOT RUN | Offline zip+merge (no OAuth); Drive UI still needed |
 | E8 | Live sync ON → Bridge publish warns | **PARTIAL** | BLOCKED | NOT RUN | Drive not signed in |
 | E9 | Emergency/local restore blocked while sync ON | **PROVEN** | BLOCKED | NOT RUN | prior |
 | E10 | PDF barcode/label | **PROVEN** | BLOCKED | NOT RUN | prior |
@@ -90,12 +90,41 @@ cd server && npm run test:pos-proxy
 
 `counters` PK is `key` (not `id`). `SyncService.applyChange` upserts counters without `id::text` lookup.
 
+## E7 Drive Bridge — this session (no Google OAuth)
+
+Offline proof of publish → peer safe-merge (sales kept). Does **not** replace physical Drive OAuth QA.
+
+| Layer | Result | Notes |
+|-------|--------|-------|
+| Bridge zip builders | **PASS** | `BackupPackageHelper.createPackageFromPaths` → `Lani_POS_Bridge_phone.zip` / `_pc.zip` |
+| Peer name priority | **PASS** | `GoogleDriveHelper.bridgeDownloadNamePriority(preferPeerBridge: true)` peer first |
+| Unpack + safe merge | **PASS** | `applyCloudPackage` + `RestoreProductsHelper.importProductsFromBackup` |
+| Sales kept / catalog merge | **PASS** | PC sale retained; new SKU added; shared SKU price/name/photo updated; brand logo installed |
+| Drive OAuth + two-device UI | **NOT RUN** | Still required for DoD |
+
+```bash
+cd packages/lani_pos
+E7_ARTIFACT_DIR=/opt/cursor/artifacts \
+  flutter test test/e7_drive_bridge_merge_test.dart
+```
+
+### Physical QA runbook (phone + Windows — remaining Drive rows)
+
+Use the same Google account on both devices. Live sync may stay ON; confirm Bridge handoff dialogs (E8).
+
+1. **Phone publish:** Settings → Phone ↔ PC Drive Bridge → sign in → **Publish this device to Drive** → confirm snackbar shows `Lani_POS_Bridge_phone.zip`.
+2. **PC import:** Settings → Drive Bridge → **Import from other device (safe merge)** → confirm snackbar cites peer zip + “Sales kept”; verify a sale that existed only on PC is still present; verify a phone-only product/photo/logo appears.
+3. **PC publish:** Publish on Windows → `Lani_POS_Bridge_pc.zip`.
+4. **Phone import:** Import (safe merge) on phone → peer zip preferred; phone sales kept; PC catalog/photo/logo merged.
+5. **E8:** With live sync ON, Publish/Import must show the live-sync Bridge warning before proceeding.
+6. Record pass/fail in the Phase E table in `docs/POS_PHONE_PC_PARITY.md` (phone + Windows columns).
+
 ## Still missing for goal complete (Definition of Done)
 
 - Same Phase E rows on a **physical Android phone** (or stable interactive emulator — ANR cleared)
 - Same Phase E rows on **Windows** (incl. sticker printers E11 + Setup.exe)
 - E8 Bridge **publish** warn with Drive signed in
-- E6/E7 **two-device Flutter UI** live sync + Drive peer import
+- E6/E7 **two-device Flutter UI** live sync + Drive peer import (OAuth)
 - Redeploy main API with proxy gate fix for Content-Type-only clients
 - Supplier ↔ POS link remains **QUEUED** (do not implement)
 
@@ -106,4 +135,7 @@ cd server && npm run test:pos-proxy
 - `/opt/cursor/artifacts/pos_e6_flutter_dual_http.json` — SyncApiClient A→B product/sale/stock PASS
 - `/opt/cursor/artifacts/pos_e6_flutter_dual_http.log` — flutter test log
 - `/opt/cursor/artifacts/pos_e6_flutter_cloud_header_smoke.log` — cloud old vs new header probes
+- `/opt/cursor/artifacts/pos_e7_bridge_merge.json` — E7 offline merge evidence PASS
+- `/opt/cursor/artifacts/pos_e7_bridge_merge.log` — flutter test log
+- `/opt/cursor/artifacts/Lani_POS_Bridge_phone.zip` / `Lani_POS_Bridge_pc.zip` — seeded bridge packages
 - `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md` — session copy (updated with this file)

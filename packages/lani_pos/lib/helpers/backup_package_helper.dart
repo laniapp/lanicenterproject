@@ -40,32 +40,65 @@ class BackupPackageHelper {
       tempDir.path,
       'lani_pos_cloud_${DateTime.now().millisecondsSinceEpoch}.zip',
     );
+    return createPackageFromPaths(
+      dbPath: dbPath,
+      imagesDir: await AppPaths.productImagesDir(),
+      brandDir: await AppPaths.brandDir(),
+      outputZipPath: zipPath,
+    );
+  }
+
+  /// Build a Drive Bridge zip from explicit paths (tests / offline publish).
+  ///
+  /// Layout matches [createCloudPackage]: `lanicenter_pos.db`,
+  /// `product_images/*`, `brand/*`.
+  static Future<File> createPackageFromPaths({
+    required String dbPath,
+    String? imagesDir,
+    String? brandDir,
+    String? outputZipPath,
+  }) async {
+    final dbFile = File(dbPath);
+    if (!await dbFile.exists()) {
+      throw Exception('Database file not found: $dbPath');
+    }
+
+    final zipPath = outputZipPath ??
+        p.join(
+          Directory.systemTemp.path,
+          'lani_pos_bridge_${DateTime.now().millisecondsSinceEpoch}.zip',
+        );
+    await File(zipPath).parent.create(recursive: true);
+
     final encoder = ZipFileEncoder();
     encoder.create(zipPath);
-    encoder.addFile(dbFile, dbEntryName);
+    // archive 4.x: addFile/close are async — must await or brand/images can be dropped.
+    await encoder.addFile(dbFile, dbEntryName);
 
-    final imagesDirPath = await AppPaths.productImagesDir();
-    final imagesDir = Directory(imagesDirPath);
-    if (await imagesDir.exists()) {
-      await for (final entity in imagesDir.list(followLinks: false)) {
-        if (entity is File) {
-          final name = p.basename(entity.path);
-          encoder.addFile(entity, '$imagesFolderInZip/$name');
+    if (imagesDir != null) {
+      final images = Directory(imagesDir);
+      if (await images.exists()) {
+        await for (final entity in images.list(followLinks: false)) {
+          if (entity is File) {
+            final name = p.basename(entity.path);
+            await encoder.addFile(entity, '$imagesFolderInZip/$name');
+          }
         }
       }
     }
 
-    final brandDirPath = await AppPaths.brandDir();
-    final brandDir = Directory(brandDirPath);
-    if (await brandDir.exists()) {
-      await for (final entity in brandDir.list(followLinks: false)) {
-        if (entity is File) {
-          final name = p.basename(entity.path);
-          encoder.addFile(entity, '$brandFolderInZip/$name');
+    if (brandDir != null) {
+      final brand = Directory(brandDir);
+      if (await brand.exists()) {
+        await for (final entity in brand.list(followLinks: false)) {
+          if (entity is File) {
+            final name = p.basename(entity.path);
+            await encoder.addFile(entity, '$brandFolderInZip/$name');
+          }
         }
       }
     }
-    encoder.close();
+    await encoder.close();
     debugPrint('BackupPackage: created $zipPath');
     return File(zipPath);
   }
@@ -73,17 +106,26 @@ class BackupPackageHelper {
   /// Unpack cloud file (.zip or legacy .db) into [dbDestPath] + local images.
   /// Remaps image columns to portable basenames under product_images/.
   /// Set [closeLiveDatabase] false when unpacking to a temp import DB (keeps POS open).
+  /// Optional [productImagesDestDir] / [brandDestDir] override AppPaths (tests).
   static Future<bool> applyCloudPackage({
     required String downloadedPath,
     required String dbDestPath,
     bool closeLiveDatabase = true,
+    String? productImagesDestDir,
+    String? brandDestDir,
   }) async {
     final source = File(downloadedPath);
     if (!await source.exists()) return false;
 
     final lower = downloadedPath.toLowerCase();
     if (lower.endsWith('.zip')) {
-      return _applyZip(source, dbDestPath, closeLiveDatabase: closeLiveDatabase);
+      return _applyZip(
+        source,
+        dbDestPath,
+        closeLiveDatabase: closeLiveDatabase,
+        productImagesDestDir: productImagesDestDir,
+        brandDestDir: brandDestDir,
+      );
     }
     // Legacy: plain database only.
     if (closeLiveDatabase) {
@@ -98,19 +140,27 @@ class BackupPackageHelper {
     File zipFile,
     String dbDestPath, {
     bool closeLiveDatabase = true,
+    String? productImagesDestDir,
+    String? brandDestDir,
   }) async {
     final bytes = await zipFile.readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    final tempDir = await getTemporaryDirectory();
+    // Prefer system temp so offline/E7 tests need not mock path_provider.
+    Directory tempDir;
+    try {
+      tempDir = await getTemporaryDirectory();
+    } catch (_) {
+      tempDir = Directory.systemTemp;
+    }
     final extractRoot = Directory(
       p.join(tempDir.path, 'lani_pos_restore_${DateTime.now().millisecondsSinceEpoch}'),
     );
     await extractRoot.create(recursive: true);
 
     File? extractedDb;
-    final imagesDest = await AppPaths.productImagesDir();
-    final brandDest = await AppPaths.brandDir();
+    final imagesDest = productImagesDestDir ?? await AppPaths.productImagesDir();
+    final brandDest = brandDestDir ?? await AppPaths.brandDir();
 
     for (final file in archive) {
       if (!file.isFile) continue;

@@ -45,6 +45,21 @@ class GoogleDriveHelper {
   static String get peerBridgeFileName =>
       PosPlatform.isMobile ? pcBridgeFileName : phoneBridgeFileName;
 
+  /// Ordered remote names for Drive download (no network).
+  ///
+  /// When [preferPeerBridge] is true (safe product import), peer zip is first
+  /// so phone↔PC never fight over the same file.
+  static List<String> bridgeDownloadNamePriority({
+    required bool preferPeerBridge,
+  }) {
+    return <String>[
+      if (preferPeerBridge) peerBridgeFileName,
+      deviceBridgeFileName,
+      if (!preferPeerBridge) peerBridgeFileName,
+      backupFileName,
+    ];
+  }
+
   /// Alternate Lani Drive folder names still accepted when restoring.
   static const _legacyFolderNames = <String>[
     'Lani Center POS',
@@ -562,11 +577,8 @@ class GoogleDriveHelper {
     drive.DriveApi driveApi, {
     bool preferPeerBridge = false,
   }) async {
-    final orderedNames = <String>[
-      if (preferPeerBridge) peerBridgeFileName,
-      deviceBridgeFileName,
-      if (!preferPeerBridge) peerBridgeFileName,
-      backupFileName,
+    final orderedNames = [
+      ...bridgeDownloadNamePriority(preferPeerBridge: preferPeerBridge),
       ..._legacyBackupNames,
     ];
 
