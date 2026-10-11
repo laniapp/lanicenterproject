@@ -109,15 +109,35 @@ Status: **Proven** / **Partial** / **Blocked** / **Needs-user-device** / **N/A**
 
 Agent evidence log (not DoD): `docs/PHASE_E_SMOKE_EVIDENCE.md` / `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md`. **Parity / DoD still incomplete.**
 
-### Physical QA runbook — Drive Bridge (E7/E8)
+### Physical QA handoff (remaining DoD rows)
 
-1. Same Google account on phone and Windows. Live sync may stay ON; accept Bridge handoff confirms.
-2. Phone: Settings → Phone ↔ PC Drive Bridge → **Publish** → `Lani_POS_Bridge_phone.zip`.
-3. Windows: **Import from other device (safe merge)** → snackbar shows peer zip + Sales kept; PC-only sales remain; phone catalog/photos/logo merge in.
-4. Reverse: Windows **Publish** → `Lani_POS_Bridge_pc.zip` → phone **Import** (sales on phone kept).
-5. E8: with live sync ON, Publish/Import must warn before continuing.
-6. Automated offline proof (not a DoD substitute): `packages/lani_pos/test/e7_drive_bridge_merge_test.dart`.
-7. Automated E8 warn proof (fake Drive signed-in; not a DoD substitute): `packages/lani_pos/test/e8_live_sync_drive_warn_test.dart`.
+**Parity / DoD still incomplete.** Code paths for Phase E are in place; mark Pass only after real devices.
+
+| Item | Value |
+|------|--------|
+| Debug APK | `lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk` (also mirrored notes under `/opt/cursor/artifacts/lanicenter-pos-debug.apk.txt`) |
+| Package / app id | `com.lanicenter.pos` / `lanicenter_pos` |
+| Cloud API | `https://api.lanicenter.com/api/pos` |
+| Local Nest (agent/dev) | `http://127.0.0.1:3002` (or `:3000` if free) — seed `admin1` / `admin1` |
+| Local SQLite login | `admin` / `Lonaxan21` (seeded when DB empty) |
+| Cloud POS login | Use a real Nest user on prod (not the empty-DB SQLite seed). Local API tests use `admin1`/`admin1`. |
+| Windows build | `packaging/apps.json` app id `pos` → Setup.exe on a **Windows** host (`server/public/pos/releases`) |
+
+**Phone checklist** (physical Android — emulator ANR is not DoD):
+
+1. Install debug APK → login (`admin`/`Lonaxan21` offline, or cloud user with live sync URL above).
+2. E1 role menu · E2 gallery product photo · E3 camera · E4 data-entry hides Cashier · E5 till sale.
+3. E6 live sync sale visible on peer (second device or PC).
+4. E7/E8 Drive Bridge publish/import + live-sync warn (same Google account).
+5. E9 restore blocked while sync ON · E10 PDF barcode/label · E12 Server Manager hidden.
+
+**Windows checklist:**
+
+1. Install Setup.exe from packaging publish dir (build on Windows).
+2. Same E1/E2/E4/E5/E6/E7/E8/E9/E10 as phone (camera N/A).
+3. E11 sticker printer · E12 Server Manager hidden.
+
+**Drive Bridge detail (E7/E8):** same Google account; Publish phone → Import PC (sales kept) → reverse; with live sync ON, Publish/Import must warn. Automated proofs (not DoD): `test/e7_drive_bridge_merge_test.dart`, `test/e8_live_sync_drive_warn_test.dart`.
 
 ### Definition of done
 - All Phase E rows pass on a real Android device and a Windows PC.
@@ -137,8 +157,32 @@ for Phase E acceptance.
 
 ## Next goal (queued — do not start yet)
 
-**Lani POS ↔ supplier database link** — begin **only after** this phone↔Windows parity goal is complete and verified (Phase E + Definition of Done above). Do not interrupt parity work.
+**Lani POS ↔ supplier database link** — begin **only after** this phone↔Windows parity goal is complete and verified (Phase E + Definition of Done above). Do not interrupt parity work. **No integration code in this PR.**
 
 **Objective:** Link `packages/lani_pos` / `lanicenter_pos` with the Lani supplier/marketplace catalog so parts/products stay consistent; perfect related schema and add missing integration pieces.
 
 **Phases (deferred):** (1) inventory marketplace Prisma vs POS/`lani_center_pos` entities and define SoT/ID mapping; (2) schema alignment without merging DBs; (3) sync/bridge between supplier catalog APIs and POS sync; (4) conflict rules + QA.
+
+### Deferred inventory — marketplace Prisma ↔ POS products (planning only)
+
+Sources: `server/prisma/schema/catalog.prisma` (`Product` / `ProductVariant`) vs POS Nest `products` (`server/pos-api/db/migrations/001_baseline.sql`) and Flutter `packages/lani_pos/lib/models/product.dart`.
+
+| Marketplace (Prisma) | POS product field | Mapping notes (decide later) |
+|----------------------|-------------------|------------------------------|
+| `Product.id` (UUID) | `products.id` | Do **not** assume same UUID; likely need `marketplace_product_id` / external ref column on POS |
+| `ProductVariant.id` + SKU barcode | `barcode` | Prefer variant barcode/GTIN as POS barcode SoT when linking SKUs |
+| `nameEn` / `nameCkb` / `nameAr` | `name` | POS is single locale string today — pick shop locale or concat policy |
+| `category` / `categoryId` | `category_id` / `category_name` | Map leaf category; POS categories are local SQLite/Nest rows |
+| `brand` | _(none)_ | Gap — store in summary/notes or add POS field later |
+| `summary` | `summary` | Direct |
+| `size` / variant axes | `size` | SPU `size` vs variant matrix — POS is flat |
+| `salePrice` / variant `retailPrice` / `priceTiers` | `price`, `wholesale_price`, `wholesaler_price` | Tier/MOQ → which POS price column; currency IQD assumed |
+| `costPrice` / `sourceCostIqd` | `current_wac` | Cost vs WAC — import rule TBD |
+| `image` / `images` | `image_path` / `images_json` | Download or path rewrite into POS photo store |
+| `barcode` (SPU) | `barcode` | Prefer variant barcode when present |
+| `isAvailable` / `dropshipStatus` | stock / soft-delete | Availability ≠ on-hand stock |
+| `sellerId` | POS `suppliers` row | Optional link to local supplier contact, not marketplace Seller |
+| `fulfillmentMode` STOCK/DROPSHIP | _(none)_ | Out of scope for till stock unless explicitly designed |
+| `units` / packs | `units_per_pack`, stock | Confirm pack vs unit when importing |
+
+**SoT sketch (not implemented):** marketplace catalog owns listing identity for linked SKUs; POS owns till stock, WAC, and sales. Bridge direction and conflict rules are phase (3)–(4) above — still queued.

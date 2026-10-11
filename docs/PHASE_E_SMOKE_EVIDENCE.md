@@ -68,6 +68,32 @@ Root cause of “cloud `/api/pos` 404” for POS apps: `SyncApiClient` historica
 - **Proxy Content-Type allow-list** needs **main API** (`lanicenter-api` / `:3010`) redeploy from this branch so old Content-Type-only clients stop seeing 404.
 - Confirm host units: `lanicenter-pos-api.service` on `127.0.0.1:3000`, `POS_API_ORIGIN` pointing at it.
 
+#### Main API redeploy (production host — not this agent)
+
+Cloud-agent env has **no SSH / Render / systemd access** to the live box. Do **not** force a deploy from CI agents. On the **production Linux host** (see `server/docs/builds-only-host.md`), after checking out this branch:
+
+```bash
+# Service: lanicenter-api.service (port 3010) — proxies /api/pos → Nest :3000
+cd /path/to/lanicenterproject   # or follow ~/.local/share/lanicenter/current-server
+git fetch origin && git checkout cursor/rename-sana-to-lani-f9e2
+cd server && npm ci && npm run build
+sudo systemctl restart lanicenter-api.service
+# optional helper: ./deploy/scripts/ops-ctl.sh restart
+```
+
+Verify Content-Type-only path (must be **≠ 404** after redeploy):
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://api.lanicenter.com/api/pos/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"x","password":"y"}'
+# expect 401 (Nest reached), not 404
+curl -sS -H 'Accept: application/json' -H 'X-Client: LaniCenter-POS' \
+  https://api.lanicenter.com/api/pos/health
+```
+
+**Last agent probe (pre-redeploy):** bare / Content-Type-only → **404**; Accept+X-Client+UA → health **200**.
+
 ## E6 live sync — this session
 
 ### Migrations / pos-api (local `:3002`)
@@ -129,16 +155,17 @@ E7_ARTIFACT_DIR=/opt/cursor/artifacts \
   flutter test test/e7_drive_bridge_merge_test.dart
 ```
 
-### Physical QA runbook (phone + Windows — remaining Drive rows)
+### Physical QA handoff (phone + Windows)
 
-Use the same Google account on both devices. Live sync may stay ON; confirm Bridge handoff dialogs (E8).
+Full short checklist (APK, logins, cloud URL, remaining Phase E rows): **`docs/POS_PHONE_PC_PARITY.md` → Physical QA handoff**.
 
-1. **Phone publish:** Settings → Phone ↔ PC Drive Bridge → sign in → **Publish this device to Drive** → confirm snackbar shows `Lani_POS_Bridge_phone.zip`.
-2. **PC import:** Settings → Drive Bridge → **Import from other device (safe merge)** → confirm snackbar cites peer zip + “Sales kept”; verify a sale that existed only on PC is still present; verify a phone-only product/photo/logo appears.
-3. **PC publish:** Publish on Windows → `Lani_POS_Bridge_pc.zip`.
-4. **Phone import:** Import (safe merge) on phone → peer zip preferred; phone sales kept; PC catalog/photo/logo merged.
-5. **E8:** With live sync ON, Publish/Import must show the live-sync Bridge warning before proceeding.
-6. Record pass/fail in the Phase E table in `docs/POS_PHONE_PC_PARITY.md` (phone + Windows columns).
+Drive-only steps (E7/E8): same Google account on both devices; live sync may stay ON.
+
+1. **Phone publish:** Settings → Phone ↔ PC Drive Bridge → sign in → **Publish** → snackbar `Lani_POS_Bridge_phone.zip`.
+2. **PC import:** **Import from other device (safe merge)** → peer zip + “Sales kept”; PC-only sales remain; phone catalog/photos/logo merge in.
+3. **PC publish** → `Lani_POS_Bridge_pc.zip` → **Phone import** (phone sales kept).
+4. **E8:** live sync ON → Publish/Import must warn before continuing.
+5. Mark phone + Windows columns in `docs/POS_PHONE_PC_PARITY.md` Phase E table.
 
 ## E8 Bridge live-sync warn — this session (no Google OAuth)
 
@@ -156,13 +183,25 @@ flutter test test/e8_live_sync_drive_warn_test.dart \
   test/packaging_parity_test.dart test/phase_e_contract_test.dart
 ```
 
+## Code-gap audit (this session)
+
+| Area | Code gap? | Notes |
+|------|-----------|-------|
+| Phase E product features (E1–E12) | **No** | Remaining = device / Windows packaging QA |
+| Live sync HTTP + SyncApiClient dual-client | **No** | Proven; dual Flutter GUI still Needs-user-device |
+| Drive Bridge merge + E8 warn gate | **No** | Offline/widget Proven; real OAuth Needs-user-device |
+| Packaging ids/version/icons | **No** | Setup.exe build = Windows host only |
+| `/api/pos` proxy Content-Type allow-list | **No** (code done) | **Ops:** main API redeploy still pending on prod |
+
+**Parity complete?** still **NO** (DoD = physical devices). **Supplier ↔ POS:** still **QUEUED**.
+
 ## Still missing for goal complete (Definition of Done)
 
 - Same Phase E rows on a **physical Android phone** (or stable interactive emulator — **ANR still present** this session)
 - Same Phase E rows on **Windows** (incl. sticker printers E11 + Setup.exe)
 - E8 Bridge warn with **real** Drive signed-in on device UI (automated fake-Drive path is Proven; not a DoD substitute)
 - E6/E7 **two-device Flutter UI** live sync + Drive peer import (OAuth)
-- Redeploy main API with proxy gate fix for Content-Type-only clients
+- Redeploy main API with proxy gate fix for Content-Type-only clients (ops on prod host)
 - Supplier ↔ POS link remains **QUEUED** (do not implement)
 
 ## Automated proof log (agent artifacts)
