@@ -30,8 +30,22 @@ class SyncApiClient {
     return Uri.parse('$root$p').replace(queryParameters: query);
   }
 
-  Map<String, String> get _authHeaders => {
+  /// Identity headers for api.lanicenter.com/api/pos proxy (see server posProxy).
+  /// Do not put Content-Type here — Nest returns 400 on GET /health if JSON
+  /// Content-Type is set with an empty body.
+  static const Map<String, String> posClientHeaders = {
+    'Accept': 'application/json',
+    'X-Client': 'LaniCenter-POS',
+    'User-Agent': 'LaniCenter-POS',
+  };
+
+  Map<String, String> get _jsonHeaders => {
+        ...posClientHeaders,
         'Content-Type': 'application/json',
+      };
+
+  Map<String, String> get _authHeaders => {
+        ..._jsonHeaders,
         if (accessToken != null && accessToken!.isNotEmpty)
           'Authorization': 'Bearer $accessToken',
       };
@@ -39,7 +53,7 @@ class SyncApiClient {
   Future<Map<String, dynamic>> login(String username, String password) async {
     final res = await _client.post(
       _uri('/auth/login'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _jsonHeaders,
       body: jsonEncode({'username': username, 'password': password}),
     );
     final body = _decode(res);
@@ -55,7 +69,7 @@ class SyncApiClient {
     }
     final res = await _client.post(
       _uri('/auth/refresh'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _jsonHeaders,
       body: jsonEncode({'refreshToken': refreshToken}),
     );
     final body = _decode(res);
@@ -64,7 +78,9 @@ class SyncApiClient {
   }
 
   Future<Map<String, dynamic>> health() async {
-    final res = await _client.get(_uri('/health')).timeout(const Duration(seconds: 8));
+    final res = await _client
+        .get(_uri('/health'), headers: posClientHeaders)
+        .timeout(const Duration(seconds: 8));
     return _decode(res);
   }
 
@@ -236,6 +252,9 @@ class SyncApiClient {
   Future<Map<String, dynamic>> uploadImage(File file) async {
     Future<http.StreamedResponse> send() async {
       final req = http.MultipartRequest('POST', _uri('/images/upload'));
+      req.headers['Accept'] = 'application/json';
+      req.headers['X-Client'] = 'LaniCenter-POS';
+      req.headers['User-Agent'] = 'LaniCenter-POS';
       if (accessToken != null) {
         req.headers['Authorization'] = 'Bearer $accessToken';
       }

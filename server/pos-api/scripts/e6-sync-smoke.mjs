@@ -111,7 +111,7 @@ async function main() {
           updatedAt: now,
           payload: {
             id: productId,
-            barcode: `E6-SMOKE-${productId.slice(0, 8)}`,
+            barcode: `E6-SMOKE-${productId.replace(/[^a-zA-Z0-9]/g, '').slice(-12)}`,
             name: 'E6 Smoke Product',
             stock: 8,
             price: 1000,
@@ -223,7 +223,7 @@ async function main() {
   const summary = {
     result: 'PASS',
     proofLevel:
-      'API dual-client push/pull (not physical two-device Flutter UI). Cloud api.lanicenter.com/api/pos still 404.',
+      'API dual-client push/pull (not physical two-device Flutter UI). Cloud /api/pos needs Accept/X-Client/JSON Content-Type (proxy gate).',
     baseUrl: BASE,
     started,
     finished: new Date().toISOString(),
