@@ -699,10 +699,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
 
+        // Prefer the Settings ListView Scrollable — after scrolling, TextFields
+        // introduce nested Scrollables that make find.byType(Scrollable).first brittle.
         final settingsScrollable = find.descendant(
           of: find.byKey(const Key('settings_list_view')),
           matching: find.byType(Scrollable),
-        );
+        ).first;
         final localRestore = find.byKey(const Key('settings_restore_local_tile'));
         await tester.scrollUntilVisible(
           localRestore,
