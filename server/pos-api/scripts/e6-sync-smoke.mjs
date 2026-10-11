@@ -8,6 +8,8 @@
  *
  * Usage:
  *   BASE_URL=http://127.0.0.1:3000 node scripts/e6-sync-smoke.mjs
+ *   # If BASE_URL is unset, probes :3000 then :3002 for lanicenter-pos-api /health
+ *   # (main marketplace API often occupies :3000 on agent hosts).
  *
  * Exit 0 on PASS; non-zero on FAIL. Writes JSON summary to stdout and optional OUT_FILE.
  */
@@ -15,16 +17,17 @@
 import { randomUUID } from 'crypto';
 import { writeFileSync } from 'fs';
 
-const BASE = (process.env.BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+let BASE = (process.env.BASE_URL || '').replace(/\/$/, '');
 const USER = process.env.POS_USER || 'admin1';
 const PASS = process.env.POS_PASS || 'admin1';
 const OUT = process.env.OUT_FILE || '';
 
-async function req(method, path, { token, body } = {}) {
+async function req(method, path, { token, body, base } = {}) {
+  const root = (base || BASE).replace(/\/$/, '');
   const headers = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${root}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -49,7 +52,36 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
+/** Prefer explicit BASE_URL; otherwise pick the first host serving lanicenter-pos-api. */
+async function resolvePosApiBase() {
+  if (BASE) return BASE;
+  const candidates = ['http://127.0.0.1:3000', 'http://127.0.0.1:3002'];
+  const errors = [];
+  for (const candidate of candidates) {
+    try {
+      const health = await req('GET', '/health', { base: candidate });
+      if (health?.status === 'ok' && health?.db === true) {
+        if (
+          health.service &&
+          health.service !== 'lanicenter-pos-api'
+        ) {
+          errors.push(`${candidate}: service=${health.service}`);
+          continue;
+        }
+        return candidate;
+      }
+      errors.push(`${candidate}: health not ok`);
+    } catch (err) {
+      errors.push(`${candidate}: ${err.message}`);
+    }
+  }
+  throw new Error(
+    `no lanicenter-pos-api on ${candidates.join(' or ')} (${errors.join('; ')}). Set BASE_URL.`,
+  );
+}
+
 async function main() {
+  BASE = await resolvePosApiBase();
   const started = new Date().toISOString();
   const invoiceId = `e6-sale-${randomUUID()}`;
   const itemId = `e6-item-${randomUUID()}`;
@@ -60,6 +92,12 @@ async function main() {
 
   const health = await req('GET', '/health');
   assert(health.status === 'ok' && health.db === true, 'health not ok');
+  if (health.service) {
+    assert(
+      health.service === 'lanicenter-pos-api',
+      `expected lanicenter-pos-api, got ${health.service}`,
+    );
+  }
 
   const loginA = await req('POST', '/auth/login', {
     body: { username: USER, password: PASS },
