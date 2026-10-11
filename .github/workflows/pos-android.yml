@@ -1,0 +1,85 @@
+# Build Lani POS Android debug APK.
+#
+# Usage: Actions → "POS Android" → Run workflow → download artifact.
+#
+# Artifacts:
+#   - lanicenter-pos-android-debug (app-debug.apk) always
+#
+# Release APK: SKIPPED in CI (documented).
+#   lanicenter_pos/android/app/build.gradle.kts refuses debug-signed release
+#   builds when android/key.properties is missing. No keystore secrets are
+#   configured for this workflow. Build release on a packaging host:
+#     cd lanicenter_pos && flutter build apk --release
+#   (requires android/key.properties + upload keystore)
+#
+# Not included (needs packaging host / secrets):
+#   - Play Store AAB / signed release APK
+#   - Publishing into server/public/pos/releases/ on the Linux API host
+
+name: POS Android
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lanicenter_pos/**'
+      - 'packages/lani_pos/**'
+      - 'packages/lani_design/**'
+      - '.github/workflows/pos-android.yml'
+
+concurrency:
+  group: pos-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-pos-android-debug:
+    name: Build lanicenter_pos Android debug APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lanicenter_pos
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Repo lockfiles require Flutter >= 3.44 / Dart >= 3.12; stable channel tracks that.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Build Android debug APK
+        run: flutter build apk --debug
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lanicenter-pos-android-debug
+          path: lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Note release APK skipped (no keystore in CI)
+        working-directory: ${{ github.workspace }}
+        run: |
+          cat <<'EOF'
+          Release APK not built in this workflow.
+          Reason: android/key.properties / upload keystore are not available in CI
+          (gradle refuses debug-signed release APKs).
+          Artifact "lanicenter-pos-android-debug" is the CI phone install path.
+          For a signed release on a packaging host:
+            cd lanicenter_pos
+            # ensure android/key.properties + keystore exist
+            flutter build apk --release
+          EOF
