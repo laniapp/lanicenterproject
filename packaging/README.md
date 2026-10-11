@@ -28,6 +28,16 @@ Do **not** ship unsigned MSI as the primary consumer path — SmartScreen + setu
 powershell -File packaging/windows/build-installer.ps1 -App all
 ```
 
+### CI (POS Windows)
+
+GitHub Actions workflow [`.github/workflows/pos-windows.yml`](../.github/workflows/pos-windows.yml) (`workflow_dispatch` + path-filtered PRs) builds `lanicenter_pos` on `windows-latest`:
+
+1. Flutter stable → `flutter build windows --release`
+2. Always uploads artifact **`lanicenter-pos-windows-bundle`** (Release folder zip)
+3. Runs `packaging/windows/build-installer.ps1 -App pos` when Inno Setup 6 can be installed (Chocolatey). On success, also uploads **`lanicenter-pos-windows-setup`** (`lanicenter-pos-windows.exe`)
+
+Authenticode signing is **not** done in CI (no `LANI_WIN_PFX_*` secrets). If Inno fails on the runner, use the bundle zip on a packaging host and re-run `build-installer.ps1 -App pos`.
+
 ## Windows SmartScreen / “Unknown publisher”
 
 That warning means the Setup is **not Authenticode-signed**. Icons/logos do not clear it.

@@ -1,0 +1,117 @@
+# Build Lani POS Windows release (and Setup.exe when Inno Setup is available).
+#
+# Usage: Actions → "POS Windows" → Run workflow → download artifact.
+#
+# Artifacts:
+#   - lanicenter-pos-windows-setup (Setup.exe) when Inno Setup 6 installs cleanly
+#   - lanicenter-pos-windows-bundle (zip of Flutter Release folder) always
+#
+# Not included (needs a packaging host / secrets — keep out of this workflow):
+#   - Authenticode signing (LANI_WIN_PFX_PATH + LANI_WIN_PFX_PASSWORD)
+#   - Publishing into server/public/pos/releases/ on the Linux API host
+#
+# If Inno Setup cannot be installed on the runner, use the release-bundle zip
+# and run packaging/windows/build-installer.ps1 -App pos on a Windows packaging host.
+
+name: POS Windows
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lanicenter_pos/**'
+      - 'packages/lani_pos/**'
+      - 'packages/lani_design/**'
+      - 'packaging/windows/**'
+      - 'packaging/apps.json'
+      - '.github/workflows/pos-windows.yml'
+
+concurrency:
+  group: pos-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-pos-windows:
+    name: Build lanicenter_pos Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: lanicenter_pos
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Repo lockfiles require Flutter >= 3.44 / Dart >= 3.12; stable channel tracks that.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Zip Flutter release bundle
+        working-directory: ${{ github.workspace }}
+        run: |
+          $src = 'lanicenter_pos\build\windows\x64\runner\Release'
+          if (-not (Test-Path (Join-Path $src 'lanicenter_pos.exe'))) {
+            throw "Missing release binary under $src"
+          }
+          $out = 'lanicenter-pos-windows.zip'
+          if (Test-Path $out) { Remove-Item $out -Force }
+          Compress-Archive -Path (Join-Path $src '*') -DestinationPath $out -Force
+          New-Item -ItemType Directory -Force -Path 'server\public\pos\releases' | Out-Null
+          Copy-Item -Force $out 'server\public\pos\releases\lanicenter-pos-windows.zip'
+          Get-Item $out | Format-List FullName, Length
+
+      - name: Build Setup.exe (Inno Setup via packaging script)
+        id: inno
+        working-directory: ${{ github.workspace }}
+        continue-on-error: true
+        run: |
+          # build-installer.ps1 installs Inno via Chocolatey when missing.
+          # Signing env vars are intentionally unset (no secrets in CI).
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\build-installer.ps1 -App pos
+          $setup = 'server\public\pos\releases\lanicenter-pos-windows.exe'
+          if (-not (Test-Path $setup)) {
+            throw 'Inno step finished but Setup.exe not found'
+          }
+          Write-Host "Setup.exe ready: $setup"
+
+      - name: Upload Setup.exe artifact
+        if: steps.inno.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lanicenter-pos-windows-setup
+          path: server/public/pos/releases/lanicenter-pos-windows.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Flutter release bundle zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: lanicenter-pos-windows-bundle
+          path: lanicenter-pos-windows.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Note when Setup.exe was skipped
+        if: steps.inno.outcome != 'success'
+        working-directory: ${{ github.workspace }}
+        run: |
+          Write-Host @'
+          Inno Setup packaging did not produce Setup.exe on this runner.
+          Artifact "lanicenter-pos-windows-bundle" has the Flutter Windows Release zip.
+          On a Windows packaging host with Inno Setup 6:
+            powershell -File packaging\windows\build-installer.ps1 -App pos
+          Authenticode signing remains host-only (LANI_WIN_PFX_*); not configured in GHA.
+          '@
