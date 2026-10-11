@@ -89,18 +89,20 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 ### Phase E — Acceptance QA (required before goal complete)
 | # | Scenario | Phone | Windows | Pass? |
 |---|----------|-------|---------|-------|
-| 1 | Login + role menu | | | |
+| 1 | Login + role menu | partial (emulator) | | |
 | 2 | Add product + photo (gallery) | | | |
 | 3 | Camera photo | ✓ | N/A | |
-| 4 | Data-entry mode hides Cashier | | | |
-| 5 | Till mode shows Cashier + complete sale | | | |
+| 4 | Data-entry mode hides Cashier | | | Linux desktop ✓ (not a DoD substitute) |
+| 5 | Till mode shows Cashier + complete sale | | | Linux Cashier UI ✓; sale needs catalog |
 | 6 | Live sync sale appears on peer | | | |
 | 7 | Drive Publish → peer Import (sales kept) | | | |
-| 8 | Live sync ON → Bridge publish warns | | | |
-| 9 | Emergency restore blocked while sync ON | | | |
-| 10 | PDF barcode/label | | | |
-| 11 | Sticker printer | N/A | | |
-| 12 | Server Manager visible only on Linux | hidden | hidden (Linux ✓) | |
+| 8 | Live sync ON → Bridge publish warns | | | Linux: sync ON + enable confirm ✓; publish warn needs Drive OAuth |
+| 9 | Emergency restore blocked while sync ON | | | Linux local-restore dialog ✓ |
+| 10 | PDF barcode/label | | | Linux PDF button ✓ |
+| 11 | Sticker printer | N/A | | Linux N/A (Windows-only) |
+| 12 | Server Manager visible only on Linux | hidden | hidden (Linux ✓) | Linux drawer ✓ |
+
+Agent evidence log (not DoD): `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md`. **Parity / DoD still incomplete** until physical phone + Windows rows pass.
 
 ### Definition of done
 - All Phase E rows pass on a real Android device and a Windows PC.
