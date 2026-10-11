@@ -303,7 +303,32 @@ class DatabaseHelper {
   static Database? _database;
   static bool _ffiInitialized = false;
 
+  /// Widget/unit-test override so [getDbPath] skips path_provider (MissingPlugin).
+  static String? _debugDbPathForTest;
+
+  /// Point SQLite at a temp file for deterministic Flutter tests (phone-shell E5).
+  @visibleForTesting
+  static void debugSetDbPathForTest(String? path) {
+    _debugDbPathForTest = path;
+  }
+
+  /// Close + clear test override. Safe to call from tearDown (timeouts force-null).
+  @visibleForTesting
+  static Future<void> debugResetForTest() async {
+    try {
+      await _instance.closeDatabase().timeout(const Duration(seconds: 2));
+    } catch (_) {
+      _database = null;
+    }
+    _debugDbPathForTest = null;
+  }
+
   static Future<String> getDbPath() async {
+    final override = _debugDbPathForTest;
+    if (override != null && override.isNotEmpty) {
+      return override;
+    }
+
     if (Platform.isWindows) {
       final appData = Platform.environment['APPDATA'];
       if (appData != null && appData.isNotEmpty) {

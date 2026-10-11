@@ -2711,6 +2711,7 @@ class __PaymentDialogState extends State<_PaymentDialog> {
         }), child: Text(AppLocalizations.of(context)?.translate('clear') ?? 'Clear')),
         TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(AppLocalizations.of(context)?.translate('close') ?? 'Close')),
         LaniPrimaryButton(
+          key: const Key('cashier_complete_sale'),
           expand: false,
           label: AppLocalizations.of(context)?.translate('complete_sale') ?? 'Complete Sale',
           onPress: _amountPaid >= widget.totalAmount ? () => widget.onPaymentSuccess(_amountPaid, changeDue) : null,
