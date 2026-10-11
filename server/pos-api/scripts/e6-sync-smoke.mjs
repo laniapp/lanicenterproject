@@ -111,7 +111,7 @@ async function main() {
           updatedAt: now,
           payload: {
             id: productId,
-            barcode: 'E6-SMOKE-001',
+            barcode: `E6-SMOKE-${productId.slice(0, 8)}`,
             name: 'E6 Smoke Product',
             stock: 8,
             price: 1000,
