@@ -71,26 +71,29 @@ Status vocabulary: **Proven** / **Partial** / **Blocked** / **Needs-user-device*
 
 | # | Scenario | Linux desktop (agent) | Phone (emulator) | Windows | Notes |
 |---|----------|----------------------:|------------------:|---------|-------|
-| E1 | Login + role menu | **Proven** | **Partial** (login→Manager once) | **Needs-user-device** | Emulator now stuck on system ANR |
-| E2 | Add product + photo (gallery) | **Partial** | **Blocked** (ANR) | **Needs-user-device** | prior Linux UI |
-| E3 | Camera photo | **N/A** (desktop) | **Blocked** (ANR) / **Needs-user-device** | **N/A** | Phone-only hardware |
-| E4 | Data-entry hides Cashier | **Proven** | **Blocked** (ANR) | **Needs-user-device** | prior Linux UI |
-| E5 | Till mode shows Cashier + sale | **Proven** | **Blocked** (ANR) | **Needs-user-device** | invoice `6e9b6bf5-…` |
+| E1 | Login + role menu | **Proven** | **Proven** (admin→Manager) | **Needs-user-device** | Offline `admin`/`Lonaxan21`; Kurdish RTL login |
+| E2 | Add product + photo (gallery) | **Partial** | **Needs-user-device** | **Needs-user-device** | Not re-run this session |
+| E3 | Camera photo | **N/A** (desktop) | **Needs-user-device** | **N/A** | Phone-only hardware |
+| E4 | Data-entry hides Cashier | **Proven** | **Partial** (toggle Proven) | **Needs-user-device** | Settings switch ON/OFF; Cashier-hide nav not re-checked |
+| E5 | Till mode shows Cashier + sale | **Proven** | **Needs-user-device** | **Needs-user-device** | invoice `6e9b6bf5-…` |
 | E6 | Live sync sale on peer | **Partial** (HTTP dual-client Proven) | **Needs-user-device** | **Needs-user-device** | SyncApiClient A→B; dual Flutter UI not run |
 | E7 | Drive Publish → peer Import | **Partial** (offline merge Proven) | **Needs-user-device** | **Needs-user-device** | No Google OAuth in agent VM |
-| E8 | Live sync ON → Bridge publish warns | **Partial** (widget/fake Drive Proven) | **Blocked** (ANR) | **Needs-user-device** | `e8_live_sync_drive_warn_test.dart`; real Drive UI still needed |
-| E9 | Emergency/local restore blocked while sync ON | **Proven** | **Blocked** (ANR) | **Needs-user-device** | prior |
-| E10 | PDF barcode/label | **Proven** | **Blocked** (ANR) | **Needs-user-device** | prior |
+| E8 | Live sync ON → Bridge publish warns | **Partial** (widget/fake Drive Proven) | **Needs-user-device** | **Needs-user-device** | `e8_live_sync_drive_warn_test.dart`; real Drive UI still needed |
+| E9 | Emergency/local restore blocked while sync ON | **Proven** | **Needs-user-device** | **Needs-user-device** | prior |
+| E10 | PDF barcode/label | **Proven** | **Partial** (screen open) | **Needs-user-device** | Barcode PDF UI open; PDF generate not exercised |
 | E11 | Sticker printer | **N/A** on Linux | **N/A** | **Needs-user-device** | Windows/desktop stickers only |
 | E12 | Server Manager Linux-only | **Proven** | **Proven** (hidden) | **Proven** (hidden expected) | prior |
 
-### Phone emulator probe (this session, ≤5 min)
+### Phone emulator QA (2026-10-11 agent session)
 
-- Emulator `emulator-5554` / AVD `lani_pos_phone` was **online** (`sys.boot_completed=1`).
-- Focus: `Application Not Responding: system` while `com.lanicenter.pos/.MainActivity` is top.
-- UI dump: “Process system isn't responding” with **Close app** / **Wait**.
-- Artifact: `/opt/cursor/artifacts/pos_phone_e8_session_probe.png`
-- **Stop** — no further TCG/emulator waits. Physical Android (or cleared ANR) required.
+- Emulator **usable**: `emulator-5554` / AVD `lani_pos_phone`, `sys.boot_completed=1`, package `com.lanicenter.pos`.
+- Install: existing `lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk` + profile APK (`app-profile.apk`) for better TCG responsiveness. Intermittent ANR dialogs still occur (Wait/dismiss); not DoD.
+- **E1 PASS**: seed offline login `admin` / `Lonaxan21` → Manager (`بەڕێوەبەر`). Artifacts: `pos_phone_e1_login_ui.png`, `pos_phone_e1_login_filled.png`, `pos_phone_e1_manager_home.png`.
+- **Settings PASS**: drawer → `ڕێکخستنەکان`. Artifact: `pos_phone_settings.png`, `pos_phone_nav_menu.png`.
+- **E4 Partial PASS**: toggled `دۆخی تۆمارکردن (شاردنەوەی کاشێر)` OFF then ON; prefs `flutter.phoneDataEntryMode=true`. Artifacts: `pos_phone_e4_data_entry_before.png`, `pos_phone_e4_data_entry_off.png`, `pos_phone_e4_data_entry_on.png`. Did **not** re-verify Cashier menu row hide after toggle.
+- **E10 Partial PASS**: opened `چاپکردنی بارکۆد` with `چاپکردنی PDF` control visible. Artifact: `pos_phone_e10_barcode_pdf.png`. Did **not** generate/share a PDF.
+- **Parity complete?** Still **NO** (Windows + physical device + remaining E rows).
+- **Supplier ↔ POS DB link:** still **QUEUED** (no implementation).
 
 ### Packaging audit (this session)
 
