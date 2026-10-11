@@ -157,32 +157,188 @@ for Phase E acceptance.
 
 ## Next goal (queued — do not start yet)
 
-**Lani POS ↔ supplier database link** — begin **only after** this phone↔Windows parity goal is complete and verified (Phase E + Definition of Done above). Do not interrupt parity work. **No integration code in this PR.**
+**Status: QUEUED.** Do **not** implement sync engines, API bridges, or bridge schema migrations until phone↔Windows parity DoD is complete (Phase E + physical Android + Windows QA + main-API redeploy). This section is **Phase 1 planning only**.
 
-**Objective:** Link `packages/lani_pos` / `lanicenter_pos` with the Lani supplier/marketplace catalog so parts/products stay consistent; perfect related schema and add missing integration pieces.
+**Lani POS ↔ supplier / marketplace catalog link** — begin **only after** this phone↔Windows parity goal is complete and verified. Do not interrupt parity work. **No integration code in this PR.**
 
-**Phases (deferred):** (1) inventory marketplace Prisma vs POS/`lani_center_pos` entities and define SoT/ID mapping; (2) schema alignment without merging DBs; (3) sync/bridge between supplier catalog APIs and POS sync; (4) conflict rules + QA.
+**Objective:** Keep `packages/lani_pos` / `lanicenter_pos` product identity consistent with the Lani supplier marketplace catalog (Prisma) without merging databases. Perfect related contracts first; add sync later.
 
-### Deferred inventory — marketplace Prisma ↔ POS products (planning only)
+**High-level phases (all deferred except planning):**
 
-Sources: `server/prisma/schema/catalog.prisma` (`Product` / `ProductVariant`) vs POS Nest `products` (`server/pos-api/db/migrations/001_baseline.sql`) and Flutter `packages/lani_pos/lib/models/product.dart`.
+| Phase | Scope | Status |
+|-------|--------|--------|
+| **1** | Inventory entities/fields + SoT + link keys + non-goals (this section) | **Planning deepened** — still not implementation |
+| **2** | Schema alignment on POS side only (optional link columns / mapping table) — **no Prisma merge** | Queued |
+| **3** | Sync/bridge: supplier catalog APIs ↔ POS Nest sync (`/api/pos`) | Queued |
+| **4** | Conflict rules, QA matrix, rollout | Queued |
 
-| Marketplace (Prisma) | POS product field | Mapping notes (decide later) |
-|----------------------|-------------------|------------------------------|
-| `Product.id` (UUID) | `products.id` | Do **not** assume same UUID; likely need `marketplace_product_id` / external ref column on POS |
-| `ProductVariant.id` + SKU barcode | `barcode` | Prefer variant barcode/GTIN as POS barcode SoT when linking SKUs |
-| `nameEn` / `nameCkb` / `nameAr` | `name` | POS is single locale string today — pick shop locale or concat policy |
-| `category` / `categoryId` | `category_id` / `category_name` | Map leaf category; POS categories are local SQLite/Nest rows |
-| `brand` | _(none)_ | Gap — store in summary/notes or add POS field later |
+---
+
+### Phase 1 — Deferred inventory & contract (planning only)
+
+Sources (read-only inventory):
+
+| System | Location | Role |
+|--------|----------|------|
+| Marketplace catalog (Prisma) | `server/prisma/schema/catalog.prisma` | SPU `Product`, SKU `ProductVariant`, platform `Category` tree |
+| Marketplace seller | `server/prisma/schema/seller-tenant.prisma` → `Seller` | Vendor tenant (`sellerId` on products) |
+| POS Nest (Postgres sync hub) | `server/pos-api/db/migrations/001_baseline.sql` | `products`, `categories`, `suppliers`, stock_* |
+| POS Flutter (SQLite till) | `packages/lani_pos/lib/models/{product,category,supplier}.dart` | Device-local models mirrored via live sync |
+
+#### 1a. Entity inventory — marketplace Prisma
+
+**`Product` (SPU)** — `@@map("products")`
+
+| Field | Type / notes | Bridge relevance |
+|-------|----------------|------------------|
+| `id` | UUID PK | External identity; do **not** reuse as POS `products.id` |
+| `nameEn` / `nameCkb` / `nameAr` | Localized titles | POS has single `name` |
+| `category` / `categoryId` | Legacy string + leaf FK → `Category` | Map leaf only |
+| `brand` | String | **Gap** on POS product row |
+| `summary`, `size` | Optional | Map to POS `summary` / `size` |
+| `attributeOptions`, `colorOptions`, `colors` | Variant axes JSON | POS is flat SKU/till row |
+| `priceTiers`, `wholesaleMoq`, `dividerMoq` | MOQ tier list | → POS price columns (policy TBD) |
+| `listPrice` / `salePrice` | IQD decimals | Fallback when no variant |
+| `costPrice` / `sourceCostIqd` | Seller/analytics cost | Not buyer-facing; ≠ POS WAC |
+| `image` / `images` / `videoUrl` | CDN/upload paths | POS local photo store |
+| `barcode` | Optional SPU GTIN | Use if no SKU barcode |
+| `isAvailable`, `condition`, `fulfillmentMode`, `dropshipStatus` | Listing state | ≠ till on-hand stock |
+| `sellerId` | FK → `Seller` | Marketplace vendor — **not** POS `suppliers.id` |
+| `variants` | `ProductVariant[]` | Prefer SKU grain for POS rows |
+
+**`ProductVariant` (SKU)** — `@@map("product_variants")`
+
+| Field | Type / notes | Bridge relevance |
+|-------|----------------|------------------|
+| `id` | UUID PK | Stable SKU identity for link table |
+| `productId` | FK → Product | Parent SPU |
+| `sku` | **Unique** string | Primary natural key candidate |
+| `attributes` | JSON axes (Color/Size…) | Encode into POS `name`/`size` or notes |
+| `titleEn`/`titleCkb`/`titleAr` | Optional; else inherit Product | Locale pick for POS `name` |
+| `retailPrice` / `wholesalePrice` / `dividerPrice` / `priceTiers` | IQD | → `price` / `wholesale_price` / `wholesaler_price` |
+| `stock` / `stockReserved` | Marketplace listing qty | **Not** POS warehouse SoT |
+| `imageUrl` | Optional SKU image | Prefer over SPU image when set |
+| `isAvailable` | Boolean | Soft-hide vs delete policy TBD |
+| _(no `barcode` column today)_ | Comment on Product says “SKU barcodes live on variants” but schema has **no** variant barcode field yet | Gap: treat `sku` as scan key **or** add variant barcode in a later marketplace schema change (separate from POS bridge) |
+
+**`Category` (platform taxonomy)** — tree + closure; products attach to **leaf** (`isLeaf`). Multilingual names + `slug`. Optional legacy `sellerId` (migrating to platform-owned).
+
+**`Seller`** — `id`, unique `name`, `phone`, settlement/fee fields. Marketplace vendor identity.
+
+#### 1b. Entity inventory — POS Nest / Flutter
+
+**`products`** (Nest baseline + Flutter `Product`)
+
+| Column / field | Notes |
+|----------------|--------|
+| `id` | Local UUID / device id — independent of marketplace |
+| `barcode` | Unique when set (partial unique index); primary till scan key |
+| `name` | Single locale string |
+| `category_id` / `category_name` | Local category row (not marketplace slug) |
+| `summary`, `size` | Optional |
+| `stock` | Aggregated from `stock_balances` / movements on Nest |
+| `current_wac` | Weighted average cost — till accounting |
+| `price`, `wholesale_price`, `wholesaler_price` | Flat retail/wholesale |
+| `image_path` / `images_json` | Local filenames |
+| `units_per_pack`, `low_stock_threshold`, reorder_* | Till ops |
+| `device_id`, `row_version`, `updated_at`, `deleted_at` | Sync metadata |
+
+**`categories`** — flat local list (`name`, icon, color, `order_index`); not a 4-level taxonomy.
+
+**`suppliers`** — local contact (`name`, `phone`, `address`, `email`, `notes`). Used for purchases/returns — **not** a marketplace `Seller` row.
+
+**Stock domain (POS-owned):** `stock_balances`, `stock_movements`, `stock_lots`, `stock_reservations`, `stock_transfers`, `stock_adjustments`, `stock_counts`, plus purchase/sale/return invoices. None of these exist in marketplace Prisma as warehouse SoT.
+
+#### 1c. Field mapping matrix (contract draft)
+
+| Marketplace | POS | Mapping notes |
+|-------------|-----|---------------|
+| `Product.id` | _(link column / map table)_ | Store as `marketplace_product_id`; never overwrite POS PK |
+| `ProductVariant.id` | _(link column / map table)_ | Store as `marketplace_variant_id` — preferred link grain |
+| `ProductVariant.sku` | `barcode` **or** dedicated `sku` | Prefer SKU as scan/link key when barcode absent; resolve collisions per shop |
+| `Product.barcode` | `barcode` | Fallback when variant has no barcode/sku usable as scan |
+| Locale titles | `name` | Shop locale policy: `nameCkb` default for IQ shops, else `nameEn`; variant title overrides SPU |
+| `Category` leaf | `categories` row | Create-or-map by slug or display name; keep POS category local |
+| `brand` | _(gap)_ | Phase 2: optional POS field **or** prefix into `summary` |
 | `summary` | `summary` | Direct |
-| `size` / variant axes | `size` | SPU `size` vs variant matrix — POS is flat |
-| `salePrice` / variant `retailPrice` / `priceTiers` | `price`, `wholesale_price`, `wholesaler_price` | Tier/MOQ → which POS price column; currency IQD assumed |
-| `costPrice` / `sourceCostIqd` | `current_wac` | Cost vs WAC — import rule TBD |
-| `image` / `images` | `image_path` / `images_json` | Download or path rewrite into POS photo store |
-| `barcode` (SPU) | `barcode` | Prefer variant barcode when present |
-| `isAvailable` / `dropshipStatus` | stock / soft-delete | Availability ≠ on-hand stock |
-| `sellerId` | POS `suppliers` row | Optional link to local supplier contact, not marketplace Seller |
-| `fulfillmentMode` STOCK/DROPSHIP | _(none)_ | Out of scope for till stock unless explicitly designed |
-| `units` / packs | `units_per_pack`, stock | Confirm pack vs unit when importing |
+| SPU `size` / variant `attributes` | `size` | Flatten axes text; POS has no matrix |
+| `retailPrice` / `salePrice` | `price` | Variant retail wins; else SPU sale/list |
+| `wholesalePrice` / tiers | `wholesale_price` / `wholesaler_price` | Map MOQ tiers → two POS columns by policy |
+| `costPrice` / `sourceCostIqd` | `current_wac` | **Import seed only** once; afterward POS WAC from purchases wins |
+| `image` / variant `imageUrl` | `image_path` / `images_json` | Download into POS photo store; rewrite paths |
+| `isAvailable` | `deleted_at` / hide | Availability ≠ qty; do not zero stock from listing flag |
+| `sellerId` → `Seller` | `suppliers` (+ link) | Optional: map seller → local supplier contact via `marketplace_seller_id` |
+| `fulfillmentMode` DROPSHIP | _(none)_ | Out of scope for till stock |
+| Marketplace `ProductVariant.stock` | POS `stock` / balances | **Do not sync qty marketplace→POS as SoT** (see SoT) |
 
-**SoT sketch (not implemented):** marketplace catalog owns listing identity for linked SKUs; POS owns till stock, WAC, and sales. Bridge direction and conflict rules are phase (3)–(4) above — still queued.
+#### 1d. Proposed source-of-truth rules (no DB merge)
+
+Two systems remain separate: **Prisma Postgres (marketplace)** and **POS Nest Postgres + device SQLite**. Bridge is an application-level link, not a shared schema.
+
+| Concern | Source of truth | Loser / notes |
+|---------|-----------------|---------------|
+| Listing identity (SPU/SKU, titles, marketplace category, brand, listing images, public price list) | **Marketplace Prisma** for *linked* SKUs | POS may cache a snapshot; re-import refreshes catalog fields |
+| Till barcode used at scan (after link) | **Agreed link key** (see 1e); POS stores the working barcode | Changing barcode on one side requires explicit re-link |
+| On-hand qty, lots, transfers, counts, reservations | **POS** (`stock_*` + invoices) | Marketplace `ProductVariant.stock` is storefront listing qty only |
+| WAC / purchase cost after first receipt | **POS** (`current_wac`, purchase invoices) | Marketplace `costPrice` may seed on first import only |
+| Sales, returns, debt, cash drawer | **POS** (existing phone↔PC live sync SoT) | Marketplace orders are a different ledger |
+| Open cart / unfinished sale | Device-local POS | Unchanged |
+| Unlinked POS products | **POS only** | Local SKUs never appear on marketplace unless separately listed |
+| Unlinked marketplace products | **Marketplace only** | Not pulled until an explicit link/import |
+
+**Conflict sketch (phase 4 — not implemented):** last-writer-wins on *catalog snapshot* fields from marketplace import timestamp; never overwrite POS stock/WAC/sales from catalog pull; dual-edit of price on both sides → prefer marketplace for linked SKUs unless shop sets “POS price override” flag (future).
+
+#### 1e. Proposed link keys
+
+Stable mapping should live in a **POS-side link table or nullable columns** (phase 2 design), e.g. conceptually:
+
+`pos_product_links (pos_product_id, marketplace_variant_id, marketplace_product_id, marketplace_seller_id, link_sku, link_barcode, linked_at, last_catalog_sync_at)`
+
+| Priority | Key | Rule |
+|----------|-----|------|
+| 1 | `marketplace_variant_id` | Canonical once linked (UUID) |
+| 2 | `ProductVariant.sku` | Unique in marketplace; match to POS `barcode` or future `sku` |
+| 3 | GTIN/`Product.barcode` | When SKU missing or non-scannable; watch collisions across sellers |
+| 4 | `(marketplace_seller_id, sku)` | Disambiguate if global SKU uniqueness ever relaxes |
+| Seller map | `Seller.id` ↔ POS `suppliers.id` | Optional contact link via `marketplace_seller_id` on supplier row — **not** identity merge |
+
+**Non-keys:** do not use product display name alone; do not assume POS `products.id` == Prisma `Product.id`.
+
+#### 1f. Out of scope / non-goals (explicit)
+
+- **No** merging Prisma schema into `lani_center_pos` / POS Nest / Flutter SQLite.
+- **No** shared physical database or foreign keys across marketplace ↔ POS Nest.
+- **No** sync engine, cron, webhook, or `/api/pos` bridge endpoints in this goal’s waiting period.
+- **No** Prisma migrations for the bridge until parity unlocks (phase 2+).
+- **No** dropship fulfillment (`fulfillmentMode=DROPSHIP`) driving till stock.
+- **No** marketplace order/settlement/wallet coupling into POS sales ledger.
+- **No** replacing phone↔Windows Drive Bridge or live sync with supplier catalog sync.
+- **No** marking phone↔Windows parity complete from this planning work.
+
+#### 1g. Phased implementation checklist (when parity unlocks)
+
+Do not start these until Phase E DoD passes on physical Android + Windows and main-API redeploy is done.
+
+**Phase 2 — Schema alignment (POS only, still two DBs)**
+
+- [ ] Add POS link storage (`marketplace_variant_id` / link table) + optional `marketplace_seller_id` on `suppliers`
+- [ ] Decide barcode vs SKU column on POS; document collision UX
+- [ ] Locale + price-tier → flat POS column policy written as acceptance tests (no live sync yet)
+- [ ] Image pull path design (CDN → POS photo store) without shipping the downloader
+
+**Phase 3 — Sync / bridge**
+
+- [ ] Read-only catalog import API (seller-scoped) → POS Nest → devices via existing POS sync
+- [ ] Explicit “link SKU” / “unlink” actions in POS UI
+- [ ] Directional rules: catalog fields marketplace→POS; stock/WAC stay POS
+- [ ] Idempotent import by `marketplace_variant_id`
+
+**Phase 4 — Conflicts + QA**
+
+- [ ] Price override flag (optional) + conflict fixtures
+- [ ] QA: link by SKU, barcode fallback, seller map, refuse dropship stock overwrite
+- [ ] Regression: phone↔Windows live sync + Drive Bridge unchanged for unlinked and linked SKUs
+
+---
+
+**Reminder:** Parity / DoD is still **incomplete**. Supplier ↔ POS remains **QUEUED**. This section deepens Phase 1 inventory only.
