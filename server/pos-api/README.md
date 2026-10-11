@@ -27,3 +27,21 @@ Default cloud URL: `https://api.lanicenter.com/api/pos`
 ## Database
 
 Dedicated PostgreSQL (`lani_center_pos` by default). Never share the marketplace Prisma database.
+
+Schema is created on API boot from SQL files in `db/migrations/` (sorted `*.sql`).
+`DatabaseService.runMigrations()` tracks applied files in `schema_migrations`, then
+`ensureDefaultAdmin()` seeds `admin1` / `admin1` when `users` is empty.
+
+```bash
+# Local Postgres (example — matches deploy/.env.example names)
+createdb -U postgres lani_center_pos   # or via docker-compose db service
+cd server/pos-api && npm ci && npm run build
+./deploy/scripts/start-api.sh          # applies migrations + seeds admin
+curl -s http://127.0.0.1:3000/health
+```
+
+E6 API smoke (push sale → pull on peer cursor):
+
+```bash
+node scripts/e6-sync-smoke.mjs
+```
