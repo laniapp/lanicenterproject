@@ -17,6 +17,8 @@ class PosPlatform {
 
   static bool get isWindows => !kIsWeb && Platform.isWindows;
 
+  static bool get isLinux => !kIsWeb && Platform.isLinux;
+
   /// Display name for cloud device registration / sync heartbeat.
   static String get deviceDisplayName =>
       isMobile ? 'Lani POS Phone' : 'Lani POS PC';
@@ -30,8 +32,9 @@ class PosPlatform {
   /// PDF preview / system print / share (phone + PC).
   static bool get supportsPdfPrint => true;
 
-  /// Nest API Server Manager window (desktop ops; Linux-shaped today).
-  static bool get supportsServerManager => isDesktop;
+  /// Nest API Server Manager (`systemctl` host control) — Linux desktop only.
+  /// Windows POS does not ship systemctl; hide the drawer entry there.
+  static bool get supportsServerManager => isLinux;
 
   /// window_manager fullscreen / F11 chrome.
   static bool get supportsWindowChrome => isDesktop;

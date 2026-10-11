@@ -16,7 +16,7 @@ void main() {
       );
     });
 
-    test('camera and sticker printers follow hardware class', () {
+    test('camera, stickers, and Server Manager follow host class', () {
       if (PosPlatform.isMobile) {
         expect(PosPlatform.supportsCameraCapture, isTrue);
         expect(PosPlatform.supportsStickerPrinters, isFalse);
@@ -26,7 +26,8 @@ void main() {
         expect(PosPlatform.supportsCameraCapture, isFalse);
         // Win32/TSPL stickers are Windows-only; Linux/macOS desktop still get PDF.
         expect(PosPlatform.supportsStickerPrinters, PosPlatform.isWindows);
-        expect(PosPlatform.supportsServerManager, isTrue);
+        // Server Manager uses systemctl — Linux only (hidden on Windows POS).
+        expect(PosPlatform.supportsServerManager, PosPlatform.isLinux);
         expect(PosPlatform.supportsWindowChrome, isTrue);
       }
     });

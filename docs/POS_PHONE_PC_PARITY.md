@@ -19,7 +19,8 @@ This is the product contract for `packages/lani_pos` + `lanicenter_pos`.
 1. **Enabling live sync** always shows a confirmation (sync becomes SoT). Copy is stronger when Drive is already signed in; Drive stays for catalog/photo handoff only.
 2. **Publish / safe import / counts import** while live sync is ON ask for confirmation (catalog handoff only — not a sales ledger).
 3. **Emergency full Drive restore** is blocked until live sync is turned OFF.
-4. Phone publishes `Lani_POS_Bridge_phone.zip`; PC publishes `Lani_POS_Bridge_pc.zip`. Import prefers the peer zip.
+4. **Local file restore** (`BackupHelper.restoreBackup`) is blocked while live sync is ON (same rule as Drive emergency restore).
+5. Phone publishes `Lani_POS_Bridge_phone.zip`; PC publishes `Lani_POS_Bridge_pc.zip`. Import prefers the peer zip.
 
 ## Feature matrix
 
@@ -38,14 +39,14 @@ This is the product contract for `packages/lani_pos` + `lanicenter_pos`.
 | Drive Bridge | ✓ | ✓ | `Lani_POS_Bridge_phone.zip` ↔ `…_pc.zip` (DB + product photos + brand logo) |
 | Live cloud sync | ✓ | ✓ | Register as Phone or PC by OS class |
 | Device security | ✓ | ✓ | Needs cloud sync |
-| Server Manager | — | ✓ | Desktop ops only |
+| Server Manager | — | — (Linux ✓) | `systemctl` host control; not on Windows POS |
 | Window fullscreen | — | ✓ | Desktop chrome |
 
 ## Intentional hardware gaps (not bugs)
 
 1. **Camera** — phone only.
 2. **TSPL / Win32 sticker printers** — Windows/desktop only; phone uses PDF.
-3. **Server Manager** — desktop only (Linux `systemctl` today).
+3. **Server Manager** — Linux desktop only (`systemctl`); hidden on Windows POS and phone.
 
 ## Device modes
 
@@ -61,9 +62,9 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 
 ### Phase A — Contract & gates (done in code)
 1. Document SoT: live sync for sales; Drive for catalog/photo handoff.
-2. Centralize capabilities in `PosPlatform` (camera, stickers, Server Manager, window chrome, device name).
+2. Centralize capabilities in `PosPlatform` (camera, stickers, Linux Server Manager, window chrome, device name).
 3. Data-entry mode on both phone and Windows; till mode default on desktop.
-4. Conflict UX: confirm live sync + Drive overlap; block emergency restore while sync ON.
+4. Conflict UX: confirm live sync + Drive overlap; block Drive emergency restore and local file restore while sync ON.
 
 ### Phase B — Shared product features (verify on both hosts)
 1. Login, roles, dashboard, products, categories, customers, debt, inventory, reports.
@@ -99,7 +100,7 @@ Windows POS installer is defined in `packaging/apps.json` as app id `pos` (`lani
 | 9 | Emergency restore blocked while sync ON | | | |
 | 10 | PDF barcode/label | | | |
 | 11 | Sticker printer | N/A | | |
-| 12 | Server Manager visible only on desktop | hidden | | |
+| 12 | Server Manager visible only on Linux | hidden | hidden (Linux ✓) | |
 
 ### Definition of done
 - All Phase E rows pass on a real Android device and a Windows PC.

@@ -109,7 +109,7 @@ class ServerHostControl {
   /// Open Server Manager in a brand-new OS window (second app process).
   static Future<void> openInNewWindow() async {
     if (!PosPlatform.supportsServerManager) {
-      throw UnsupportedError('Server Manager window is desktop-only');
+      throw UnsupportedError('Server Manager window is Linux-only');
     }
     final exe = Platform.resolvedExecutable;
     await Process.start(

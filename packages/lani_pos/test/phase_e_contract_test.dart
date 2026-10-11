@@ -59,7 +59,7 @@ void main() {
       expect(BackupPackageHelper.imagesFolderInZip, 'product_images');
     });
 
-    test('E8/E9 live-sync vs Drive conflict UX is present in Settings', () {
+    test('E8/E9 live-sync vs Drive/local restore conflict UX is present in Settings', () {
       final settings = File('lib/screens/settings_screen.dart').existsSync()
           ? File('lib/screens/settings_screen.dart')
           : File('../../packages/lani_pos/lib/screens/settings_screen.dart');
@@ -68,12 +68,20 @@ void main() {
       expect(text.contains('live_sync_drive_conflict'), isTrue);
       expect(text.contains('live_sync_enable_confirm'), isTrue);
       expect(text.contains('disable_live_sync_before_drive_restore'), isTrue);
+      expect(text.contains('disable_live_sync_before_local_restore'), isTrue);
+      expect(text.contains('_handleRestoreLocalBackup'), isTrue);
       final locales = File('lib/helpers/app_localizations.dart').existsSync()
           ? File('lib/helpers/app_localizations.dart')
           : File('../../packages/lani_pos/lib/helpers/app_localizations.dart');
       final localeText = locales.readAsStringSync();
       expect(
         RegExp(r"'live_sync_enable_confirm'").allMatches(localeText).length,
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        RegExp(r"'disable_live_sync_before_local_restore'")
+            .allMatches(localeText)
+            .length,
         greaterThanOrEqualTo(3),
       );
     });
@@ -95,8 +103,8 @@ void main() {
       expect(PosPlatform.supportsStickerPrinters, PosPlatform.isWindows);
     });
 
-    test('E12 Server Manager is desktop-only', () {
-      expect(PosPlatform.supportsServerManager, PosPlatform.isDesktop);
+    test('E12 Server Manager is Linux-only (not Windows desktop)', () {
+      expect(PosPlatform.supportsServerManager, PosPlatform.isLinux);
       final drawer = File('lib/widgets/main_drawer.dart').existsSync()
           ? File('lib/widgets/main_drawer.dart')
           : File('../../packages/lani_pos/lib/widgets/main_drawer.dart');
