@@ -16,7 +16,7 @@ This is the product contract for `packages/lani_pos` + `lanicenter_pos`.
 
 ### Live sync ↔ Drive conflict rules
 
-1. **Enabling live sync** while Drive is signed in shows a confirmation: sync becomes SoT; Drive stays for catalog/photo handoff only.
+1. **Enabling live sync** always shows a confirmation (sync becomes SoT). Copy is stronger when Drive is already signed in; Drive stays for catalog/photo handoff only.
 2. **Publish / safe import / counts import** while live sync is ON ask for confirmation (catalog handoff only — not a sales ledger).
 3. **Emergency full Drive restore** is blocked until live sync is turned OFF.
 4. Phone publishes `Lani_POS_Bridge_phone.zip`; PC publishes `Lani_POS_Bridge_pc.zip`. Import prefers the peer zip.
