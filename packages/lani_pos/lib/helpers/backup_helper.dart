@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../helpers/database_helper.dart';
+import '../providers/settings_provider.dart';
 import 'app_localizations.dart';
 import 'app_paths.dart';
 import 'picked_file_helper.dart';
@@ -62,6 +64,33 @@ class BackupHelper {
 
   static Future<void> restoreBackup(BuildContext context) async {
     final loc = AppLocalizations.of(context);
+    // Defense in depth: never wipe local DB while live sync is SoT.
+    try {
+      final settings = Provider.of<SettingsProvider>(context, listen: false);
+      if (settings.cloudSyncEnabled) {
+        if (context.mounted) {
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(loc?.translate('restore_backup') ?? 'Restore from File'),
+              content: Text(
+                loc?.translate('disable_live_sync_before_local_restore') ??
+                    'Disable live cloud sync before restoring a local backup file.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(loc?.ok ?? 'OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
+    } catch (_) {
+      // Provider may be absent in rare test hosts — continue to picker.
+    }
     try {
       final paths = await PickedFileHelper.pickAndMaterialize(
         type: FileType.custom,

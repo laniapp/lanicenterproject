@@ -466,11 +466,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _handleRestoreLocalBackup() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     if (settings.cloudSyncEnabled) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)?.translate('disable_live_sync_before_local_restore') ??
-              'Disable live cloud sync before restoring a local backup file.'),
-          backgroundColor: Colors.orange[800],
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            AppLocalizations.of(context)?.translate('restore_backup') ??
+                'Restore from File',
+          ),
+          content: Text(
+            AppLocalizations.of(context)
+                    ?.translate('disable_live_sync_before_local_restore') ??
+                'Disable live cloud sync before restoring a local backup file.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(AppLocalizations.of(context)?.ok ?? 'OK'),
+            ),
+          ],
         ),
       );
       return;

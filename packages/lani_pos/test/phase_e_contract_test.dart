@@ -127,6 +127,7 @@ void main() {
       expect(text.contains('_confirmDriveWhileLiveSync'), isTrue);
       expect(text.contains('live_sync_drive_conflict'), isTrue);
       expect(text.contains('live_sync_enable_confirm'), isTrue);
+      expect(text.contains('live_sync_drive_conflict_bridge'), isTrue);
       expect(text.contains('disable_live_sync_before_drive_restore'), isTrue);
       expect(text.contains('disable_live_sync_before_local_restore'), isTrue);
       expect(text.contains('_handleRestoreLocalBackup'), isTrue);
@@ -135,15 +136,53 @@ void main() {
         RegExp(r'_confirmDriveWhileLiveSync\(').allMatches(text).length,
         greaterThanOrEqualTo(3),
       );
+      // E8: Bridge publish path must warn while sync is ON (not only enable-confirm).
+      expect(text.contains('_handleBackupToCloud'), isTrue);
+      final publishIdx = text.indexOf('Future<void> _handleBackupToCloud');
+      expect(publishIdx, greaterThan(0));
+      final publishBody = text.substring(
+        publishIdx,
+        publishIdx + 400 > text.length ? text.length : publishIdx + 400,
+      );
+      expect(publishBody.contains('_confirmDriveWhileLiveSync'), isTrue);
+      expect(publishBody.contains('publish_bridge_to_drive'), isTrue);
+      // E9: local restore blocked with a dialog (not a silent no-op) while sync ON.
+      final localRestoreIdx = text.indexOf('_handleRestoreLocalBackup');
+      final localRestoreBody = text.substring(
+        localRestoreIdx,
+        localRestoreIdx + 700 > text.length ? text.length : localRestoreIdx + 700,
+      );
+      expect(localRestoreBody.contains('cloudSyncEnabled'), isTrue);
+      expect(localRestoreBody.contains('showDialog'), isTrue);
+      expect(
+        localRestoreBody.contains('disable_live_sync_before_local_restore'),
+        isTrue,
+      );
       // Emergency restore path checks cloudSyncEnabled before wiping.
       expect(text.contains('_handleRestoreFromCloud'), isTrue);
       expect(text.contains('cloudSyncEnabled'), isTrue);
+      // Defense in depth: BackupHelper itself refuses restore while sync ON.
+      final backup = File('lib/helpers/backup_helper.dart').existsSync()
+          ? File('lib/helpers/backup_helper.dart')
+          : File('../../packages/lani_pos/lib/helpers/backup_helper.dart');
+      final backupText = backup.readAsStringSync();
+      expect(backupText.contains('cloudSyncEnabled'), isTrue);
+      expect(
+        backupText.contains('disable_live_sync_before_local_restore'),
+        isTrue,
+      );
       final locales = File('lib/helpers/app_localizations.dart').existsSync()
           ? File('lib/helpers/app_localizations.dart')
           : File('../../packages/lani_pos/lib/helpers/app_localizations.dart');
       final localeText = locales.readAsStringSync();
       expect(
         RegExp(r"'live_sync_enable_confirm'").allMatches(localeText).length,
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        RegExp(r"'live_sync_drive_conflict_bridge'")
+            .allMatches(localeText)
+            .length,
         greaterThanOrEqualTo(3),
       );
       expect(
