@@ -74,9 +74,9 @@ Status vocabulary: **Proven** / **Partial** / **Blocked** / **Needs-user-device*
 | E1 | Login + role menu | **Proven** | **Proven** (admin→Manager) | **Needs-user-device** | Offline `admin`/`Lonaxan21`; Kurdish RTL login |
 | E2 | Add product + photo (gallery) | **Partial** | **Needs-user-device** | **Needs-user-device** | Not re-run this session |
 | E3 | Camera photo | **N/A** (desktop) | **Needs-user-device** | **N/A** | Phone-only hardware |
-| E4 | Data-entry hides Cashier | **Proven** | **Partial** (toggle Proven) | **Needs-user-device** | Settings switch ON/OFF; Cashier-hide nav not re-checked |
-| E5 | Till mode shows Cashier + sale | **Proven** | **Needs-user-device** | **Needs-user-device** | invoice `6e9b6bf5-…` |
-| E6 | Live sync sale on peer | **Partial** (HTTP dual-client Proven) | **Needs-user-device** | **Needs-user-device** | SyncApiClient A→B; dual Flutter UI not run |
+| E4 | Data-entry hides Cashier | **Proven** | **Partial** (toggle Proven; nav hide **Blocked**) | **Needs-user-device** | Prefs `phoneDataEntryMode=true` survived; drawer Cashier-hide screenshot **not** obtained this continuation (SystemUI ANR) |
+| E5 | Till mode shows Cashier + sale | **Proven** | **Blocked** (emulator) | **Needs-user-device** | Linux invoice `6e9b6bf5-…`; phone till+sale not reached after emulator cold restart |
+| E6 | Live sync sale on peer | **Partial** (HTTP dual-client Proven) | **Blocked** (enable-dialog UI) | **Needs-user-device** | SyncApiClient A→B Proven; phone Settings live-sync confirm dialog not captured |
 | E7 | Drive Publish → peer Import | **Partial** (offline merge Proven) | **Needs-user-device** | **Needs-user-device** | No Google OAuth in agent VM |
 | E8 | Live sync ON → Bridge publish warns | **Partial** (widget/fake Drive Proven) | **Needs-user-device** | **Needs-user-device** | `e8_live_sync_drive_warn_test.dart`; real Drive UI still needed |
 | E9 | Emergency/local restore blocked while sync ON | **Proven** | **Needs-user-device** | **Needs-user-device** | prior |
@@ -86,7 +86,7 @@ Status vocabulary: **Proven** / **Partial** / **Blocked** / **Needs-user-device*
 
 ### Phone emulator QA (2026-10-11 agent session)
 
-- Emulator **usable**: `emulator-5554` / AVD `lani_pos_phone`, `sys.boot_completed=1`, package `com.lanicenter.pos`.
+- Emulator **usable** (earlier): `emulator-5554` / AVD `lani_pos_phone`, `sys.boot_completed=1`, package `com.lanicenter.pos`.
 - Install: existing `lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk` + profile APK (`app-profile.apk`) for better TCG responsiveness. Intermittent ANR dialogs still occur (Wait/dismiss); not DoD.
 - **E1 PASS**: seed offline login `admin` / `Lonaxan21` → Manager (`بەڕێوەبەر`). Artifacts: `pos_phone_e1_login_ui.png`, `pos_phone_e1_login_filled.png`, `pos_phone_e1_manager_home.png`.
 - **Settings PASS**: drawer → `ڕێکخستنەکان`. Artifact: `pos_phone_settings.png`, `pos_phone_nav_menu.png`.
@@ -94,6 +94,22 @@ Status vocabulary: **Proven** / **Partial** / **Blocked** / **Needs-user-device*
 - **E10 Partial PASS**: opened `چاپکردنی بارکۆد` with `چاپکردنی PDF` control visible. Artifact: `pos_phone_e10_barcode_pdf.png`. Did **not** generate/share a PDF.
 - **Parity complete?** Still **NO** (Windows + physical device + remaining E rows).
 - **Supplier ↔ POS DB link:** still **QUEUED** (no implementation).
+
+### Phone emulator QA continuation (2026-10-11 later — E4 nav / E5 / live-sync dialog)
+
+Goal: with data-entry ON confirm Cashier hidden in nav drawer; till mode + cash sale; Settings live cloud sync ON confirmation dialog (cancel).
+
+| Step | Result | Notes / artifacts |
+|------|--------|-------------------|
+| Prefs still data-entry ON | **Yes** | `flutter.phoneDataEntryMode=true` in `pos_phone_e_prefs_final.xml` |
+| Open drawer → Cashier hidden | **Blocked** | Stuck POS ANR → soft reboot → cold qemu restart (`-memory 3072 -cores 4`). After boot: chronic **System UI / Pixel Launcher** ANR; framebuffer often blank/near-blank. No valid drawer screenshot. |
+| Data-entry OFF → Cashier + cash sale | **Blocked** | Never reached till UI after restart |
+| Live sync ON confirm dialog | **Blocked** | Never reached Settings sync toggle after restart |
+| Diagnostic (ANR overlays) | Captured | `pos_phone_e_pre_qa.png` (Digital Wellbeing ANR over login), `pos_phone_e_fresh_boot_app.png` (Pixel Launcher ANR), `pos_phone_e_final_blocked.png` / blank caps (invalid for DoD) |
+
+**Newly Proven this continuation:** none of E4-nav / E5-phone / live-sync-dialog.
+
+**Parity complete?** Still **NO**. **Supplier ↔ POS:** still **QUEUED** (no implementation).
 
 ### Packaging audit (this session)
 
@@ -259,7 +275,8 @@ flutter test test/e8_live_sync_drive_warn_test.dart \
 
 ## Still missing for goal complete (Definition of Done)
 
-- Same Phase E rows on a **physical Android phone** (or stable interactive emulator — **ANR still present** this session)
+- Same Phase E rows on a **physical Android phone** (or stable interactive emulator — **SystemUI/Launcher ANR** blocked E4-nav / E5 / live-sync dialog this continuation)
+- Phone: drawer Cashier hide (E4), till + cash sale (E5), Settings live-sync confirm dialog (cancel)
 - Same Phase E rows on **Windows** (incl. sticker printers E11 + Setup.exe)
 - E8 Bridge warn with **real** Drive signed-in on device UI (automated fake-Drive path is Proven; not a DoD substitute)
 - E6/E7 **two-device Flutter UI** live sync + Drive peer import (OAuth)
@@ -277,6 +294,9 @@ flutter test test/e8_live_sync_drive_warn_test.dart \
 - `/opt/cursor/artifacts/pos_e7_bridge_merge.log` — flutter test log
 - `/opt/cursor/artifacts/pos_e8_live_sync_warn_test.log` — E8 widget/gate + packaging + contracts PASS
 - `/opt/cursor/artifacts/pos_phone_e8_session_probe.png` — emulator still system ANR
+- `/opt/cursor/artifacts/pos_phone_e_pre_qa.png` — Digital Wellbeing ANR over login (continuation)
+- `/opt/cursor/artifacts/pos_phone_e_fresh_boot_app.png` — Pixel Launcher ANR after cold restart
+- `/opt/cursor/artifacts/pos_phone_e_prefs_final.xml` — prefs still `phoneDataEntryMode=true`
 - `/opt/cursor/artifacts/Lani_POS_Bridge_phone.zip` / `Lani_POS_Bridge_pc.zip` — seeded bridge packages
 - `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md` — session copy (updated with this file)
 
