@@ -1,0 +1,170 @@
+# Redeploy production lanicenter-api.service (:3010) via workflow_dispatch.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   DEPLOY_HOST     - SSH hostname or IP reachable from the runner
+#   DEPLOY_USER     - SSH login user
+#   DEPLOY_SSH_KEY  - private key PEM for DEPLOY_USER (never commit this)
+#
+# Optional repository secrets:
+#   DEPLOY_PATH     - absolute path to lanicenterproject on the host
+#                     If unset, resolves ~/.local/share/lanicenter/current-server
+#                     (parent of server/) or /opt/lanicenter (see
+#                     scripts/deploy-server-to-linux.sh).
+#
+# Remote commands match docs/PHASE_E_SMOKE_EVIDENCE.md and
+# docs/supplier-pos-bridge/HUMAN_UNLOCK_HANDOFF.md:
+#   git fetch + checkout → cd server && npm ci && npm run build
+#   → sudo systemctl restart lanicenter-api.service
+#
+# SSH flags mirror scripts/deploy-server-to-linux.sh (-i key, IdentitiesOnly).
+# Host must be reachable from GitHub-hosted runners (public SSH) or use a
+# self-hosted runner on the builds-only Linux box / Tailscale network
+# (see server/docs/builds-only-host.md).
+#
+# Does NOT set CATALOG_BRIDGE_ENABLED or restart lanicenter-pos-api.
+
+name: Deploy lanicenter-api
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy (branch or tag)
+        required: false
+        default: cursor/rename-sana-to-lani-f9e2
+      skip_restart:
+        description: Build only; skip systemctl restart
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-lanicenter-api
+  cancel-in-progress: false
+
+jobs:
+  redeploy:
+    name: SSH redeploy lanicenter-api
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require deploy secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "${DEPLOY_HOST}" ] || missing="${missing} DEPLOY_HOST"
+          [ -n "${DEPLOY_USER}" ] || missing="${missing} DEPLOY_USER"
+          [ -n "${DEPLOY_SSH_KEY}" ] || missing="${missing} DEPLOY_SSH_KEY"
+          if [ -n "${missing}" ]; then
+            cat <<'EOF'
+          Deploy secrets are not configured; refusing to invent a host or key.
+
+          Add repository secrets, then re-run:
+            DEPLOY_HOST
+            DEPLOY_USER
+            DEPLOY_SSH_KEY
+          Optional: DEPLOY_PATH
+
+          Manual redeploy on the production Linux host (same commands this
+          workflow would run over SSH):
+
+            cd /path/to/lanicenterproject   # or parent of current-server
+            git fetch origin && git checkout cursor/rename-sana-to-lani-f9e2
+            cd server && npm ci && npm run build
+            sudo systemctl restart lanicenter-api.service
+
+          See docs/supplier-pos-bridge/HUMAN_UNLOCK_HANDOFF.md step 1 and
+          docs/PHASE_E_SMOKE_EVIDENCE.md (Main API redeploy).
+          EOF
+            echo "::error::Missing secrets:${missing}"
+            exit 1
+          fi
+
+      - name: Install SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          # Preserve PEM newlines from the secret value
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+      - name: Redeploy on host (git + npm build + systemctl)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_REF: ${{ inputs.ref }}
+          SKIP_RESTART: ${{ inputs.skip_restart }}
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=accept-new \
+            -o BatchMode=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            env \
+              "DEPLOY_PATH=${DEPLOY_PATH}" \
+              "DEPLOY_REF=${DEPLOY_REF}" \
+              "SKIP_RESTART=${SKIP_RESTART}" \
+              bash -s <<'REMOTE'
+          set -euo pipefail
+
+          resolve_root() {
+            if [ -n "${DEPLOY_PATH:-}" ]; then
+              if [ ! -d "${DEPLOY_PATH}" ]; then
+                echo "DEPLOY_PATH is not a directory: ${DEPLOY_PATH}" >&2
+                exit 1
+              fi
+              readlink -f "${DEPLOY_PATH}"
+              return
+            fi
+            link="${XDG_DATA_HOME:-$HOME/.local/share}/lanicenter/current-server"
+            if [ -e "${link}" ]; then
+              server_root="$(readlink -f "${link}")"
+              if [ -f "${server_root}/package.json" ] && [ -d "${server_root}/../.git" ]; then
+                readlink -f "${server_root}/.."
+                return
+              fi
+              if [ -d "${server_root}/.git" ]; then
+                echo "${server_root}"
+                return
+              fi
+            fi
+            if [ -d /opt/lanicenter/.git ] || [ -d /opt/lanicenter/server ]; then
+              echo /opt/lanicenter
+              return
+            fi
+            echo "Could not resolve project root on host. Set secret DEPLOY_PATH." >&2
+            exit 1
+          }
+
+          root="$(resolve_root)"
+          echo "==> project root: ${root}"
+          cd "${root}"
+
+          echo "==> git fetch + checkout ${DEPLOY_REF}"
+          git fetch origin
+          git checkout "${DEPLOY_REF}"
+          # Fast-forward to origin when DEPLOY_REF is a branch tip
+          if git show-ref --verify --quiet "refs/remotes/origin/${DEPLOY_REF}"; then
+            git merge --ff-only "origin/${DEPLOY_REF}"
+          fi
+
+          echo "==> npm ci && npm run build (server/)"
+          cd server
+          npm ci
+          npm run build
+
+          if [ "${SKIP_RESTART}" = "true" ]; then
+            echo "==> skip_restart=true; not restarting lanicenter-api"
+            exit 0
+          fi
+
+          echo "==> systemctl restart lanicenter-api.service"
+          sudo systemctl restart lanicenter-api.service
+          systemctl is-active lanicenter-api.service
+          REMOTE
