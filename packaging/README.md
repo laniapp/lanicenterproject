@@ -38,6 +38,32 @@ GitHub Actions workflow [`.github/workflows/pos-windows.yml`](../.github/workflo
 
 Authenticode signing is **not** done in CI (no `LANI_WIN_PFX_*` secrets). If Inno fails on the runner, use the bundle zip on a packaging host and re-run `build-installer.ps1 -App pos`.
 
+**Trigger / download:**
+
+```bash
+# Requires GitHub auth (repo Actions write). Origin CLI has no workflow_run command.
+gh auth login   # or: export GH_TOKEN=<PAT with actions:write>
+gh workflow run pos-windows.yml --ref <branch>
+gh run watch    # then: gh run download <run-id>
+```
+
+Or UI: **Actions → POS Windows → Run workflow** → choose branch → download artifacts from the run page.
+
+### CI (POS Android)
+
+GitHub Actions workflow [`.github/workflows/pos-android.yml`](../.github/workflows/pos-android.yml) (`workflow_dispatch` + path-filtered PRs) builds `lanicenter_pos` on `ubuntu-latest`:
+
+1. Flutter stable + Java 17 → `flutter build apk --debug`
+2. Uploads artifact **`lanicenter-pos-android-debug`** (`app-debug.apk`)
+3. **Release APK skipped** in CI (no `android/key.properties` / keystore secrets; gradle refuses debug-signed release)
+
+```bash
+gh workflow run pos-android.yml --ref <branch>
+gh run watch
+gh run download <run-id> -n lanicenter-pos-android-debug
+```
+
+Or UI: **Actions → POS Android → Run workflow** → download **`lanicenter-pos-android-debug`**.
 ## Windows SmartScreen / “Unknown publisher”
 
 That warning means the Setup is **not Authenticode-signed**. Icons/logos do not clear it.

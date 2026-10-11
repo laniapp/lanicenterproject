@@ -116,12 +116,14 @@ Agent evidence log (not DoD): `docs/PHASE_E_SMOKE_EVIDENCE.md` / `/opt/cursor/ar
 | Item | Value |
 |------|--------|
 | Debug APK | `lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk` (also mirrored notes under `/opt/cursor/artifacts/lanicenter-pos-debug.apk.txt`) |
+| Debug APK (CI) | Actions → **POS Android** (`.github/workflows/pos-android.yml`) → artifact **`lanicenter-pos-android-debug`**. Release APK not in CI (keystore). See `packaging/README.md` → CI (POS Android). |
 | Package / app id | `com.lanicenter.pos` / `lanicenter_pos` |
 | Cloud API | `https://api.lanicenter.com/api/pos` |
 | Local Nest (agent/dev) | `http://127.0.0.1:3002` (or `:3000` if free) — seed `admin1` / `admin1` |
 | Local SQLite login | `admin` / `Lonaxan21` (seeded when DB empty) |
 | Cloud POS login | Use a real Nest user on prod (not the empty-DB SQLite seed). Local API tests use `admin1`/`admin1`. |
 | Windows build | `packaging/apps.json` app id `pos` → Setup.exe on a **Windows** host (`server/public/pos/releases`) |
+| Windows build (CI) | Actions → **POS Windows** (`.github/workflows/pos-windows.yml`) → artifacts **`lanicenter-pos-windows-bundle`** (+ **`lanicenter-pos-windows-setup`** when Inno succeeds). |
 
 **Phone checklist** (physical Android — emulator ANR is not DoD):
 
@@ -154,6 +156,8 @@ it does **not** replace Windows sticker-printer or Setup.exe verification.
 Release tasks still require a real keystore (`key.properties`).
 Debug APK proves the phone shell compiles; install on a device is still required
 for Phase E acceptance.
+
+CI: [`.github/workflows/pos-android.yml`](../.github/workflows/pos-android.yml) (`workflow_dispatch`) uploads **`lanicenter-pos-android-debug`**. Release APK is intentionally skipped in CI (no keystore). Trigger: `gh workflow run pos-android.yml --ref <branch>` after `gh auth login`, or Actions UI → **POS Android**.
 
 ## Next goal (queued — do not start yet)
 

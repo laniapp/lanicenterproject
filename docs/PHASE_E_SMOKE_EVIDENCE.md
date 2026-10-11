@@ -217,3 +217,27 @@ flutter test test/e8_live_sync_drive_warn_test.dart \
 - `/opt/cursor/artifacts/pos_phone_e8_session_probe.png` — emulator still system ANR
 - `/opt/cursor/artifacts/Lani_POS_Bridge_phone.zip` / `Lani_POS_Bridge_pc.zip` — seeded bridge packages
 - `/opt/cursor/artifacts/PHASE_E_SMOKE_EVIDENCE.md` — session copy (updated with this file)
+
+## CI packaging workflows (agent session)
+
+| Workflow | Trigger attempt | Status | Artifacts |
+|----------|-----------------|--------|-----------|
+| `.github/workflows/pos-windows.yml` | `gh workflow run pos-windows.yml --ref cursor/rename-sana-to-lani-f9e2` | **BLOCKED — auth** | None downloaded |
+| `.github/workflows/pos-android.yml` | Added this session (`workflow_dispatch`) | **Not run** (same auth block) | Expected: `lanicenter-pos-android-debug` |
+
+**Auth failure (exact user step):** Cloud agent has Origin git auth only; `gh` is not logged in and `origin` has no Actions/`workflow run` command. Origin git token is rejected by `api.github.com` (401 Bad credentials).
+
+```bash
+# On a machine with GitHub access to sanacenter/lanicenterproject:
+gh auth login
+# or: export GH_TOKEN=<PAT with actions:write + contents:read>
+gh workflow run pos-windows.yml --ref cursor/rename-sana-to-lani-f9e2
+gh workflow run pos-android.yml --ref cursor/pos-android-apk-ci-08e0   # after this branch is pushed
+gh run list --workflow=pos-windows.yml --limit 3
+gh run watch <run-id>
+gh run download <run-id>
+```
+
+UI fallback: repo **Actions** → **POS Windows** / **POS Android** → **Run workflow** → pick branch → download artifacts from the completed run.
+
+**Parity / DoD still incomplete. Supplier ↔ POS still QUEUED.**
