@@ -699,11 +699,15 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
 
+        final settingsScrollable = find.descendant(
+          of: find.byKey(const Key('settings_list_view')),
+          matching: find.byType(Scrollable),
+        );
         final localRestore = find.byKey(const Key('settings_restore_local_tile'));
         await tester.scrollUntilVisible(
           localRestore,
           400,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: settingsScrollable,
         );
         await tester.ensureVisible(localRestore);
         await tester.pump();
@@ -732,10 +736,12 @@ void main() {
 
         final emergency =
             find.byKey(const Key('settings_emergency_restore_tile'));
+        // Scroll upward: after local restore, the emergency tile (above) is
+        // unmounted from the ListView viewport; downward scroll cannot remount it.
         await tester.scrollUntilVisible(
           emergency,
-          400,
-          scrollable: find.byType(Scrollable).first,
+          -400,
+          scrollable: settingsScrollable,
         );
         await tester.ensureVisible(emergency);
         await tester.pump();

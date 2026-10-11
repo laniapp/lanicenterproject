@@ -824,6 +824,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
 
     final body = ListView(
+        key: const Key('settings_list_view'),
         padding: const EdgeInsets.all(16),
     children: isCashier
       ? allowedSettings
