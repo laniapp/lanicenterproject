@@ -95,9 +95,9 @@ Status: **Proven** / **Partial** / **Blocked** / **Needs-user-device** / **N/A**
 | 1 | Login + role menu | Partial → Blocked (ANR) | Needs-user-device | Proven | NO |
 | 2 | Add product + photo (gallery) | Blocked (ANR) | Needs-user-device | Partial | NO |
 | 3 | Camera photo | Needs-user-device | N/A | N/A | NO |
-| 4 | Data-entry mode hides Cashier | Blocked (ANR) | Needs-user-device | Proven | NO |
-| 5 | Till mode shows Cashier + complete sale | Blocked (ANR) | Needs-user-device | Proven | NO |
-| 6 | Live sync sale appears on peer | Needs-user-device | Needs-user-device | Partial (HTTP dual-client) | NO |
+| 4 | Data-entry mode hides Cashier | Partial (widget shell; physical ANR) | Needs-user-device | Proven | NO |
+| 5 | Till mode shows Cashier + complete sale | Partial (Cashier entry shell; sale ANR) | Needs-user-device | Proven | NO |
+| 6 | Live sync sale appears on peer | Partial (enable-dialog shell; peer UI pending) | Needs-user-device | Partial (HTTP dual-client) | NO |
 | 7 | Drive Publish → peer Import (sales kept) | Needs-user-device | Needs-user-device | Partial (offline merge) | NO |
 | 8 | Live sync ON → Bridge publish warns | Blocked (ANR) | Needs-user-device | Partial (fake Drive widget) | NO |
 | 9 | Emergency restore blocked while sync ON | Blocked (ANR) | Needs-user-device | Proven | NO |
