@@ -117,3 +117,11 @@ it does **not** replace Windows sticker-printer or Setup.exe verification.
 Release tasks still require a real keystore (`key.properties`).
 Debug APK proves the phone shell compiles; install on a device is still required
 for Phase E acceptance.
+
+## Next goal (queued — do not start yet)
+
+**Lani POS ↔ supplier database link** — begin **only after** this phone↔Windows parity goal is complete and verified (Phase E + Definition of Done above). Do not interrupt parity work.
+
+**Objective:** Link `packages/lani_pos` / `lanicenter_pos` with the Lani supplier/marketplace catalog so parts/products stay consistent; perfect related schema and add missing integration pieces.
+
+**Phases (deferred):** (1) inventory marketplace Prisma vs POS/`lani_center_pos` entities and define SoT/ID mapping; (2) schema alignment without merging DBs; (3) sync/bridge between supplier catalog APIs and POS sync; (4) conflict rules + QA.
