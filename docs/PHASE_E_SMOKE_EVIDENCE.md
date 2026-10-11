@@ -1,5 +1,64 @@
 # Phase E smoke evidence (agent environment)
 
+## AWAITING HUMAN
+
+Agent-side parity work is exhausted. **Do not mark Definition of Done complete** until the blockers below are cleared on real devices / ops hosts. **Supplier ↔ POS remains QUEUED** — no sync implementation.
+
+### 1. Physical Android Phase E
+
+```bash
+# APK path (local build) or CI artifact lanicenter-pos-android-debug
+adb install -r lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk
+# Package: com.lanicenter.pos
+# Offline login: admin / Lonaxan21
+# Live sync URL: https://api.lanicenter.com/api/pos  (real Nest user; local seed admin1/admin1 on :3002)
+```
+
+Run E1–E10 + E12 per `docs/POS_PHONE_PC_PARITY.md` → Physical QA handoff. Emulator ANR is **not** DoD.
+
+### 2. Windows Setup (Actions or packaging host)
+
+```bash
+# Preferred: Actions → POS Windows → Run workflow on cursor/rename-sana-to-lani-f9e2
+# Artifacts: lanicenter-pos-windows-bundle (+ lanicenter-pos-windows-setup when Inno succeeds)
+# Or packaging host: packaging/apps.json app id pos → server/public/pos/releases/*.exe
+```
+
+Install Setup.exe; run E1/E2/E4–E11 (+ E12 hidden).
+
+### 3. Main API redeploy (production host)
+
+```bash
+# See server/docs/builds-only-host.md — service lanicenter-api.service (:3010)
+cd /path/to/lanicenterproject
+git fetch origin && git checkout cursor/rename-sana-to-lani-f9e2
+cd server && npm ci && npm run build
+sudo systemctl restart lanicenter-api.service
+
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://api.lanicenter.com/api/pos/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"x","password":"y"}'
+# expect 401 (Nest reached), not 404
+```
+
+### 4. `gh` auth to run workflows
+
+```bash
+gh auth login
+# or: export GH_TOKEN=<PAT with actions:write + contents:read>
+gh workflow run pos-windows.yml --ref cursor/rename-sana-to-lani-f9e2
+gh workflow run pos-android.yml --ref cursor/rename-sana-to-lani-f9e2
+gh run list --workflow=pos-windows.yml --limit 3
+```
+
+UI fallback: Actions → **POS Windows** / **POS Android** → Run workflow.
+
+### 5. Confirm supplier goal remains queued
+
+**Still QUEUED.** Contract stub only: [`docs/POS_SUPPLIER_CATALOG_MAPPING.stub.json`](POS_SUPPLIER_CATALOG_MAPPING.stub.json) (see `docs/POS_PHONE_PC_PARITY.md` → Next goal). **Do not implement** bridge/sync until Phase E DoD passes.
+
+---
+
 This is **not** full goal completion. Real Android device + Windows PC QA still required for Definition of Done.
 
 **Parity complete?** **NO**
@@ -202,7 +261,7 @@ flutter test test/e8_live_sync_drive_warn_test.dart \
 - E8 Bridge warn with **real** Drive signed-in on device UI (automated fake-Drive path is Proven; not a DoD substitute)
 - E6/E7 **two-device Flutter UI** live sync + Drive peer import (OAuth)
 - Redeploy main API with proxy gate fix for Content-Type-only clients (ops on prod host)
-- Supplier ↔ POS link remains **QUEUED** (do not implement)
+- Supplier ↔ POS link remains **QUEUED** (do not implement) — stub only: `docs/POS_SUPPLIER_CATALOG_MAPPING.stub.json`
 
 ## Automated proof log (agent artifacts)
 

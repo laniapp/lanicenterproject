@@ -165,6 +165,8 @@ CI: [`.github/workflows/pos-android.yml`](../.github/workflows/pos-android.yml) 
 
 **Lani POS ↔ supplier / marketplace catalog link** — begin **only after** this phone↔Windows parity goal is complete and verified. Do not interrupt parity work. **No integration code in this PR.**
 
+**Contract stub (data only, not runtime-wired):** [`docs/POS_SUPPLIER_CATALOG_MAPPING.stub.json`](POS_SUPPLIER_CATALOG_MAPPING.stub.json) — Prisma↔POS field mapping, link keys, and SoT rules from the Phase 1 inventory below. Do not import from app/server code while QUEUED.
+
 **Objective:** Keep `packages/lani_pos` / `lanicenter_pos` product identity consistent with the Lani supplier marketplace catalog (Prisma) without merging databases. Perfect related contracts first; add sync later.
 
 **High-level phases (all deferred except planning):**

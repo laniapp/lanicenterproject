@@ -1,0 +1,165 @@
+{
+  "$schema_note": "Data/contract stub only — NOT wired into runtime. Encodes Phase 1 inventory from docs/POS_PHONE_PC_PARITY.md (Next goal). Do not import from app/server code until phone↔Windows parity DoD unlocks Phase 2+.",
+  "status": "QUEUED",
+  "goal": "Lani POS ↔ supplier / marketplace catalog link",
+  "non_goals": [
+    "No Prisma schema merge into POS Nest / Flutter SQLite",
+    "No shared physical DB or cross-DB foreign keys",
+    "No sync engine, cron, webhook, or /api/pos bridge endpoints while QUEUED",
+    "No marketplace ProductVariant.stock → POS stock as source of truth",
+    "No dropship fulfillment driving till stock",
+    "No marketplace order/settlement coupling into POS sales ledger"
+  ],
+  "systems": {
+    "marketplace_prisma": {
+      "product_spu": "server/prisma/schema/catalog.prisma → Product (@@map products)",
+      "product_variant_sku": "server/prisma/schema/catalog.prisma → ProductVariant (@@map product_variants)",
+      "category": "server/prisma/schema/catalog.prisma → Category (leaf taxonomy)",
+      "seller": "server/prisma/schema/seller-tenant.prisma → Seller"
+    },
+    "pos_nest": {
+      "baseline": "server/pos-api/db/migrations/001_baseline.sql",
+      "tables": ["products", "categories", "suppliers", "stock_*"]
+    },
+    "pos_flutter": {
+      "models": "packages/lani_pos/lib/models/{product,category,supplier}.dart"
+    }
+  },
+  "proposed_link_table": {
+    "name": "pos_product_links",
+    "columns": [
+      "pos_product_id",
+      "marketplace_variant_id",
+      "marketplace_product_id",
+      "marketplace_seller_id",
+      "link_sku",
+      "link_barcode",
+      "linked_at",
+      "last_catalog_sync_at"
+    ],
+    "note": "POS-side only (phase 2). Optional marketplace_seller_id on suppliers for contact map — not identity merge."
+  },
+  "link_key_priority": [
+    {
+      "rank": 1,
+      "key": "marketplace_variant_id",
+      "rule": "Canonical once linked (UUID)"
+    },
+    {
+      "rank": 2,
+      "key": "ProductVariant.sku",
+      "rule": "Match to POS barcode or future sku column"
+    },
+    {
+      "rank": 3,
+      "key": "Product.barcode",
+      "rule": "GTIN fallback when SKU missing/non-scannable; watch cross-seller collisions"
+    },
+    {
+      "rank": 4,
+      "key": "(marketplace_seller_id, sku)",
+      "rule": "Disambiguate if global SKU uniqueness relaxes"
+    }
+  ],
+  "field_mappings": [
+    {
+      "marketplace": "Product.id",
+      "pos": "marketplace_product_id (link only)",
+      "notes": "Never overwrite POS products.id"
+    },
+    {
+      "marketplace": "ProductVariant.id",
+      "pos": "marketplace_variant_id (link only)",
+      "notes": "Preferred link grain"
+    },
+    {
+      "marketplace": "ProductVariant.sku",
+      "pos": "barcode or dedicated sku",
+      "notes": "Prefer SKU as scan/link key when barcode absent"
+    },
+    {
+      "marketplace": "Product.barcode",
+      "pos": "barcode",
+      "notes": "Fallback when variant has no usable barcode/sku"
+    },
+    {
+      "marketplace": "nameEn|nameCkb|nameAr / variant titles",
+      "pos": "name",
+      "notes": "Shop locale policy; variant title overrides SPU"
+    },
+    {
+      "marketplace": "Category leaf",
+      "pos": "categories row",
+      "notes": "Create-or-map by slug or display name; keep POS category local"
+    },
+    {
+      "marketplace": "brand",
+      "pos": null,
+      "notes": "Gap — phase 2 optional field or prefix into summary"
+    },
+    {
+      "marketplace": "summary",
+      "pos": "summary",
+      "notes": "Direct"
+    },
+    {
+      "marketplace": "Product.size / variant.attributes",
+      "pos": "size",
+      "notes": "Flatten axes; POS has no matrix"
+    },
+    {
+      "marketplace": "retailPrice|salePrice|listPrice",
+      "pos": "price",
+      "notes": "Variant retail wins; else SPU sale/list"
+    },
+    {
+      "marketplace": "wholesalePrice|priceTiers",
+      "pos": "wholesale_price|wholesaler_price",
+      "notes": "Map MOQ tiers → two POS columns by policy"
+    },
+    {
+      "marketplace": "costPrice|sourceCostIqd",
+      "pos": "current_wac",
+      "notes": "Import seed only once; afterward POS WAC from purchases wins"
+    },
+    {
+      "marketplace": "image|images|variant.imageUrl",
+      "pos": "image_path|images_json",
+      "notes": "Download into POS photo store; rewrite paths"
+    },
+    {
+      "marketplace": "isAvailable",
+      "pos": "deleted_at / hide",
+      "notes": "Availability ≠ qty; do not zero stock from listing flag"
+    },
+    {
+      "marketplace": "sellerId → Seller",
+      "pos": "suppliers (+ marketplace_seller_id)",
+      "notes": "Optional contact link — not identity merge"
+    },
+    {
+      "marketplace": "ProductVariant.stock",
+      "pos": "stock / stock_balances",
+      "notes": "DO NOT sync qty marketplace→POS as SoT"
+    },
+    {
+      "marketplace": "fulfillmentMode=DROPSHIP",
+      "pos": null,
+      "notes": "Out of scope for till stock"
+    }
+  ],
+  "source_of_truth": {
+    "listing_identity_and_catalog_fields": "marketplace_prisma (for linked SKUs)",
+    "on_hand_qty_lots_transfers": "pos",
+    "wac_after_first_receipt": "pos",
+    "sales_returns_debt_cash": "pos",
+    "unlinked_pos_products": "pos_only",
+    "unlinked_marketplace_products": "marketplace_only"
+  },
+  "phases": {
+    "1_inventory": "planning_deepened",
+    "2_pos_link_schema": "queued",
+    "3_sync_bridge": "queued",
+    "4_conflicts_qa": "queued"
+  }
+}
