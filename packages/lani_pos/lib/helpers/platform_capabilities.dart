@@ -2,22 +2,89 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+/// Test-only host class override for phone-shell / Windows capability proofs.
+enum PosHostClass {
+  /// Use real [Platform] / [kIsWeb] detection.
+  auto,
+
+  /// Android/iOS phone capabilities (no Server Manager, camera yes, no stickers).
+  phone,
+
+  /// Windows POS desktop (no Server Manager, stickers yes).
+  windowsPc,
+
+  /// Linux desktop (Server Manager yes, no stickers).
+  linuxPc,
+}
+
 /// Single source of truth for phone ↔ PC POS capabilities.
 ///
 /// Hardware-only features stay gated; product features should work on both.
 class PosPlatform {
   PosPlatform._();
 
-  static bool get isMobile =>
-      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  static PosHostClass _debugHost = PosHostClass.auto;
 
-  static bool get isDesktop =>
-      !kIsWeb &&
-      (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+  /// Override host class for widget/contract tests. Always clear in tearDown.
+  @visibleForTesting
+  static void debugSetHostClass(PosHostClass host) {
+    _debugHost = host;
+  }
 
-  static bool get isWindows => !kIsWeb && Platform.isWindows;
+  /// Clear [debugSetHostClass] override (restore real platform detection).
+  @visibleForTesting
+  static void debugClearHostClass() {
+    _debugHost = PosHostClass.auto;
+  }
 
-  static bool get isLinux => !kIsWeb && Platform.isLinux;
+  static bool get isMobile {
+    switch (_debugHost) {
+      case PosHostClass.phone:
+        return true;
+      case PosHostClass.windowsPc:
+      case PosHostClass.linuxPc:
+        return false;
+      case PosHostClass.auto:
+        return !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    }
+  }
+
+  static bool get isDesktop {
+    switch (_debugHost) {
+      case PosHostClass.phone:
+        return false;
+      case PosHostClass.windowsPc:
+      case PosHostClass.linuxPc:
+        return true;
+      case PosHostClass.auto:
+        return !kIsWeb &&
+            (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+    }
+  }
+
+  static bool get isWindows {
+    switch (_debugHost) {
+      case PosHostClass.windowsPc:
+        return true;
+      case PosHostClass.phone:
+      case PosHostClass.linuxPc:
+        return false;
+      case PosHostClass.auto:
+        return !kIsWeb && Platform.isWindows;
+    }
+  }
+
+  static bool get isLinux {
+    switch (_debugHost) {
+      case PosHostClass.linuxPc:
+        return true;
+      case PosHostClass.phone:
+      case PosHostClass.windowsPc:
+        return false;
+      case PosHostClass.auto:
+        return !kIsWeb && Platform.isLinux;
+    }
+  }
 
   /// Display name for cloud device registration / sync heartbeat.
   static String get deviceDisplayName =>

@@ -985,6 +985,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                                 const Divider(),
                                 ListTile(
+                                  key: const Key('settings_publish_bridge_tile'),
                                   leading: Icon(Icons.publish_outlined, color: Theme.of(context).colorScheme.primary),
                                   title: Text(AppLocalizations.of(context)?.translate('publish_bridge_to_drive') ??
                                       'Publish this device to Drive'),
@@ -994,6 +995,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: _handleBackupToCloud,
                                 ),
                                 ListTile(
+                                  key: const Key('settings_import_peer_tile'),
                                   leading: Icon(Icons.sync_outlined, color: Theme.of(context).colorScheme.primary),
                                   title: Text(AppLocalizations.of(context)?.translate('import_from_peer_device') ??
                                       'Import from other device (safe merge)'),
@@ -1002,6 +1004,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: _handleImportProductsFromCloud,
                                 ),
                                 ListTile(
+                                  key: const Key('settings_import_counts_tile'),
                                   leading: Icon(Icons.fact_check_outlined, color: Theme.of(context).colorScheme.primary),
                                   title: Text(AppLocalizations.of(context)?.translate('import_counts_only') ??
                                       'Import counting only'),
@@ -1010,6 +1013,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: _handleImportCountsFromCloud,
                                 ),
                                 ListTile(
+                                  key: const Key('settings_emergency_restore_tile'),
                                   leading: Icon(Icons.warning_amber_rounded, color: Colors.orange[800]),
                                   title: Text(AppLocalizations.of(context)?.translate('emergency_full_restore') ??
                                       'Emergency full restore'),
@@ -1230,6 +1234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onTap: () => BackupHelper.createBackup(context),
                           ),
                           ListTile(
+                            key: const Key('settings_restore_local_tile'),
                             leading: const Icon(Icons.restore_page),
                             title: Text(AppLocalizations.of(context)?.translate('restore_backup') ?? 'Restore from File'),
                             subtitle: Text(AppLocalizations.of(context)?.translate('restore_database_from_backup_file') ?? 'Restore database from a local backup file'),

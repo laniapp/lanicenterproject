@@ -4,6 +4,8 @@ import 'package:lani_pos/helpers/google_drive_helper.dart';
 import 'package:lani_pos/helpers/platform_capabilities.dart';
 
 void main() {
+  tearDown(PosPlatform.debugClearHostClass);
+
   group('PosPlatform capability contract', () {
     test('PDF print is available on every host', () {
       expect(PosPlatform.supportsPdfPrint, isTrue);
@@ -30,6 +32,27 @@ void main() {
         expect(PosPlatform.supportsServerManager, PosPlatform.isLinux);
         expect(PosPlatform.supportsWindowChrome, isTrue);
       }
+    });
+
+    test('debug host class override models phone / Windows / Linux gating', () {
+      PosPlatform.debugSetHostClass(PosHostClass.phone);
+      expect(PosPlatform.isMobile, isTrue);
+      expect(PosPlatform.deviceDisplayName, 'Lani POS Phone');
+      expect(PosPlatform.supportsCameraCapture, isTrue);
+      expect(PosPlatform.supportsStickerPrinters, isFalse);
+      expect(PosPlatform.supportsServerManager, isFalse);
+
+      PosPlatform.debugSetHostClass(PosHostClass.windowsPc);
+      expect(PosPlatform.isWindows, isTrue);
+      expect(PosPlatform.deviceDisplayName, 'Lani POS PC');
+      expect(PosPlatform.supportsStickerPrinters, isTrue);
+      expect(PosPlatform.supportsServerManager, isFalse);
+      expect(PosPlatform.supportsCameraCapture, isFalse);
+
+      PosPlatform.debugSetHostClass(PosHostClass.linuxPc);
+      expect(PosPlatform.isLinux, isTrue);
+      expect(PosPlatform.supportsServerManager, isTrue);
+      expect(PosPlatform.supportsStickerPrinters, isFalse);
     });
   });
 

@@ -256,6 +256,7 @@ class MainDrawer extends StatelessWidget {
         ),
       if (user.isAdmin && PosPlatform.supportsServerManager)
         LaniTgCell(
+          key: const Key('drawer_server_manager'),
           leading: _icon(FLucideIcons.server),
           title: loc?.translate('server_manager_title') ?? 'Server Manager',
           subtitle: loc?.translate('server_manager_sub') ??

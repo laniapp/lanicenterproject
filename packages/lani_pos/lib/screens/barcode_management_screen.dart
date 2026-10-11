@@ -185,6 +185,7 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                 // PDF works on phone and Windows (system print / preview).
                 if (PosPlatform.supportsPdfPrint)
                   ElevatedButton(
+                    key: const Key('barcode_print_pdf_button'),
                     onPressed: _printingNow ? null : () async {
                       final code = _barcodeController.text.trim();
                       if (code.isEmpty) return;

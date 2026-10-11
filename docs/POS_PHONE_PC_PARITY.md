@@ -92,18 +92,18 @@ Status: **Proven** / **Partial** / **Blocked** / **Needs-user-device** / **N/A**
 
 | # | Scenario | Phone | Windows | Agent Linux | Pass? |
 |---|----------|-------|---------|-------------|-------|
-| 1 | Login + role menu | Partial → Blocked (ANR) | Needs-user-device | Proven | NO |
-| 2 | Add product + photo (gallery) | Blocked (ANR) | Needs-user-device | Partial | NO |
+| 1 | Login + role menu | Partial (AuthScreen phone-shell; physical ANR) | Needs-user-device | Proven | NO |
+| 2 | Add product + photo (gallery) | Needs-user-device | Needs-user-device | Partial | NO |
 | 3 | Camera photo | Needs-user-device | N/A | N/A | NO |
 | 4 | Data-entry mode hides Cashier | Partial (widget shell; physical ANR) | Needs-user-device | Proven | NO |
-| 5 | Till mode shows Cashier + complete sale | Partial (Cashier entry shell; sale ANR) | Needs-user-device | Proven | NO |
+| 5 | Till mode shows Cashier + complete sale | Partial (Cashier + cash sale shell; physical ANR) | Needs-user-device | Proven | NO |
 | 6 | Live sync sale appears on peer | Partial (enable-dialog shell; peer UI pending) | Needs-user-device | Partial (HTTP dual-client) | NO |
 | 7 | Drive Publish → peer Import (sales kept) | Needs-user-device | Needs-user-device | Partial (offline merge) | NO |
-| 8 | Live sync ON → Bridge publish warns | Blocked (ANR) | Needs-user-device | Partial (fake Drive widget) | NO |
-| 9 | Emergency restore blocked while sync ON | Blocked (ANR) | Needs-user-device | Proven | NO |
-| 10 | PDF barcode/label | Blocked (ANR) | Needs-user-device | Proven | NO |
+| 8 | Live sync ON → Bridge publish warns | Partial (Settings publish shell; real Drive OAuth pending) | Needs-user-device | Partial (fake Drive widget) | NO |
+| 9 | Emergency restore blocked while sync ON | Partial (Settings restore-block shell; physical pending) | Needs-user-device | Proven | NO |
+| 10 | PDF barcode/label | Partial (PDF button shell; generate/share pending) | Needs-user-device | Proven | NO |
 | 11 | Sticker printer | N/A | Needs-user-device | N/A | NO |
-| 12 | Server Manager visible only on Linux | Proven (hidden) | Proven (hidden) | Proven | Partial* |
+| 12 | Server Manager visible only on Linux | Proven (hidden; phone host-class shell) | Proven (hidden; windows host-class shell) | Proven | Partial* |
 
 \*E12 intentional host gating is Proven in code/UI; phone+Windows “hidden” is expected, not a full DoD pass alone.
 
