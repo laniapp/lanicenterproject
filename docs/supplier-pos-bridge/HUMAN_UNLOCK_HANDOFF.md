@@ -2,6 +2,14 @@
 
 Agent cannot redeploy production `lanicenter-api` until GitHub Actions secrets exist (see below). Origin has no workflow-run command. Do **not** mark supplier goal complete until these three steps pass.
 
+**One-command unlock audit** (after each human step):
+
+```bash
+./scripts/check-parity-unlock.sh
+# expect RESULT: PASS (automated gates) only after proxy redeploy + doc unlock markers;
+# physical Android/Windows Phase E still listed as TODO and required before LIVE.
+```
+
 ## 1) Redeploy main API (`lanicenter-api` / `:3010`)
 
 **Preferred (once secrets exist):** GitHub → **Actions** → **Deploy lanicenter-api** → **Run workflow**  
@@ -35,9 +43,11 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://api.lanicenter.com/api
 Reassemble agent artifact, then install:
 
 ```bash
-cat /opt/cursor/artifacts/lani-pos-debug-phase-e.apk.part* > /tmp/lani-pos-debug-phase-e.apk
-adb install -r /tmp/lani-pos-debug-phase-e.apk
-# Meta/sha: /opt/cursor/artifacts/lani-pos-debug-phase-e.txt
+# Prefer catalog-bridge debug APK when on supplier tip; else phase-e parts:
+cat /opt/cursor/artifacts/lani-pos-debug-catalog-bridge.apk.part* > /tmp/lani-pos-debug.apk \
+  || cat /opt/cursor/artifacts/lani-pos-debug-phase-e.apk.part* > /tmp/lani-pos-debug.apk
+adb install -r /tmp/lani-pos-debug.apk
+# Meta: /opt/cursor/artifacts/lani-pos-debug-catalog-bridge.txt (or *-phase-e.txt)
 # Or CI: Actions → POS Android → artifact lanicenter-pos-android-debug
 # Or local: adb install -r lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk
 ```
