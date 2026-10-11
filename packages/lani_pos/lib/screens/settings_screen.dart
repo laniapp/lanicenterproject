@@ -13,6 +13,7 @@ import '../helpers/app_localizations.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/google_drive_helper.dart';
 import '../helpers/backup_package_helper.dart';
+import '../helpers/live_sync_drive_conflict.dart';
 import '../helpers/picked_file_helper.dart';
 import '../helpers/platform_capabilities.dart';
 import '../helpers/restore_products_helper.dart';
@@ -141,36 +142,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Confirm Drive Bridge actions while live sync owns multi-device sales.
   Future<bool> _confirmDriveWhileLiveSync({required String actionLabel}) async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
-    if (!settings.cloudSyncEnabled) return true;
-    final proceed = await showDialog<bool>(
+    return LiveSyncDriveConflict.confirmBridgeAction(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          AppLocalizations.of(context)?.translate('live_sync_drive_conflict_title') ??
-              'Live sync is ON',
-        ),
-        content: Text(
-          (AppLocalizations.of(context)?.translate('live_sync_drive_conflict_bridge') ??
-                  'Live sync already shares sales and stock across devices.\n\n'
-                  '"{action}" via Drive Bridge is only for catalog/photo/count handoff. '
-                  'It will not replace the live sales ledger.')
-              .replaceAll('{action}', actionLabel),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              AppLocalizations.of(context)?.translate('continue_anyway') ?? 'Continue',
-            ),
-          ),
-        ],
-      ),
+      cloudSyncEnabled: settings.cloudSyncEnabled,
+      actionLabel: actionLabel,
     );
-    return proceed == true;
   }
 
   Future<void> _testTunnel() async {
@@ -277,6 +253,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _handleBackupToCloud() async {
+    if (!_googleDriveHelper.isSignedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.translate('please_connect_google_drive_first') ??
+              'Please connect to Google Drive first'),
+          backgroundColor: Theme.of(context).colorScheme.primary,
+        ),
+      );
+      return;
+    }
+
     final ok = await _confirmDriveWhileLiveSync(
       actionLabel: AppLocalizations.of(context)?.translate('publish_bridge_to_drive') ??
           'Publish this device to Drive',

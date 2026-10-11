@@ -143,9 +143,20 @@ void main() {
           : File('../../packages/lani_pos/lib/screens/settings_screen.dart');
       final text = settings.readAsStringSync();
       expect(text.contains('_confirmDriveWhileLiveSync'), isTrue);
+      expect(text.contains('LiveSyncDriveConflict.confirmBridgeAction'), isTrue);
       expect(text.contains('live_sync_drive_conflict'), isTrue);
       expect(text.contains('live_sync_enable_confirm'), isTrue);
-      expect(text.contains('live_sync_drive_conflict_bridge'), isTrue);
+      // Bridge conflict copy lives in the shared helper (widget-tested in e8_*).
+      final conflictHelper =
+          File('lib/helpers/live_sync_drive_conflict.dart').existsSync()
+              ? File('lib/helpers/live_sync_drive_conflict.dart')
+              : File(
+                  '../../packages/lani_pos/lib/helpers/live_sync_drive_conflict.dart',
+                );
+      expect(
+        conflictHelper.readAsStringSync().contains('live_sync_drive_conflict_bridge'),
+        isTrue,
+      );
       expect(text.contains('disable_live_sync_before_drive_restore'), isTrue);
       expect(text.contains('disable_live_sync_before_local_restore'), isTrue);
       expect(text.contains('_handleRestoreLocalBackup'), isTrue);
@@ -160,8 +171,9 @@ void main() {
       expect(publishIdx, greaterThan(0));
       final publishBody = text.substring(
         publishIdx,
-        publishIdx + 400 > text.length ? text.length : publishIdx + 400,
+        publishIdx + 600 > text.length ? text.length : publishIdx + 600,
       );
+      expect(publishBody.contains('isSignedIn'), isTrue);
       expect(publishBody.contains('_confirmDriveWhileLiveSync'), isTrue);
       expect(publishBody.contains('publish_bridge_to_drive'), isTrue);
       // E9: local restore blocked with a dialog (not a silent no-op) while sync ON.

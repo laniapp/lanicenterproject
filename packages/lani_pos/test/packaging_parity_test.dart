@@ -24,22 +24,60 @@ void main() {
     expect(pos['setupIcon'], contains('setup-pos.ico'));
   });
 
-  test('windows apps.json mirror includes pos', () {
-    final candidate = File('../../packaging/windows/apps.json');
-    final appsFile = File('packaging/windows/apps.json').existsSync()
-        ? File('packaging/windows/apps.json')
-        : candidate;
-    expect(appsFile.existsSync(), isTrue);
-    final apps = jsonDecode(appsFile.readAsStringSync()) as Map<String, dynamic>;
-    expect(apps.containsKey('pos'), isTrue);
-    expect(apps['pos']['flutterDir'], 'lanicenter_pos');
+  test('windows apps.json mirror includes pos with same ids/paths as root', () {
+    File resolve(String rel) {
+      final f = File(rel);
+      return f.existsSync() ? f : File('../../$rel');
+    }
+
+    final rootApps = jsonDecode(resolve('packaging/apps.json').readAsStringSync())
+        as Map<String, dynamic>;
+    final winApps =
+        jsonDecode(resolve('packaging/windows/apps.json').readAsStringSync())
+            as Map<String, dynamic>;
+    expect(winApps.containsKey('pos'), isTrue);
+    final rootPos = rootApps['pos'] as Map<String, dynamic>;
+    final winPos = winApps['pos'] as Map<String, dynamic>;
+    for (final key in [
+      'flutterDir',
+      'binary',
+      'appId',
+      'outExe',
+      'outDeb',
+      'displayName',
+      'iconSrc',
+      'winIcon',
+      'setupIcon',
+      'publishDir',
+    ]) {
+      expect(winPos[key], rootPos[key], reason: 'pos.$key mirror mismatch');
+    }
+    expect(winPos['appId'], 'com.lanicenter.pos');
   });
 
-  test('POS setup icon asset exists', () {
-    final icon = File('../../packaging/windows/assets/setup-pos.ico').existsSync()
-        ? File('../../packaging/windows/assets/setup-pos.ico')
-        : File('packaging/windows/assets/setup-pos.ico');
-    expect(icon.existsSync(), isTrue);
+  test('POS packaging asset paths exist (Setup.exe build is Windows-only)', () {
+    String resolvePath(String rel) {
+      if (File(rel).existsSync() || Directory(rel).existsSync()) return rel;
+      return '../../$rel';
+    }
+
+    bool existsFileOrDir(String rel) {
+      final path = resolvePath(rel);
+      return File(path).existsSync() || Directory(path).existsSync();
+    }
+
+    final appsFile = File(resolvePath('packaging/apps.json'));
+    final apps = jsonDecode(appsFile.readAsStringSync()) as Map<String, dynamic>;
+    final pos = apps['pos'] as Map<String, dynamic>;
+    for (final key in ['iconSrc', 'winIcon', 'setupIcon']) {
+      final path = pos[key] as String;
+      expect(existsFileOrDir(path), isTrue, reason: '$key → $path');
+    }
+    expect(
+      existsFileOrDir(pos['publishDir'] as String),
+      isTrue,
+      reason: 'publishDir must exist (Setup.exe itself is Windows-only)',
+    );
   });
 
   test('host + package pubspec semver match AppConstants.appVersion', () {

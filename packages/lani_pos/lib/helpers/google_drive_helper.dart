@@ -88,6 +88,9 @@ class GoogleDriveHelper {
   bool _mobileSignInInitialized = false;
   Future<void>? _initializeFuture;
 
+  /// Test-only override for [isSignedIn] (null = use real [_client]).
+  bool? _debugSignedInOverride;
+
   /// Last human-readable error from [signIn], for UI snackbars.
   String? lastSignInError;
 
@@ -104,7 +107,19 @@ class GoogleDriveHelper {
   static final GoogleDriveHelper _instance = GoogleDriveHelper._privateConstructor();
   factory GoogleDriveHelper() => _instance;
 
-  bool get isSignedIn => _client != null;
+  bool get isSignedIn => _debugSignedInOverride ?? _client != null;
+
+  /// Fake Drive signed-in state for unit/widget tests (no OAuth).
+  @visibleForTesting
+  void debugSetSignedInForTest(bool? signedIn) {
+    _debugSignedInOverride = signedIn;
+    if (signedIn == true && userEmailNotifier.value == null) {
+      userEmailNotifier.value = 'e8-test@example.com';
+    }
+    if (signedIn != true && userEmailNotifier.value == 'e8-test@example.com') {
+      userEmailNotifier.value = null;
+    }
+  }
 
   /// One-line phone ↔ PC bridge explanation for Settings.
   static String bridgeWorkflowSummary() {
