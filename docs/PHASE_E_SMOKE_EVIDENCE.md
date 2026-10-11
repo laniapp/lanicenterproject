@@ -9,7 +9,12 @@ Re-check cloud `/api/pos` after main-API redeploy: `scripts/verify-pos-api-proxy
 ### 1. Physical Android Phase E
 
 ```bash
-# APK path (local build) or CI artifact lanicenter-pos-android-debug
+# Fresh debug APK (agent): /opt/cursor/artifacts/lani-pos-debug-phase-e.apk
+# Meta/sha256: /opt/cursor/artifacts/lani-pos-debug-phase-e.txt
+# Store limit ~100MiB → reassemble parts then install:
+cat /opt/cursor/artifacts/lani-pos-debug-phase-e.apk.part* > /tmp/lani-pos-debug-phase-e.apk
+adb install -r /tmp/lani-pos-debug-phase-e.apk
+# Or local build / CI artifact lanicenter-pos-android-debug:
 adb install -r lanicenter_pos/build/app/outputs/flutter-apk/app-debug.apk
 # Package: com.lanicenter.pos
 # Offline login: admin / Lonaxan21
