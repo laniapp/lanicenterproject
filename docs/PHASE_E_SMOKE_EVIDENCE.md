@@ -4,6 +4,8 @@
 
 Agent-side parity work is exhausted. **Do not mark Definition of Done complete** until the blockers below are cleared on real devices / ops hosts. **Supplier ↔ POS remains QUEUED** — no sync implementation.
 
+Re-check cloud `/api/pos` after main-API redeploy: `scripts/verify-pos-api-proxy.sh` (Flutter health 200 + Content-Type-only login 401; 404 = FAIL).
+
 ### 1. Physical Android Phase E
 
 ```bash
