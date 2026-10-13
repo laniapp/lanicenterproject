@@ -1,6 +1,5 @@
 // File: lib/widgets/auth_bottom_sheet.dart
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +20,7 @@ Future<bool> showAuthBottomSheet(
   BuildContext context, {
   required String reason,
 }) async {
-  // Kit frame supplies grey pill + close.
+  // Grabber-only frame — sheet body owns brand header + close (title stays null).
   final result = await showLaniSheet<bool>(
     context: context,
     useSafeArea: true,
@@ -286,6 +285,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
 
   Widget _googleSignInFooter(AsyncValue<AppStrings> s) {
     final enabled = !_busy;
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -299,7 +299,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                 s.tr('or_divider'),
                 style: TextStyle(
                   fontSize: 12,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -308,19 +308,20 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
           ],
         ),
         const SizedBox(height: 12),
+        // Kit tonal CTA + Google mark — same surface language as LaniSecondaryButton.
         LaniSpringTap(
           enabled: enabled,
           onTap: enabled ? _loginWithGoogle : null,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: enabled
-                  ? LaniOcean.primarySoft2
-                  : LaniColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(14),
+                  ? scheme.secondaryContainer
+                  : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(999),
               boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
             ),
             child: SizedBox(
-              height: 50,
+              height: LaniSpace.buttonHeight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Directionality(
@@ -342,8 +343,8 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                           textAlign: TextAlign.center,
                           style: DefaultTextStyle.of(context).style.copyWith(
                                 color: enabled
-                                    ? LaniColors.primary
-                                    : LaniColors.textMuted,
+                                    ? scheme.onSecondaryContainer
+                                    : scheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                                 letterSpacing: -0.2,
@@ -552,8 +553,8 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!_mfaStep)
-                    _AuthSegmentBar(
-                      index: _loginPhoneMode ? 1 : 0,
+                    LaniAppleSegmented(
+                      selectedIndex: _loginPhoneMode ? 1 : 0,
                       labels: [
                         s.tr('password'),
                         s.softMin(
@@ -561,7 +562,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                           s.tr('sign_in_with_phone'),
                         ),
                       ],
-                      onSelect: (i) {
+                      onChanged: (i) {
                         if (_busy) return;
                         setState(() {
                           _loginPhoneMode = i == 1;
@@ -718,11 +719,24 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                                     Align(
                                       alignment:
                                           AlignmentDirectional.centerStart,
-                                      child: LaniOutlineButton(
-                                        label: s.tr('forgot_password'),
-                                        expand: false,
-                                        onPress: () =>
+                                      child: LaniSpringTap(
+                                        onTap: () =>
                                             showForgotPasswordSheet(context),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
+                                          child: Text(
+                                            s.tr('forgot_password'),
+                                            style: TextStyle(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -984,16 +998,13 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         RepaintBoundary(
-          child: _AuthSegmentBar(
-            controller: _pages,
-            index: widget.tabIndex,
+          child: LaniAppleSegmented(
+            selectedIndex: widget.tabIndex.clamp(0, 1),
             labels: [
               widget.s.tr('sign_in'),
               widget.s.tr('create_account'),
             ],
-            onSelect: widget.onSelect,
-            height: 44,
-            indicatorColor: LaniColors.surface,
+            onChanged: widget.onSelect,
           ),
         ),
         const SizedBox(height: 12),
@@ -1041,211 +1052,6 @@ class _KeepAlivePageState extends State<_KeepAlivePage>
   Widget build(BuildContext context) {
     super.build(context);
     return RepaintBoundary(child: widget.child);
-  }
-}
-
-/// Full-width 2-segment control — pill always slides (PageController or index).
-class _AuthSegmentBar extends StatefulWidget {
-  const _AuthSegmentBar({
-    required this.index,
-    required this.labels,
-    required this.onSelect,
-    this.controller,
-    this.height = 42,
-    this.indicatorColor,
-  });
-
-  final int index;
-  final List<String> labels;
-  final ValueChanged<int> onSelect;
-  final PageController? controller;
-  final double height;
-  final Color? indicatorColor;
-
-  @override
-  State<_AuthSegmentBar> createState() => _AuthSegmentBarState();
-}
-
-class _AuthSegmentBarState extends State<_AuthSegmentBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _lerp;
-  double _from = 0;
-  double _to = 0;
-  Listenable? _merged;
-
-  @override
-  void initState() {
-    super.initState();
-    _to = widget.index.clamp(0, 1).toDouble();
-    _from = _to;
-    _lerp = AnimationController(
-      vsync: this,
-      duration: LaniMotion.pageSlide,
-    );
-    _rebind();
-  }
-
-  @override
-  void didUpdateWidget(covariant _AuthSegmentBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) _rebind();
-    // Index-driven bars (password ↔ phone): animate pill — never teleport.
-    if (widget.controller == null && oldWidget.index != widget.index) {
-      final reduced = LaniMotion.reduced(context);
-      if (_lerp.isAnimating) {
-        _from = ui.lerpDouble(
-              _from,
-              _to,
-              Curves.easeOutCubic.transform(_lerp.value),
-            ) ??
-            _to;
-      } else {
-        _from = oldWidget.index.clamp(0, 1).toDouble();
-      }
-      _to = widget.index.clamp(0, 1).toDouble();
-      if (reduced || (_to - _from).abs() < 0.001) {
-        _lerp.value = 1;
-      } else {
-        _lerp.forward(from: 0);
-      }
-    }
-  }
-
-  void _rebind() {
-    final c = widget.controller;
-    _merged = c == null ? _lerp : Listenable.merge([c, _lerp]);
-  }
-
-  double _currentT() {
-    final page = widget.controller;
-    if (page != null && page.hasClients) {
-      return (page.page ?? page.initialPage.toDouble()).clamp(0.0, 1.0);
-    }
-    if (_lerp.isAnimating || (_lerp.value > 0 && _lerp.value < 1)) {
-      return ui.lerpDouble(
-            _from,
-            _to,
-            Curves.easeOutCubic.transform(_lerp.value),
-          ) ??
-          _to;
-    }
-    return widget.index.clamp(0, 1).toDouble();
-  }
-
-  @override
-  void dispose() {
-    _lerp.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    assert(widget.labels.length == 2);
-    final pill = widget.indicatorColor ?? LaniColors.surface;
-    final base = DefaultTextStyle.of(context).style;
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final listenable = _merged ?? _lerp;
-
-    return SizedBox(
-      height: widget.height,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: LaniOcean.primarySoft,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: AnimatedBuilder(
-              animation: listenable,
-              builder: (context, _) {
-                final t = _currentT().clamp(0.0, 1.0);
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    final trackW = constraints.maxWidth;
-                    final trackH = constraints.maxHeight;
-                    // Half width; keep 0.5px inset so shadow never bleeds out.
-                    final pillW = (trackW * 0.5).clamp(0.0, trackW);
-                    // Physical left edge: LTR start=0, RTL start=right.
-                    final left = (rtl ? (1.0 - t) : t) * (trackW - pillW);
-                    final leftClamped =
-                        left.clamp(0.0, (trackW - pillW).clamp(0.0, trackW));
-
-                    return Stack(
-                      clipBehavior: Clip.hardEdge,
-                      // Physical top-left origin so RTL Directionality cannot
-                      // park the pill at topStart (right) then translate past.
-                      alignment: Alignment.topLeft,
-                      children: [
-                        Positioned(
-                          left: leftClamped,
-                          top: 0,
-                          width: pillW,
-                          height: trackH,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: pill,
-                              borderRadius: BorderRadius.circular(11),
-                              boxShadow: LaniSurfaces.elevationSoft,
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            for (var n = 0; n < 2; n++)
-                              Expanded(
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () {
-                                    if (widget.index == n) return;
-                                    LaniMotion.lightHaptic();
-                                    widget.onSelect(n);
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        widget.labels[n],
-                                        textAlign: TextAlign.center,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: base.copyWith(
-                                          fontWeight: FontWeight.lerp(
-                                                FontWeight.w600,
-                                                FontWeight.w800,
-                                                (1.0 - (t - n).abs())
-                                                    .clamp(0.0, 1.0),
-                                              ) ??
-                                              FontWeight.w600,
-                                          fontSize: 13,
-                                          height: 1.15,
-                                          color: Color.lerp(
-                                            LaniColors.textMuted,
-                                            LaniColors.primary,
-                                            (1.0 - (t - n).abs())
-                                                .clamp(0.0, 1.0),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -1304,20 +1110,26 @@ class _OtpChannelChips extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _BrandChannelChip(
-            brand: _AuthBrand.telegram,
+          child: LaniSelectChip(
             label: s.tr('otp_channel_telegram'),
             selected: selected == 'telegram',
-            onTap: enabled ? () => onSelect('telegram') : null,
+            expand: true,
+            compact: true,
+            enabled: enabled,
+            leading: const _BrandMark(brand: _AuthBrand.telegram, size: 20),
+            onTap: () => onSelect('telegram'),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _BrandChannelChip(
-            brand: _AuthBrand.whatsapp,
+          child: LaniSelectChip(
             label: s.tr('otp_channel_whatsapp'),
             selected: selected == 'whatsapp',
-            onTap: enabled ? () => onSelect('whatsapp') : null,
+            expand: true,
+            compact: true,
+            enabled: enabled,
+            leading: const _BrandMark(brand: _AuthBrand.whatsapp, size: 20),
+            onTap: () => onSelect('whatsapp'),
           ),
         ),
       ],
@@ -1326,72 +1138,6 @@ class _OtpChannelChips extends StatelessWidget {
 }
 
 enum _AuthBrand { telegram, whatsapp }
-
-class _BrandChannelChip extends StatelessWidget {
-  const _BrandChannelChip({
-    required this.brand,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final _AuthBrand brand;
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  Color get _brandColor => switch (brand) {
-        _AuthBrand.telegram => const Color(0xFF229ED9),
-        _AuthBrand.whatsapp => const Color(0xFF25D366),
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final color = _brandColor;
-    final textStyle = DefaultTextStyle.of(context).style;
-    return LaniSpringTap(
-      enabled: onTap != null,
-      onTap: onTap,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: selected
-              ? color.withValues(alpha: 0.14)
-              : LaniColors.surfaceMuted,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
-        child: SizedBox(
-          height: 46,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _BrandMark(brand: brand, size: 24),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyle.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: selected ? color : LaniColors.text,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _BrandMark extends StatelessWidget {
   const _BrandMark({required this.brand, this.size = 22});

@@ -198,10 +198,9 @@ class _DefaultHeroPromo extends StatelessWidget {
                           ),
                         ],
                         const Spacer(),
-                        LaniSecondaryButton(
+                        _HeroCtaPill(
                           label: s.tr('shop_now'),
-                          expand: false,
-                          onPress: () => context.push('/categories'),
+                          onTap: () => context.push('/categories'),
                         ),
                       ],
                     ),
@@ -400,17 +399,18 @@ class _HeroSlide extends ConsumerWidget {
                   ),
                 ),
               ),
+            // Soft edge scrim only — keep media dominant (no flat Ocean slab).
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [
-                    LaniColors.primary.withValues(alpha: 0.92),
-                    LaniColors.primary.withValues(alpha: 0.35),
+                    LaniOcean.ink.withValues(alpha: 0.45),
+                    LaniOcean.ink.withValues(alpha: 0.12),
                     LaniOcean.ink.withValues(alpha: 0),
                   ],
-                  stops: const [0, 0.45, 1],
+                  stops: const [0, 0.4, 1],
                 ),
               ),
             ),
@@ -446,10 +446,9 @@ class _HeroSlide extends ConsumerWidget {
                           ),
                     ),
                   const SizedBox(height: 8),
-                  LaniSecondaryButton(
+                  _HeroCtaPill(
                     label: shopLabel,
-                    expand: false,
-                    onPress: productId.isEmpty
+                    onTap: productId.isEmpty
                         ? null
                         : () => context.push('/product/$productId'),
                   ),
@@ -457,6 +456,48 @@ class _HeroSlide extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact promo CTA — kit form buttons are too tall for a 118 hero.
+class _HeroCtaPill extends StatelessWidget {
+  const _HeroCtaPill({required this.label, this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LaniSpringTap(
+      enabled: onTap != null,
+      onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.onPrimary.withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: SizedBox(
+          height: 34,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Center(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

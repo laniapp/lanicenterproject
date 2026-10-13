@@ -58,9 +58,11 @@ class ShopSearchRow extends ConsumerWidget {
                 context.push('/search');
               },
               child: DecoratedBox(
-                decoration: LaniSurfaces.searchField(),
+                decoration: LaniSurfaces.searchFieldM3(
+                  Theme.of(context).colorScheme,
+                ),
                 child: SizedBox(
-                  height: 44,
+                  height: 48,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     // Icon at Row start → right in RTL, left in LTR.
@@ -71,7 +73,7 @@ class ShopSearchRow extends ConsumerWidget {
                           size: 20,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: _LiveSearchTypewriter(
                             prefix: prefix,
@@ -301,16 +303,18 @@ class _RoundIcon extends StatelessWidget {
       child: LaniLiquidPress(
         onTap: onTap,
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerLowest,
-            shape: BoxShape.circle,
-            boxShadow: LaniSurfaces.elevationSoft,
-          ),
+          decoration: LaniSurfaces.compactM3(
+            Theme.of(context).colorScheme,
+          ).copyWith(shape: BoxShape.circle, borderRadius: null),
           child: SizedBox(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             child: Center(
-              child: Icon(icon, size: 20, color: LaniColors.text),
+              child: Icon(
+                icon,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
         ),

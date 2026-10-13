@@ -49,11 +49,8 @@ class HomeMarketTabs extends StatelessWidget {
           return LaniFilterChip(
             label: tab.$2,
             selected: selected,
-            avatar: Icon(
-              tab.$3,
-              size: 15,
-              color: selected ? LaniBrandTokens.primary : LaniColors.primary,
-            ),
+            // Let kit IconTheme color idle/selected — don't force primary on both.
+            avatar: Icon(tab.$3, size: 15),
             onSelected: (_) {
               if (selected) return;
               onChanged(tab.$1);

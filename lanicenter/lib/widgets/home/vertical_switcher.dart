@@ -94,27 +94,27 @@ class _VerticalChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // m3.material.io chips — selected = secondaryContainer soft pill (or
-    // vertical accent soft fill); never a hard outline.
+    // Soft-fill chips only — never solid accent slabs (old rainbow iBazzar look).
     final scheme = Theme.of(context).colorScheme;
     final isOcean = accent == LaniOcean.primary;
     final fill = selected
-        ? (isOcean ? scheme.secondaryContainer : accent)
+        ? (isOcean
+            ? scheme.secondaryContainer
+            : Color.alphaBlend(accent.withValues(alpha: 0.20), soft))
         : soft;
     final ink = selected
-        ? (isOcean ? scheme.onSecondaryContainer : LaniStorefront.onAccent)
+        ? (isOcean ? scheme.onSecondaryContainer : accent)
         : accent;
     return LaniTapScale(
       onTap: onTap,
       child: AnimatedContainer(
         duration: LaniMotion.fast,
         curve: LaniCurves.easeOutQuint,
-        height: 44,
+        height: 40,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
           color: fill,
-          boxShadow: LaniSurfaces.elevationSoft,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Text(
@@ -124,7 +124,7 @@ class _VerticalChip extends StatelessWidget {
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
                 color: ink,
               ),
         ),

@@ -263,15 +263,17 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: LaniSurfaces.primary(color: color).copyWith(
-        borderRadius: BorderRadius.circular(8),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(color.withValues(alpha: 0.16), scheme.surface),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: Theme.of(context).colorScheme.onPrimary,
+          color: color,
           fontWeight: FontWeight.w800,
           fontSize: 11,
         ),

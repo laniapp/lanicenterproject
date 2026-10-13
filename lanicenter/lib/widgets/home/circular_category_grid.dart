@@ -268,11 +268,17 @@ class _CircleCat extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color.withValues(alpha: 0.10),
-              boxShadow: LaniSurfaces.elevationSoft,
+              color: Color.alphaBlend(
+                color.withValues(alpha: 0.10),
+                Theme.of(context).colorScheme.secondaryContainer,
+              ),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: color, size: compact ? 24 : 27),
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.primary,
+              size: compact ? 24 : 27,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
