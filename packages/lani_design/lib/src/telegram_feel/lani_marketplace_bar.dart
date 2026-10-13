@@ -151,7 +151,7 @@ class LaniFlashStripHeader extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return LaniFadeRise(
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           gradient: LinearGradient(

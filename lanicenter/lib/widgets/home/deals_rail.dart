@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/core_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/shimmer_box.dart';
 
 String _dealProductName(Map<String, dynamic> p, AppLang lang) {
   switch (lang) {
@@ -35,8 +37,9 @@ class DealsRail extends ConsumerWidget {
     final async = ref.watch(dealsProvider);
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(localeProvider);
+    final pad = Responsive.pagePadding(context);
     return async.when(
-      loading: () => const SizedBox(height: 8),
+      loading: () => const RailSkeleton(height: 188),
       error: (_, _) => _RailRetry(
         message: s.tr('retry'),
         onRetry: () => ref.invalidate(dealsProvider),
@@ -78,7 +81,7 @@ class DealsRail extends ConsumerWidget {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   physics: const LaniScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.symmetric(horizontal: pad),
                   itemCount: n,
                   separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (context, i) {
@@ -170,14 +173,19 @@ class _RailRetry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: EdgeInsets.fromLTRB(
+        Responsive.pagePadding(context),
+        8,
+        Responsive.pagePadding(context),
+        8,
+      ),
       child: LaniSpringTap(
         onTap: onRetry,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

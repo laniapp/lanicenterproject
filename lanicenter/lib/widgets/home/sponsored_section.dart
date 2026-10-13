@@ -82,7 +82,7 @@ class SponsoredSection extends StatelessWidget {
             child: DecoratedBox(
               decoration: LaniSurfaces.mediaShell(),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: LaniSurfaces.radius,
                 child: SizedBox(
                   height: 96,
                   child: Stack(
@@ -101,8 +101,8 @@ class SponsoredSection extends StatelessWidget {
                       DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
+                            begin: AlignmentDirectional.centerStart,
+                            end: AlignmentDirectional.centerEnd,
                             colors: [
                               LaniOcean.ink.withValues(alpha: 0.65),
                               LaniOcean.ink.withValues(alpha: 0.15),
@@ -134,9 +134,9 @@ class SponsoredSection extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: 10,
-                        right: 10,
+                      PositionedDirectional(
+                        start: 10,
+                        end: 10,
                         bottom: 8,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

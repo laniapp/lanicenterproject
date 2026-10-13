@@ -87,69 +87,79 @@ class StoresSection extends StatelessWidget {
               final store = stores[i];
               return LaniTapScale(
                 onTap: () => onTap(store),
-                child: DecoratedBox(
-                  decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
-                  child: SizedBox(
-                    width: 220,
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 72,
-                          child: store.image != null
-                              ? ClipRRect(
-                                  borderRadius: BorderRadiusDirectional.horizontal(
-                                    start: Radius.circular(
-                                      AppTheme.radius - 1,
-                                    ),
-                                  ),
-                                  child: AppNetworkImage(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+                  child: DecoratedBox(
+                    decoration: LaniSurfaces.cardM3(
+                      Theme.of(context).colorScheme,
+                    ).copyWith(
+                      boxShadow: null,
+                      borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+                    ),
+                    child: SizedBox(
+                      width: 220,
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 72,
+                            height: double.infinity,
+                            child: store.image != null
+                                ? AppNetworkImage(
                                     url: store.image,
                                     fit: BoxFit.cover,
                                     height: double.infinity,
                                     width: 72,
+                                  )
+                                : ColoredBox(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
                                   ),
-                                )
-                              : Container(color: LaniColors.surfaceMuted),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  store.localizedName(lang),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 13,
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    store.localizedName(lang),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  store.address,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                    fontSize: 11,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    store.address,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                      fontSize: 11,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 8),
-                          child: Icon(
-                            FLucideIcons.map,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 8),
+                            child: Icon(
+                              FLucideIcons.map,
+                              size: 18,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

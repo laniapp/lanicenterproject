@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/network_image_headers.dart';
+import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/core_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
@@ -119,11 +120,16 @@ class _DefaultHeroPromo extends StatelessWidget {
     return LaniPopIn(
       duration: LaniMotion.dramatic,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        padding: EdgeInsets.fromLTRB(
+          Responsive.pagePadding(context),
+          8,
+          Responsive.pagePadding(context),
+          10,
+        ),
         child: LaniSpringTap(
           onTap: () => context.push('/categories'),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
             child: SizedBox(
               height: 118,
               width: double.infinity,
@@ -143,8 +149,8 @@ class _DefaultHeroPromo extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: -30,
+                  PositionedDirectional(
+                    end: -30,
                     top: -20,
                     child: Container(
                       width: 140,
@@ -155,8 +161,8 @@ class _DefaultHeroPromo extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: -40,
+                  PositionedDirectional(
+                    start: -40,
                     bottom: -50,
                     child: Container(
                       width: 180,
@@ -275,12 +281,12 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     return LaniPopIn(
       duration: LaniMotion.dramatic,
       child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      padding: EdgeInsets.fromLTRB(Responsive.pagePadding(context), 8, Responsive.pagePadding(context), 10),
       child: Column(
         children: [
           ClipRRect(
             // m3.material.io carousel — large (16) soft corners, no outline.
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
             child: SizedBox(
             height: _height,
             width: double.infinity,
@@ -403,8 +409,8 @@ class _HeroSlide extends ConsumerWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
+                  begin: AlignmentDirectional.centerStart,
+                  end: AlignmentDirectional.centerEnd,
                   colors: [
                     LaniOcean.ink.withValues(alpha: 0.45),
                     LaniOcean.ink.withValues(alpha: 0.12),
@@ -510,9 +516,9 @@ class _HeroPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      padding: EdgeInsets.fromLTRB(Responsive.pagePadding(context), 8, Responsive.pagePadding(context), 10),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
         child: const SizedBox(
           height: 118,
           width: double.infinity,
@@ -532,7 +538,7 @@ class _HeroRetry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      padding: EdgeInsets.fromLTRB(Responsive.pagePadding(context), 8, Responsive.pagePadding(context), 10),
       child: SizedBox(
         height: 120,
         width: double.infinity,
@@ -541,7 +547,7 @@ class _HeroRetry extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
               boxShadow: LaniSurfaces.elevationSoft,
             ),
             child: Center(

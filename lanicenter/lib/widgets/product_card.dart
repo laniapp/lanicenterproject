@@ -51,11 +51,13 @@ class ProductCard extends ConsumerWidget {
       fit: StackFit.expand,
       children: [
         ColoredBox(
-          color: LaniColors.surface,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           child: Padding(
             padding: EdgeInsets.all(compact ? 6 : 10),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(compact ? 8 : 12),
+              borderRadius: BorderRadius.circular(
+                compact ? LaniSpace.radiusXs : LaniSpace.radiusSm,
+              ),
               child: _buildImage(),
             ),
           ),
@@ -198,7 +200,8 @@ class ProductCard extends ConsumerWidget {
             // Opaque content card — soft shadow, no outline.
             decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(LaniSpace.radiusXl),
+              // Must match cardM3 (radiusMd) — Xl left white crescent corners.
+              borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
               clipBehavior: Clip.antiAlias,
               child: ColoredBox(
                 color: Theme.of(context).colorScheme.surfaceContainerLowest,

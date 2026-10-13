@@ -367,7 +367,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: discovery.when(
                   loading: () => Padding(
                     padding: EdgeInsets.fromLTRB(pad, 8, pad, 0),
-                    child: const ShimmerBox(height: 168),
+                    child: const ShimmerBox(
+                      height: 168,
+                      radius: LaniSpace.radiusMd,
+                    ),
                   ),
                   error: (_, _) => const SizedBox.shrink(),
                   data: (d) {
@@ -526,7 +529,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: discovery.when(
                   loading: () => Padding(
                     padding: EdgeInsets.fromLTRB(pad, 12, pad, 0),
-                    child: const ShimmerBox(height: 120),
+                    child: const ShimmerBox(
+                      height: 176,
+                      radius: LaniSpace.radiusMd,
+                    ),
                   ),
                   error: (_, _) => const SizedBox.shrink(),
                   data: (d) {

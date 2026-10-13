@@ -276,7 +276,7 @@ class _CircleCat extends StatelessWidget {
             alignment: Alignment.center,
             child: Icon(
               icon,
-              color: Theme.of(context).colorScheme.primary,
+              color: color,
               size: compact ? 24 : 27,
             ),
           ),

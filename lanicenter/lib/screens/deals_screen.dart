@@ -100,17 +100,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
         child: async.when(
           loading: () => Padding(
             padding: EdgeInsets.all(pad),
-            child: GridView.count(
-              crossAxisCount: cols,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              children: const [
-                ShimmerBox(height: 200),
-                ShimmerBox(height: 200),
-                ShimmerBox(height: 200),
-                ShimmerBox(height: 200),
-              ],
-            ),
+            child: ProductGridShimmer(columns: cols),
           ),
           error: (e, _) => AppErrorView(
             message: ApiErrors.message(e, s.valueOrNull),
@@ -218,7 +208,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                         crossAxisCount: cols,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 0.68,
+                        childAspectRatio: Responsive.gridAspect(context),
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (_, i) {

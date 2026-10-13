@@ -49,9 +49,14 @@ class CategoriesScreen extends ConsumerWidget {
             ),
             Expanded(
               child: cats.when(
-                loading: () => Padding(
+                loading: () => ListView.separated(
                   padding: EdgeInsets.all(pad),
-                  child: const ShimmerBox(height: 200),
+                  itemCount: 6,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, _) => const ShimmerBox(
+                    height: 72,
+                    radius: LaniSpace.radiusMd,
+                  ),
                 ),
                 error: (_, _) => Center(
                   child: Column(

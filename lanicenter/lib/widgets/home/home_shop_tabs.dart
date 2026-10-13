@@ -36,7 +36,7 @@ class HomeMarketTabs extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 40,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const LaniScrollPhysics(),
@@ -46,14 +46,16 @@ class HomeMarketTabs extends StatelessWidget {
         itemBuilder: (context, i) {
           final tab = tabs[i];
           final selected = value == tab.$1;
-          return LaniFilterChip(
-            label: tab.$2,
-            selected: selected,
-            avatar: Icon(tab.$3, size: 15),
-            onSelected: (_) {
-              if (selected) return;
-              onChanged(tab.$1);
-            },
+          return Center(
+            child: LaniFilterChip(
+              label: tab.$2,
+              selected: selected,
+              avatar: Icon(tab.$3, size: 15),
+              onSelected: (_) {
+                if (selected) return;
+                onChanged(tab.$1);
+              },
+            ),
           );
         },
       ),

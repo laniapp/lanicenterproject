@@ -84,7 +84,7 @@ class RailSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: padding,
-      child: ShimmerBox(height: height, radius: 16),
+      child: ShimmerBox(height: height, radius: LaniSpace.radiusMd),
     );
   }
 }
@@ -125,7 +125,12 @@ class ProductGridShimmer extends StatelessWidget {
       itemBuilder: (_, _) => const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: ShimmerBox(height: double.infinity, radius: 14)),
+          Expanded(
+            child: ShimmerBox(
+              height: double.infinity,
+              radius: LaniSpace.radiusMd,
+            ),
+          ),
           SizedBox(height: 10),
           ShimmerBox(height: 14, width: 120),
           SizedBox(height: 6),
