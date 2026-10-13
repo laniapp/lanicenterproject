@@ -100,7 +100,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final days = ref.watch(dashboardDaysProvider);
     final nf = NumberFormat.decimalPattern();
     final width = MediaQuery.sizeOf(context).width;
-    final desktop = width >= 1000;
+    final desktop = LaniBreakpoints.isDesktop(width);
 
     // Track successful loads for last-updated display
     ref.listen(dashboardProvider, (prev, next) {

@@ -43,7 +43,9 @@ class DesktopWindow {
       center: !hasPos,
       // Always hide OS caption — LaniDesktopTitleBar owns chrome.
       titleBarStyle: TitleBarStyle.hidden,
-      backgroundColor: Colors.transparent,
+      // Opaque canvas avoids black/transparent DWM flashes on resize.
+      backgroundColor: const Color(0xFFF2F2F7),
+      windowButtonVisibility: false,
     );
 
     await windowManager.waitUntilReadyToShow(opts, () async {
@@ -51,6 +53,7 @@ class DesktopWindow {
         await windowManager.setPosition(Offset(x, y));
       }
       await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+      await windowManager.setBackgroundColor(const Color(0xFFF2F2F7));
       await applyMode(mode, persist: false);
       await windowManager.show();
       await windowManager.focus();

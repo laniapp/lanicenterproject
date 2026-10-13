@@ -161,17 +161,30 @@ class LaniDesktopShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        titleBar,
-        Expanded(child: child),
-      ],
+    final mq = MediaQuery.of(context);
+    // Custom title bar owns the top inset — strip OS caption padding.
+    final stripped = mq
+        .removePadding(removeTop: true)
+        .copyWith(viewPadding: mq.viewPadding.copyWith(top: 0));
+    return ColoredBox(
+      color: LaniOcean.canvas,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          titleBar,
+          Expanded(
+            child: MediaQuery(
+              data: stripped,
+              child: child,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _WindowChromeButton extends StatelessWidget {
+class _WindowChromeButton extends StatefulWidget {
   const _WindowChromeButton({
     required this.icon,
     required this.tooltip,
@@ -185,22 +198,41 @@ class _WindowChromeButton extends StatelessWidget {
   final bool danger;
 
   @override
+  State<_WindowChromeButton> createState() => _WindowChromeButtonState();
+}
+
+class _WindowChromeButtonState extends State<_WindowChromeButton> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
     final idle = LaniOcean.ink2.withValues(alpha: 0.72);
+    final bg = !_hover
+        ? Colors.transparent
+        : (widget.danger
+            ? LaniOcean.danger.withValues(alpha: 0.12)
+            : LaniOcean.ink.withValues(alpha: 0.06));
+    final fg = widget.danger
+        ? (_hover ? LaniOcean.danger : LaniOcean.danger.withValues(alpha: 0.9))
+        : idle;
     return Tooltip(
-      message: tooltip,
+      message: widget.tooltip,
       waitDuration: const Duration(milliseconds: 400),
-      child: LaniTapScale(
-        enabled: onPressed != null,
-        onTap: onPressed,
-        child: SizedBox(
-          width: 40,
-          height: kLaniDesktopTitleBarHeight,
-          child: Center(
-            child: Icon(
-              icon,
-              size: 14,
-              color: danger ? LaniOcean.danger : idle,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        cursor: SystemMouseCursors.click,
+        child: LaniTapScale(
+          enabled: widget.onPressed != null,
+          onTap: widget.onPressed,
+          child: ColoredBox(
+            color: bg,
+            child: SizedBox(
+              width: 46,
+              height: kLaniDesktopTitleBarHeight,
+              child: Center(
+                child: Icon(widget.icon, size: 14, color: fg),
+              ),
             ),
           ),
         ),

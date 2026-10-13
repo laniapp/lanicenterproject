@@ -650,43 +650,30 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
               width: railWidth,
               child: Column(
                 children: [
+                  // Compact under LaniDesktopTitleBar — avoid triple brand chrome.
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+                    padding: EdgeInsets.fromLTRB(12, desktop ? 10 : 14, 12, 8),
                     child: desktop
                         ? Row(
                             children: [
                               const LaniBrandMark(
-                                size: 34,
+                                size: 26,
                                 brand: LaniAppBrand.staff,
                                 color: LaniStaff.primary,
-                                radius: 10,
+                                radius: 8,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      strings.tr('app_name'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: colors.foreground,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13.5,
-                                        letterSpacing: -0.2,
-                                      ),
-                                    ),
-                                    Text(
-                                      strings.tr('ops_badge'),
-                                      style: const TextStyle(
-                                        color: LaniStaff.primary,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 11,
-                                        letterSpacing: 0.35,
-                                      ),
-                                    ),
-                                  ],
+                                child: Text(
+                                  strings.tr('ops_badge'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: LaniStaff.primary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    letterSpacing: 0.2,
+                                  ),
                                 ),
                               ),
                             ],
@@ -817,9 +804,10 @@ class _RailNavTileState extends State<_RailNavTile> {
   @override
   Widget build(BuildContext context) {
     final sel = widget.selected;
+    // Rose accent bar + neutral wash — not a full pink tile.
     final bg = sel
-        ? LaniStaff.primarySoft
-        : (_hover ? LaniStaff.primarySoft2.withValues(alpha: 0.55) : Colors.transparent);
+        ? LaniOcean.canvas
+        : (_hover ? LaniOcean.surface2.withValues(alpha: 0.9) : Colors.transparent);
     final iconColor = sel ? LaniStaff.primary : widget.muted;
     final textColor = sel ? widget.foreground : widget.muted;
 

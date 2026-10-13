@@ -10,9 +10,11 @@ class AdminDesktopChrome extends StatefulWidget {
     super.key,
     required this.title,
     required this.child,
+    this.subtitle = 'Staff',
   });
 
   final String title;
+  final String subtitle;
   final Widget child;
 
   @override
@@ -71,7 +73,7 @@ class _AdminDesktopChromeState extends State<AdminDesktopChrome>
       titleBar: LaniDesktopTitleBar(
         title: widget.title,
         brand: LaniAppBrand.staff,
-        subtitle: 'Staff',
+        subtitle: widget.subtitle,
         isMaximized: _maximized,
         onDragStart: () {
           windowManager.startDragging();

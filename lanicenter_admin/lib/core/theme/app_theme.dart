@@ -1,7 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 
 export 'package:lani_design/lani_design.dart';
+
+bool get _desktopDensity =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS);
 
 /// Admin color aliases → dynamic rose brand (not Ocean, not purple).
 class LaniColors {
@@ -54,7 +61,8 @@ class AppTheme {
     return laniApplyMaterialChrome(
       LaniTheme.ofBrightness(
         Brightness.light,
-        touch: true,
+        // Match Forui desktop density on Windows/Linux/macOS.
+        touch: !_desktopDensity,
         brand: LaniAppBrand.staff,
       ).toApproximateMaterialTheme().copyWith(
         dataTableTheme: const DataTableThemeData(
@@ -74,7 +82,7 @@ class AppTheme {
     return laniApplyMaterialChrome(
       LaniTheme.ofBrightness(
         Brightness.dark,
-        touch: true,
+        touch: !_desktopDensity,
         brand: LaniAppBrand.staff,
       ).toApproximateMaterialTheme(),
       dark: true,

@@ -216,12 +216,18 @@ class AdminPage extends StatelessWidget {
 
     final desktop = LaniBreakpoints.isDesktop(width);
     final sizeClass = LaniBreakpoints.ofWidth(width);
+    // Ops desks need more width than buyer product pages.
+    final maxContent = switch (sizeClass) {
+      LaniSizeClass.desktop => 1400.0,
+      LaniSizeClass.wide => 1680.0,
+      _ => sizeClass.contentMaxWidth,
+    };
     final body = !desktop
         ? child
         : Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: sizeClass.contentMaxWidth),
+              constraints: BoxConstraints(maxWidth: maxContent),
               child: child,
             ),
           );

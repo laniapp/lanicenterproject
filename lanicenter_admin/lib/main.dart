@@ -53,14 +53,17 @@ class LaniCenterAdminApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
+        final strings = ref.read(stringsProvider);
         final appTitle =
             title == 'app_name' ? 'Lani Center Admin' : title;
+        final opsBadge = strings.tr('ops_badge');
         return DesktopWindowScope(
-          child: AdminDesktopChrome(
-            title: appTitle,
-            child: LaniAppShell(
-              brand: LaniAppBrand.staff,
-              fontFamily: LaniUiFont.defaultForLang(lang.code).packageFamily,
+          child: LaniAppShell(
+            brand: LaniAppBrand.staff,
+            fontFamily: LaniUiFont.defaultForLang(lang.code).packageFamily,
+            child: AdminDesktopChrome(
+              title: appTitle,
+              subtitle: opsBadge == 'ops_badge' ? 'Staff' : opsBadge,
               child: MediaQuery(
                 data: MediaQuery.of(context).copyWith(
                   textScaler: MediaQuery.of(context).textScaler.clamp(
