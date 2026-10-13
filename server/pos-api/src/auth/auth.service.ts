@@ -9,6 +9,18 @@ import { randomUUID } from 'crypto';
 import { DatabaseService } from '../common/database.service';
 import { PLATFORM_INTERNAL_SELLER_ID } from '../common/tenant.constants';
 
+type PosUserRow = {
+  id: string;
+  username: string;
+  password_hash?: string;
+  role: string;
+  name?: string | null;
+  phone_number?: string | null;
+  id_number?: string | null;
+  is_hidden?: boolean;
+  seller_id: string;
+};
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -16,12 +28,7 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  private tokensFor(user: {
-    id: string;
-    username: string;
-    role: string;
-    seller_id: string;
-  }) {
+  private tokensFor(user: PosUserRow) {
     const payload = {
       sub: user.id,
       username: user.username,
@@ -47,8 +54,8 @@ export class AuthService {
       [username, sid],
     );
     if (!res.rowCount) throw new UnauthorizedException('Invalid credentials');
-    const user = res.rows[0];
-    const ok = await bcrypt.compare(password, user.password_hash);
+    const user = res.rows[0] as PosUserRow;
+    const ok = await bcrypt.compare(password, String(user.password_hash || ''));
     if (!ok) throw new UnauthorizedException('Invalid credentials');
 
     const { signAccess, signRefresh } = this.tokensFor(user);
@@ -126,7 +133,7 @@ export class AuthService {
       [sellerId, `seller-staff:${opts.staffId}`, username],
     );
 
-    let user = existing.rows[0];
+    let user = existing.rows[0] as PosUserRow | undefined;
     if (!user) {
       const id = `seller-staff:${opts.staffId}`;
       // Random unusable local password — owner signs in via supplier credentials.
@@ -150,7 +157,7 @@ export class AuthService {
          FROM users WHERE id = $1 AND seller_id = $2`,
         [id, sellerId],
       );
-      user = again.rows[0];
+      user = again.rows[0] as PosUserRow | undefined;
       if (!user) {
         // Conflict on (seller_id, username) — load by username
         const byName = await this.db.query(
@@ -158,7 +165,7 @@ export class AuthService {
            FROM users WHERE seller_id = $1 AND lower(username) = $2 AND deleted_at IS NULL`,
           [sellerId, username],
         );
-        user = byName.rows[0];
+        user = byName.rows[0] as PosUserRow | undefined;
       }
     }
 
