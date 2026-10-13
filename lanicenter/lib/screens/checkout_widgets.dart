@@ -359,6 +359,9 @@ class _PaymentStep extends StatelessWidget {
     required this.savePaymentMethod,
     required this.onSavePaymentChanged,
     required this.cartTotal,
+    this.shippingIqd,
+    this.shippingFree = false,
+    this.shippingQuoteBusy = false,
     required this.deliveryName,
     required this.deliveryPhone,
     required this.deliveryAddress,
@@ -380,6 +383,9 @@ class _PaymentStep extends StatelessWidget {
   final VoidCallback onApplyCoupon;
   final VoidCallback onClearCoupon;
   final double cartTotal;
+  final double? shippingIqd;
+  final bool shippingFree;
+  final bool shippingQuoteBusy;
   final String deliveryName;
   final String deliveryPhone;
   final String deliveryAddress;
@@ -408,9 +414,11 @@ class _PaymentStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final discount = couponQuote?['discountIqd'];
     final quotedTotal = couponQuote?['totalIqd'];
-    final displayTotal = quotedTotal is num
+    final merchandise = quotedTotal is num
         ? quotedTotal.toDouble()
         : cartTotal;
+    final ship = shippingIqd ?? 0;
+    final payable = merchandise + (shippingFree ? 0 : ship);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -443,7 +451,7 @@ class _PaymentStep extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    s.tr('total'),
+                    s.tr('payable_total'),
                     style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -452,7 +460,7 @@ class _PaymentStep extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   PriceText(
-                    displayTotal,
+                    payable,
                     tight: true,
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
@@ -460,33 +468,84 @@ class _PaymentStep extends StatelessWidget {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-                  if (discount is num && discount > 0) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s.tr('subtotal'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.tr('subtotal'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        PriceText(
-                          cartTotal,
-                          tight: true,
+                      ),
+                      PriceText(
+                        merchandise,
+                        tight: true,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.tr('shipping_fee'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (shippingQuoteBusy)
+                        Text(
+                          '…',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            decoration: TextDecoration.lineThrough,
+                          ),
+                        )
+                      else if (shippingFree || (shippingIqd != null && ship <= 0))
+                        Text(
+                          s.tr('shipping_quote_free'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: LaniOcean.success,
+                          ),
+                        )
+                      else if (shippingIqd != null)
+                        PriceText(
+                          ship,
+                          tight: true,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        )
+                      else
+                        Text(
+                          s.tr('shipping_at_checkout'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
+                    ],
+                  ),
+                  if (discount is num && discount > 0) ...[
+                    const SizedBox(height: 8),
                     Row(
                       children: [
                         Expanded(

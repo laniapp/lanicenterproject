@@ -487,7 +487,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
 
-            // Catalog grid
+            // Catalog grid — keep empty fill modest so it never paints a tall
+            // white void above the bottom dock on home.
             ...CatalogGridSlivers.build(
               context: context,
               ref: ref,
@@ -498,6 +499,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               s: s,
               onClearSearch: () => ref.read(filterProvider.notifier).setQuery(''),
               onAddToCart: _addToCart,
+              fillHeight: 120,
             ),
 
             // Stores then compact suppliers (lower — not on product cards)

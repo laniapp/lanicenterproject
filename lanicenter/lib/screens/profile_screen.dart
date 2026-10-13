@@ -176,7 +176,8 @@ class ProfileScreen extends ConsumerWidget {
                     badge: wishCount > 0 ? '$wishCount' : null,
                     onTap: () {
                       LaniMotion.lightHaptic();
-                      context.push('/wishlist');
+                      // Root overlay — must not replace Profile as the shell tab.
+                      context.push('/favorites');
                     },
                   ),
                   _MenuTile(

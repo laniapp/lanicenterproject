@@ -375,7 +375,9 @@ class LaniAppleSearchField extends StatelessWidget {
   }
 }
 
-/// Simple 2–4 segment control — gray5 track, white selected pill, brand text.
+/// Simple 2–4 segment control — soft Ocean track, sliding white thumb.
+///
+/// Pass [pageController] so the thumb tracks a [PageView] drag continuously.
 class LaniAppleSegmented extends StatelessWidget {
   const LaniAppleSegmented({
     super.key,
@@ -383,6 +385,7 @@ class LaniAppleSegmented extends StatelessWidget {
     required this.selectedIndex,
     required this.onChanged,
     this.height = 40,
+    this.pageController,
   }) : assert(labels.length >= 2 && labels.length <= 4);
 
   final List<String> labels;
@@ -390,63 +393,100 @@ class LaniAppleSegmented extends StatelessWidget {
   final ValueChanged<int> onChanged;
   /// Touch-friendly height — 40 fits long Kurdish labels without crush.
   final double height;
+  /// When set, thumb follows continuous page offset.
+  final PageController? pageController;
 
   @override
   Widget build(BuildContext context) {
     final brand = LaniBrandTokens.primary;
+    final count = labels.length;
+
+    Widget buildTrack(double page) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final cellW = constraints.maxWidth / count;
+          final clamped = page.clamp(0.0, (count - 1).toDouble());
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              AnimatedPositionedDirectional(
+                duration: pageController == null
+                    ? const Duration(milliseconds: 220)
+                    : Duration.zero,
+                curve: Curves.easeOutCubic,
+                start: clamped * cellW,
+                top: 0,
+                bottom: 0,
+                width: cellW,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: LaniOcean.surface,
+                    borderRadius: BorderRadius.circular(9),
+                    boxShadow: LaniSurfaces.elevationSoft,
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < count; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          if (i == selectedIndex) return;
+                          HapticFeedback.selectionClick();
+                          onChanged(i);
+                        },
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(
+                              labels[i],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.1,
+                                color: i == clamped.round()
+                                    ? brand
+                                    : LaniAppleMaterials.label,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    final page = pageController;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: LaniAppleMaterials.gray5,
+        color: LaniBrandTokens.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
       ),
       child: SizedBox(
         height: height,
         child: Padding(
           padding: const EdgeInsets.all(3),
-          child: Row(
-            children: [
-              for (var i = 0; i < labels.length; i++)
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {
-                      if (i == selectedIndex) return;
-                      HapticFeedback.selectionClick();
-                      onChanged(i);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOut,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: i == selectedIndex
-                            ? LaniOcean.surface
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
-                        boxShadow: i == selectedIndex
-                            ? LaniSurfaces.elevationSoft
-                            : null,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Text(
-                        labels[i],
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          height: 1.1,
-                          color: i == selectedIndex
-                              ? brand
-                              : LaniAppleMaterials.label,
-                        ),
-                      ),
-                    ),
-                  ),
+          child: page == null
+              ? buildTrack(selectedIndex.toDouble())
+              : AnimatedBuilder(
+                  animation: page,
+                  builder: (context, _) {
+                    final p = page.hasClients
+                        ? (page.page ?? page.initialPage.toDouble())
+                        : selectedIndex.toDouble();
+                    return buildTrack(p);
+                  },
                 ),
-            ],
-          ),
         ),
       ),
     );

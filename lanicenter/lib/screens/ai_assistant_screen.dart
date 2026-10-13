@@ -162,6 +162,23 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           e.response?.statusCode == 429 ||
           errorKey == 'err_ai_quota' ||
           errorKey == 'err_ai_plus_required';
+      final isUnavailable =
+          e.response?.statusCode == 503 || errorKey == 'err_ai_unavailable';
+      final softReply = data is Map
+          ? '${data['reply'] ?? ''}'.trim()
+          : '';
+      final softActions = data is Map && data['actions'] is List
+          ? (data['actions'] as List)
+              .whereType<Map>()
+              .map((x) => AiChatAction.fromJson(Map<String, dynamic>.from(x)))
+              .toList()
+          : const <AiChatAction>[];
+      final softSuggestions = data is Map && data['suggestions'] is List
+          ? (data['suggestions'] as List)
+              .map((x) => '$x'.trim())
+              .where((x) => x.isNotEmpty)
+              .toList()
+          : const <String>[];
       setState(() {
         if (data is Map && data['remaining'] != null) {
           _remaining = data['remaining'] is num
@@ -185,10 +202,16 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                         ? 'ai_assistant_quota_plus'
                         : 'ai_assistant_quota',
                   )
-                : ApiErrors.message(e, s.valueOrNull),
+                : isUnavailable && softReply.isNotEmpty
+                    ? softReply
+                    : isUnavailable
+                        ? s.tr('ai_assistant_unavailable')
+                        : ApiErrors.message(e, s.valueOrNull),
+            suggestions: softSuggestions,
             actions: [
+              ...softActions,
               if (isQuota && !_plusActive) AiChatAction(type: 'open_plus'),
-              AiChatAction(type: 'open_support'),
+              if (softActions.isEmpty) AiChatAction(type: 'open_support'),
             ],
           ),
         );
@@ -238,7 +261,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         );
         break;
       case 'open_wishlist':
-        context.push('/wishlist');
+        context.push('/favorites');
         break;
       case 'open_plus':
         unawaited(_buyPlus());
@@ -424,7 +447,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                     : s.tr('ai_assistant_show_products', {
                                         'count': '${m.productIds.length}',
                                       }),
-                                selected: false,
+                                selected: true,
                                 compact: true,
                                 onTap: () => _openProducts(
                                   m.productIds,
@@ -443,7 +466,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                 .map(
                                   (a) => LaniSelectChip(
                                     label: _actionLabel(a, s),
-                                    selected: false,
+                                    selected: true,
                                     compact: true,
                                     onTap: () => _runAction(a),
                                   ),
@@ -460,7 +483,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                 .map(
                                   (chip) => LaniSelectChip(
                                     label: chip,
-                                    selected: false,
+                                    selected: true,
                                     compact: true,
                                     enabled: !_sending,
                                     onTap: () => unawaited(_send(chip)),

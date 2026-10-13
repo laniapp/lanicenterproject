@@ -3696,10 +3696,38 @@ export class StorefrontController {
           errorKey: 'err_ai_login'
         });
       }
-      const { consumeAiChatQuota } = await import('../services/aiChatQuota.js');
-      let quota;
+
+      const { geminiConfigured } = await import('../services/geminiClient.js');
+      const { getAiChatQuota, consumeAiChatQuota } = await import(
+        '../services/aiChatQuota.js'
+      );
+
+      // Never burn a daily credit when Gemini is not configured.
+      if (!geminiConfigured()) {
+        const peek = await getAiChatQuota(buyerId);
+        return res.status(503).json({
+          error: 'AI assistant is temporarily unavailable',
+          errorKey: 'err_ai_unavailable',
+          remaining: peek.remaining,
+          limit: peek.limit,
+          plusActive: peek.plusActive,
+          modelUsed: false
+        });
+      }
+
+      // Soft quota gate before the model runs (no increment yet).
+      let peek;
       try {
-        quota = await consumeAiChatQuota(buyerId);
+        peek = await getAiChatQuota(buyerId);
+        if (peek.remaining <= 0) {
+          return res.status(429).json({
+            error: 'AI chat daily limit reached',
+            errorKey: peek.plusActive ? 'err_ai_quota' : 'err_ai_plus_required',
+            plusActive: peek.plusActive,
+            remaining: 0,
+            limit: peek.limit
+          });
+        }
       } catch (err: any) {
         const status = Number(err?.status) || 429;
         return res.status(status).json({
@@ -3720,6 +3748,25 @@ export class StorefrontController {
         history: body.history,
         locale: body.locale || req.headers['accept-language']
       });
+
+      // Charge only when the model actually answered.
+      let quota = peek;
+      if (result.modelUsed) {
+        try {
+          quota = await consumeAiChatQuota(buyerId);
+        } catch (err: any) {
+          const status = Number(err?.status) || 429;
+          return res.status(status).json({
+            error: err.message || 'AI chat quota exceeded',
+            errorKey: err.errorKey || 'err_ai_quota',
+            plusActive: Boolean(err.plusActive),
+            remaining: 0,
+            limit: err.limit,
+            modelUsed: true
+          });
+        }
+      }
+
       console.info('[ai-chat]', {
         modelUsed: result.modelUsed,
         nProducts: result.productIds.length,
@@ -3728,6 +3775,24 @@ export class StorefrontController {
         plusActive: quota.plusActive,
         dialect: result.dialectDetected?.family || null
       });
+
+      // Soft fallback must not look like a successful billed turn.
+      if (!result.modelUsed) {
+        return res.status(503).json({
+          error: 'AI assistant is temporarily unavailable',
+          errorKey: 'err_ai_unavailable',
+          reply: result.reply,
+          suggestions: result.suggestions,
+          actions: result.actions,
+          productIds: result.productIds,
+          searchQuery: result.searchQuery,
+          remaining: quota.remaining,
+          limit: quota.limit,
+          plusActive: quota.plusActive,
+          modelUsed: false
+        });
+      }
+
       return res.json({
         ...result,
         remaining: quota.remaining,

@@ -303,7 +303,13 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
     if (p.startsWith('/categories') || p.contains('/categories')) return 1;
     if (p.startsWith('/deals') || p.contains('/deals')) return 2;
     if (p.startsWith('/cart') || p.contains('/cart')) return 3;
-    if (p.startsWith('/profile') || p.contains('/profile')) return 4;
+    // Wishlist opened from Profile must keep Profile selected — never Home.
+    if (p.startsWith('/wishlist') ||
+        p.contains('/wishlist') ||
+        p.startsWith('/profile') ||
+        p.contains('/profile')) {
+      return 4;
+    }
     return 0;
   }
 

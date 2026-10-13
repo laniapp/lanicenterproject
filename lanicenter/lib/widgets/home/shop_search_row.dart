@@ -298,14 +298,17 @@ class _RoundIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // Match search field surface — not grey compactM3 idle chip.
     return Tooltip(
       message: tooltip,
       child: LaniLiquidPress(
         onTap: onTap,
         child: DecoratedBox(
-          decoration: LaniSurfaces.compactM3(
-            Theme.of(context).colorScheme,
-          ).copyWith(shape: BoxShape.circle, borderRadius: null),
+          decoration: LaniSurfaces.searchFieldM3(scheme).copyWith(
+            shape: BoxShape.circle,
+            borderRadius: null,
+          ),
           child: SizedBox(
             width: 48,
             height: 48,
@@ -313,7 +316,7 @@ class _RoundIcon extends StatelessWidget {
               child: Icon(
                 icon,
                 size: 20,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: scheme.onSurface,
               ),
             ),
           ),

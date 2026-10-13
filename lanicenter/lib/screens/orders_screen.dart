@@ -139,124 +139,104 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                         onAction: () =>
                             setState(() => _filter = _OrdersFilter.all),
                       )
-                    : ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                        children: [
-                          LaniFadeRise(
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, i) {
+                          final o = filtered[i];
+                          final total = (o['total'] is num)
+                              ? (o['total'] as num).toDouble()
+                              : double.tryParse('${o['total']}') ?? 0;
+                          final vip = o['vip'] == true;
+                          final status = o['status']?.toString() ?? '';
+                          final payMethod =
+                              o['paymentMethod']?.toString() ?? 'COD';
+                          final payStatus =
+                              o['paymentStatus']?.toString() ?? '';
+                          final id = o['id']?.toString() ?? '';
+                          final shortId = id.length > 8
+                              ? id.substring(0, 8).toUpperCase()
+                              : id;
+                          final created = o['createdAt']?.toString() ?? '';
+                          final date = created.length >= 10
+                              ? created.substring(0, 10)
+                              : created;
+                          final statusTone = orderStatusTone(status);
+                          final payBits = <String>[
+                            _payMethodLabel(appStrings, payMethod),
+                            if (payStatus == 'PENDING')
+                              appStrings?.t('payment_status_pending') ?? '',
+                            if (payStatus == 'PAID')
+                              appStrings?.t('payment_status_paid') ?? '',
+                            if (vip) s.tr('vip_delivery_badge'),
+                          ].where((e) => e.isNotEmpty).join(' · ');
+                          return LaniFadeRise(
+                            delay: Duration(
+                              milliseconds: 28 * i.clamp(0, 14),
+                            ),
                             child: LaniTgSection(
                               children: [
-                                for (var i = 0; i < filtered.length; i++)
-                                  Builder(
-                                    builder: (context) {
-                                      final o = filtered[i];
-                                      final total = (o['total'] is num)
-                                          ? (o['total'] as num).toDouble()
-                                          : double.tryParse('${o['total']}') ??
-                                              0;
-                                      final vip = o['vip'] == true;
-                                      final status =
-                                          o['status']?.toString() ?? '';
-                                      final payMethod =
-                                          o['paymentMethod']?.toString() ??
-                                              'COD';
-                                      final payStatus =
-                                          o['paymentStatus']?.toString() ?? '';
-                                      final id = o['id']?.toString() ?? '';
-                                      final shortId = id.length > 8
-                                          ? id.substring(0, 8).toUpperCase()
-                                          : id;
-                                      final created =
-                                          o['createdAt']?.toString() ?? '';
-                                      final date = created.length >= 10
-                                          ? created.substring(0, 10)
-                                          : created;
-                                      final statusTone =
-                                          orderStatusTone(status);
-                                      final payBits = <String>[
-                                        _payMethodLabel(
-                                          appStrings,
-                                          payMethod,
-                                        ),
-                                        if (payStatus == 'PENDING')
-                                          appStrings?.t(
-                                                'payment_status_pending',
-                                              ) ??
-                                              '',
-                                        if (payStatus == 'PAID')
-                                          appStrings?.t(
-                                                'payment_status_paid',
-                                              ) ??
-                                              '',
-                                        if (vip) s.tr('vip_delivery_badge'),
-                                      ].where((e) => e.isNotEmpty).join(' · ');
-                                      return LaniFadeRise(
-                                        delay: Duration(
-                                          milliseconds: 28 * i.clamp(0, 14),
-                                        ),
-                                        child: LaniTgCell(
-                                        title: s.tr('order_id', {
-                                          'id': '\u2066$shortId\u2069',
-                                        }),
-                                        subtitle: [
-                                          if (date.isNotEmpty) date,
-                                          if (payBits.isNotEmpty) payBits,
-                                        ].join(' · '),
-                                        leading: Container(
-                                          width: 44,
-                                          height: 44,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: laniToneBg(statusTone),
-                                            borderRadius:
-                                                BorderRadius.circular(22),
-                                            boxShadow:
-                                                LaniSurfaces.elevationSoft,
-                                          ),
-                                          child: Icon(
-                                            FLucideIcons.receiptText,
-                                            color: laniToneFg(statusTone),
-                                            size: 22,
-                                          ),
-                                        ),
-                                        trailing: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.end,
-                                          children: [
-                                            Text(
-                                              _statusLabel(appStrings, status),
-                                              style: TextStyle(
-                                                color: laniToneFg(statusTone),
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 12.5,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            PriceText(
-                                              total,
-                                              tight: true,
-                                              convert: false,
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w800,
-                                                color: Theme.of(context).colorScheme.primary,
-                                                fontSize: 13.5,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        onTap: id.isEmpty
-                                            ? null
-                                            : () =>
-                                                context.push('/orders/$id'),
-                                        showDivider: i < filtered.length - 1,
-                                      ),
-                                      );
-                                    },
+                                LaniTgCell(
+                                  title: s.tr('order_id', {
+                                    'id': '\u2066$shortId\u2069',
+                                  }),
+                                  subtitle: [
+                                    if (date.isNotEmpty) date,
+                                    if (payBits.isNotEmpty) payBits,
+                                  ].join(' · '),
+                                  leading: Container(
+                                    width: 44,
+                                    height: 44,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: laniToneBg(statusTone),
+                                      borderRadius: BorderRadius.circular(22),
+                                      boxShadow: LaniSurfaces.elevationSoft,
+                                    ),
+                                    child: Icon(
+                                      FLucideIcons.receiptText,
+                                      color: laniToneFg(statusTone),
+                                      size: 22,
+                                    ),
                                   ),
+                                  trailing: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        _statusLabel(appStrings, status),
+                                        style: TextStyle(
+                                          color: laniToneFg(statusTone),
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      PriceText(
+                                        total,
+                                        tight: true,
+                                        convert: false,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: id.isEmpty
+                                      ? null
+                                      : () => context.push('/orders/$id'),
+                                  showDivider: false,
+                                ),
                               ],
                             ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
               ),
             ],

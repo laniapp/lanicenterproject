@@ -308,16 +308,21 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
           ],
         ),
         const SizedBox(height: 12),
-        // Tonal CTA — logo+label as one centered unit (no split Flexible drift).
+        // White Ocean-outline CTA — logo+label as one centered LTR unit.
         LaniSpringTap(
           enabled: enabled,
           onTap: enabled ? _loginWithGoogle : null,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: enabled
-                  ? scheme.secondaryContainer
-                  : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                  ? scheme.surfaceContainerLowest
+                  : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: enabled
+                    ? scheme.primary.withValues(alpha: 0.35)
+                    : scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
               boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
             ),
             child: SizedBox(
@@ -339,7 +344,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                           overflow: TextOverflow.ellipsis,
                           style: DefaultTextStyle.of(context).style.copyWith(
                                 color: enabled
-                                    ? scheme.onSecondaryContainer
+                                    ? scheme.primary
                                     : scheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
@@ -990,12 +995,14 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
 
   @override
   Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         RepaintBoundary(
           child: LaniAppleSegmented(
             selectedIndex: widget.tabIndex.clamp(0, 1),
+            pageController: _pages,
             labels: [
               widget.s.tr('sign_in'),
               widget.s.tr('create_account'),
@@ -1007,6 +1014,8 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
         Expanded(
           child: PageView(
             controller: _pages,
+            // Match segment Row: index 0 at start (right in RTL).
+            reverse: rtl,
             // Clamping is cheaper than bouncing overscroll glow on Android.
             physics: const ClampingScrollPhysics(),
             allowImplicitScrolling: false,

@@ -113,66 +113,68 @@ Future<T?> showLaniFormSheet<T>({
                 ]
               : const <Widget>[];
 
-          final bodyPad = const EdgeInsets.fromLTRB(14, 10, 14, 6);
+          // Header stays put; keyboard inset pads actions + scroll bottom only.
+          final bodyPad = EdgeInsets.fromLTRB(14, 10, 14, 6 + bottomInset);
+          final actionsPad = EdgeInsets.fromLTRB(
+            actionPad.left,
+            actionPad.top,
+            actionPad.right,
+            actionPad.bottom + bottomInset,
+          );
 
-          return AnimatedPadding(
-            duration: LaniMotion.fast,
-            curve: LaniMotion.easeOut,
-            padding: EdgeInsets.only(bottom: bottomInset),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight),
-              child: LaniSheetFrame(
-                title: titleLabel,
-                onClose: () {
-                  LaniMotion.lightHaptic();
-                  Navigator.pop(ctx);
-                },
-                padding: EdgeInsets.zero,
-                expandBody: forceFill,
-                child: forceFill
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ...headerExtra,
-                          Expanded(
-                            child: SingleChildScrollView(
-                              padding: bodyPad,
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              child: body(ctx, setLocal),
-                            ),
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeight),
+            child: LaniSheetFrame(
+              title: titleLabel,
+              onClose: () {
+                LaniMotion.lightHaptic();
+                Navigator.pop(ctx);
+              },
+              padding: EdgeInsets.zero,
+              expandBody: forceFill,
+              child: forceFill
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ...headerExtra,
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            child: body(ctx, setLocal),
                           ),
-                          Container(
-                            padding: actionPad,
-                            color: Theme.of(ctx).colorScheme.surfaceContainerLowest,
-                            child: actionRow(),
+                        ),
+                        Container(
+                          padding: actionsPad,
+                          color: Theme.of(ctx).colorScheme.surfaceContainerLowest,
+                          child: actionRow(),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ...headerExtra,
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: (maxHeight - 120).clamp(80.0, maxHeight),
                           ),
-                        ],
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ...headerExtra,
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxHeight: (maxHeight - 120).clamp(80.0, maxHeight),
-                            ),
-                            child: SingleChildScrollView(
-                              padding: bodyPad,
-                              keyboardDismissBehavior:
-                                  ScrollViewKeyboardDismissBehavior.onDrag,
-                              child: body(ctx, setLocal),
-                            ),
+                          child: SingleChildScrollView(
+                            padding: bodyPad,
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            child: body(ctx, setLocal),
                           ),
-                          Container(
-                            padding: actionPad,
-                            color: Theme.of(ctx).colorScheme.surfaceContainerLowest,
-                            child: actionRow(),
-                          ),
-                        ],
-                      ),
-              ),
+                        ),
+                        Container(
+                          padding: actionsPad,
+                          color: Theme.of(ctx).colorScheme.surfaceContainerLowest,
+                          child: actionRow(),
+                        ),
+                      ],
+                    ),
             ),
           );
         },

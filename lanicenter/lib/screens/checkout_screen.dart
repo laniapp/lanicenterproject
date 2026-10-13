@@ -15,6 +15,7 @@ import 'package:lanicenter/models/cart_models.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/providers/connectivity_provider.dart';
 import 'package:lanicenter/services/address_service.dart';
+import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/services/payment_prefs.dart';
 import 'package:lanicenter/services/funnel_analytics.dart';
 import 'package:lanicenter/services/telemetry.dart';
@@ -56,6 +57,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _paymentMethod = 'FIB';
   String? _couponError;
   Map<String, dynamic>? _couponQuote;
+  /// Preview from POST /shipping-quote (summed per seller). Null until quoted.
+  double? _shippingIqd;
+  bool _shippingFree = false;
+  bool _shippingQuoteBusy = false;
   // Wallet methods only — COD removed from buyer checkout.
   List<Map<String, dynamic>> _methods = const [];
   bool _methodsLoadFailed = false;
@@ -293,6 +298,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         return;
       }
       if (_phoneError != null) setState(() => _phoneError = null);
+      await _refreshShippingQuote();
     }
     // Stock check before Payment (last step).
     if (step == 2) {
@@ -306,6 +312,74 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
     );
+  }
+
+  /// Sum shipping quotes for each distinct seller (matches server checkout).
+  Future<void> _refreshShippingQuote() async {
+    final cart = ref.read(cartProvider).valueOrNull;
+    final gov = canonicalGovernorate(_gov.text.trim());
+    if (cart == null || cart.items.isEmpty || gov.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _shippingIqd = null;
+          _shippingFree = false;
+        });
+      }
+      return;
+    }
+    if (mounted) setState(() => _shippingQuoteBusy = true);
+    try {
+      final api = MarketplaceApi(ref.read(apiClientProvider).dio);
+      final sellers = <String>{};
+      for (final line in cart.items) {
+        final sid = (line.sellerId ?? line.product.sellerId)?.trim() ?? '';
+        if (sid.isNotEmpty) sellers.add(sid);
+      }
+      // No seller ids → still show platform default so buyer isn't surprised.
+      if (sellers.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _shippingIqd = 5000;
+            _shippingFree = false;
+            _shippingQuoteBusy = false;
+          });
+        }
+        return;
+      }
+      var feeSum = 0.0;
+      var allFree = true;
+      final merchandise = _couponQuote?['totalIqd'] is num
+          ? (_couponQuote!['totalIqd'] as num).toDouble()
+          : cart.subtotal;
+      for (final sid in sellers) {
+        final q = await api.shippingQuote(
+          sellerId: sid,
+          governorate: gov,
+          cartTotal: merchandise,
+        );
+        final fee = (q['feeIqd'] is num)
+            ? (q['feeIqd'] as num).toDouble()
+            : double.tryParse('${q['feeIqd']}') ?? 5000;
+        final free = q['freeShippingApplied'] == true || fee <= 0;
+        if (!free) allFree = false;
+        feeSum += free ? 0 : fee;
+      }
+      if (!mounted) return;
+      setState(() {
+        _shippingIqd = feeSum;
+        _shippingFree = allFree || feeSum <= 0;
+        _shippingQuoteBusy = false;
+      });
+    } catch (e, st) {
+      debugPrint('[checkout] shipping quote failed: $e\n$st');
+      if (!mounted) return;
+      // Match server default so summary never understates FIB.
+      setState(() {
+        _shippingIqd = 5000;
+        _shippingFree = false;
+        _shippingQuoteBusy = false;
+      });
+    }
   }
 
   Future<bool> _checkStock() async {
@@ -427,6 +501,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final total = (orderMap?['total'] is num)
           ? (orderMap!['total'] as num).toDouble()
           : 0.0;
+      final shippingPaid = (orderMap?['shippingIqd'] is num)
+          ? (orderMap!['shippingIqd'] as num).toDouble()
+          : (_shippingIqd ?? 0);
+      final subtotalPaid = (orderMap?['subtotalIqd'] is num)
+          ? (orderMap!['subtotalIqd'] as num).toDouble()
+          : (total - shippingPaid).clamp(0.0, double.infinity).toDouble();
       unawaited(
         Telemetry.instance.logEvent('checkout_success', {
           'orderId': id,
@@ -454,6 +534,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           orderId: id,
           total: total,
           payment: paymentMap,
+          shippingIqd: shippingPaid,
+          subtotalIqd: subtotalPaid,
         );
         await ref.read(cartProvider.notifier).refresh();
         if (!mounted) return;
@@ -701,6 +783,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           });
                         },
                         cartTotal: cart?.subtotal ?? 0,
+                        shippingIqd: _shippingIqd,
+                        shippingFree: _shippingFree,
+                        shippingQuoteBusy: _shippingQuoteBusy,
                         deliveryName: _name.text.trim(),
                         deliveryPhone: _phone.fullDigits.isEmpty
                             ? ''

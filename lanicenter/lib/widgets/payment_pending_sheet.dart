@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
+import 'package:lanicenter/core/utils/formatters.dart';
 import 'package:lanicenter/core/utils/order_labels.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
@@ -24,17 +25,23 @@ class PaymentPendingSheet extends ConsumerStatefulWidget {
     required this.orderId,
     required this.total,
     required this.payment,
+    this.shippingIqd = 0,
+    this.subtotalIqd,
   });
 
   final String orderId;
   final double total;
   final Map<String, dynamic> payment;
+  final double shippingIqd;
+  final double? subtotalIqd;
 
   static Future<String?> show(
     BuildContext context, {
     required String orderId,
     required double total,
     required Map<String, dynamic> payment,
+    double shippingIqd = 0,
+    double? subtotalIqd,
   }) {
     return showLaniSheet<String>(
       context: context,
@@ -51,6 +58,8 @@ class PaymentPendingSheet extends ConsumerStatefulWidget {
         orderId: orderId,
         total: total,
         payment: payment,
+        shippingIqd: shippingIqd,
+        subtotalIqd: subtotalIqd,
       ),
     );
   }
@@ -915,6 +924,38 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                             height: 1.2,
                           ),
                         ),
+                        if (widget.shippingIqd > 0) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            s.tr('payment_includes_shipping', {
+                              'amount': Money.formatIqd(widget.shippingIqd),
+                            }),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                          if (widget.subtotalIqd != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              '${s.tr('subtotal')}: ${Money.formatIqd(widget.subtotalIqd!)}'
+                              ' · ${s.tr('shipping_fee')}: ${Money.formatIqd(widget.shippingIqd)}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant
+                                    .withValues(alpha: 0.9),
+                              ),
+                            ),
+                          ],
+                        ],
                         const SizedBox(height: 10),
                         if (_isQiInAppCard)
                           _qiCardForm(s)

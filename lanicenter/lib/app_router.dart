@@ -111,6 +111,8 @@ GoRouter createRouter() {
               child: const DealsScreen(),
             ),
           ),
+          // Classified bottom-tab Favorites (shell root). Shop Profile opens
+          // /favorites on the root navigator so Profile stays underneath.
           GoRoute(
             path: '/wishlist',
             name: 'wishlist',
@@ -130,6 +132,15 @@ GoRouter createRouter() {
             ),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/favorites',
+        name: 'favorites',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => laniPushPage(
+          key: state.pageKey,
+          child: const WishlistScreen(),
+        ),
       ),
       GoRoute(
         path: '/search',

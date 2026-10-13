@@ -107,6 +107,7 @@ class CategoriesScreen extends ConsumerWidget {
                       if (i < verticals.length) {
                         final v = verticals[i];
                         return _CategoryListRow(
+                          index: i,
                           label: v.$2,
                           icon: v.$3,
                           color: v.$4,
@@ -131,6 +132,7 @@ class CategoriesScreen extends ConsumerWidget {
                       final color = LaniCategoryTilePalette.colors[
                           i % LaniCategoryTilePalette.colors.length];
                       return _CategoryListRow(
+                        index: i,
                         label: label,
                         icon: icon,
                         color: color,
@@ -164,19 +166,22 @@ class _CategoryListRow extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    this.index = 0,
   });
 
   final String label;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
     // RTL: start=right → icon · title · chevron(end=left).
     return LaniFadeRise(
-      duration: LaniMotion.normal,
-      offset: 0.016,
+      duration: LaniMotion.listItem,
+      offset: 0.045,
+      delay: Duration(milliseconds: 40 + index.clamp(0, 12) * 36),
       child: LaniTapScale(
         onTap: onTap,
         child: DecoratedBox(

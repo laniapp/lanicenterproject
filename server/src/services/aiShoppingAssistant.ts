@@ -282,8 +282,18 @@ export async function runShoppingAssistant(opts: {
     actions = [
       { type: 'open_search' as const, query: searchQuery },
       ...actions
-    ].slice(0, 6);
+    ];
   }
+  // Dedupe identical action types (fallback + search inject used to double open_search).
+  const seen = new Set<string>();
+  actions = actions.filter((a) => {
+    const q = 'query' in a ? a.query : '';
+    const pid = 'productId' in a ? a.productId : '';
+    const key = `${a.type}|${q || ''}|${pid || ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 6);
 
   return {
     reply,

@@ -93,6 +93,20 @@ String localizeGovernorate(String raw, AppLang lang) {
   return raw;
 }
 
+/// English / zone key for shipping-quote APIs (matches server zone lookup).
+String canonicalGovernorate(String raw) {
+  final key = _norm(raw);
+  if (key.isEmpty) return raw.trim();
+  for (final g in iraqGovernorates) {
+    final names = [g.en, g.ckb, g.ar, ...g.aliases].map(_norm);
+    if (names.contains(key) ||
+        names.any((n) => key.contains(n) || n.contains(key))) {
+      return g.en;
+    }
+  }
+  return raw.trim();
+}
+
 String nominatimAcceptLanguage(AppLang lang) => switch (lang) {
       AppLang.ckb || AppLang.bad || AppLang.hac => 'ckb,ku,ar,en',
       AppLang.ar => 'ar,ckb,en',
