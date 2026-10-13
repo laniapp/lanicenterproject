@@ -1183,10 +1183,10 @@ class LaniTextField extends StatelessWidget {
         ],
         DecoratedBox(
           decoration: BoxDecoration(
-            // M3 surfaceContainerHighest recessed fill — soft, no outline.
+            // Neutral recessed fill — never brand-tinted pink/teal from seed.
             color: enabled
-                ? scheme.surfaceContainerHighest
-                : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                ? LaniOcean.fieldFill
+                : LaniOcean.fieldFillDisabled,
             borderRadius: BorderRadius.circular(maxLines > 1 ? 16 : 999),
             boxShadow: LaniSurfaces.elevationSoft,
           ),

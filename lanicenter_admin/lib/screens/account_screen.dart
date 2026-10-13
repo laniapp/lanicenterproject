@@ -7,7 +7,6 @@ import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
-import 'package:lani_kyant_glass/lani_kyant_glass.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -206,7 +205,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return AdminPage(
       title: strings.tr('account'),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: const EdgeInsets.only(bottom: 28),
         children: [
           if (user != null)
             LaniTgSection(
@@ -320,25 +319,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 ),
               ],
             ),
-          const SizedBox(height: 8),
-          LaniTgSection(
-            header: 'Liquid Glass',
-            children: [
-              LaniTgCell(
-                title: 'Liquid Glass Lab',
-                subtitle: 'Kyant catalog — buttons, tabs, settings',
-                onTap: () async {
-                  LaniMotion.lightHaptic();
-                  await LaniGlassLabLauncher.open();
-                },
-                showDivider: false,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          LaniSpringButton(
+          const SizedBox(height: 16),
+          LaniDestructiveButton(
             expand: true,
-            icon: FLucideIcons.logOut,
             label: strings.tr('logout'),
             onPress: () async {
               LaniMotion.lightHaptic();

@@ -587,12 +587,22 @@ class _MonetizationSettingsScreenState
                             if (items[i]['membershipEndsAt'] != null)
                               'ends ${items[i]['membershipEndsAt']}',
                           ].where((e) => e.isNotEmpty).join(' · '),
-                          trailing: _MembershipStatusBadge(
+                          trailing: LaniStatusBadge(
                             label: payStatusLabel(
                               s,
                               '${items[i]['paymentStatus'] ?? ''}',
                             ),
-                            status: '${items[i]['paymentStatus'] ?? ''}',
+                            tone: switch (
+                                '${items[i]['paymentStatus'] ?? ''}'
+                                    .toUpperCase()) {
+                              'PAID' => LaniTone.success,
+                              'PENDING' => LaniTone.warning,
+                              'FAILED' ||
+                              'EXPIRED' ||
+                              'CANCELLED' =>
+                                LaniTone.danger,
+                              _ => LaniTone.muted,
+                            },
                           ),
                           showDivider: i < items.length - 1,
                         ),
@@ -608,46 +618,3 @@ class _MonetizationSettingsScreenState
   }
 }
 
-/// Small status chip for the memberships list — coloured by paymentStatus.
-class _MembershipStatusBadge extends StatelessWidget {
-  const _MembershipStatusBadge({required this.status, required this.label});
-
-  final String status;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    Color color;
-    switch (status.toUpperCase()) {
-      case 'PAID':
-        color = LaniOcean.success;
-        break;
-      case 'PENDING':
-        color = LaniOcean.warning;
-        break;
-      case 'FAILED':
-      case 'EXPIRED':
-      case 'CANCELLED':
-        color = Colors.red;
-        break;
-      default:
-        color = theme.hintColor;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label.isEmpty ? '—' : label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w800,
-          fontSize: 11,
-        ),
-      ),
-    );
-  }
-}

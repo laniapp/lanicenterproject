@@ -7,22 +7,14 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/services/desktop_window.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   PaintingBinding.instance.imageCache.maximumSize = 120;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20;
-  await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
   await dotenv.load(fileName: '.env');
   await DesktopWindow.init(title: 'Lani Center Admin');
-  runApp(
-    LiquidGlassWidgets.wrap(
-      brightnessResolver: Theme.maybeBrightnessOf,
-      adaptiveQuality: false,
-      child: const ProviderScope(child: LaniCenterAdminApp()),
-    ),
-  );
+  runApp(const ProviderScope(child: LaniCenterAdminApp()));
 }
 
 class LaniCenterAdminApp extends ConsumerWidget {

@@ -407,11 +407,13 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                               spacing: 8,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                _StatusBadge(
+                                LaniStatusBadge(
                                   label: list[i].isActive
                                       ? strings.tr('status_active')
                                       : strings.tr('status_off'),
-                                  active: list[i].isActive,
+                                  tone: list[i].isActive
+                                      ? LaniTone.success
+                                      : LaniTone.muted,
                                 ),
                                 if (isOwner) ...[
                                   LaniOutlineButton(
@@ -457,30 +459,3 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
   }
 }
 
-/// Compact active/inactive badge — replaces Material Chip.
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.label, required this.active});
-
-  final String label;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? LaniOcean.success : LaniOcean.muted;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-}

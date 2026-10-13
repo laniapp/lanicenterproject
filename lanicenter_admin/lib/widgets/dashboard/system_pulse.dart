@@ -43,13 +43,8 @@ class SystemPulse extends StatelessWidget {
 
     Widget chip(String label, String value) {
       return Expanded(
-        child: Container(
+        child: LaniPanel(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(
-            color: LaniTokens.canvas,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: LaniTokens.line),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

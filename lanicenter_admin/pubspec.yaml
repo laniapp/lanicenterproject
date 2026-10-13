@@ -27,9 +27,6 @@ dependencies:
   window_manager: ^0.3.8
   lani_design:
     path: ../packages/lani_design
-  liquid_glass_widgets: 1.6.1
-  lani_kyant_glass:
-    path: ../packages/lani_kyant_glass
   qr_flutter: ^4.1.0
 
 dev_dependencies:

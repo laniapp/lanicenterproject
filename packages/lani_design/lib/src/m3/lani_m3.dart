@@ -56,17 +56,17 @@ abstract final class LaniM3 {
       errorContainer: seeded.errorContainer,
       onErrorContainer: seeded.onErrorContainer,
       // Page chrome = canvas; white only on explicit cards/sheets.
+      // Neutral surface ladder — seed must not tint fields/panels pink/teal.
       surface: LaniOcean.canvas,
       onSurface: LaniOcean.ink,
       onSurfaceVariant: LaniOcean.ink2,
-      // M3 tone-based surfaces — preserve hierarchy from seed.
-      surfaceDim: seeded.surfaceDim,
+      surfaceDim: const Color(0xFFE8E8ED),
       surfaceBright: LaniOcean.surface,
       surfaceContainerLowest: LaniOcean.surface,
-      surfaceContainerLow: seeded.surfaceContainerLow,
-      surfaceContainer: seeded.surfaceContainer,
-      surfaceContainerHigh: seeded.surfaceContainerHigh,
-      surfaceContainerHighest: seeded.surfaceContainerHighest,
+      surfaceContainerLow: const Color(0xFFF7F7F8),
+      surfaceContainer: LaniOcean.canvas,
+      surfaceContainerHigh: const Color(0xFFEDEDF0),
+      surfaceContainerHighest: LaniOcean.fieldFill,
       outline: seeded.outline,
       outlineVariant: seeded.outlineVariant,
       shadow: const Color(0xFF000000),

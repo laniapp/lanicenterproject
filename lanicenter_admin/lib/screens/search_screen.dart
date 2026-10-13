@@ -165,29 +165,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                       title: _results![i].name,
                                       subtitle:
                                           '${bizLabel(s, _results![i].businessType)} · ${_results![i].phone}',
-                                      leading: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
+                                      leading: LaniStatusBadge(
+                                        label: strings.tr(
+                                          'search_result_supplier',
                                         ),
-                                        decoration: BoxDecoration(
-                                          color: LaniStaff.primarySoft,
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          strings.tr('search_result_supplier'),
-                                          style: const TextStyle(
-                                            color: LaniStaff.primary,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 11,
-                                          ),
-                                        ),
+                                        tone: LaniTone.primary,
                                       ),
-                                      trailing: Text(
-                                        _results![i].isActive
+                                      trailing: LaniStatusBadge(
+                                        label: _results![i].isActive
                                             ? strings.tr('status_active')
                                             : strings.tr('status_suspended'),
+                                        tone: _results![i].isActive
+                                            ? LaniTone.success
+                                            : LaniTone.danger,
                                       ),
                                       showDivider: i < _results!.length - 1,
                                       onTap: () {

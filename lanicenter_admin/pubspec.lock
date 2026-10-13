@@ -381,7 +381,7 @@ packages:
     source: path
     version: "2.6.0"
   lani_kyant_glass:
-    dependency: "direct main"
+    dependency: transitive
     description:
       path: "../packages/lani_kyant_glass"
       relative: true
@@ -420,7 +420,7 @@ packages:
     source: hosted
     version: "6.1.0"
   liquid_glass_widgets:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: liquid_glass_widgets
       sha256: cab709fbb39dc2935542f1f8fe0a22974cbcc625a73be6a02d26fbada749a791
