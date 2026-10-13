@@ -831,31 +831,53 @@ export class PromotionsController {
     try {
       const status = String(req.query.status || '').trim().toUpperCase();
       const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
+      // membershipId is a plain string on MembershipPurchase (no Prisma relation yet).
       const rows = await (prisma as any).membershipPurchase.findMany({
         where: status ? { paymentStatus: status } : {},
         orderBy: { createdAt: 'desc' },
         take: limit,
         include: {
           buyer: { select: { id: true, name: true, phone: true, email: true } },
-          membership: { select: { id: true, plan: true, startsAt: true, endsAt: true } }
-        }
+        },
       });
-      const items = rows.map((p: any) => ({
-        id: p.id,
-        buyerId: p.buyerId,
-        buyerName: p.buyer?.name || null,
-        buyerPhone: p.buyer?.phone || null,
-        buyerEmail: p.buyer?.email || null,
-        planId: p.planId,
-        planDays: p.planDays,
-        amountIqd: p.amountIqd,
-        paymentMethod: p.paymentMethod,
-        paymentStatus: p.paymentStatus,
-        membershipId: p.membershipId || null,
-        membershipStartsAt: p.membership?.startsAt || null,
-        membershipEndsAt: p.membership?.endsAt || null,
-        createdAt: p.createdAt
-      }));
+      const membershipIds = [
+        ...new Set(
+          rows
+            .map((p: any) => String(p.membershipId || '').trim())
+            .filter((id: string) => id.length > 0),
+        ),
+      ];
+      const memberships =
+        membershipIds.length > 0
+          ? await (prisma as any).buyerMembership.findMany({
+              where: { id: { in: membershipIds } },
+              select: { id: true, plan: true, startsAt: true, endsAt: true },
+            })
+          : [];
+      const membershipById = new Map<string, any>(
+        memberships.map((m: any) => [String(m.id), m]),
+      );
+      const items = rows.map((p: any) => {
+        const membership = membershipById.get(String(p.membershipId || '')) as
+          | { startsAt?: Date; endsAt?: Date }
+          | undefined;
+        return {
+          id: p.id,
+          buyerId: p.buyerId,
+          buyerName: p.buyer?.name || null,
+          buyerPhone: p.buyer?.phone || null,
+          buyerEmail: p.buyer?.email || null,
+          planId: p.planId,
+          planDays: p.planDays,
+          amountIqd: p.amountIqd,
+          paymentMethod: p.paymentMethod,
+          paymentStatus: p.paymentStatus,
+          membershipId: p.membershipId || null,
+          membershipStartsAt: membership?.startsAt || null,
+          membershipEndsAt: membership?.endsAt || null,
+          createdAt: p.createdAt,
+        };
+      });
       res.json({ items });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to list memberships' });
