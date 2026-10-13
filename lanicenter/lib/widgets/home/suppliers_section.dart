@@ -156,17 +156,26 @@ class _SupplierCardTile extends StatelessWidget {
       onTap: onTap,
       child: SizedBox(
         width: 148,
-        child: DecoratedBox(
-          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme, selected: selected),
-          child: ClipRRect(
-            borderRadius: LaniSurfaces.radius,
+        // Clip + fill share radiusMd — mismatched ClipRRect(radiusXl) painted
+        // white crescent corners on the soft blue header (Honor regression).
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+          child: DecoratedBox(
+            decoration: LaniSurfaces.cardM3(
+              Theme.of(context).colorScheme,
+              selected: selected,
+            ).copyWith(
+              // Shadow outside clip looks wrong; soft fill only inside tile.
+              boxShadow: null,
+              borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   flex: 5,
                   child: ColoredBox(
-                    color: LaniColors.surface,
+                    color: Theme.of(context).colorScheme.secondaryContainer,
                     child: CachedNetworkImage(
                       imageUrl: image,
                       httpHeaders: imageHeaders.isEmpty ? null : imageHeaders,
@@ -196,8 +205,8 @@ class _SupplierCardTile extends StatelessWidget {
                             fontSize: 13,
                             height: 1.25,
                             color: selected
-                                ? LaniColors.primary
-                                : LaniColors.text,
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const Spacer(),
@@ -206,7 +215,9 @@ class _SupplierCardTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                             fontSize: 11,
                           ),

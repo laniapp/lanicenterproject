@@ -308,7 +308,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
           ],
         ),
         const SizedBox(height: 12),
-        // Kit tonal CTA + Google mark — same surface language as LaniSecondaryButton.
+        // Tonal CTA — logo+label as one centered unit (no split Flexible drift).
         LaniSpringTap(
           enabled: enabled,
           onTap: enabled ? _loginWithGoogle : null,
@@ -322,25 +322,21 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
             ),
             child: SizedBox(
               height: LaniSpace.buttonHeight,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+              width: double.infinity,
+              child: Center(
                 child: Directionality(
-                  // Brand buttons keep logo on the left (LTR), even in Kurdish RTL.
                   textDirection: TextDirection.ltr,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(right: 2),
-                        child: _GoogleGMark(size: 22),
-                      ),
+                      const _GoogleGMark(size: 20),
                       const SizedBox(width: 10),
-                      Flexible(
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 240),
                         child: Text(
                           s.tr('continue_with_google'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
                           style: DefaultTextStyle.of(context).style.copyWith(
                                 color: enabled
                                     ? scheme.onSecondaryContainer

@@ -382,11 +382,14 @@ class LaniAppleSegmented extends StatelessWidget {
     required this.labels,
     required this.selectedIndex,
     required this.onChanged,
+    this.height = 40,
   }) : assert(labels.length >= 2 && labels.length <= 4);
 
   final List<String> labels;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
+  /// Touch-friendly height — 40 fits long Kurdish labels without crush.
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -394,12 +397,12 @@ class LaniAppleSegmented extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: LaniAppleMaterials.gray5,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: SizedBox(
-        height: 32,
+        height: height,
         child: Padding(
-          padding: const EdgeInsets.all(2),
+          padding: const EdgeInsets.all(3),
           child: Row(
             children: [
               for (var i = 0; i < labels.length; i++)
@@ -419,18 +422,21 @@ class LaniAppleSegmented extends StatelessWidget {
                         color: i == selectedIndex
                             ? LaniOcean.surface
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(7),
+                        borderRadius: BorderRadius.circular(9),
                         boxShadow: i == selectedIndex
                             ? LaniSurfaces.elevationSoft
                             : null,
                       ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Text(
                         labels[i],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
                           color: i == selectedIndex
                               ? brand
                               : LaniAppleMaterials.label,

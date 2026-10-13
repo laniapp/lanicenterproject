@@ -458,33 +458,23 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         fit: StackFit.expand,
         children: [
           columnShell,
-          Positioned(
-            bottom: scrollTopBottom,
-            right: rtl ? null : NativeGlassTabBar.sideInset + 6,
-            left: rtl ? NativeGlassTabBar.sideInset + 6 : null,
-            child: IgnorePointer(
-              ignoring: !showScrollTop,
-              child: AnimatedScale(
-                scale: showScrollTop ? 1 : 0.78,
-                duration: LaniMotion.normal,
-                curve: LaniCurves.easeOutQuint,
-                child: AnimatedOpacity(
-                  opacity: showScrollTop ? 1 : 0,
-                  duration: LaniMotion.fast,
-                  curve: LaniCurves.easeOutQuint,
-                  child: Semantics(
-                    button: true,
-                    label: 'Back to top',
-                    child: NativeGlassIconButton(
-                      icon: FLucideIcons.chevronUp,
-                      size: 44,
-                      onTap: () => scrollTop?.onPressed(),
-                    ),
-                  ),
+          // Mount only when visible — ghost opacity still painted a white
+          // “tray” strip above the dock on Honor.
+          if (showScrollTop)
+            Positioned(
+              bottom: scrollTopBottom,
+              right: rtl ? null : NativeGlassTabBar.sideInset + 6,
+              left: rtl ? NativeGlassTabBar.sideInset + 6 : null,
+              child: Semantics(
+                button: true,
+                label: 'Back to top',
+                child: NativeGlassIconButton(
+                  icon: FLucideIcons.chevronUp,
+                  size: 44,
+                  onTap: () => scrollTop?.onPressed(),
                 ),
               ),
             ),
-          ),
         ],
       );
     } else {
