@@ -70,7 +70,7 @@ class CircularCategoryGrid extends ConsumerWidget {
                 ),
               ],
             ),
-          if (showHeader) const SizedBox(height: 12),
+          if (showHeader) SizedBox(height: compact ? 8 : 12),
           LayoutBuilder(
             builder: (context, constraints) {
               const cols = 5;
@@ -78,7 +78,7 @@ class CircularCategoryGrid extends ConsumerWidget {
               final cellW = (constraints.maxWidth - (cols - 1) * gap) / cols;
               return Wrap(
                 spacing: gap,
-                runSpacing: compact ? 10 : 14,
+                runSpacing: compact ? 8 : 12,
                 children: [
                   for (var i = 0; i < cats.length; i++)
                     SizedBox(
@@ -280,16 +280,16 @@ class _CircleCat extends StatelessWidget {
               size: compact ? 24 : 27,
             ),
           ),
-          const SizedBox(height: 6),
+          SizedBox(height: compact ? 4 : 6),
           Text(
             label,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: compact ? 11 : 11.5,
+              fontSize: compact ? 10.5 : 11.5,
               fontWeight: FontWeight.w700,
-              height: 1.2,
+              height: 1.15,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),

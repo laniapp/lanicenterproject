@@ -36,11 +36,11 @@ class HomeMarketTabs extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 48,
+      height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const LaniScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(padding, 0, padding, 8),
+        padding: EdgeInsets.symmetric(horizontal: padding),
         itemCount: tabs.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
@@ -49,7 +49,6 @@ class HomeMarketTabs extends StatelessWidget {
           return LaniFilterChip(
             label: tab.$2,
             selected: selected,
-            // Let kit IconTheme color idle/selected — don't force primary on both.
             avatar: Icon(tab.$3, size: 15),
             onSelected: (_) {
               if (selected) return;

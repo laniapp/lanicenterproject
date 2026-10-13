@@ -399,7 +399,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
     // Solid Lani canvas under the bottom nav (Android / iOS <26).
     // iOS 26+ real glass tab refracts whatever content scrolls behind.
     final canvas = ColoredBox(
-      color: Theme.of(context).colorScheme.surface,
+      color: LaniOcean.canvas,
       child: const SizedBox.expand(),
     );
 
@@ -437,7 +437,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         viewPadding: EdgeInsets.zero,
       );
       final columnShell = ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
+        color: LaniOcean.canvas,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

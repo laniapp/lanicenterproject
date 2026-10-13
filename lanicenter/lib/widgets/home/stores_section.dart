@@ -33,7 +33,7 @@ class StoresSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(padding, 24, padding, 8),
+          padding: EdgeInsets.fromLTRB(padding, 14, padding, 8),
           child: Row(
             children: [
               Expanded(

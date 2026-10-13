@@ -52,7 +52,7 @@ class VerticalSwitcher extends ConsumerWidget {
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 8, padding, 4),
+      padding: EdgeInsets.fromLTRB(padding, 4, padding, 2),
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++) ...[

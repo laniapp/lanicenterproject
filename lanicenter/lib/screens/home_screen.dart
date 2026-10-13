@@ -31,7 +31,6 @@ import 'package:lanicenter/widgets/home/suppliers_section.dart';
 import 'package:lanicenter/widgets/home/vertical_switcher.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
-import 'package:lanicenter/widgets/status_bar_blur.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 import 'package:lani_map/lani_map.dart';
 
@@ -258,10 +257,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      // viewPadding top — edge-to-edge zeroes MediaQuery.padding, so SafeArea
-      // alone would still paint under the status bar (red-box overlap).
-      body: StatusBarSafePad(
-        child: RefreshIndicator(
+      // Shell Column already carves status + dock and zeroes page MediaQuery.
+      body: RefreshIndicator(
           color: Theme.of(context).colorScheme.primary,
           onRefresh: () async {
             ref.invalidate(discoveryProvider);
@@ -316,7 +313,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
 
             SliverToBoxAdapter(
-              child: CircularCategoryGrid(categories: cats),
+              child: CircularCategoryGrid(categories: cats, compact: true),
             ),
 
             const SliverToBoxAdapter(child: DealsRail()),
@@ -564,7 +561,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
           ],
-        ),
         ),
       ),
     );
