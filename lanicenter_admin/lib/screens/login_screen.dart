@@ -273,6 +273,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             LaniTextField(
                               controller: _totp,
                               keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) {
+                                if (!_busy) {
+                                  _phoneMode ? _submitPhone() : _submitPassword();
+                                }
+                              },
                               label: stringsAsync.tr('otp_code'),
                             ),
                           ] else if (_phoneMode) ...[
@@ -320,6 +326,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               LaniTextField(
                                 controller: _otp,
                                 keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) {
+                                  if (!_busy) _submitPhone();
+                                },
                                 label: stringsAsync.tr('otp_code'),
                               ),
                               if (_debugHint != null)
@@ -335,22 +345,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             LaniTextField(
                               controller: _email,
                               keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
                               label: stringsAsync.tr('email'),
                             ),
                             const SizedBox(height: LaniTokens.space3),
                             LaniTextField(
                               controller: _pass,
                               obscure: true,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) {
+                                if (!_busy) _submitPassword();
+                              },
                               label: stringsAsync.tr('password'),
                             ),
                           ],
                           if (_error != null) ...[
                             const SizedBox(height: LaniTokens.space3),
-                            Text(
-                              _error!,
-                              style: TextStyle(
-                                color: context.theme.colors.destructive,
-                                fontSize: 13,
+                            LaniPanel(
+                              padding: const EdgeInsets.all(LaniTokens.space3),
+                              child: Text(
+                                _error!,
+                                style: TextStyle(
+                                  color: context.theme.colors.destructive,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -366,7 +385,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 : (_phoneMode &&
                                         !_otpSent &&
                                         _channel != 'sms'
-                                    ? stringsAsync.tr('continue_with_messenger')
+                                    ? stringsAsync
+                                        .tr('continue_with_messenger')
                                     : stringsAsync.tr('continue_btn')),
                           ),
                           if (_mfaStep || (_phoneMode && _otpSent)) ...[

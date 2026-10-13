@@ -300,7 +300,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
               SliverToBoxAdapter(
-                child: Column(
+                child: LaniFadeRise(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
@@ -314,6 +315,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       AdminStatGrid(children: kpis),
                     ],
                   ),
+                ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
               SliverToBoxAdapter(
@@ -378,7 +380,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ],
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
               SliverToBoxAdapter(
-                child: MoneySnapshot(
+                child: LaniFadeRise(
+                  delay: const Duration(milliseconds: 80),
+                  child: MoneySnapshot(
                     title: strings.tr('money_snapshot'),
                     openFinanceLabel: strings.tr('open_finance'),
                     heldLabel: strings.tr('held_escrow'),
@@ -388,6 +392,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     money: money,
                     onOpenFinance: () => context.go('/finance'),
                   ),
+                ),
               ),
               if (data.topSellers.isNotEmpty) ...[
                 const SliverToBoxAdapter(child: SizedBox(height: 20)),

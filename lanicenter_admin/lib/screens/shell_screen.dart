@@ -302,47 +302,15 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       out.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 2, left: 6, right: 6),
-          child: Material(
-            color: sel ? LaniStaff.primarySoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(LaniTokens.radiusMd),
-            clipBehavior: Clip.antiAlias,
-            child: LaniSpringTap(
-              onTap: () => onSelect(i),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: desktop && !compact ? 12 : 8,
-                  vertical: 10,
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      item.icon,
-                      color:
-                          sel ? LaniStaff.primary : colors.mutedForeground,
-                      size: 22,
-                    ),
-                    if (desktop && !compact) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          _label(strings, item),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: sel
-                                ? colors.foreground
-                                : colors.mutedForeground,
-                            fontWeight:
-                                sel ? FontWeight.w700 : FontWeight.w500,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+          child: _RailNavTile(
+            selected: sel,
+            desktop: desktop,
+            compact: compact,
+            icon: item.icon,
+            label: _label(strings, item),
+            muted: colors.mutedForeground,
+            foreground: colors.foreground,
+            onTap: () => onSelect(i),
           ),
         ),
       );
@@ -672,20 +640,20 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              color: colors.card,
-              border: Border(right: BorderSide(color: colors.border)),
+              color: LaniOcean.surface,
+              border: Border(right: BorderSide(color: LaniOcean.line)),
             ),
             child: SizedBox(
               width: railWidth,
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
                     child: desktop
                         ? Row(
                             children: [
                               const LaniBrandMark(
-                                size: 32,
+                                size: 34,
                                 brand: LaniAppBrand.staff,
                                 color: LaniStaff.primary,
                                 radius: 10,
@@ -701,17 +669,18 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: colors.foreground,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 13.5,
+                                        letterSpacing: -0.2,
                                       ),
                                     ),
                                     Text(
                                       strings.tr('ops_badge'),
                                       style: const TextStyle(
                                         color: LaniStaff.primary,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 11,
-                                        letterSpacing: 0.4,
+                                        letterSpacing: 0.35,
                                       ),
                                     ),
                                   ],
@@ -808,6 +777,103 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Desktop rail row with hover + selected accent (staff rose).
+class _RailNavTile extends StatefulWidget {
+  const _RailNavTile({
+    required this.selected,
+    required this.desktop,
+    required this.compact,
+    required this.icon,
+    required this.label,
+    required this.muted,
+    required this.foreground,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final bool desktop;
+  final bool compact;
+  final IconData icon;
+  final String label;
+  final Color muted;
+  final Color foreground;
+  final VoidCallback onTap;
+
+  @override
+  State<_RailNavTile> createState() => _RailNavTileState();
+}
+
+class _RailNavTileState extends State<_RailNavTile> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = widget.selected;
+    final bg = sel
+        ? LaniStaff.primarySoft
+        : (_hover ? LaniStaff.primarySoft2.withValues(alpha: 0.55) : Colors.transparent);
+    final iconColor = sel ? LaniStaff.primary : widget.muted;
+    final textColor = sel ? widget.foreground : widget.muted;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      cursor: SystemMouseCursors.click,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+        clipBehavior: Clip.antiAlias,
+        child: LaniTapScale(
+          onTap: widget.onTap,
+          child: Stack(
+            children: [
+              if (sel)
+                Positioned(
+                  left: 0,
+                  top: 8,
+                  bottom: 8,
+                  child: Container(
+                    width: 3,
+                    decoration: BoxDecoration(
+                      color: LaniStaff.primary,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.desktop && !widget.compact ? 12 : 8,
+                  vertical: widget.desktop ? 9 : 10,
+                ),
+                child: Row(
+                  children: [
+                    Icon(widget.icon, color: iconColor, size: 21),
+                    if (widget.desktop && !widget.compact) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          widget.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: textColor,
+                            fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

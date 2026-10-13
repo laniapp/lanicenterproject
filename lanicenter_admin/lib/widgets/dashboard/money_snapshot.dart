@@ -31,13 +31,9 @@ class MoneySnapshot extends StatelessWidget {
     final nf = NumberFormat.decimalPattern();
     Widget cell(String label, String value, {bool hot = false}) {
       return Expanded(
-        child: Container(
+        child: LaniPanel(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: hot ? LaniStaff.primarySoft : colors.background,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colors.border),
-          ),
+          selected: hot,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

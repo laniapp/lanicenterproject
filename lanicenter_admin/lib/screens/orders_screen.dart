@@ -173,7 +173,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               onRetry: () => ref.invalidate(ordersProvider(_f)),
               builder: (items) {
                 if (items.isEmpty) {
-                  return Center(child: Text(s.tr('empty')));
+                  return LaniEmptyBody(
+                    message: s.tr('empty'),
+                    lottie: LaniLottieAsset.emptyResults,
+                  );
                 }
                 return ListView(
                   padding: const EdgeInsets.only(bottom: 16),
