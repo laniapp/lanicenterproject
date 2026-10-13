@@ -641,7 +641,10 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           DecoratedBox(
             decoration: BoxDecoration(
               color: LaniOcean.surface,
-              border: Border(right: BorderSide(color: LaniOcean.line)),
+              // `end` faces the content pane in both LTR and RTL.
+              border: BorderDirectional(
+                end: BorderSide(color: LaniOcean.line),
+              ),
             ),
             child: SizedBox(
               width: railWidth,
@@ -833,8 +836,8 @@ class _RailNavTileState extends State<_RailNavTile> {
           child: Stack(
             children: [
               if (sel)
-                Positioned(
-                  left: 0,
+                PositionedDirectional(
+                  start: 0,
                   top: 8,
                   bottom: 8,
                   child: Container(
@@ -846,9 +849,11 @@ class _RailNavTileState extends State<_RailNavTile> {
                   ),
                 ),
               Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: widget.desktop && !widget.compact ? 12 : 8,
-                  vertical: widget.desktop ? 9 : 10,
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  widget.desktop && !widget.compact ? 14 : 8,
+                  widget.desktop ? 9 : 10,
+                  widget.desktop && !widget.compact ? 12 : 8,
+                  widget.desktop ? 9 : 10,
                 ),
                 child: Row(
                   children: [

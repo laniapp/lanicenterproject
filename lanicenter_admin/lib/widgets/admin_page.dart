@@ -225,10 +225,10 @@ class AdminPage extends StatelessWidget {
       childPad: false,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          pad,
-          phone ? 12 : (desktop ? 14 : 16),
-          pad,
-          phone ? 12 : (desktop ? 14 : 16),
+          desktop ? pad + 4 : pad,
+          phone ? 12 : (desktop ? 16 : 16),
+          desktop ? pad + 4 : pad,
+          phone ? 12 : (desktop ? 16 : 16),
         ),
         child: child,
       ),
@@ -255,7 +255,9 @@ class AdminStatGrid extends StatelessWidget {
                     ? 2
                     : 1;
         const gap = 12.0;
-        final tileW = (w - gap * (cols - 1)) / cols;
+        // Floor so Wrap never overflows by a sub-pixel and clips the last tile.
+        final tileW =
+            ((w - gap * (cols - 1)) / cols).floorToDouble().clamp(0.0, w);
         return Wrap(
           spacing: gap,
           runSpacing: gap,

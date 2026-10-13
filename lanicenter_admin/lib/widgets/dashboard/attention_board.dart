@@ -63,7 +63,8 @@ class AttentionBoard extends StatelessWidget {
                         ? 2
                         : 1;
             const gap = 10.0;
-            final tileW = (w - gap * (cols - 1)) / cols;
+            final tileW =
+                ((w - gap * (cols - 1)) / cols).floorToDouble().clamp(0.0, w);
             return Wrap(
               spacing: gap,
               runSpacing: gap,
@@ -106,12 +107,14 @@ class _AttentionTile extends StatelessWidget {
     final colors = context.theme.colors;
     final hot = data.count > 0;
     final accent = hot ? LaniStaff.primary : colors.mutedForeground;
+    // Match LaniPanel radiusMd — radiusLg ClipRRect was cutting icons/corners.
+    const radius = LaniSpace.radiusMd;
     return LaniPanel(
       padding: EdgeInsets.zero,
       child: LaniSpringTap(
         onTap: data.onTap,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(LaniSpace.radiusLg),
+          borderRadius: BorderRadius.circular(radius),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,12 +137,12 @@ class _AttentionTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Icon(data.icon, size: 22, color: accent),
+                            width: 40,
+                            height: 40,
+                            child: Icon(data.icon, size: 20, color: accent),
                           ),
                         ),
-                        const SizedBox(width: 14),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,14 +176,13 @@ class _AttentionTile extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Transform.flip(
-                          flipX: Directionality.of(context) == TextDirection.rtl,
-                          child: Icon(
-                            FLucideIcons.chevronRight,
-                            color: colors.mutedForeground,
-                            size: 22,
-                          ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? FLucideIcons.chevronLeft
+                              : FLucideIcons.chevronRight,
+                          color: colors.mutedForeground,
+                          size: 18,
                         ),
                       ],
                     ),

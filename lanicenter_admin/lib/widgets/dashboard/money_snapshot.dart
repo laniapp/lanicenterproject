@@ -31,29 +31,39 @@ class MoneySnapshot extends StatelessWidget {
     final nf = NumberFormat.decimalPattern();
     Widget cell(String label, String value, {bool hot = false}) {
       return Expanded(
-        child: LaniPanel(
-          padding: const EdgeInsets.all(12),
-          selected: hot,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: colors.mutedForeground,
-                  fontWeight: FontWeight.w600,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: hot ? LaniStaff.primarySoft : LaniOcean.fieldFill,
+            borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: colors.mutedForeground,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                value,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: colors.foreground,
-                    ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colors.foreground,
+                      ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -62,80 +72,82 @@ class MoneySnapshot extends StatelessWidget {
     return LaniPanel(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: colors.foreground,
-                        ),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.foreground,
+                      ),
+                ),
+              ),
+              LaniOutlineButton(
+                expand: false,
+                size: FButtonSizeVariant.sm,
+                label: openFinanceLabel,
+                onPress: onOpenFinance,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, c) {
+              final wide = c.maxWidth >= 720;
+              final row1 = Row(
+                children: [
+                  cell(
+                    heldLabel,
+                    '${money.heldCount} · ${nf.format(money.heldNetIqd.round())}',
+                    hot: money.heldCount > 0,
                   ),
-                ),
-                LaniOutlineButton(
-                  expand: false,
-                  size: FButtonSizeVariant.sm,
-                  label: openFinanceLabel,
-                  onPress: onOpenFinance,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            LayoutBuilder(
-              builder: (context, c) {
-                final wide = c.maxWidth >= 720;
-                final row1 = Row(
+                  const SizedBox(width: 8),
+                  cell(
+                    releasableLabel,
+                    '${money.releasableCount} · ${nf.format(money.releasableNetIqd.round())}',
+                    hot: money.releasableCount > 0,
+                  ),
+                ],
+              );
+              final row2 = Row(
+                children: [
+                  cell(
+                    pendingPayoutsLabel,
+                    '${money.pendingPayoutCount} · ${nf.format(money.pendingPayoutIqd.round())}',
+                    hot: money.pendingPayoutCount > 0,
+                  ),
+                  const SizedBox(width: 8),
+                  cell(
+                    feeRevenueLabel,
+                    nf.format(money.feeRevenueIqd.round()),
+                  ),
+                ],
+              );
+              if (wide) {
+                return Row(
                   children: [
-                    cell(
-                      heldLabel,
-                      '${money.heldCount} · ${nf.format(money.heldNetIqd.round())}',
-                      hot: money.heldCount > 0,
-                    ),
+                    Expanded(child: row1),
                     const SizedBox(width: 8),
-                    cell(
-                      releasableLabel,
-                      '${money.releasableCount} · ${nf.format(money.releasableNetIqd.round())}',
-                      hot: money.releasableCount > 0,
-                    ),
+                    Expanded(child: row2),
                   ],
                 );
-                final row2 = Row(
-                  children: [
-                    cell(
-                      pendingPayoutsLabel,
-                      '${money.pendingPayoutCount} · ${nf.format(money.pendingPayoutIqd.round())}',
-                      hot: money.pendingPayoutCount > 0,
-                    ),
-                    const SizedBox(width: 8),
-                    cell(
-                      feeRevenueLabel,
-                      nf.format(money.feeRevenueIqd.round()),
-                    ),
-                  ],
-                );
-                if (wide) {
-                  return Row(
-                    children: [
-                      Expanded(child: row1),
-                      const SizedBox(width: 8),
-                      Expanded(child: row2),
-                    ],
-                  );
-                }
-                return Column(
-                  children: [
-                    row1,
-                    const SizedBox(height: 8),
-                    row2,
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
+              }
+              return Column(
+                children: [
+                  row1,
+                  const SizedBox(height: 8),
+                  row2,
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

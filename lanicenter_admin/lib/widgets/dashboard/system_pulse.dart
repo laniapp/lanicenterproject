@@ -43,28 +43,39 @@ class SystemPulse extends StatelessWidget {
 
     Widget chip(String label, String value) {
       return Expanded(
-        child: LaniPanel(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  color: LaniTokens.muted,
-                  fontWeight: FontWeight.w600,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: LaniOcean.fieldFill,
+            borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: LaniTokens.muted,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       );
@@ -81,6 +92,8 @@ class SystemPulse extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -119,22 +132,44 @@ class SystemPulse extends StatelessWidget {
                 style: TextStyle(color: LaniTokens.danger, fontSize: 12),
               ),
             ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              chip(orders24hLabel, '${h['ordersLast24h'] ?? 0}'),
-              const SizedBox(width: 8),
-              chip(
-                failedPaymentsLabel,
-                '${h['failedOrExceptionPayments'] ?? 0}',
-              ),
-              const SizedBox(width: 8),
-              chip(pendingPayoutsLabel, '${h['pendingPayouts'] ?? 0}'),
-            ],
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, c) {
+              final chips = [
+                chip(orders24hLabel, '${h['ordersLast24h'] ?? 0}'),
+                chip(
+                  failedPaymentsLabel,
+                  '${h['failedOrExceptionPayments'] ?? 0}',
+                ),
+                chip(pendingPayoutsLabel, '${h['pendingPayouts'] ?? 0}'),
+              ];
+              if (c.maxWidth < 520) {
+                return Column(
+                  children: [
+                    for (var i = 0; i < chips.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      chips[i],
+                    ],
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  chips[0],
+                  const SizedBox(width: 8),
+                  chips[1],
+                  const SizedBox(width: 8),
+                  chips[2],
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             '$settlementJobLabel: $jobText',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 12,
               color: LaniTokens.muted,
