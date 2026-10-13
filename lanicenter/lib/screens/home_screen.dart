@@ -256,7 +256,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      // Match shell canvas so leftover viewport never reads as a white band.
+      backgroundColor: LaniOcean.canvas,
       // Shell Column already carves status + dock and zeroes page MediaQuery.
       body: RefreshIndicator(
           color: Theme.of(context).colorScheme.primary,
@@ -275,7 +276,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: ColoredBox(
-                  color: Theme.of(context).colorScheme.surface,
+                  color: LaniOcean.canvas,
                   child: Column(
                     children: [
                       VerticalSwitcher(
@@ -487,8 +488,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
 
-            // Catalog grid — keep empty fill modest so it never paints a tall
-            // white void above the bottom dock on home.
+            // Catalog grid — omit idle empty fill (discovery rails already show).
             ...CatalogGridSlivers.build(
               context: context,
               ref: ref,
@@ -500,6 +500,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onClearSearch: () => ref.read(filterProvider.notifier).setQuery(''),
               onAddToCart: _addToCart,
               fillHeight: 120,
+              omitIdleEmptyFill: true,
             ),
 
             // Stores then compact suppliers (lower — not on product cards)

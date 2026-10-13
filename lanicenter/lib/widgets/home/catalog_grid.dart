@@ -64,21 +64,26 @@ class CatalogGridSlivers {
     required ValueChanged<Product> onAddToCart,
     bool showResultCount = true,
     double fillHeight = 280,
+    /// Home already has discovery rails — skip tall empty fill (white void).
+    bool omitIdleEmptyFill = false,
   }) {
     SliverToBoxAdapter fill(Widget child) =>
         SliverToBoxAdapter(child: SizedBox(height: fillHeight, child: child));
 
     return catalog.when(
       loading: () => [
-        SliverPadding(
-          padding: EdgeInsets.symmetric(horizontal: pad),
-          sliver: SliverToBoxAdapter(
-            child: SizedBox(
-              height: fillHeight.clamp(280.0, 520.0),
-              child: ProductGridShimmer(columns: cols),
+        if (!omitIdleEmptyFill)
+          SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: pad),
+            sliver: SliverToBoxAdapter(
+              child: SizedBox(
+                height: fillHeight.clamp(160.0, 520.0),
+                child: ProductGridShimmer(columns: cols),
+              ),
             ),
-          ),
-        ),
+          )
+        else
+          const SliverToBoxAdapter(child: SizedBox.shrink()),
       ],
       error: (e, _) => [
         fill(
@@ -94,6 +99,9 @@ class CatalogGridSlivers {
           final searching = ref.read(filterProvider).searchActive;
           // Soft refresh / AI in-flight: don't paint empty-state over a load.
           if (feed.loadingMore) {
+            if (omitIdleEmptyFill) {
+              return [const SliverToBoxAdapter(child: SizedBox.shrink())];
+            }
             return [
               fill(
                 Padding(
@@ -102,6 +110,10 @@ class CatalogGridSlivers {
                 ),
               ),
             ];
+          }
+          // Home: discovery/special already filled the feed — no idle void.
+          if (omitIdleEmptyFill && !searching) {
+            return [const SliverToBoxAdapter(child: SizedBox.shrink())];
           }
           return [
             fill(

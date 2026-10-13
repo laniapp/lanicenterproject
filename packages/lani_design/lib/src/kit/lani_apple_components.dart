@@ -377,7 +377,8 @@ class LaniAppleSearchField extends StatelessWidget {
 
 /// Simple 2–4 segment control — soft Ocean track, sliding white thumb.
 ///
-/// Pass [pageController] so the thumb tracks a [PageView] drag continuously.
+/// Geometry is always LTR (index 0 = left) so [PageView] + thumb never invert
+/// under RTL app direction. Pass [pageController] to track page drag.
 class LaniAppleSegmented extends StatelessWidget {
   const LaniAppleSegmented({
     super.key,
@@ -393,28 +394,31 @@ class LaniAppleSegmented extends StatelessWidget {
   final ValueChanged<int> onChanged;
   /// Touch-friendly height — 40 fits long Kurdish labels without crush.
   final double height;
-  /// When set, thumb follows continuous page offset.
+  /// When set, thumb follows continuous page offset (same control as discrete).
   final PageController? pageController;
+
+  static const _thumbDuration = Duration(milliseconds: 220);
 
   @override
   Widget build(BuildContext context) {
     final brand = LaniBrandTokens.primary;
     final count = labels.length;
+    final page = pageController;
 
-    Widget buildTrack(double page) {
+    Widget buildTrack(double pageValue, {required bool dragging}) {
       return LayoutBuilder(
         builder: (context, constraints) {
           final cellW = constraints.maxWidth / count;
-          final clamped = page.clamp(0.0, (count - 1).toDouble());
+          final clamped = pageValue.clamp(0.0, (count - 1).toDouble());
+          final active = clamped.round().clamp(0, count - 1);
           return Stack(
             fit: StackFit.expand,
             children: [
-              AnimatedPositionedDirectional(
-                duration: pageController == null
-                    ? const Duration(milliseconds: 220)
-                    : Duration.zero,
+              // Physical left — never Directional (avoids RTL invert).
+              AnimatedPositioned(
+                duration: dragging ? Duration.zero : _thumbDuration,
                 curve: Curves.easeOutCubic,
-                start: clamped * cellW,
+                left: clamped * cellW,
                 top: 0,
                 bottom: 0,
                 width: cellW,
@@ -449,7 +453,7 @@ class LaniAppleSegmented extends StatelessWidget {
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                                 height: 1.1,
-                                color: i == clamped.round()
+                                color: i == active
                                     ? brand
                                     : LaniAppleMaterials.label,
                               ),
@@ -466,27 +470,33 @@ class LaniAppleSegmented extends StatelessWidget {
       );
     }
 
-    final page = pageController;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: LaniBrandTokens.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: SizedBox(
-        height: height,
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: page == null
-              ? buildTrack(selectedIndex.toDouble())
-              : AnimatedBuilder(
-                  animation: page,
-                  builder: (context, _) {
-                    final p = page.hasClients
-                        ? (page.page ?? page.initialPage.toDouble())
-                        : selectedIndex.toDouble();
-                    return buildTrack(p);
-                  },
-                ),
+    // Force LTR geometry so both auth sliders match PageView indices.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: LaniBrandTokens.primary.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: SizedBox(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: page == null
+                ? buildTrack(selectedIndex.toDouble(), dragging: false)
+                : AnimatedBuilder(
+                    animation: page,
+                    builder: (context, _) {
+                      final has = page.hasClients;
+                      final p = has
+                          ? (page.page ?? page.initialPage.toDouble())
+                          : selectedIndex.toDouble();
+                      // Mid-drag → snap thumb to offset; settled → ease.
+                      final dragging = has && (p - p.round()).abs() > 0.001;
+                      return buildTrack(p, dragging: dragging);
+                    },
+                  ),
+          ),
         ),
       ),
     );

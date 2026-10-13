@@ -79,8 +79,8 @@ class LaniFabNav extends StatelessWidget {
       barHeight + systemBottomInset(context) + dockGap;
 
   static double contentBottomPadding(BuildContext context) {
-    // Soft gap under last content; shell Column already owns the dock.
-    return 16;
+    // Minimal breath — shell Column already owns the full dock height.
+    return 8;
   }
 
   static double dockTopFromBottom(BuildContext context) =>

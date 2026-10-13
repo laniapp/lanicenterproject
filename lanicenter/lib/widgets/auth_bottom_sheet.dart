@@ -995,7 +995,9 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
 
   @override
   Widget build(BuildContext context) {
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // Segment + PageView stay LTR-indexed (0=left) so the thumb never inverts
+    // under RTL app Directionality. Forms restore the app text direction.
+    final appDir = Directionality.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1012,27 +1014,34 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
         ),
         const SizedBox(height: 12),
         Expanded(
-          child: PageView(
-            controller: _pages,
-            // Match segment Row: index 0 at start (right in RTL).
-            reverse: rtl,
-            // Clamping is cheaper than bouncing overscroll glow on Android.
-            physics: const ClampingScrollPhysics(),
-            allowImplicitScrolling: false,
-            onPageChanged: (i) {
-              _page = i;
-              if (widget.tabIndex != i) widget.onSelect(i);
-            },
-            children: [
-              _KeepAlivePage(
-                key: const ValueKey('login'),
-                child: widget.loginTab,
-              ),
-              _KeepAlivePage(
-                key: const ValueKey('register'),
-                child: widget.registerTab,
-              ),
-            ],
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: PageView(
+              controller: _pages,
+              // Never reverse — must match LaniAppleSegmented LTR geometry.
+              physics: const ClampingScrollPhysics(),
+              allowImplicitScrolling: false,
+              onPageChanged: (i) {
+                _page = i;
+                if (widget.tabIndex != i) widget.onSelect(i);
+              },
+              children: [
+                _KeepAlivePage(
+                  key: const ValueKey('login'),
+                  child: Directionality(
+                    textDirection: appDir,
+                    child: widget.loginTab,
+                  ),
+                ),
+                _KeepAlivePage(
+                  key: const ValueKey('register'),
+                  child: Directionality(
+                    textDirection: appDir,
+                    child: widget.registerTab,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
