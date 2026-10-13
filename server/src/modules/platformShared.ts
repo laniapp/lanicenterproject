@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../db.js';
+import { OPS_DENIED, opsSessionAllowed } from './opsPrincipals.js';
 
 export const clientIp = (req: Request) => {
   const xf = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
@@ -32,11 +33,8 @@ export const writePlatformAudit = async (
 
 export const requirePlatformOwner = (req: Request, res: Response): boolean => {
   const actor = (req as any).PlatformOperator;
-  if (actor?.role !== 'OWNER') {
-    res.status(403).json({
-      error: 'Only platform OWNER can perform this action',
-      errorKey: 'err_only_platform_owner_staff'
-    });
+  if (!opsSessionAllowed(actor)) {
+    res.status(403).json({ ...OPS_DENIED });
     return false;
   }
   return true;
@@ -46,14 +44,11 @@ export const requirePlatformOwner = (req: Request, res: Response): boolean => {
 export const platformHasPermission = (req: Request, key: string): boolean => {
   const actor = (req as any).PlatformOperator;
   if (!actor) return false;
+  // Staff has no ops permission. Only allowlisted active owners pass.
+  if (!opsSessionAllowed(actor)) return false;
   if (actor.role === 'OWNER') return true;
   const perms: string[] = Array.isArray(actor.permissions) ? actor.permissions : [];
   if (perms.includes('*') || perms.includes(key)) return true;
-  // STAFF defaults: read-ish access for common ops
-  if (actor.role === 'STAFF') {
-    if (key.endsWith('.read')) return true;
-    if (key === 'orders.write' || key === 'buyers.write' || key === 'catalog.write') return true;
-  }
   return false;
 };
 

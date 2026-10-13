@@ -141,11 +141,19 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
   }
 
   Future<void> _toggle(PlatformOperator o) async {
+    final s = ref.read(stringsProvider).valueOrNull;
     try {
-      await ref
+      final pending = await ref
           .read(platformApiProvider)
           .setOwnerActive(o.id, isActive: !o.isActive);
       ref.invalidate(ownersProvider);
+      if (!mounted) return;
+      if (pending != null && pending.isNotEmpty) {
+        ApiErrors.showMessage(
+          context,
+          s?.tr('err_ops_reactivate_pending') ?? pending,
+        );
+      }
     } catch (e) {
       if (mounted) ApiErrors.showSnack(context, ref, e);
     }

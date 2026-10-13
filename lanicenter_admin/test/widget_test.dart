@@ -55,7 +55,8 @@ void main() {
         labelKey: 'orders',
         anyPermission: const ['orders.read', 'orders.write'],
       );
-      expect(orders.visibleFor(staff), isTrue);
+      // Staff has no ops navigation after the office door.
+      expect(orders.visibleFor(staff), isFalse);
       expect(
         orders.visibleFor(
           PlatformOperator.fromJson({
@@ -69,6 +70,24 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('inactive owner has no ops navigation', () {
+      final inactive = PlatformOperator.fromJson({
+        'id': '9',
+        'email': 'rand.bahadinpsn@gmail.com',
+        'name': 'Rand',
+        'role': 'OWNER',
+        'isActive': false,
+        'permissions': <String>[],
+      });
+      final dash = AdminNavItem(
+        id: 'dashboard',
+        path: '/',
+        icon: Icons.home,
+        labelKey: 'dashboard',
+      );
+      expect(dash.visibleFor(inactive), isFalse);
     });
 
     test('indexOfPath matches suppliers aliases', () {
