@@ -253,8 +253,9 @@ class PlatformApi {
       ApiConstants.platformOwnerActive(id),
       data: {'isActive': isActive},
       // 202 = one approval recorded; still pending the other owner.
-      validateStatus: (code) =>
-          code != null && code >= 200 && code < 300,
+      options: Options(
+        validateStatus: (code) => code != null && code >= 200 && code < 300,
+      ),
     );
     final data = res.data;
     if (data is Map &&
