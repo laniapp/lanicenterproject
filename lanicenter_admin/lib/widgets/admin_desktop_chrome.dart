@@ -31,6 +31,12 @@ class _AdminDesktopChromeState extends State<AdminDesktopChrome>
     if (!isDesktopOs) return;
     windowManager.addListener(this);
     _refreshMaximized();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+        await windowManager.setAsFrameless();
+      } catch (_) {}
+    });
   }
 
   @override

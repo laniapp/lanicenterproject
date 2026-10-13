@@ -52,18 +52,30 @@ class DesktopWindow {
       if (hasPos) {
         await windowManager.setPosition(Offset(x, y));
       }
-      await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
-      await windowManager.setBackgroundColor(const Color(0xFFF2F2F7));
+      await _enforceLaniChrome();
       await applyMode(mode, persist: false);
       await windowManager.show();
       await windowManager.focus();
+      // Re-assert after show — Windows sometimes restores the caption.
+      await _enforceLaniChrome();
     });
+  }
+
+  static Future<void> _enforceLaniChrome() async {
+    await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+    await windowManager.setBackgroundColor(const Color(0xFFF2F2F7));
+    try {
+      // Removes the native caption completely; LaniDesktopTitleBar owns chrome.
+      await windowManager.setAsFrameless();
+      await windowManager.setResizable(true);
+      await windowManager.setHasShadow(true);
+    } catch (_) {}
   }
 
   static Future<void> applyMode(String mode, {bool persist = true}) async {
     if (!isDesktopOs) return;
     // Never restore OS title bar — custom Lani chrome only.
-    await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+    await _enforceLaniChrome();
     if (mode == desktopModeBorderless) {
       await windowManager.setFullScreen(true);
     } else {

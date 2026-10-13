@@ -50,97 +50,102 @@ class LaniDesktopTitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: LaniOcean.surface,
-      elevation: 0,
-      child: SizedBox(
-        height: kLaniDesktopTitleBarHeight,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: LaniOcean.surface,
-            border: Border(
-              bottom: BorderSide(color: LaniOcean.line.withValues(alpha: 0.65)),
-            ),
-          ),
-          child: Row(
-            children: [
-              // Brand accent strip — Lani, not OS.
-              ColoredBox(
-                color: _accent,
-                child: const SizedBox(width: 3, height: double.infinity),
+    // Window chrome is always LTR — min/max/close stay on the physical right.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Material(
+        color: LaniOcean.surface,
+        elevation: 0,
+        child: SizedBox(
+          height: kLaniDesktopTitleBarHeight,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: LaniOcean.surface,
+              border: Border(
+                bottom: BorderSide(color: LaniOcean.line.withValues(alpha: 0.65)),
               ),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanStart: onDragStart == null ? null : (_) => onDragStart!(),
-                  onDoubleTap: onDoubleTap ?? onToggleMaximize,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 10, end: 8),
-                    child: Row(
-                      children: [
-                        if (showBrandMark) ...[
-                          LaniBrandMark(
-                            size: 18,
-                            brand: brand,
-                            color: _accent,
-                            radius: 5,
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.15,
-                              color: scheme.onSurface,
+            ),
+            child: Row(
+              children: [
+                // Brand accent strip — Lani, not OS.
+                ColoredBox(
+                  color: _accent,
+                  child: const SizedBox(width: 3, height: double.infinity),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanStart:
+                        onDragStart == null ? null : (_) => onDragStart!(),
+                    onDoubleTap: onDoubleTap ?? onToggleMaximize,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 10, right: 8),
+                      child: Row(
+                        children: [
+                          if (showBrandMark) ...[
+                            LaniBrandMark(
+                              size: 18,
+                              brand: brand,
+                              color: _accent,
+                              radius: 5,
                             ),
-                          ),
-                        ),
-                        if (subtitle != null && subtitle!.isNotEmpty) ...[
-                          const SizedBox(width: 8),
+                            const SizedBox(width: 8),
+                          ],
                           Flexible(
                             child: Text(
-                              subtitle!,
+                              title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: _accent,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.15,
+                                color: scheme.onSurface,
                               ),
                             ),
                           ),
+                          if (subtitle != null && subtitle!.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                subtitle!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: _accent,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              ...trailing,
-              _WindowChromeButton(
-                tooltip: 'Minimize',
-                icon: FLucideIcons.minus,
-                onPressed: onMinimize,
-              ),
-              _WindowChromeButton(
-                tooltip: isMaximized ? 'Restore' : 'Maximize',
-                icon: isMaximized
-                    ? FLucideIcons.copyMinus
-                    : FLucideIcons.square,
-                onPressed: onToggleMaximize,
-              ),
-              _WindowChromeButton(
-                tooltip: 'Close',
-                icon: FLucideIcons.x,
-                danger: true,
-                onPressed: onClose,
-              ),
-              const SizedBox(width: 4),
-            ],
+                ...trailing,
+                _WindowChromeButton(
+                  tooltip: 'Minimize',
+                  icon: FLucideIcons.minus,
+                  onPressed: onMinimize,
+                ),
+                _WindowChromeButton(
+                  tooltip: isMaximized ? 'Restore' : 'Maximize',
+                  icon: isMaximized
+                      ? FLucideIcons.copyMinus
+                      : FLucideIcons.square,
+                  onPressed: onToggleMaximize,
+                ),
+                _WindowChromeButton(
+                  tooltip: 'Close',
+                  icon: FLucideIcons.x,
+                  danger: true,
+                  onPressed: onClose,
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
           ),
         ),
       ),
