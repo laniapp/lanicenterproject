@@ -20,6 +20,7 @@ dependencies:
   dio: ^5.8.0+1
   flutter_secure_storage: ^9.2.4
   shared_preferences: ^2.5.3
+  window_manager: ^0.3.8
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1
   shimmer: ^3.0.0

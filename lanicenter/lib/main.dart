@@ -20,11 +20,13 @@ import 'package:lanicenter/l10n/ckb_material_localizations.dart';
 import 'package:lanicenter/l10n/ckb_widgets_localizations.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/screens/onboarding_screen.dart';
+import 'package:lanicenter/services/desktop_window.dart';
 import 'package:lanicenter/services/funnel_analytics.dart';
 import 'package:lanicenter/services/local_push_service.dart';
 import 'package:lanicenter/services/push_bootstrap.dart';
 import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
+import 'package:lanicenter/widgets/buyer_desktop_chrome.dart';
 import 'package:lanicenter/widgets/lani_system_back.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
@@ -41,10 +43,13 @@ Future<void> main() async {
       // Clean URLs on lanicenter.com (/product/123 instead of /#/product/123).
       usePathUrlStrategy();
       await dotenv.load(fileName: '.env');
-      // Buyer UI is phone-portrait only (also enforced in AndroidManifest + Info.plist).
-      await SystemChrome.setPreferredOrientations(const [
-        DeviceOrientation.portraitUp,
-      ]);
+      await DesktopWindow.init(title: 'Lani Center');
+      // Phone-portrait only on mobile; desktop stays free to resize.
+      if (!isDesktopOs) {
+        await SystemChrome.setPreferredOrientations(const [
+          DeviceOrientation.portraitUp,
+        ]);
+      }
       // Prefer continuous high-Hz rendering where the panel allows (ProMotion / 90–120).
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       SystemChrome.setSystemUIOverlayStyle(
@@ -196,9 +201,14 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => LaniAppShell(
-          fontFamily: uiFont.packageFamily,
-          child: child ?? const SizedBox.shrink(),
+        builder: (context, child) => DesktopWindowScope(
+          child: BuyerDesktopChrome(
+            title: 'Lani Center',
+            child: LaniAppShell(
+              fontFamily: uiFont.packageFamily,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
         home: const _BootSplash(),
       ),
@@ -215,9 +225,14 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => LaniAppShell(
-          fontFamily: uiFont.packageFamily,
-          child: child ?? const SizedBox.shrink(),
+        builder: (context, child) => DesktopWindowScope(
+          child: BuyerDesktopChrome(
+            title: 'Lani Center',
+            child: LaniAppShell(
+              fontFamily: uiFont.packageFamily,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
         home: Scaffold(
           backgroundColor: Theme.of(context).colorScheme.surface,
@@ -246,21 +261,29 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
         Widget wrap(BuildContext host, Widget? child) {
           // Restore edge-to-edge padding from viewPadding so SafeArea works.
           // Do NOT invent large floors — that paints empty white bands.
+          // Desktop: custom Lani title bar owns the top inset — no phone floors.
           final mq = MediaQuery.of(host);
-          var top = mq.viewPadding.top;
-          var bottom = mq.viewPadding.bottom;
-          if (mq.padding.top > top) top = mq.padding.top;
-          if (mq.padding.bottom > bottom) bottom = mq.padding.bottom;
-          if (top < 1) top = 24;
-          if (bottom < 1) bottom = 16;
-          final floored = mq.copyWith(
-            padding: mq.padding.copyWith(top: top, bottom: bottom),
-            viewPadding: mq.viewPadding.copyWith(top: top, bottom: bottom),
-          );
+          MediaQueryData floored;
+          if (isDesktopOs) {
+            floored = mq;
+          } else {
+            var top = mq.viewPadding.top;
+            var bottom = mq.viewPadding.bottom;
+            if (mq.padding.top > top) top = mq.padding.top;
+            if (mq.padding.bottom > bottom) bottom = mq.padding.bottom;
+            if (top < 1) top = 24;
+            if (bottom < 1) bottom = 16;
+            floored = mq.copyWith(
+              padding: mq.padding.copyWith(top: top, bottom: bottom),
+              viewPadding: mq.viewPadding.copyWith(top: top, bottom: bottom),
+            );
+          }
 
+          final appTitle = strings.t('app_name');
           Widget body = MediaQuery(
             data: floored,
             child: LaniAppShell(
+              brand: LaniAppBrand.buyer,
               fontFamily: uiFont.packageFamily,
               child: Directionality(
                 textDirection: lang.direction,
@@ -280,7 +303,13 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
               child: body,
             );
           }
-          return body;
+          return DesktopWindowScope(
+            child: BuyerDesktopChrome(
+              title: appTitle == 'app_name' ? 'Lani Center' : appTitle,
+              subtitle: 'Buyer',
+              child: body,
+            ),
+          );
         }
 
         final delegates = <LocalizationsDelegate<dynamic>>[
