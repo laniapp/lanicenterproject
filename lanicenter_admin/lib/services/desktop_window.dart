@@ -41,12 +41,16 @@ class DesktopWindow {
       minimumSize: min,
       size: hasSize ? Size(w, h) : const Size(1280, 800),
       center: !hasPos,
+      // Always hide OS caption — LaniDesktopTitleBar owns chrome.
+      titleBarStyle: TitleBarStyle.hidden,
+      backgroundColor: Colors.transparent,
     );
 
     await windowManager.waitUntilReadyToShow(opts, () async {
       if (hasPos) {
         await windowManager.setPosition(Offset(x, y));
       }
+      await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
       await applyMode(mode, persist: false);
       await windowManager.show();
       await windowManager.focus();
@@ -55,12 +59,12 @@ class DesktopWindow {
 
   static Future<void> applyMode(String mode, {bool persist = true}) async {
     if (!isDesktopOs) return;
+    // Never restore OS title bar — custom Lani chrome only.
+    await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
     if (mode == desktopModeBorderless) {
-      await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
       await windowManager.setFullScreen(true);
     } else {
       await windowManager.setFullScreen(false);
-      await windowManager.setTitleBarStyle(TitleBarStyle.normal);
     }
     if (persist) {
       final prefs = await SharedPreferences.getInstance();

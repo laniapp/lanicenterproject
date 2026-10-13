@@ -215,6 +215,16 @@ class AdminPage extends StatelessWidget {
     ];
 
     final desktop = LaniBreakpoints.isDesktop(width);
+    final sizeClass = LaniBreakpoints.ofWidth(width);
+    final body = !desktop
+        ? child
+        : Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: sizeClass.contentMaxWidth),
+              child: child,
+            ),
+          );
     return LaniPage(
       title: Text(title),
       nested: useNested,
@@ -226,11 +236,11 @@ class AdminPage extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           desktop ? pad + 4 : pad,
-          phone ? 12 : (desktop ? 16 : 16),
+          phone ? 12 : 16,
           desktop ? pad + 4 : pad,
-          phone ? 12 : (desktop ? 16 : 16),
+          phone ? 12 : 16,
         ),
-        child: child,
+        child: body,
       ),
     );
   }

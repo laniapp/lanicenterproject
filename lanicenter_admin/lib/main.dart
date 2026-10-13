@@ -7,6 +7,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/services/desktop_window.dart';
+import 'package:lanicenter_admin/widgets/admin_desktop_chrome.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,20 +53,25 @@ class LaniCenterAdminApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
+        final appTitle =
+            title == 'app_name' ? 'Lani Center Admin' : title;
         return DesktopWindowScope(
-          child: LaniAppShell(
-            brand: LaniAppBrand.staff,
-            fontFamily: LaniUiFont.defaultForLang(lang.code).packageFamily,
-            child: MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: MediaQuery.of(context).textScaler.clamp(
-                      minScaleFactor: 0.85,
-                      maxScaleFactor: 1.3,
-                    ),
-              ),
-              child: Directionality(
-                textDirection: lang.direction,
-                child: child ?? const SizedBox.shrink(),
+          child: AdminDesktopChrome(
+            title: appTitle,
+            child: LaniAppShell(
+              brand: LaniAppBrand.staff,
+              fontFamily: LaniUiFont.defaultForLang(lang.code).packageFamily,
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: MediaQuery.of(context).textScaler.clamp(
+                        minScaleFactor: 0.85,
+                        maxScaleFactor: 1.3,
+                      ),
+                ),
+                child: Directionality(
+                  textDirection: lang.direction,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

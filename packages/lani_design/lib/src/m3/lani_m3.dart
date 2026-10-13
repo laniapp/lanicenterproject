@@ -44,9 +44,9 @@ abstract final class LaniM3 {
       onPrimaryContainer: deep,
       secondary: accent,
       onSecondary: LaniOcean.onPrimary,
-      // Keep seeded secondaryContainer for M3 selected pills (nav/chips/tabs).
-      secondaryContainer: seeded.secondaryContainer,
-      onSecondaryContainer: seeded.onSecondaryContainer,
+      // Soft brand fill for chips/tabs — never fidelity pink/teal wash.
+      secondaryContainer: soft,
+      onSecondaryContainer: deep,
       tertiary: accent,
       onTertiary: LaniOcean.onPrimary,
       tertiaryContainer: soft,

@@ -32,6 +32,7 @@ export 'src/chrome/lani_form_sheet.dart';
 export 'src/chrome/lani_async.dart';
 export 'src/chrome/lani_glass_confirm.dart';
 export 'src/chrome/lani_dialogs.dart';
+export 'src/chrome/lani_desktop_title_bar.dart';
 export 'src/kit/lani_kit.dart';
 export 'src/kit/lani_apple_components.dart';
 export 'src/kit/lani_bar_icon.dart';
