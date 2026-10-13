@@ -232,12 +232,49 @@ export class PlatformController {
       }
 
       const user = await prisma.platformOperator.findUnique({ where: { email } });
-      if (!user || !user.isActive) {
+      if (!user) {
         return res.status(401).json({ error: 'Invalid credentials', errorKey: 'toast_login_invalid' });
       }
       if (!(await verifyPassword(password, user.passwordHash))) {
         return res.status(401).json({ error: 'Invalid credentials', errorKey: 'toast_login_invalid' });
       }
+
+      // Deactivated allowlisted owner: password login records their reactivation
+      // approval. Do not issue a session until both owners have approved.
+      if (!user.isActive && isOpsOwnerEmail(user.email)) {
+        const existing = await loadReactivatePending(user.id);
+        if (!existing) {
+          return res.status(401).json({ error: 'Invalid credentials', errorKey: 'toast_login_invalid' });
+        }
+        const pending = recordReactivateApproval(existing, user.email, {
+          deactivatedByEmail: existing.deactivatedByEmail,
+          deactivatedAt: existing.deactivatedAt,
+        });
+        await saveReactivatePending(user.id, pending);
+        if (!bothOwnersApproved(pending)) {
+          return res.status(401).json({
+            ...OPS_REACTIVATE_PENDING,
+            pendingApprovals: pending.approvals.map((a) => a.email),
+            needed: ['rand.bahadinpsn@gmail.com', 'shankarmardan2@gmail.com'],
+          });
+        }
+        await prisma.platformOperator.update({
+          where: { id: user.id },
+          data: { isActive: true },
+        });
+        await saveReactivatePending(user.id, null);
+        const activeUser = { ...user, isActive: true };
+        clearOrgSessionCookie(res);
+        setPlatformSessionCookie(res, { id: activeUser.id, role: activeUser.role });
+        const token = issuePlatformToken({ id: activeUser.id, role: activeUser.role });
+        return res.json({
+          status: 'ok',
+          token,
+          user: publicOperator(activeUser as any),
+          redirectTo: '/downloads',
+        });
+      }
+
       if (!opsSessionAllowed(user)) {
         return res.status(401).json({ ...OPS_DENIED });
       }
