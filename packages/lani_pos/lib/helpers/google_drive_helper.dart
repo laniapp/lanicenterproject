@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../helpers/database_helper.dart';
 import '../helpers/backup_package_helper.dart';
+import '../helpers/platform_capabilities.dart';
 
 class GoogleDriveHelper {
   /// Web OAuth client (desktop consent + mobile browser fallback).
@@ -37,35 +38,34 @@ class GoogleDriveHelper {
   static const pcBridgeFileName = 'Lani_POS_Bridge_pc.zip';
 
   /// This device publishes under this name (phone ↔ PC never overwrite each other).
-  static String get deviceBridgeFileName {
-    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-      return phoneBridgeFileName;
-    }
-    return pcBridgeFileName;
-  }
+  static String get deviceBridgeFileName =>
+      PosPlatform.isMobile ? phoneBridgeFileName : pcBridgeFileName;
 
   /// Prefer the other device's package when importing (safe phone↔PC bridge).
-  static String get peerBridgeFileName {
-    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-      return pcBridgeFileName;
-    }
-    return phoneBridgeFileName;
+  static String get peerBridgeFileName =>
+      PosPlatform.isMobile ? pcBridgeFileName : phoneBridgeFileName;
+
+  /// Ordered remote names for Drive download (no network).
+  ///
+  /// When [preferPeerBridge] is true (safe product import), peer zip is first
+  /// so phone↔PC never fight over the same file.
+  static List<String> bridgeDownloadNamePriority({
+    required bool preferPeerBridge,
+  }) {
+    return <String>[
+      if (preferPeerBridge) peerBridgeFileName,
+      deviceBridgeFileName,
+      if (!preferPeerBridge) peerBridgeFileName,
+      backupFileName,
+    ];
   }
 
-  /// Older / alternate names still accepted when restoring or importing.
+  /// Alternate Lani Drive folder names still accepted when restoring.
   static const _legacyFolderNames = <String>[
     'Lani Center POS',
-    'Roshnbir POS',
   ];
-  static const _legacyBackupNames = <String>[
-    'Sana_Center_Backup.zip',
-    'Sana_Center_Bridge_phone.zip',
-    'Sana_Center_Bridge_pc.zip',
-    'Sana_Center_Backup.db',
-    'sana_center_cloud.db',
-    'roshnbir_pos_cloud.zip',
-    'roshnbir_pos_cloud.db',
-  ];
+  /// No alternate backup filenames — Lani POS names only.
+  static const _legacyBackupNames = <String>[];
 
   /// Full Drive access so PC can read backups created on the phone
   /// (drive.file alone cannot see files created by another OAuth client).
@@ -88,17 +88,45 @@ class GoogleDriveHelper {
   bool _mobileSignInInitialized = false;
   Future<void>? _initializeFuture;
 
+  /// Test-only override for [isSignedIn] (null = use real [_client]).
+  bool? _debugSignedInOverride;
+
   /// Last human-readable error from [signIn], for UI snackbars.
   String? lastSignInError;
 
   /// Last human-readable error from download/restore, for UI snackbars.
   String? lastDownloadError;
 
+  /// Remote Drive file name used by the last successful download (for UI feedback).
+  String? lastDownloadedRemoteName;
+
+  /// Remote Drive file name used by the last successful upload.
+  String? lastUploadedRemoteName;
+
   GoogleDriveHelper._privateConstructor();
   static final GoogleDriveHelper _instance = GoogleDriveHelper._privateConstructor();
   factory GoogleDriveHelper() => _instance;
 
-  bool get isSignedIn => _client != null;
+  bool get isSignedIn => _debugSignedInOverride ?? _client != null;
+
+  /// Fake Drive signed-in state for unit/widget tests (no OAuth).
+  @visibleForTesting
+  void debugSetSignedInForTest(bool? signedIn) {
+    _debugSignedInOverride = signedIn;
+    if (signedIn == true && userEmailNotifier.value == null) {
+      userEmailNotifier.value = 'e8-test@example.com';
+    }
+    if (signedIn != true && userEmailNotifier.value == 'e8-test@example.com') {
+      userEmailNotifier.value = null;
+    }
+  }
+
+  /// One-line phone ↔ PC bridge explanation for Settings.
+  static String bridgeWorkflowSummary() {
+    return 'This device publishes "$deviceBridgeFileName". '
+        'Safe import prefers peer "$peerBridgeFileName" '
+        '(same Google account on phone and Windows).';
+  }
 
   Future<void> initialize() {
     return _initializeFuture ??= _doInitialize();
@@ -142,9 +170,9 @@ class GoogleDriveHelper {
     final text = e.toString();
     if (text.contains('canceled') || text.contains('Account reauth failed')) {
       return 'Google sign-in was cancelled or needs setup. '
-          // Legacy Android applicationId (OAuth client); keep for Cloud Console setup.
           'Add an Android OAuth client in Google Cloud for package '
-          'com.lanicenter.app.sanacenter (SHA-1: 8C:B7:67:A1:3A:0B:A5:3C:64:79:FD:D5:74:4F:ED:E4:7F:81:11:23), '
+          'com.lanicenter.pos (and any older client still registered for this SHA-1: '
+          '8C:B7:67:A1:3A:0B:A5:3C:64:79:FD:D5:74:4F:ED:E4:7F:81:11:23), '
           'then try again. Browser sign-in will be used as fallback.';
     }
     return text;
@@ -564,11 +592,8 @@ class GoogleDriveHelper {
     drive.DriveApi driveApi, {
     bool preferPeerBridge = false,
   }) async {
-    final orderedNames = <String>[
-      if (preferPeerBridge) peerBridgeFileName,
-      deviceBridgeFileName,
-      if (!preferPeerBridge) peerBridgeFileName,
-      backupFileName,
+    final orderedNames = [
+      ...bridgeDownloadNamePriority(preferPeerBridge: preferPeerBridge),
       ..._legacyBackupNames,
     ];
 
@@ -647,8 +672,18 @@ class GoogleDriveHelper {
       driveFile.parents = [folderId];
       await driveApi.files.create(driveFile, uploadMedia: media);
     }
+
+    // Verify the device zip is visible for the peer to import.
+    final verified = await _findBackupInFolder(driveApi, folderId, name);
+    if (verified?.id == null) {
+      throw Exception(
+        'Upload finished but "$name" was not found in Drive folder "$driveFolderName". '
+        'Check Google account permissions and try again.',
+      );
+    }
+    lastUploadedRemoteName = name;
     debugPrint(
-      'GoogleDrive: Uploaded $name into folder "$driveFolderName"',
+      'GoogleDrive: Uploaded+verified $name into folder "$driveFolderName"',
     );
   }
 
@@ -752,12 +787,15 @@ class GoogleDriveHelper {
 
     if (remote?.id == null) {
       lastDownloadError =
-          'No Drive bridge found. On the other device: Settings → Phone ↔ PC Drive Bridge → Publish this device to Drive (same Google account).';
+          'No Drive bridge found. On the other device: Settings → Phone ↔ PC Drive Bridge → '
+          'Publish this device to Drive as "$peerBridgeFileName" (same Google account). '
+          'This device looks for that peer zip first.';
       return null;
     }
 
+    lastDownloadedRemoteName = remote!.name;
     debugPrint(
-      'GoogleDrive: Downloading backup "${remote!.name}" (${remote.id})',
+      'GoogleDrive: Downloading backup "${remote.name}" (${remote.id})',
     );
 
     final media = await driveApi.files.get(

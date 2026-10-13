@@ -15,14 +15,14 @@ if [ -f "$ENV_FILE" ]; then
   set +a
 fi
 
-USER_NAME="${POSTGRES_USER:-sana_pos}"
-DB_NAME="${POSTGRES_DB:-sana_center_pos}"
+USER_NAME="${POSTGRES_USER:-lani_pos}"
+DB_NAME="${POSTGRES_DB:-lani_center_pos}"
 HOST="${POSTGRES_HOST:-127.0.0.1}"
 PORT_DB="${POSTGRES_PORT:-5432}"
 export PGPASSWORD="${POSTGRES_PASSWORD:-}"
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-FILE="$BACKUP_DIR/sana_pg_${STAMP}.sql"
+FILE="$BACKUP_DIR/lani_pg_${STAMP}.sql"
 
 if ! command -v pg_dump >/dev/null 2>&1; then
   echo "ERROR: pg_dump not found. Install postgresql-client."

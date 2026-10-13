@@ -26,8 +26,7 @@ async function resolveTargets(): Promise<string[]> {
         isActive: true,
         OR: [
           { name: { equals: 'Lani Center', mode: 'insensitive' } },
-          { name: { contains: 'Lani', mode: 'insensitive' } },
-          { name: { contains: 'سانا', mode: 'insensitive' } }
+          { name: { contains: 'Lani', mode: 'insensitive' } }
         ]
       },
       select: { id: true },

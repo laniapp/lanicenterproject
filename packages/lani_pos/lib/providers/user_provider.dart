@@ -11,6 +11,16 @@ class UserProvider with ChangeNotifier {
 
   User? get currentUser => _currentUser;
   bool get isLoggedIn => _currentUser != null;
+
+  /// Seed / widget-test login without touching SQLite (phone-shell harness).
+  @visibleForTesting
+  void debugSetCurrentUserForTest(User? user) {
+    _currentUser = user;
+    if (user != null && !_users.any((u) => u.id == user.id)) {
+      _users = [..._users, user];
+    }
+    notifyListeners();
+  }
   // Only show users that are not hidden (except for admin in logic)
   List<User> get allUsers => _users.where((u) => !u.isHidden).toList();
   UserRole? get userRole => _currentUser?.role;

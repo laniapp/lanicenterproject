@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Lani Center Server Manager
+Comment=Control Lani Center POS API and tunnel
+Exec=/bin/bash /home/adminuser/Documents/flutterprojects/lanicenterproject/server/pos-api/deploy/scripts/open-server-manager.sh
+Icon=applications-system
+Terminal=false
+Categories=System;Development;
+StartupNotify=true
+Path=/home/adminuser/Documents/flutterprojects/lanicenterproject/server/pos-api

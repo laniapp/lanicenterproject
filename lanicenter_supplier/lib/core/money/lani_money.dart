@@ -5,8 +5,8 @@ import 'package:lanicenter_supplier/providers/auth_provider.dart';
 
 /// Catalog money is always stored as IQD (fields historically named *Usd).
 /// [displayCurrency] only affects what suppliers see/type in the UI.
-class SanaMoney {
-  SanaMoney._();
+class LaniMoney {
+  LaniMoney._();
 
   /// IQD per 1 USD (live rate).
   static double rateIqd = 1500;
@@ -123,14 +123,14 @@ final _displayCurrencyProvider = FutureProvider.autoDispose<String>((ref) async 
 final moneyDisplayProvider = Provider<MoneyDisplay>((ref) {
   final rate = ref.watch(exchangeRateProvider).valueOrNull;
   final currency =
-      ref.watch(_displayCurrencyProvider).valueOrNull ?? SanaMoney.displayCurrency;
+      ref.watch(_displayCurrencyProvider).valueOrNull ?? LaniMoney.displayCurrency;
   final usdToIqd =
-      (rate != null && rate.usdToIqd > 0) ? rate.usdToIqd : SanaMoney.rateIqd;
+      (rate != null && rate.usdToIqd > 0) ? rate.usdToIqd : LaniMoney.rateIqd;
   final eurToIqd = (rate != null && rate.eurToIqd > 0) ? rate.eurToIqd : 0.0;
 
-  SanaMoney.rateIqd = usdToIqd;
-  SanaMoney.eurToIqd = eurToIqd;
-  SanaMoney.displayCurrency = currency;
+  LaniMoney.rateIqd = usdToIqd;
+  LaniMoney.eurToIqd = eurToIqd;
+  LaniMoney.displayCurrency = currency;
 
   return (
     currency: currency,
@@ -147,7 +147,7 @@ final moneyDisplayProvider = Provider<MoneyDisplay>((ref) {
       if (code == 'USD' && usdToIqd > 0) {
         return '\$${NumberFormat('#,##0.00').format(amount.toDouble() / usdToIqd)}';
       }
-      return SanaMoney.formatIqd(amount);
+      return LaniMoney.formatIqd(amount);
     },
   );
 });

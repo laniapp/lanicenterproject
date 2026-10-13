@@ -41,7 +41,7 @@ export class AdminController {
     const dir = path.join(process.cwd(), 'backups');
     fs.mkdirSync(dir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const file = path.join(dir, `sana_pg_${stamp}.sql`);
+    const file = path.join(dir, `lani_pg_${stamp}.sql`);
     const url = process.env.DATABASE_URL || '';
     // Prefer pg_dump when available in the container/host
     try {
@@ -49,7 +49,7 @@ export class AdminController {
       return { ok: true, file: path.basename(file), method: 'pg_dump' };
     } catch {
       // Fallback: dump key table counts as JSON snapshot marker
-      const marker = path.join(dir, `sana_meta_${stamp}.json`);
+      const marker = path.join(dir, `lani_meta_${stamp}.json`);
       const tables = await this.db.query(
         `SELECT relname AS table, n_live_tup::int AS approx_rows
          FROM pg_stat_user_tables ORDER BY relname`,

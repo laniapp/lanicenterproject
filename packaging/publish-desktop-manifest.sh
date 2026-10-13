@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Publish / refresh desktop-version.json for buyer|supplier|admin.
+# Publish / refresh desktop-version.json for buyer|supplier|admin|pos.
 # Usage:
-#   ./packaging/publish-desktop-manifest.sh buyer|supplier|admin|all
+#   ./packaging/publish-desktop-manifest.sh buyer|supplier|admin|pos|all
 # Reads version from the Flutter pubspec and points at domain-hosted installers.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -28,6 +28,12 @@ write_one() {
       publish_dir=server/public/staff/releases
       windows_file=lanicenter-admin-windows.exe
       linux_file=lanicenter-admin-linux.deb
+      ;;
+    pos)
+      flutter_dir=lanicenter_pos
+      publish_dir=server/public/pos/releases
+      windows_file=lanicenter-pos-windows.exe
+      linux_file=lanicenter-pos-linux.deb
       ;;
     *) echo "Unknown app: $id" >&2; return 1 ;;
   esac
@@ -61,7 +67,7 @@ EOF
 }
 
 case "$FILTER" in
-  all) for a in buyer supplier admin; do write_one "$a"; done ;;
-  buyer|supplier|admin) write_one "$FILTER" ;;
-  *) echo "Usage: $0 [buyer|supplier|admin|all]"; exit 1 ;;
+  all) for a in buyer supplier admin pos; do write_one "$a"; done ;;
+  buyer|supplier|admin|pos) write_one "$FILTER" ;;
+  *) echo "Usage: $0 [buyer|supplier|admin|pos|all]"; exit 1 ;;
 esac

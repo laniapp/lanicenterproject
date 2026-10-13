@@ -14,6 +14,16 @@ import { normalizeIraqPhone, consumePhoneOtpCode } from '../services/otpService.
 import {
   startPhoneVerification,
 } from '../services/phoneVerifyOrchestrator.js';
+import {
+  OPS_DENIED,
+  OPS_REACTIVATE_PENDING,
+  bothOwnersApproved,
+  isOpsOwnerEmail,
+  opsSessionAllowed,
+  parseReactivatePending,
+  reactivateSettingKey,
+  recordReactivateApproval,
+} from './opsPrincipals.js';
 
 const BCRYPT_PREFIX = /^\$2[aby]\$\d{2}\$/;
 const PLATFORM_JWT_TYP = 'platform';
@@ -65,14 +75,29 @@ const loadSellerFlags = async (sellerId: string) => {
 
 const requireOwner = (req: Request, res: Response): boolean => {
   const actor = (req as any).PlatformOperator;
-  if (actor?.role !== 'OWNER') {
-    res.status(403).json({
-      error: 'Only platform OWNER can perform this action',
-      errorKey: 'err_only_platform_owner_staff'
-    });
+  if (!opsSessionAllowed(actor)) {
+    res.status(403).json({ ...OPS_DENIED });
     return false;
   }
   return true;
+};
+
+const loadReactivatePending = async (operatorId: string) => {
+  const row = await prisma.setting.findUnique({ where: { key: reactivateSettingKey(operatorId) } });
+  return parseReactivatePending(row?.value);
+};
+
+const saveReactivatePending = async (operatorId: string, pending: ReturnType<typeof recordReactivateApproval> | null) => {
+  const key = reactivateSettingKey(operatorId);
+  if (!pending) {
+    await prisma.setting.deleteMany({ where: { key } });
+    return;
+  }
+  await prisma.setting.upsert({
+    where: { key },
+    create: { key, value: JSON.stringify(pending) },
+    update: { value: JSON.stringify(pending) },
+  });
 };
 
 const clientIp = (req: Request) => {
@@ -184,7 +209,7 @@ export const platformAuthorize = async (req: Request, res: Response, next: NextF
         mfaEnabled: true
       } as any
     });
-    if (!user || !user.isActive) {
+    if (!user || !opsSessionAllowed(user)) {
       return res.status(401).json({ error: 'Platform session expired', errorKey: 'err_platform_session_expired' });
     }
     (req as any).PlatformOperator = {
@@ -207,11 +232,51 @@ export class PlatformController {
       }
 
       const user = await prisma.platformOperator.findUnique({ where: { email } });
-      if (!user || !user.isActive) {
+      if (!user) {
         return res.status(401).json({ error: 'Invalid credentials', errorKey: 'toast_login_invalid' });
       }
       if (!(await verifyPassword(password, user.passwordHash))) {
         return res.status(401).json({ error: 'Invalid credentials', errorKey: 'toast_login_invalid' });
+      }
+
+      // Deactivated allowlisted owner: password login records their reactivation
+      // approval. Do not issue a session until both owners have approved.
+      if (!user.isActive && isOpsOwnerEmail(user.email)) {
+        const existing = await loadReactivatePending(user.id);
+        if (!existing) {
+          return res.status(401).json({ error: 'Invalid credentials', errorKey: 'toast_login_invalid' });
+        }
+        const pending = recordReactivateApproval(existing, user.email, {
+          deactivatedByEmail: existing.deactivatedByEmail,
+          deactivatedAt: existing.deactivatedAt,
+        });
+        await saveReactivatePending(user.id, pending);
+        if (!bothOwnersApproved(pending)) {
+          return res.status(401).json({
+            ...OPS_REACTIVATE_PENDING,
+            pendingApprovals: pending.approvals.map((a) => a.email),
+            needed: ['rand.bahadinpsn@gmail.com', 'shankarmardan2@gmail.com'],
+          });
+        }
+        await prisma.platformOperator.update({
+          where: { id: user.id },
+          data: { isActive: true },
+        });
+        await saveReactivatePending(user.id, null);
+        const activeUser = { ...user, isActive: true };
+        clearOrgSessionCookie(res);
+        setPlatformSessionCookie(res, { id: activeUser.id, role: activeUser.role });
+        const token = issuePlatformToken({ id: activeUser.id, role: activeUser.role });
+        return res.json({
+          status: 'ok',
+          token,
+          user: publicOperator(activeUser as any),
+          redirectTo: '/downloads',
+        });
+      }
+
+      if (!opsSessionAllowed(user)) {
+        return res.status(401).json({ ...OPS_DENIED });
       }
 
       // TOTP challenge when enabled
@@ -276,6 +341,9 @@ export class PlatformController {
           errorKey: 'err_phone_not_registered'
         });
       }
+      if (!opsSessionAllowed(user)) {
+        return res.status(401).json({ ...OPS_DENIED });
+      }
       const started = await startPhoneVerification({
         phoneRaw: phone,
         channel: req.body?.provider || req.body?.channel || 'telegram',
@@ -332,6 +400,9 @@ export class PlatformController {
           error: 'No account found for this phone.',
           errorKey: 'err_phone_not_registered'
         });
+      }
+      if (!opsSessionAllowed(user)) {
+        return res.status(401).json({ ...OPS_DENIED });
       }
 
       // Authenticator when enrolled — same bar as password login.
@@ -406,6 +477,9 @@ export class PlatformController {
           error: 'No account found',
           errorKey: 'err_phone_not_registered'
         });
+      }
+      if (!opsSessionAllowed(user)) {
+        return res.status(401).json({ ...OPS_DENIED });
       }
       if (!(user as any).mfaEnabled || !(user as any).mfaSecret) {
         return res.status(400).json({
@@ -853,7 +927,14 @@ export class PlatformController {
       const name = String(req.body?.name || '').trim();
       const phone = String(req.body?.phone || '').trim() || null;
       const roleRaw = String(req.body?.role || 'STAFF').trim().toUpperCase();
-      const role = (roleRaw === 'OWNER' ? 'OWNER' : 'STAFF') as 'OWNER' | 'STAFF';
+      let role = (roleRaw === 'OWNER' ? 'OWNER' : 'STAFF') as 'OWNER' | 'STAFF';
+      // Ops door: OWNER role is only for the two allowlisted emails. Never create a third owner.
+      if (role === 'OWNER' && !isOpsOwnerEmail(email)) {
+        return res.status(403).json({ ...OPS_DENIED });
+      }
+      if (!isOpsOwnerEmail(email)) {
+        role = 'STAFF';
+      }
 
       if (!email || !password || !name) {
         return res.status(400).json({ error: 'Name, email, and password are required', errorKey: 'err_name_email_password_required' });
@@ -929,7 +1010,18 @@ export class PlatformController {
       }
       if (req.body?.role !== undefined) {
         const roleRaw = String(req.body.role || '').trim().toUpperCase();
-        data.role = roleRaw === 'OWNER' ? 'OWNER' : 'STAFF';
+        const nextRole = roleRaw === 'OWNER' ? 'OWNER' : 'STAFF';
+        if (nextRole === 'OWNER' && !isOpsOwnerEmail(row.email)) {
+          return res.status(403).json({ ...OPS_DENIED });
+        }
+        // Never demote an allowlisted ops owner to STAFF via update — use deactivate instead.
+        if (isOpsOwnerEmail(row.email) && nextRole !== 'OWNER') {
+          return res.status(403).json({
+            error: 'Ops owners cannot be demoted; deactivate instead',
+            errorKey: 'err_ops_cannot_demote_owner',
+          });
+        }
+        data.role = nextRole;
       }
       if (req.body?.permissions !== undefined) {
         const perms = Array.isArray(req.body.permissions)
@@ -954,12 +1046,72 @@ export class PlatformController {
       if (id === actor.id) {
         return res.status(400).json({ error: 'Cannot deactivate your own account', errorKey: 'err_cannot_deactivate_self' });
       }
+      const target = await prisma.platformOperator.findUnique({ where: { id } });
+      if (!target) {
+        return res.status(404).json({ error: 'Operator not found', errorKey: 'err_operator_not_found' });
+      }
+      // Neither owner may delete the other — only deactivate / dual-approve reactivate.
+      if (req.body?.delete === true || String(req.body?.action || '').toLowerCase() === 'delete') {
+        return res.status(403).json({
+          error: 'Owners cannot delete each other',
+          errorKey: 'err_ops_cannot_delete_owner',
+        });
+      }
+
       const isActive = Boolean(req.body?.isActive);
+
+      // Immediate deactivate of the other ops owner (or any operator).
+      if (!isActive) {
+        const updated = await prisma.platformOperator.update({
+          where: { id },
+          data: { isActive: false },
+        });
+        if (isOpsOwnerEmail(target.email)) {
+          await saveReactivatePending(id, {
+            deactivatedAt: new Date().toISOString(),
+            deactivatedByEmail: String(actor.email || ''),
+            approvals: [],
+          });
+        } else {
+          await saveReactivatePending(id, null);
+        }
+        await writeAudit(req, 'operator.deactivate', 'PlatformOperator', id);
+        return res.json({ status: 'ok', owner: publicOperator({ ...updated, createdAt: updated.createdAt }) });
+      }
+
+      // Reactivate: allowlisted ops owners need both approvals after the latest deactivate.
+      if (isOpsOwnerEmail(target.email)) {
+        const existing = await loadReactivatePending(id);
+        const pending = recordReactivateApproval(existing, String(actor.email || ''), {
+          deactivatedByEmail: existing?.deactivatedByEmail || String(actor.email || ''),
+          deactivatedAt: existing?.deactivatedAt,
+        });
+        await saveReactivatePending(id, pending);
+        if (!bothOwnersApproved(pending)) {
+          await writeAudit(req, 'operator.reactivate_pending', 'PlatformOperator', id, {
+            approvals: pending.approvals.map((a) => a.email),
+          });
+          return res.status(202).json({
+            ...OPS_REACTIVATE_PENDING,
+            pendingApprovals: pending.approvals.map((a) => a.email),
+            needed: ['rand.bahadinpsn@gmail.com', 'shankarmardan2@gmail.com'],
+            owner: publicOperator({ ...target, createdAt: target.createdAt }),
+          });
+        }
+        const updated = await prisma.platformOperator.update({
+          where: { id },
+          data: { isActive: true },
+        });
+        await saveReactivatePending(id, null);
+        await writeAudit(req, 'operator.activate', 'PlatformOperator', id);
+        return res.json({ status: 'ok', owner: publicOperator({ ...updated, createdAt: updated.createdAt }) });
+      }
+
       const updated = await prisma.platformOperator.update({
         where: { id },
-        data: { isActive }
+        data: { isActive: true },
       });
-      await writeAudit(req, isActive ? 'operator.activate' : 'operator.deactivate', 'PlatformOperator', id);
+      await writeAudit(req, 'operator.activate', 'PlatformOperator', id);
       res.json({ status: 'ok', owner: publicOperator({ ...updated, createdAt: updated.createdAt }) });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

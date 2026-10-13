@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:io';
 import 'package:lani_design/lani_design.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:provider/provider.dart';
 import '../helpers/app_localizations.dart';
+import '../helpers/platform_capabilities.dart';
 import '../widgets/main_drawer.dart';
 import '../widgets/language_selector.dart';
 import '../sync/sync_engine.dart';
@@ -249,12 +249,9 @@ class _HomeScreenState extends State<HomeScreen> {
         
         // If user confirms exit, actually close the app
         if (confirmed == true) {
-          // Force close the application
-          if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-            // For desktop platforms, use window manager
+          if (PosPlatform.supportsWindowChrome) {
             await windowManager.close();
           } else {
-            // For mobile platforms, use SystemNavigator
             SystemNavigator.pop();
           }
         }

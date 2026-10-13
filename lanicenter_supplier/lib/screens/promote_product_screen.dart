@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lanicenter_supplier/core/money/sana_money.dart';
+import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -301,7 +301,7 @@ class PromoteProductScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                SanaMoney.formatIqd(wallet),
+                                LaniMoney.formatIqd(wallet),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: LaniColors.primary,
@@ -358,7 +358,7 @@ class PromoteProductScreen extends ConsumerWidget {
                               dense: true,
                               title: _kindLabel(strings.tr, kind),
                               subtitle: enabled
-                                  ? '${SanaMoney.formatIqd(price)} · ${_durationLabel(strings.tr, kind)}'
+                                  ? '${LaniMoney.formatIqd(price)} · ${_durationLabel(strings.tr, kind)}'
                                   : strings.tr('promo_needs_product'),
                               trailing: Icon(
                                 FLucideIcons.chevronLeft,
@@ -397,7 +397,7 @@ class PromoteProductScreen extends ConsumerWidget {
                       LaniTgCell(
                         dense: true,
                         title: strings.tr('badge_verified'),
-                        subtitle: SanaMoney.formatIqd(verifiedPrice),
+                        subtitle: LaniMoney.formatIqd(verifiedPrice),
                         trailing: Icon(
                           FLucideIcons.badgeCheck,
                           color: LaniColors.primary,
@@ -417,7 +417,7 @@ class PromoteProductScreen extends ConsumerWidget {
                       LaniTgCell(
                         dense: true,
                         title: strings.tr('badge_fast'),
-                        subtitle: SanaMoney.formatIqd(fastPrice),
+                        subtitle: LaniMoney.formatIqd(fastPrice),
                         trailing: Icon(
                           FLucideIcons.zap,
                           color: LaniColors.primary,

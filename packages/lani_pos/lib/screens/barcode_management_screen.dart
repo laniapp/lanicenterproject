@@ -1,8 +1,11 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:barcode/barcode.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import '../providers/product_provider.dart';
@@ -12,6 +15,7 @@ import '../providers/invoice_provider.dart';
 import '../helpers/windows_printer_helper.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/responsive.dart';
+import '../helpers/platform_capabilities.dart';
 
 class BarcodeManagementScreen extends StatefulWidget {
   static const routeName = '/barcode-management';
@@ -166,7 +170,7 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                   ),
                 ),
                 ElevatedButton(onPressed: _onFindProduct, child: Text(loc?.translate('search') ?? 'Search')),
-                if (!Platform.isAndroid && !Platform.isIOS)
+                if (PosPlatform.supportsStickerPrinters)
                   ElevatedButton(
                     onPressed: _printingNow ? null : () async {
                       final code = _barcodeController.text.trim();
@@ -177,6 +181,20 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                     child: _printingNow
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : Text(loc?.translate('print') ?? 'Print'),
+                  ),
+                // PDF works on phone and Windows (system print / preview).
+                if (PosPlatform.supportsPdfPrint)
+                  ElevatedButton(
+                    key: const Key('barcode_print_pdf_button'),
+                    onPressed: _printingNow ? null : () async {
+                      final code = _barcodeController.text.trim();
+                      if (code.isEmpty) return;
+                      final copies = int.tryParse(_copiesController.text.trim()) ?? 1;
+                      await _printOrSharePdf(singleCode: code, singleCopies: copies);
+                    },
+                    child: _printingNow
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(loc?.translate('print_pdf') ?? 'PDF'),
                   ),
               ],
             ),
@@ -190,7 +208,7 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
 
             const SizedBox(height: 12),
 
-            if (!Platform.isAndroid && !Platform.isIOS)
+            if (PosPlatform.supportsStickerPrinters)
             Row(children: [
               const Spacer(),
               Text(loc?.translate('selected_printer') ?? 'Printer:'),
@@ -215,7 +233,7 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
               ),
             ]),
 
-            if (!Platform.isAndroid && !Platform.isIOS) const SizedBox(height: 8),
+            if (PosPlatform.supportsStickerPrinters) const SizedBox(height: 8),
 
             // Live search filter for product list (by name or barcode)
             TextField(
@@ -306,109 +324,55 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
           ],
         ),
         ),
-        // Positioned print button (bottom-right) — Windows printers only
-        if (!Platform.isAndroid && !Platform.isIOS)
+        // Stickers (desktop) + PDF (phone and Windows).
+        if (_batchSelection.isNotEmpty)
         Positioned(
           bottom: 16,
           right: 16,
           child: Builder(builder: (ctx) {
-            // builder provides a BuildContext rooted inside the Stack
-            return ElevatedButton.icon(
-              onPressed: _printing || _batchSelection.isEmpty
-                  ? null
-                  : () async {
-                      setState(() => _printing = true);
-                      try {
-                        final currentLoc = AppLocalizations.of(context);
-                        final settingsSnapshot = Provider.of<SettingsProvider>(context, listen: false);
-                        final messenger = ScaffoldMessenger.of(context);
-                        final printer = settingsSnapshot.selectedPrinterName;
-                        if (!mounted) return;
-                        if (printer == null || printer.isEmpty) {
-                          messenger.showSnackBar(SnackBar(content: Text(currentLoc?.translate('select_printer') ?? 'Please select a printer in Settings')));
-                          return;
-                        }
-                        // Build batch list and print each as price-only TSPL labels
-                        final items = <Map<String, dynamic>>[];
-                        _batchSelection.forEach((barcode, copies) {
-                          final prod = prov.findByBarcode(barcode);
-                          String priceText = '-';
-                          if (prod != null) {
-                            final invoiceProv = Provider.of<InvoiceProvider>(context, listen: false);
-                            final sp = invoiceProv.getLatestSellPrice(prod.id);
-                            if (sp != null) {
-                              priceText = sp.toStringAsFixed(sp.truncateToDouble() == sp ? 0 : 2);
-                            }
-                          }
-                          items.add({'barcode': barcode, 'price': priceText, 'copies': copies});
-                        });
-
-                        PrintResult? batchResult;
-                        for (final it in items) {
-                          final code = it['barcode']?.toString() ?? '';
-                          final priceText = it['price']?.toString() ?? '-';
-                          final copies = it['copies'] as int? ?? 1;
-                          final bytes = WindowsPrinterHelper.generateTsplLabel(code, name: priceText.replaceAll(RegExp(r'[^\\x00-\\x7F]'), '?'), widthMm: 39.0, heightMm: 24.0, copies: copies, dpi: 203);
-                          final r = await WindowsPrinterHelper.printRawBytesWithLogs(printer, bytes);
-                          batchResult = r;
-                          await Future.delayed(const Duration(milliseconds: 120));
-                        }
-
-                        if (!mounted) return;
-                        // Clear selections and dispose per-item controllers so table is reset
-                        for (final k in _copiesControllers.keys.toList()) {
-                          _copiesControllers[k]?.dispose();
-                        }
-                        _copiesControllers.clear();
-                        final copiedCount = _batchSelection.values.fold<int>(0, (s, v) => s + v);
-                        _batchSelection.clear();
-
-                        final okLabel = currentLoc?.translate('ok') ?? 'OK';
-                        final title = (batchResult?.success ?? true) ? (currentLoc?.translate('printed') ?? 'Printed') : (currentLoc?.translate('print_failed') ?? 'Print failed');
-                        final copiesLabel = currentLoc?.translate('copies') ?? 'Copies';
-                        final printerLabel = currentLoc?.translate('selected_printer') ?? 'Printer';
-                        final printerName = settingsSnapshot.selectedPrinterName ?? '';
-
-                        showDialog(
-                          context: ctx,
-                          builder: (dctx) => AlertDialog(
-                            title: Text(title),
-                            content: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('$copiesLabel: $copiedCount'),
-                              const SizedBox(height: 6),
-                              Text('$printerLabel: $printerName'),
-                              const SizedBox(height: 12),
-                              if (batchResult != null) ...[
-                                Text('TSPL method: ${batchResult.method}'),
-                                const SizedBox(height: 8),
-                                Text('TSPL stdout:'),
-                                Text(batchResult.stdoutText.isEmpty ? '(empty)' : batchResult.stdoutText),
-                                const SizedBox(height: 8),
-                                Text('TSPL stderr:'),
-                                Text(batchResult.stderrText.isEmpty ? '(empty)' : batchResult.stderrText),
-                              ],
-                            ])),
-                            actions: [TextButton(onPressed: () => Navigator.of(dctx).pop(), child: Text(okLabel))],
-                          ),
-                        );
-                      } finally {
-                        if (mounted) setState(() => _printing = false);
-                      }
-                    },
-              icon: const Icon(Icons.print),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 6.0),
-                child: Text(
-                  loc?.translate('print') ?? 'Print',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            Widget batchBtn({
+              required IconData icon,
+              required String label,
+              required Future<void> Function() onPressed,
+            }) {
+              return ElevatedButton.icon(
+                onPressed: _printing ? null : onPressed,
+                icon: Icon(icon),
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 6.0),
+                  child: Text(
+                    label,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                minimumSize: const Size(150, 56),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 6,
-              ),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  minimumSize: const Size(150, 56),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 6,
+                ),
+              );
+            }
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (PosPlatform.supportsStickerPrinters) ...[
+                  batchBtn(
+                    icon: Icons.print,
+                    label: loc?.translate('print') ?? 'Print',
+                    onPressed: () => _batchPrintStickers(ctx, prov),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (PosPlatform.supportsPdfPrint)
+                  batchBtn(
+                    icon: Icons.picture_as_pdf_outlined,
+                    label: loc?.translate('print_pdf') ?? 'PDF',
+                    onPressed: () => _printOrSharePdf(),
+                  ),
+              ],
             );
           }),
         ),
@@ -417,8 +381,182 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
     );
   }
 
+  Future<void> _batchPrintStickers(BuildContext ctx, ProductProvider prov) async {
+    setState(() => _printing = true);
+    try {
+      final currentLoc = AppLocalizations.of(context);
+      final settingsSnapshot = Provider.of<SettingsProvider>(context, listen: false);
+      final messenger = ScaffoldMessenger.of(context);
+      final printer = settingsSnapshot.selectedPrinterName;
+      if (!mounted) return;
+      if (printer == null || printer.isEmpty) {
+        messenger.showSnackBar(SnackBar(
+            content: Text(currentLoc?.translate('select_printer') ?? 'Please select a printer in Settings')));
+        return;
+      }
+      final items = <Map<String, dynamic>>[];
+      _batchSelection.forEach((barcode, copies) {
+        final prod = prov.findByBarcode(barcode);
+        String priceText = '-';
+        if (prod != null) {
+          final invoiceProv = Provider.of<InvoiceProvider>(context, listen: false);
+          final sp = invoiceProv.getLatestSellPrice(prod.id);
+          if (sp != null) {
+            priceText = sp.toStringAsFixed(sp.truncateToDouble() == sp ? 0 : 2);
+          }
+        }
+        items.add({'barcode': barcode, 'price': priceText, 'copies': copies});
+      });
+
+      PrintResult? batchResult;
+      for (final it in items) {
+        final code = it['barcode']?.toString() ?? '';
+        final priceText = it['price']?.toString() ?? '-';
+        final copies = it['copies'] as int? ?? 1;
+        final bytes = WindowsPrinterHelper.generateTsplLabel(code,
+            name: priceText.replaceAll(RegExp(r'[^\x00-\x7F]'), '?'),
+            widthMm: 39.0,
+            heightMm: 24.0,
+            copies: copies,
+            dpi: 203);
+        final r = await WindowsPrinterHelper.printRawBytesWithLogs(printer, bytes);
+        batchResult = r;
+        await Future.delayed(const Duration(milliseconds: 120));
+      }
+
+      if (!mounted) return;
+      for (final k in _copiesControllers.keys.toList()) {
+        _copiesControllers[k]?.dispose();
+      }
+      _copiesControllers.clear();
+      final copiedCount = _batchSelection.values.fold<int>(0, (s, v) => s + v);
+      _batchSelection.clear();
+
+      final okLabel = currentLoc?.translate('ok') ?? 'OK';
+      final title = (batchResult?.success ?? true)
+          ? (currentLoc?.translate('printed') ?? 'Printed')
+          : (currentLoc?.translate('print_failed') ?? 'Print failed');
+      final copiesLabel = currentLoc?.translate('copies') ?? 'Copies';
+      final printerLabel = currentLoc?.translate('selected_printer') ?? 'Printer';
+      final printerName = settingsSnapshot.selectedPrinterName ?? '';
+
+      showDialog(
+        context: ctx,
+        builder: (dctx) => AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('$copiesLabel: $copiedCount'),
+            const SizedBox(height: 6),
+            Text('$printerLabel: $printerName'),
+            const SizedBox(height: 12),
+            if (batchResult != null) ...[
+              Text('TSPL method: ${batchResult.method}'),
+              const SizedBox(height: 8),
+              Text('TSPL stdout:'),
+              Text(batchResult.stdoutText.isEmpty ? '(empty)' : batchResult.stdoutText),
+              const SizedBox(height: 8),
+              Text('TSPL stderr:'),
+              Text(batchResult.stderrText.isEmpty ? '(empty)' : batchResult.stderrText),
+            ],
+          ])),
+          actions: [TextButton(onPressed: () => Navigator.of(dctx).pop(), child: Text(okLabel))],
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
+  }
+
+  /// Phone + any device without sticker printers: system PDF preview / share.
+  Future<void> _printOrSharePdf({String? singleCode, int singleCopies = 1}) async {
+    setState(() {
+      _printingNow = true;
+      _printing = true;
+    });
+    try {
+      final prov = Provider.of<ProductProvider>(context, listen: false);
+      final invoiceProv = Provider.of<InvoiceProvider>(context, listen: false);
+      final entries = <MapEntry<String, int>>[];
+      if (singleCode != null && singleCode.isNotEmpty) {
+        entries.add(MapEntry(singleCode, singleCopies.clamp(1, 99)));
+      } else {
+        _batchSelection.forEach((code, copies) {
+          entries.add(MapEntry(code, copies.clamp(1, 99)));
+        });
+      }
+      if (entries.isEmpty) return;
+
+      final bc = Barcode.code128();
+      final doc = pw.Document();
+      for (final e in entries) {
+        final prod = prov.findByBarcode(e.key);
+        final name = prod?.name ?? e.key;
+        double? sp;
+        if (prod != null) sp = invoiceProv.getLatestSellPrice(prod.id);
+        final price = sp == null
+            ? ''
+            : sp.toStringAsFixed(sp.truncateToDouble() == sp ? 0 : 2);
+        for (var i = 0; i < e.value; i++) {
+          doc.addPage(
+            pw.Page(
+              pageFormat: const PdfPageFormat(39 * PdfPageFormat.mm, 24 * PdfPageFormat.mm),
+              margin: const pw.EdgeInsets.all(2 * PdfPageFormat.mm),
+              build: (_) => pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Text(name,
+                      maxLines: 1,
+                      style: const pw.TextStyle(fontSize: 7),
+                      textAlign: pw.TextAlign.center),
+                  if (price.isNotEmpty)
+                    pw.Text(price, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                  pw.SizedBox(height: 2),
+                  pw.BarcodeWidget(
+                    barcode: bc,
+                    data: e.key,
+                    width: 32 * PdfPageFormat.mm,
+                    height: 10 * PdfPageFormat.mm,
+                    drawText: true,
+                    textStyle: const pw.TextStyle(fontSize: 6),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+      }
+      await Printing.layoutPdf(
+        name: 'lani_pos_barcodes.pdf',
+        onLayout: (_) async => doc.save(),
+      );
+      if (mounted && singleCode == null) {
+        for (final k in _copiesControllers.keys.toList()) {
+          _copiesControllers[k]?.dispose();
+        }
+        _copiesControllers.clear();
+        _batchSelection.clear();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(
+                  '${AppLocalizations.of(context)?.translate('print_failed') ?? 'Print failed'}: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _printingNow = false;
+          _printing = false;
+        });
+      }
+    }
+  }
+
   void _showGenerateSequenceWindow() {
-    final prefixController = TextEditingController(text: 'ROSH-');
+    final prefixController = TextEditingController(text: 'LANI-');
     final paddingController = TextEditingController(text: '4');
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final suggestedStart = (settings.lastGeneratedBarcodeSequenceEnd ?? 0) + 1;

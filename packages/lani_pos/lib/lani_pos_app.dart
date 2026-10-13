@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -8,6 +5,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lani_design/lani_design.dart';
 import 'package:lani_pos/helpers/database_helper.dart';
 import 'package:lani_pos/helpers/google_drive_helper.dart';
+import 'package:lani_pos/helpers/platform_capabilities.dart';
 import 'package:lani_pos/main.dart' show MyApp;
 
 /// Host can listen for an explicit exit (supplier AppBar also pops).
@@ -33,7 +31,7 @@ bool _laniPosBootstrapped = false;
 Future<void> ensureLaniPosInitialized() async {
   if (_laniPosBootstrapped) return;
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+  if (PosPlatform.isMobile) {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.portraitUp,

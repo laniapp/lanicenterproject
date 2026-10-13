@@ -78,9 +78,16 @@ export function posApiHostRedirect(req: Request, res: Response, next: NextFuncti
   res.redirect(308, target);
 }
 
-function isPosClientAllowed(req: Request): boolean {
+/**
+ * Allow API/POS clients; hide the Nest surface from casual browser navigations.
+ * Flutter SyncApiClient historically sent only Content-Type (no Accept) on login
+ * and no headers on health — those must not 404.
+ */
+export function isPosClientAllowed(req: Request): boolean {
   const accept = String(req.headers.accept || '').toLowerCase();
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
   const xClient = String(req.headers['x-client'] || '').trim();
+  const userAgent = String(req.headers['user-agent'] || '');
   const hasAuth = Boolean(String(req.headers.authorization || '').trim());
   const secMode = String(req.headers['sec-fetch-mode'] || '').toLowerCase();
   const secDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
@@ -89,8 +96,14 @@ function isPosClientAllowed(req: Request): boolean {
     secMode === 'navigate' ||
     secDest === 'document';
   if (browserNav) return false;
-  // POS apps / Nest clients: JSON Accept, X-Client, or Authorization.
-  return accept.includes('application/json') || Boolean(xClient) || hasAuth;
+  // POS apps / Nest clients: JSON Accept/Content-Type, X-Client, UA, or Authorization.
+  return (
+    accept.includes('application/json') ||
+    contentType.includes('application/json') ||
+    Boolean(xClient) ||
+    /LaniCenter-POS/i.test(userAgent) ||
+    hasAuth
+  );
 }
 
 /** Path prefix /api/pos → Nest root (strip /api/pos). */

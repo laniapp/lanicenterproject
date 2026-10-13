@@ -24,7 +24,7 @@
         { "id": "hewleri", "labelEn": "Hewlêrî / Erbili", "region": "Erbil", "uiLocale": "ckb" },
         { "id": "slemani", "labelEn": "Slemani / Sulaimani", "region": "Sulaymaniyah", "uiLocale": "ckb" },
         { "id": "mokri", "labelEn": "Mokrî / Mukriyanî", "region": "Mahabad, Iran", "uiLocale": "ckb" },
-        { "id": "ardalani", "labelEn": "Ardalani", "region": "Sanandaj, Iran", "uiLocale": "ckb" },
+        { "id": "ardalani", "labelEn": "Ardalani", "region": "Ardalan, Iran", "uiLocale": "ckb" },
         { "id": "garmiyani", "labelEn": "Garmîyanî / Kerkukî", "region": "Kirkuk / Garmian", "uiLocale": "ckb" },
         { "id": "jafi", "labelEn": "Jafî", "region": "Iraq / Iran border", "uiLocale": "ckb" },
         { "id": "pishdari", "labelEn": "Pishdari & Khoshnaw", "region": "N Erbil / Sulaymaniyah", "uiLocale": "ckb" }

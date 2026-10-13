@@ -7,13 +7,15 @@ import 'package:lani_kyant_glass/lani_kyant_glass.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:lani_pos/helpers/backup_helper.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/app_localizations.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/google_drive_helper.dart';
 import '../helpers/backup_package_helper.dart';
+import '../helpers/live_sync_drive_conflict.dart';
+import '../helpers/picked_file_helper.dart';
+import '../helpers/platform_capabilities.dart';
 import '../helpers/restore_products_helper.dart';
 import '../providers/settings_provider.dart';
 import '../providers/user_provider.dart';
@@ -67,6 +69,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
       settings.setCloudApiUrl(SettingsProvider.defaultCloudApiUrl);
       _cloudUrlController.text = SettingsProvider.defaultCloudApiUrl;
     }
+
+    // Always confirm when turning live sync ON: sync becomes SoT for sales.
+    // Stronger copy when Drive is already signed in.
+    if (enabled) {
+      final driveConnected = _googleDriveHelper.isSignedIn;
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            AppLocalizations.of(context)?.translate('live_sync_drive_conflict_title') ??
+                'Live sync + Drive Bridge',
+          ),
+          content: Text(
+            driveConnected
+                ? (AppLocalizations.of(context)?.translate('live_sync_drive_conflict_enable') ??
+                    'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
+                        'Drive Bridge stays available for catalog/photo handoff and emergency backup — '
+                        'do not use Drive merges as a second sales ledger while sync is ON.')
+                : (AppLocalizations.of(context)?.translate('live_sync_enable_confirm') ??
+                    'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
+                        'Drive Bridge (below) stays for catalog/photo handoff only — not a second sales ledger.'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(AppLocalizations.of(context)?.cancel ?? 'Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(
+                AppLocalizations.of(context)?.translate('enable_cloud_sync') ??
+                    'Enable live cloud sync',
+              ),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+
     settings.setCloudSyncEnabled(enabled);
     if (!enabled) return;
     setState(() => _isLoading = true);
@@ -95,6 +137,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// Confirm Drive Bridge actions while live sync owns multi-device sales.
+  Future<bool> _confirmDriveWhileLiveSync({required String actionLabel}) async {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    return LiveSyncDriveConflict.confirmBridgeAction(
+      context: context,
+      cloudSyncEnabled: settings.cloudSyncEnabled,
+      actionLabel: actionLabel,
+    );
   }
 
   Future<void> _testTunnel() async {
@@ -201,18 +253,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _handleBackupToCloud() async {
+    if (!_googleDriveHelper.isSignedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)?.translate('please_connect_google_drive_first') ??
+              'Please connect to Google Drive first'),
+          backgroundColor: Theme.of(context).colorScheme.primary,
+        ),
+      );
+      return;
+    }
+
+    final ok = await _confirmDriveWhileLiveSync(
+      actionLabel: AppLocalizations.of(context)?.translate('publish_bridge_to_drive') ??
+          'Publish this device to Drive',
+    );
+    if (!ok) return;
+
     setState(() => _isLoading = true);
     File? package;
     try {
       package = await BackupPackageHelper.createCloudPackage();
       await _googleDriveHelper.upload(package);
       if (mounted) {
+        final remote = _googleDriveHelper.lastUploadedRemoteName ??
+            GoogleDriveHelper.deviceBridgeFileName;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '${AppLocalizations.of(context)?.translate('bridge_published') ?? 'Published to Drive'}: ${GoogleDriveHelper.deviceBridgeFileName}',
+              '${AppLocalizations.of(context)?.translate('bridge_published') ?? 'Published to Drive'}: $remote\n'
+              '${AppLocalizations.of(context)?.translate('bridge_peer_hint') ?? 'On the other device, use Import (safe merge).'}',
             ),
             backgroundColor: LaniOcean.success,
+            duration: const Duration(seconds: 5),
           ),
         );
       }
@@ -244,6 +317,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
+    final ok = await _confirmDriveWhileLiveSync(
+      actionLabel: AppLocalizations.of(context)?.translate('import_from_peer_device') ??
+          'Import from other device (safe merge)',
+    );
+    if (!ok) return;
+
     setState(() => _isLoading = true);
     try {
       final importDbPath = await _googleDriveHelper.downloadForProductImport();
@@ -266,6 +345,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await context.read<StockLedgerProvider>().refresh();
         await context.read<InventoryOpsProvider>().refreshAll();
       } catch (_) {}
+      await _relinkLogoFromBrandBridge();
 
       final added = summary['added'] ?? 0;
       final updated = summary['updated'] ?? 0;
@@ -273,9 +353,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final countsAdded = summary['countsAdded'] ?? 0;
       final countsUpdated = summary['countsUpdated'] ?? 0;
       final countLines = summary['countLines'] ?? 0;
+      final remote = _googleDriveHelper.lastDownloadedRemoteName;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
+            '${remote != null ? '[$remote] ' : ''}'
             '${AppLocalizations.of(context)?.translate('products_imported_from_cloud') ?? 'Products synced from cloud: +$added new, $updated updated, $skipped skipped. Sales kept.'}'
             '${(countsAdded + countsUpdated) > 0 ? ' · ${AppLocalizations.of(context)?.translate('counts_imported_short') ?? 'Counts'}: +$countsAdded / ~$countsUpdated ($countLines lines)' : ''}',
           ),
@@ -308,6 +390,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       return;
     }
+
+    final ok = await _confirmDriveWhileLiveSync(
+      actionLabel: AppLocalizations.of(context)?.translate('import_counts_only') ??
+          'Import counting only',
+    );
+    if (!ok) return;
 
     setState(() => _isLoading = true);
     try {
@@ -361,6 +449,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// Local DB file restore wipes sales — blocked while live sync is SoT.
+  Future<void> _handleRestoreLocalBackup() async {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (settings.cloudSyncEnabled) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            AppLocalizations.of(context)?.translate('restore_backup') ??
+                'Restore from File',
+          ),
+          content: Text(
+            AppLocalizations.of(context)
+                    ?.translate('disable_live_sync_before_local_restore') ??
+                'Disable live cloud sync before restoring a local backup file.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(AppLocalizations.of(context)?.ok ?? 'OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    await BackupHelper.restoreBackup(context);
+  }
+
   Future<void> _handleRestoreFromCloud() async {
     if (!_googleDriveHelper.isSignedIn) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -405,6 +522,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         if (success) {
+          await _relinkLogoFromBrandBridge();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(AppLocalizations.of(context)?.translate('restore_successful_reopen') ?? AppLocalizations.of(context)?.restoreSuccessful ?? 'Restore successful. Please close and reopen the application.'), backgroundColor: Colors.green),
           );
@@ -426,6 +544,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
   
+  /// After Drive Bridge unpack, point Settings logo at brand/custom_logo* if present.
+  Future<void> _relinkLogoFromBrandBridge() async {
+    try {
+      final brandDir = await AppPaths.brandDir();
+      final dir = Directory(brandDir);
+      if (!await dir.exists()) return;
+      File? logo;
+      await for (final entity in dir.list()) {
+        if (entity is! File) continue;
+        final name = p.basename(entity.path);
+        if (name.startsWith('custom_logo')) {
+          logo = entity;
+          break;
+        }
+      }
+      if (logo == null || !await logo.exists()) return;
+      if (!mounted) return;
+      Provider.of<SettingsProvider>(context, listen: false).updateLogo(logo.path);
+    } catch (_) {}
+  }
+
   String _getIntervalText(AutoBackupInterval interval) {
     switch (interval) {
       case AutoBackupInterval.onExit: 
@@ -569,19 +708,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     Future<void> pickLogo() async {
       try {
-        FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.image);
-        if (result != null && result.files.single.path != null) {
-          final sourceFile = File(result.files.single.path!);
-          final appDir = await getApplicationDocumentsDirectory();
-          final fileExtension = p.extension(sourceFile.path);
-          final newPath = p.join(appDir.path, 'custom_logo$fileExtension');
-          await sourceFile.copy(newPath);
-          if (context.mounted) {
-            settingsProvider.updateLogo(newPath);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(AppLocalizations.of(context)?.logoUpdated ?? 'Logo updated'), backgroundColor: Colors.green),
-            );
+        final paths = await PickedFileHelper.pickAndMaterialize(type: FileType.image);
+        if (paths.isEmpty) return;
+        final sourceFile = File(paths.first);
+        final brandDir = await AppPaths.brandDir();
+        final fileExtension = p.extension(sourceFile.path);
+        final newPath = p.join(brandDir, 'custom_logo$fileExtension');
+        // Drop older custom_logo.* so Drive Bridge has one clear logo file.
+        await for (final entity in Directory(brandDir).list()) {
+          if (entity is File && p.basename(entity.path).startsWith('custom_logo')) {
+            try {
+              await entity.delete();
+            } catch (_) {}
           }
+        }
+        await sourceFile.copy(newPath);
+        if (context.mounted) {
+          settingsProvider.updateLogo(newPath);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)?.logoUpdated ?? 'Logo updated'), backgroundColor: Colors.green),
+          );
         }
       } catch (e) {
         if (context.mounted) {
@@ -593,7 +739,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
 
     Future<void> pickAutoBackupPath() async {
-      String? directoryPath = await FilePicker.platform.getDirectoryPath(dialogTitle: AppLocalizations.of(context)?.translate('choose_auto_backup_folder') ?? 'Choose a folder for automatic backups');
+      if (PosPlatform.isMobile) {
+        // Android directory pickers are unreliable — use app-local folder.
+        final dir = await AppPaths.autoBackupsDir();
+        settingsProvider.setAutoBackupPath(dir);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.translate('auto_backup_app_folder') ??
+                    'Using app folder for automatic backups (works offline on phone).',
+              ),
+            ),
+          );
+        }
+        return;
+      }
+      final directoryPath = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: AppLocalizations.of(context)?.translate('choose_auto_backup_folder') ??
+            'Choose a folder for automatic backups',
+      );
       if (directoryPath != null) {
         settingsProvider.setAutoBackupPath(directoryPath);
       }
@@ -659,6 +824,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
 
     final body = ListView(
+        key: const Key('settings_list_view'),
         padding: const EdgeInsets.all(16),
     children: isCashier
       ? allowedSettings
@@ -742,9 +908,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             child: Text(
-                              AppLocalizations.of(context)?.translate('phone_pc_drive_bridge_help') ??
-                                  'Safe workflow: Phone publishes products/counts → PC imports (sales never wiped). '
-                                  'PC publishes catalog → Phone imports. Separate zip files per device.',
+                              '${AppLocalizations.of(context)?.translate('phone_pc_drive_bridge_help') ??
+                                      'Safe workflow: Phone publishes products/counts → PC imports (sales never wiped). '
+                                      'PC publishes catalog → Phone imports. Separate zip files per device.'}\n'
+                              '${GoogleDriveHelper.bridgeWorkflowSummary()}',
                               style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                             ),
                           ),
@@ -819,6 +986,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                                 const Divider(),
                                 ListTile(
+                                  key: const Key('settings_publish_bridge_tile'),
                                   leading: Icon(Icons.publish_outlined, color: Theme.of(context).colorScheme.primary),
                                   title: Text(AppLocalizations.of(context)?.translate('publish_bridge_to_drive') ??
                                       'Publish this device to Drive'),
@@ -828,6 +996,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: _handleBackupToCloud,
                                 ),
                                 ListTile(
+                                  key: const Key('settings_import_peer_tile'),
                                   leading: Icon(Icons.sync_outlined, color: Theme.of(context).colorScheme.primary),
                                   title: Text(AppLocalizations.of(context)?.translate('import_from_peer_device') ??
                                       'Import from other device (safe merge)'),
@@ -836,6 +1005,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: _handleImportProductsFromCloud,
                                 ),
                                 ListTile(
+                                  key: const Key('settings_import_counts_tile'),
                                   leading: Icon(Icons.fact_check_outlined, color: Theme.of(context).colorScheme.primary),
                                   title: Text(AppLocalizations.of(context)?.translate('import_counts_only') ??
                                       'Import counting only'),
@@ -844,6 +1014,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onTap: _handleImportCountsFromCloud,
                                 ),
                                 ListTile(
+                                  key: const Key('settings_emergency_restore_tile'),
                                   leading: Icon(Icons.warning_amber_rounded, color: Colors.orange[800]),
                                   title: Text(AppLocalizations.of(context)?.translate('emergency_full_restore') ??
                                       'Emergency full restore'),
@@ -890,11 +1061,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                               child: Text(
                                 AppLocalizations.of(context)?.translate('cloud_full_sync_help') ??
-                                    'Full live sync: products, sales, stock, customers, purchases, returns, banks, inventory, and photos across all devices. Keep this ON on every till.',
+                                    'Full live sync for phone and Windows: products, sales, stock, customers, purchases, returns, banks, inventory, and photos. Keep this ON on every device that sells. Drive Bridge is for catalog/photo handoff and backup — not a second sales ledger.',
                                 style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                               ),
                             ),
                             SwitchListTile(
+                              key: const Key('settings_live_cloud_sync_switch'),
                               secondary: Icon(Icons.cloud_sync, color: Theme.of(context).colorScheme.primary),
                               title: Text(AppLocalizations.of(context)?.translate('enable_cloud_sync') ??
                                   'Enable live cloud sync'),
@@ -1063,10 +1235,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onTap: () => BackupHelper.createBackup(context),
                           ),
                           ListTile(
+                            key: const Key('settings_restore_local_tile'),
                             leading: const Icon(Icons.restore_page),
                             title: Text(AppLocalizations.of(context)?.translate('restore_backup') ?? 'Restore from File'),
                             subtitle: Text(AppLocalizations.of(context)?.translate('restore_database_from_backup_file') ?? 'Restore database from a local backup file'),
-                            onTap: () => BackupHelper.restoreBackup(context),
+                            onTap: _handleRestoreLocalBackup,
                           ),
                         ],
                       ),
@@ -1088,18 +1261,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: GestureDetector(
                         onTap: () async {
                           final invoicesBase = p.join(await AppPaths.appRoot(), 'invoices');
-                          await Directory(invoicesBase).create(recursive: true);
-                          if (Platform.isWindows) {
-                            await Process.run('explorer', [invoicesBase]);
-                          } else {
-                            await AppPaths.openFile(invoicesBase);
-                          }
+                          await AppPaths.openDirectory(invoicesBase);
                         },
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              Platform.isWindows
+                              PosPlatform.isWindows
                                   ? 'AppData/Roaming/lanicenter_pos/invoices/'
                                   : 'App Documents/lanicenter_pos/invoices/',
                               style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
@@ -1180,19 +1348,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (value) => settingsProvider.updateThemeMode(value ? ThemeMode.dark : ThemeMode.light),
                     ),
                     const Divider(),
-                    if (Platform.isAndroid || Platform.isIOS)
-                      SwitchListTile(
-                        title: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode') ?? 'Phone: data entry & reports'),
-                        subtitle: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode_sub') ??
-                            'Hides Cashier. Use phone for products/reports; sell on PC.'),
-                        secondary: const Icon(Icons.edit_note_outlined),
-                        value: settingsProvider.phoneDataEntryMode,
-                        onChanged: settingsProvider.setPhoneDataEntryMode,
-                      ),
                     SwitchListTile(
-                      title: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode') ?? 'Phone-friendly layout'),
-                      subtitle: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode_sub') ?? 'Larger taps and product cards for phone use'),
-                      secondary: const Icon(Icons.phone_android),
+                      key: const Key('settings_phone_data_entry_switch'),
+                      title: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode') ??
+                          'Data entry mode (hide Cashier)'),
+                      subtitle: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode_sub') ??
+                          'Works on phone and Windows. Hide Cashier to focus on products, stock, and reports. Turn off to sell on this device.'),
+                      secondary: const Icon(Icons.edit_note_outlined),
+                      value: settingsProvider.phoneDataEntryMode,
+                      onChanged: settingsProvider.setPhoneDataEntryMode,
+                    ),
+                    SwitchListTile(
+                      title: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode') ?? 'Large-tap layout'),
+                      subtitle: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode_sub') ??
+                          'Larger taps and product cards — useful on phone and touch PCs'),
+                      secondary: const Icon(Icons.touch_app_outlined),
                       value: settingsProvider.phoneFriendlyMode,
                       onChanged: settingsProvider.setPhoneFriendlyMode,
                     ),
@@ -1453,42 +1623,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(AppLocalizations.of(context)?.translate('auto_rate_refresh') ??
-                                'Auto-refresh every 10 minutes'),
-                            value: settingsProvider.autoRateEnabled,
-                            onChanged: settingsProvider.setAutoRateEnabled,
+                          // Own Material so ink/background aren't masked by the rate panel DecoratedBox.
+                          Material(
+                            color: Colors.transparent,
+                            child: SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(AppLocalizations.of(context)?.translate('auto_rate_refresh') ??
+                                  'Auto-refresh every 10 minutes'),
+                              value: settingsProvider.autoRateEnabled,
+                              onChanged: settingsProvider.setAutoRateEnabled,
+                            ),
                           ),
-                          Theme(
-                            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                            child: ExpansionTile(
-                              tilePadding: EdgeInsets.zero,
-                              title: Text(
-                                AppLocalizations.of(context)?.translate('manual_rate_override') ??
-                                    'Manual override (offline)',
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                              children: [
-                                TextFormField(
-                                  initialValue: settingsProvider.usdToIqdRaw ??
-                                      settingsProvider.getCurrentExchangeRate().toStringAsFixed(2),
-                                  decoration: InputDecoration(
-                                    labelText: AppLocalizations.of(context)?.translate('exchange_rate_input_label') ??
-                                        'IQD per 1 USD (e.g. 1510)',
-                                    border: const OutlineInputBorder(),
-                                    prefixIcon: const Icon(Icons.edit),
+                          Material(
+                            color: Colors.transparent,
+                            child: Theme(
+                              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                              child: ExpansionTile(
+                                tilePadding: EdgeInsets.zero,
+                                title: Text(
+                                  AppLocalizations.of(context)?.translate('manual_rate_override') ??
+                                      'Manual override (offline)',
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                                children: [
+                                  TextFormField(
+                                    initialValue: settingsProvider.usdToIqdRaw ??
+                                        settingsProvider.getCurrentExchangeRate().toStringAsFixed(2),
+                                    decoration: InputDecoration(
+                                      labelText: AppLocalizations.of(context)?.translate('exchange_rate_input_label') ??
+                                          'IQD per 1 USD (e.g. 1510)',
+                                      border: const OutlineInputBorder(),
+                                      prefixIcon: const Icon(Icons.edit),
+                                    ),
+                                    keyboardType: TextInputType.text,
+                                    onChanged: (val) => settingsProvider.usdToIqdRaw = val,
                                   ),
-                                  keyboardType: TextInputType.text,
-                                  onChanged: (val) => settingsProvider.usdToIqdRaw = val,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  AppLocalizations.of(context)?.translate('manual_override_hint') ??
-                                      'Only if internet is down. Live NRX overwrites this on next successful refresh.',
-                                  style: TextStyle(fontSize: 11, color: Colors.grey[600], fontStyle: FontStyle.italic),
-                                ),
-                              ],
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    AppLocalizations.of(context)?.translate('manual_override_hint') ??
+                                        'Only if internet is down. Live NRX overwrites this on next successful refresh.',
+                                    style: TextStyle(fontSize: 11, color: Colors.grey[600], fontStyle: FontStyle.italic),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],

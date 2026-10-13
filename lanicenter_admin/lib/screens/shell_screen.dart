@@ -35,19 +35,9 @@ class AdminNavItem {
 
   bool visibleFor(PlatformOperator? user) {
     if (user == null) return false;
-    if (user.isOwner) return true;
-    if (ownerOnly) return false;
-    final need = anyPermission;
-    if (need == null || need.isEmpty) return true;
-    final perms = user.permissions.map((e) => e.toLowerCase()).toSet();
-    if (perms.isEmpty) {
-      // Legacy STAFF with empty permissions list: show all non-owner-only.
-      return !ownerOnly;
-    }
-    for (final p in need) {
-      if (perms.contains(p.toLowerCase())) return true;
-    }
-    return false;
+    // Staff has no ops navigation. Only active OWNERS (server door: Rand/Shankar).
+    if (!user.isOwner || !user.isActive) return false;
+    return true;
   }
 }
 

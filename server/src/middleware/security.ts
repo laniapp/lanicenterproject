@@ -221,7 +221,7 @@ export const authorizeApiKey = async (req: AuthenticatedRequest, res: Response, 
     req.user = {
       id: `api-key:${apiKey.id}`,
       role: 'API_CLIENT',
-      email: 'integration@sanacenter.local',
+      email: 'integration@lanicenter.local',
       sellerId: apiKey.sellerId,
       apiKeyId: apiKey.id
     };

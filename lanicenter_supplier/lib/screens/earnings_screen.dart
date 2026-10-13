@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:lanicenter_supplier/core/money/sana_money.dart';
+import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -28,7 +28,7 @@ String _shortId(String? id) {
   return '${s.substring(0, 8)}…';
 }
 
-num _asNum(dynamic raw) => SanaMoney.asNum(raw);
+num _asNum(dynamic raw) => LaniMoney.asNum(raw);
 
 LaniTone _settlementTone(String status) {
   switch (status.toUpperCase()) {

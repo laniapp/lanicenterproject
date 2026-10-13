@@ -42,5 +42,5 @@ if [ ! -f dist/main.js ]; then
   npm run build
 fi
 
-echo "Starting Sana Center API (Node.js) on :${PORT}"
+echo "Starting Lani Center POS API (Node.js) on :${PORT}"
 exec node dist/main.js

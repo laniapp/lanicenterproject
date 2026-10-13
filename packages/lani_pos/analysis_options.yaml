@@ -9,6 +9,7 @@ analyzer:
     - "**/generated_plugin_registrant.dart"
     - "assets/kurdish_localization/**"
     - "lib/localization/kurdish_cupertino_localization_delegate.dart"
+    - build/**
 
 linter:
   rules:

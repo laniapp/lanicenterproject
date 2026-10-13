@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../helpers/database_helper.dart';
 import '../helpers/logger.dart';
 import '../helpers/app_paths.dart';
+import '../helpers/platform_capabilities.dart';
 import '../constants/app_constants.dart';
 import '../providers/settings_provider.dart';
 import 'package:path/path.dart' as p;
@@ -103,12 +104,13 @@ class SyncEngine extends ChangeNotifier {
       refreshToken: body['refreshToken'] as String?,
     );
     _settings.setCloudUsername(username);
-    await client.registerDevice(
+    final reg = await client.registerDevice(
       deviceId: _settings.ensureDeviceId(),
-      name: Platform.isAndroid ? 'Lani POS Phone' : 'Lani POS PC',
+      name: PosPlatform.deviceDisplayName,
       platform: Platform.operatingSystem,
       appVersion: AppConstants.appVersion,
     );
+    await _maybePromptLatestRelease(reg);
     _client = client;
     await syncNow(forceSnapshotIfEmpty: true);
   }
@@ -261,7 +263,7 @@ class SyncEngine extends ChangeNotifier {
     await refreshPending();
     final res = await _client!.registerDevice(
       deviceId: _settings.ensureDeviceId(),
-      name: Platform.isAndroid ? 'Lani POS Phone' : 'Lani POS PC',
+      name: PosPlatform.deviceDisplayName,
       platform: Platform.operatingSystem,
       appVersion: AppConstants.appVersion,
       pendingOutbox: _pending,
@@ -269,11 +271,26 @@ class SyncEngine extends ChangeNotifier {
       syncCursor: syncCursor,
       syncedOk: syncedOk,
     );
+    await _maybePromptLatestRelease(res);
     final commands = (res['commands'] as List?) ?? [];
     for (final raw in commands) {
       final c = Map<String, dynamic>.from(raw as Map);
       await _applyRemoteCommand(c);
     }
+  }
+
+  /// If Device Security published a newer release, surface the same dialog as
+  /// `show_update` — works on phone and Windows without a per-device push.
+  Future<void> _maybePromptLatestRelease(Map<String, dynamic> registerBody) async {
+    final raw = registerBody['latestRelease'];
+    if (raw is! Map) return;
+    final release = Map<String, dynamic>.from(raw);
+    final remoteVersion = release['version']?.toString() ?? '';
+    if (remoteVersion.isEmpty) return;
+    if (!AppConstants.isRemoteVersionNewer(remoteVersion, AppConstants.appVersion)) {
+      return;
+    }
+    await onUpdateAvailable?.call(release);
   }
 
   Future<void> _applyRemoteCommand(Map<String, dynamic> command) async {

@@ -262,6 +262,13 @@ export class SyncService {
       return;
     }
 
+    // Counters use `key` as PK (not `id`) — skip id-based LWW lookup.
+    if (change.entityType === 'counters') {
+      row.key = row.key || change.entityId;
+      await this.upsertRow(table, row);
+      return;
+    }
+
     if (APPEND_ONLY.has(change.entityType)) {
       const exists = await this.db.query(
         `SELECT id FROM ${table} WHERE id::text = $1`,

@@ -20,8 +20,8 @@ import '../screens/inventory_hub_screen.dart';
 import '../screens/device_security_screen.dart';
 import '../screens/server_manager_screen.dart';
 import '../services/server_host_control.dart';
+import '../helpers/platform_capabilities.dart';
 import 'role_display_widget.dart';
-import 'dart:io';
 
 class MainDrawer extends StatelessWidget {
   const MainDrawer({super.key, required this.onSelectScreen});
@@ -176,6 +176,7 @@ class MainDrawer extends StatelessWidget {
         ),
       if (!hideCashier && (user.isCashier || user.isAdmin))
         LaniTgCell(
+          key: const Key('drawer_cashier'),
           leading: _icon(FLucideIcons.calculator),
           title: loc?.cashier ?? 'Cashier',
           onTap: () => navigate(CashierScreen.routeName),
@@ -221,6 +222,7 @@ class MainDrawer extends StatelessWidget {
       final last = mainCells.last;
       if (last is LaniTgCell && last.showDivider) {
         mainCells[mainCells.length - 1] = LaniTgCell(
+          key: last.key,
           leading: last.leading,
           title: last.title,
           subtitle: last.subtitle,
@@ -252,9 +254,9 @@ class MainDrawer extends StatelessWidget {
           title: loc?.translate('device_security_title') ?? 'Device Security',
           onTap: () => navigate(DeviceSecurityScreen.routeName),
         ),
-      if (user.isAdmin &&
-          (Platform.isLinux || Platform.isWindows || Platform.isMacOS))
+      if (user.isAdmin && PosPlatform.supportsServerManager)
         LaniTgCell(
+          key: const Key('drawer_server_manager'),
           leading: _icon(FLucideIcons.server),
           title: loc?.translate('server_manager_title') ?? 'Server Manager',
           subtitle: loc?.translate('server_manager_sub') ??
@@ -291,6 +293,7 @@ class MainDrawer extends StatelessWidget {
       final last = adminCells.last;
       if (last is LaniTgCell && last.showDivider) {
         adminCells[adminCells.length - 1] = LaniTgCell(
+          key: last.key,
           leading: last.leading,
           title: last.title,
           subtitle: last.subtitle,

@@ -21,6 +21,7 @@ import rateLimit from 'express-rate-limit';
 import { AdminController } from './modules/adminController.js';
 import { AuthController } from './modules/authController.js';
 import { PlatformController, platformAuthorize } from './modules/platformController.js';
+import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
 import { PlatformOpsController } from './modules/platformOpsController.js';
@@ -832,7 +833,14 @@ const resolveStaffAndroidRelease = (): { abs: string; downloadName: string } | n
 /** Cookie session, platform Flutter Bearer JWT, or install SSO download cookie. */
 const requirePlatformDownloadAuth = async (req: express.Request): Promise<boolean> => {
   if (hasValidInstallDownloadCookie(req, 'ADMIN')) return true;
-  if (readPlatformSession(req)?.u) return true;
+  const sess = readPlatformSession(req);
+  if (sess?.u) {
+    const cookieUser = await prisma.platformOperator.findUnique({
+      where: { id: String(sess.u) },
+      select: { id: true, email: true, role: true, isActive: true },
+    });
+    if (opsSessionAllowed(cookieUser)) return true;
+  }
   const authHeader = String(req.headers.authorization || '');
   if (!authHeader.toLowerCase().startsWith('bearer ')) return false;
   const token = authHeader.slice(7).trim();
@@ -842,9 +850,9 @@ const requirePlatformDownloadAuth = async (req: express.Request): Promise<boolea
     if (decoded?.typ !== 'platform' || !decoded?.platformOperatorId) return false;
     const user = await prisma.platformOperator.findUnique({
       where: { id: String(decoded.platformOperatorId) },
-      select: { id: true, isActive: true }
+      select: { id: true, email: true, role: true, isActive: true },
     });
-    return Boolean(user?.isActive);
+    return opsSessionAllowed(user);
   } catch {
     return false;
   }
@@ -1037,7 +1045,7 @@ app.get(['/login', '/signin'], async (req, res, next) => {
     const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     return res.redirect(302, `/login${q}`);
   }
-  // Only modern DB session cookie counts — legacy sana_sess cannot bounce past login.
+  // Only DB-backed org session cookie counts for login bounce.
   if ((await readOrgSecuritySession(req))?.row) {
     const force = String(req.query.logout || req.query.reauth || '') === '1';
     if (force) {
@@ -1061,8 +1069,15 @@ app.get(['/login/staff', '/signin/staff'], (req, res) => {
   return res.redirect(301, `/login${q}`);
 });
 
-const requirePlatformPageSession = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if (readPlatformSession(req)?.u) return next();
+const requirePlatformPageSession = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const sess = readPlatformSession(req);
+  if (sess?.u) {
+    const user = await prisma.platformOperator.findUnique({
+      where: { id: String(sess.u) },
+      select: { email: true, role: true, isActive: true },
+    });
+    if (opsSessionAllowed(user)) return next();
+  }
   const nextPath = encodeURIComponent(safeNextPath(req.originalUrl, '/downloads'));
   return res.redirect(302, `/login?next=${nextPath}`);
 };
@@ -1384,7 +1399,7 @@ const devBypassAuth = async (req: express.Request, res: express.Response, next: 
 
 const attachUserFromSession = async (req: express.Request) => {
   // Modern revocable session only (__Host-lani_sess / lani_sess).
-  // Legacy sana_sess HMAC packs are refused — they are forgeable via document.cookie.
+  // Unsigned / client-forged session packs are refused.
   const live = await readOrgSecuritySession(req);
   if (!live?.row?.sellerStaffId) return false;
 

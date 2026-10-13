@@ -26,10 +26,29 @@ class ImageOptimizer {
 
     try {
       final bytes = await source.readAsBytes();
-      final optimized = await compute(_optimizeIsolate, bytes);
+      return await optimizeBytesToProductImages(
+        bytes,
+        debugLabel: p.basename(sourcePath),
+        fallbackSource: source,
+      );
+    } catch (e) {
+      debugPrint('ImageOptimizer failed: $e');
+      return _copyFallback(File(sourcePath));
+    }
+  }
+
+  /// Same as [optimizeToProductImages] but from in-memory bytes (Android SAF).
+  static Future<String?> optimizeBytesToProductImages(
+    List<int> bytes, {
+    String? debugLabel,
+    File? fallbackSource,
+  }) async {
+    try {
+      final input = Uint8List.fromList(bytes);
+      final optimized = await compute(_optimizeIsolate, input);
       if (optimized == null || optimized.isEmpty) {
-        // Fallback: copy as JPEG name without re-encode.
-        return _copyFallback(source);
+        if (fallbackSource != null) return await _copyFallback(fallbackSource);
+        return await _writeRawJpeg(input);
       }
 
       final dir = await AppPaths.productImagesDir();
@@ -37,13 +56,26 @@ class ImageOptimizer {
       final dest = File(p.join(dir, name));
       await dest.writeAsBytes(optimized, flush: true);
       debugPrint(
-        'ImageOptimizer: ${p.basename(sourcePath)} '
-        '${bytes.length}→${optimized.length} bytes → $name',
+        'ImageOptimizer: ${debugLabel ?? 'bytes'} '
+        '${input.length}→${optimized.length} bytes → $name',
       );
       return name;
     } catch (e) {
-      debugPrint('ImageOptimizer failed: $e');
-      return _copyFallback(File(sourcePath));
+      debugPrint('ImageOptimizer bytes failed: $e');
+      if (fallbackSource != null) return await _copyFallback(fallbackSource);
+      return null;
+    }
+  }
+
+  static Future<String?> _writeRawJpeg(Uint8List bytes) async {
+    try {
+      final dir = await AppPaths.productImagesDir();
+      final name = 'img_${const Uuid().v4().replaceAll('-', '')}.jpg';
+      await File(p.join(dir, name)).writeAsBytes(bytes, flush: true);
+      return name;
+    } catch (e) {
+      debugPrint('ImageOptimizer raw write failed: $e');
+      return null;
     }
   }
 

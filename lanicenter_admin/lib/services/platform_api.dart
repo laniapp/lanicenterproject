@@ -247,11 +247,24 @@ class PlatformApi {
     );
   }
 
-  Future<void> setOwnerActive(String id, {required bool isActive}) async {
-    await _api.dio.post(
+  /// Returns a human message when reactivation is pending the other owner.
+  Future<String?> setOwnerActive(String id, {required bool isActive}) async {
+    final res = await _api.dio.post(
       ApiConstants.platformOwnerActive(id),
       data: {'isActive': isActive},
+      // 202 = one approval recorded; still pending the other owner.
+      options: Options(
+        validateStatus: (code) => code != null && code >= 200 && code < 300,
+      ),
     );
+    final data = res.data;
+    if (data is Map &&
+        (data['status'] == 'pending_approval' ||
+            data['errorKey'] == 'err_ops_reactivate_pending')) {
+      return (data['error'] as String?) ??
+          'Waiting for the other owner to approve reactivation.';
+    }
+    return null;
   }
 
   Future<void> resetOwnerPassword(String id, {required String password}) async {

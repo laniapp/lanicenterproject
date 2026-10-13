@@ -21,8 +21,7 @@ import {
 import {
   setOrgSessionCookie,
   clearPlatformSessionCookie,
-  passwordSessionStamp,
-  ORG_SESS_COOKIE_LEGACY
+  passwordSessionStamp
 } from '../middleware/sessionCookies.js';
 import { isSellerFlutterClient } from '../middleware/sellerClientAuth.js';
 import { clientIp } from '../utils/ipLookup.js';
@@ -334,11 +333,6 @@ export const issueSessionResponse = async (
     body.token = issueAuthToken(user, created.sessionId);
   }
   res.setHeader('Cache-Control', 'no-store');
-  // Drop forgeable legacy sana_sess if the browser still has it.
-  res.append(
-    'Set-Cookie',
-    `${ORG_SESS_COOKIE_LEGACY}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Secure`
-  );
   return res.json(body);
 };
 

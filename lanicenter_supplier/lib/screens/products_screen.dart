@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/constants/api_constants.dart';
-import 'package:lanicenter_supplier/core/money/sana_money.dart';
+import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/theme/layout.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
@@ -700,12 +700,12 @@ class ProductsScreen extends ConsumerWidget {
         businessType == 'JWMLA_SELLER' || businessType == 'DIVIDER';
     ref.read(moneyDisplayProvider);
     final retail = TextEditingController(
-      text: p.retailPriceUsd == 0 ? '' : SanaMoney.inputValue(p.retailPriceUsd),
+      text: p.retailPriceUsd == 0 ? '' : LaniMoney.inputValue(p.retailPriceUsd),
     );
     final wholesale = TextEditingController(
       text: p.wholesalePriceUsd == 0
           ? ''
-          : SanaMoney.inputValue(p.wholesalePriceUsd),
+          : LaniMoney.inputValue(p.wholesalePriceUsd),
     );
     final ok = await showAppFormSheetSave(
       context: context,
@@ -753,8 +753,8 @@ class ProductsScreen extends ConsumerWidget {
       wholesale.dispose();
       return;
     }
-    final retailVal = SanaMoney.toIqd(retail.text);
-    final wholesaleVal = SanaMoney.toIqd(wholesale.text);
+    final retailVal = LaniMoney.toIqd(retail.text);
+    final wholesaleVal = LaniMoney.toIqd(wholesale.text);
     retail.dispose();
     wholesale.dispose();
     try {
@@ -921,11 +921,11 @@ class _InlineProductEditorState extends ConsumerState<_InlineProductEditor> {
     _size = TextEditingController(text: p.size);
     _stock = TextEditingController(text: '${p.totalStock}');
     _retail =
-        TextEditingController(text: SanaMoney.inputValue(p.retailPriceUsd));
+        TextEditingController(text: LaniMoney.inputValue(p.retailPriceUsd));
     _wholesale =
-        TextEditingController(text: SanaMoney.inputValue(p.wholesalePriceUsd));
+        TextEditingController(text: LaniMoney.inputValue(p.wholesalePriceUsd));
     _divider =
-        TextEditingController(text: SanaMoney.inputValue(p.dividerPriceUsd));
+        TextEditingController(text: LaniMoney.inputValue(p.dividerPriceUsd));
   }
 
   @override
@@ -953,11 +953,11 @@ class _InlineProductEditorState extends ConsumerState<_InlineProductEditor> {
     final showDivider = businessType == 'DIVIDER';
 
     final name = _name.text.trim().isEmpty ? p.displayName : _name.text.trim();
-    final mwfredIqd = SanaMoney.toIqd(_retail.text);
+    final mwfredIqd = LaniMoney.toIqd(_retail.text);
     final jwmlaIqd =
-        showWholesale ? SanaMoney.toIqd(_wholesale.text) : p.wholesalePriceUsd;
+        showWholesale ? LaniMoney.toIqd(_wholesale.text) : p.wholesalePriceUsd;
     final dividerIqd =
-        showDivider ? SanaMoney.toIqd(_divider.text) : p.dividerPriceUsd;
+        showDivider ? LaniMoney.toIqd(_divider.text) : p.dividerPriceUsd;
     final stock = int.tryParse(_stock.text.trim()) ?? 0;
 
     final body = <String, dynamic>{
@@ -1031,7 +1031,7 @@ class _InlineProductEditorState extends ConsumerState<_InlineProductEditor> {
     final showWholesale =
         businessType == 'JWMLA_SELLER' || businessType == 'DIVIDER';
     final showDivider = businessType == 'DIVIDER';
-    final moneyStep = SanaMoney.decimals() == 0
+    final moneyStep = LaniMoney.decimals() == 0
         ? const TextInputType.numberWithOptions(decimal: false)
         : const TextInputType.numberWithOptions(decimal: true);
 
@@ -1349,7 +1349,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
     _cost = TextEditingController(
       text: p == null || p.costPriceUsd <= 0
           ? ''
-          : SanaMoney.inputValue(p.costPriceUsd),
+          : LaniMoney.inputValue(p.costPriceUsd),
     );
     final tiers = p?.priceTiers ?? const <MoqPriceTier>[];
     _tierMoq = List.generate(
@@ -1361,7 +1361,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
     _tierPrice = List.generate(
       5,
       (i) => TextEditingController(
-        text: i < tiers.length ? SanaMoney.inputValue(tiers[i].price) : '',
+        text: i < tiers.length ? LaniMoney.inputValue(tiers[i].price) : '',
       ),
     );
     _selectedColors = parseProductColors(p?.colors ?? '');
@@ -1550,7 +1550,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
       final priceText = _tierPrice[i].text.trim();
       if (moqText.isEmpty || priceText.isEmpty) continue;
       final moq = int.tryParse(moqText) ?? 0;
-      final price = SanaMoney.toIqd(priceText);
+      final price = LaniMoney.toIqd(priceText);
       if (moq < 1 || price <= 0 || seen.contains(moq)) continue;
       seen.add(moq);
       out.add(MoqPriceTier(moq: moq, price: price));
@@ -1833,7 +1833,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
     final summaryCkb = _summaryCkb.text.trim();
     final summaryEn = _summaryEn.text.trim();
     final summaryAr = _summaryAr.text.trim();
-    final costIqd = SanaMoney.toIqd(_cost.text);
+    final costIqd = LaniMoney.toIqd(_cost.text);
     final variants = items.map((v) => v.toApiJson(productTiers)).toList();
     final body = <String, dynamic>{
       'name': primary,

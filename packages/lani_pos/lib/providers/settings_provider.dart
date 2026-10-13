@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:math_expressions/math_expressions.dart';
 import 'dart:convert';
 import 'dart:async';
@@ -10,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import '../constants/app_constants.dart';
+import '../helpers/platform_capabilities.dart';
 
 // ENUMS AND EXTENSIONS (must be at top-level, outside any class)
 enum AppFont { amiri, scheherazadeNew, lateef, notoNaskhArabic, notoSansArabic, speda, rudaw, notoKufiArabic }
@@ -398,17 +398,13 @@ class SettingsProvider with ChangeNotifier {
   // Optional catalog / phone features (default OFF so desktop POS stays unchanged)
   bool _enableProductImages = false;
   bool _phoneFriendlyMode = false;
-  /// Phone used for product data entry + reports (hides cashier). Defaults on Android.
+  /// Hides Cashier for catalog / counts / reports. Available on phone and PC.
   bool _phoneDataEntryMode = false;
 
   bool get enableProductImages => _enableProductImages;
   bool get phoneFriendlyMode => _phoneFriendlyMode;
-  /// Hides Cashier only on phone. Windows/desktop POS always keeps Cashier.
-  bool get phoneDataEntryMode {
-    if (kIsWeb) return false;
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) return false;
-    return _phoneDataEntryMode;
-  }
+  /// When true, Cashier is hidden (data-entry / reports focus). Works on phone and Windows.
+  bool get phoneDataEntryMode => _phoneDataEntryMode;
 
   void setEnableProductImages(bool value) {
     if (_enableProductImages != value) {
@@ -427,10 +423,6 @@ class SettingsProvider with ChangeNotifier {
   }
 
   void setPhoneDataEntryMode(bool value) {
-    // Desktop POS always keeps Cashier — this mode is phone-only.
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-      value = false;
-    }
     if (_phoneDataEntryMode != value) {
       _phoneDataEntryMode = value;
       _saveSetting('phoneDataEntryMode', value);
@@ -523,19 +515,7 @@ class SettingsProvider with ChangeNotifier {
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     _businessName = prefs.getString('businessName') ?? _businessName;
-    // Migrate legacy Roshnbir / Sana Center branding to Lani POS.
-    final bn = _businessName.trim();
-    final bnLower = bn.toLowerCase();
-    if (bn.contains('ڕۆشنبیر') ||
-        bnLower.contains('roshnbir') ||
-        bnLower.contains('roshnibir') ||
-        bnLower.contains('roshnber') ||
-        bnLower.contains('sana center') ||
-        bnLower.contains('sanacenter') ||
-        bnLower.contains('sana_center') ||
-        bn.contains('سانا') ||
-        bn.contains('ناوەندی لانی') ||
-        bnLower.contains('lani center')) {
+    if (_businessName.trim().isEmpty) {
       _businessName = 'لانی پۆس';
       await prefs.setString('businessName', _businessName);
     }
@@ -619,21 +599,13 @@ class SettingsProvider with ChangeNotifier {
     }
     
   _autoRateEnabled = prefs.getBool('autoRateEnabled') ?? true; // Enable by default for professional system
-  _phoneDataEntryMode = prefs.getBool('phoneDataEntryMode') ??
-      (!kIsWeb && Platform.isAndroid);
-  // Desktop is always a POS: never leave phone-data-entry on for Windows/macOS/Linux.
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-    _phoneDataEntryMode = false;
-    await prefs.setBool('phoneDataEntryMode', false);
-  }
-  // Helpful defaults on phone when using data-entry workflow.
-  if (!kIsWeb && Platform.isAndroid) {
-    _phoneFriendlyMode = prefs.getBool('phoneFriendlyMode') ?? true;
-    _enableProductImages = prefs.getBool('enableProductImages') ?? true;
-  } else {
-    _phoneFriendlyMode = prefs.getBool('phoneFriendlyMode') ?? false;
-    _enableProductImages = prefs.getBool('enableProductImages') ?? false;
-  }
+  // Defaults: phone starts in data-entry; Windows/desktop starts as till (Cashier on).
+  // User can switch either device in Settings — both platforms support both modes.
+  _phoneDataEntryMode =
+      prefs.getBool('phoneDataEntryMode') ?? PosPlatform.isMobile;
+  _phoneFriendlyMode = prefs.getBool('phoneFriendlyMode') ?? PosPlatform.isMobile;
+  // Product photos (gallery) work on phone and Windows; camera capture stays phone-only.
+  _enableProductImages = prefs.getBool('enableProductImages') ?? true;
 
     notifyListeners();
     

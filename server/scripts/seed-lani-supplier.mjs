@@ -1,7 +1,7 @@
 /**
- * Seed Hajj/Umrah catalog for brand «ناوەندی سانا» (Iraq IQD approx retail).
+ * Seed Hajj/Umrah catalog for brand «ناوەندی لانی» / Lani Center (Iraq IQD approx retail).
  *
- *   node scripts/seed-sana-supplier.mjs
+ *   node scripts/seed-lani-supplier.mjs
  */
 import 'dotenv/config';
 import { readFileSync } from 'fs';
@@ -11,10 +11,19 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const __dir = dirname(fileURLToPath(import.meta.url));
-const BRAND = 'ناوەندی سانا';
-const names = JSON.parse(
-  readFileSync(join(__dir, '_sana_names.json'), 'utf8')
-);
+const BRAND = 'ناوەندی لانی';
+function loadNames() {
+  for (const file of ['_lani_names.json']) {
+    try {
+      return JSON.parse(readFileSync(join(__dir, file), 'utf8'));
+    } catch {
+      /* try next */
+    }
+  }
+  console.warn('No _lani_names.json found — using empty name list');
+  return [];
+}
+const names = loadNames();
 
 /** Category stock photos (Unsplash) — keep IDs that still 200; avoid known-dead. */
 const IMAGES = {
@@ -220,7 +229,7 @@ function cat(categoryEn, categoryCkb, image, retail) {
 
 function skuFor(i, name) {
   const slug = String(i + 1).padStart(3, '0');
-  return `SANA-${slug}`;
+  return `LANI-${slug}`;
 }
 
 async function resolveSeller() {
@@ -236,8 +245,9 @@ async function resolveSeller() {
     where: {
       OR: [
         { name: { equals: BRAND } },
-        { name: { equals: 'sana', mode: 'insensitive' } },
-        { name: { contains: 'سانا' } },
+        { name: { equals: 'Lani Center', mode: 'insensitive' } },
+        { name: { contains: 'Lani', mode: 'insensitive' } },
+        { name: { contains: 'لانی' } },
       ],
     },
     select: { id: true, name: true },

@@ -2,7 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import 'package:lanicenter_supplier/core/money/sana_money.dart';
+import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
@@ -18,7 +18,7 @@ final reportRangeProvider = StateProvider.autoDispose<int>((_) => 30);
   return (from: from, to: to);
 }
 
-num _asNum(dynamic raw) => SanaMoney.asNum(raw);
+num _asNum(dynamic raw) => LaniMoney.asNum(raw);
 
 final todayReportProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
   ref,

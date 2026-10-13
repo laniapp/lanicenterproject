@@ -1,7 +1,6 @@
-import 'dart:io';
+import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../models/product.dart';
@@ -12,6 +11,8 @@ import '../models/category.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/restore_products_helper.dart';
 import '../helpers/image_optimizer.dart';
+import '../helpers/picked_file_helper.dart';
+import '../helpers/platform_capabilities.dart';
 import '../widgets/product_image.dart';
 
 class AddEditProductScreen extends StatefulWidget {
@@ -115,15 +116,14 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   }
 
   Future<void> _pickProductImages() async {
-    final result = await FilePicker.platform.pickFiles(
+    final paths = await PickedFileHelper.pickAndMaterialize(
       type: FileType.image,
       allowMultiple: true,
     );
-    if (result == null || result.files.isEmpty) return;
+    if (paths.isEmpty) return;
     final added = <String>[];
-    for (final file in result.files) {
-      if (file.path == null) continue;
-      final dest = await _optimizeIntoProductImages(file.path!);
+    for (final path in paths) {
+      final dest = await _optimizeIntoProductImages(path);
       if (dest != null) added.add(dest);
     }
     if (!mounted || added.isEmpty) return;
@@ -131,7 +131,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   }
 
   Future<bool> _ensureCameraPermission() async {
-    if (!(Platform.isAndroid || Platform.isIOS)) return true;
+    if (!PosPlatform.supportsCameraCapture) return true;
 
     var status = await Permission.camera.status;
     if (status.isGranted || status.isLimited) return true;
@@ -439,7 +439,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                                 ),
                               ],
                             ),
-                          if (Platform.isAndroid || Platform.isIOS)
+                          if (PosPlatform.supportsCameraCapture)
                             OutlinedButton.icon(
                               onPressed: _takeProductPhoto,
                               icon: const Icon(Icons.photo_camera),
