@@ -1732,6 +1732,11 @@ app.post(
 app.post('/api/auth/login-pass', AuthController.loginWithPassword);
 // Same account-lockout model as login-pass (no IP authLimiter).
 app.post('/api/auth/pos-login', AuthController.loginForPos);
+// Nest POS JWT refresh — secret header only (not public).
+app.post(
+  '/api/internal/pos-entitlement',
+  AuthController.checkPosEntitlementInternal
+);
 app.post('/api/auth/2fa/send-phone', authLimiter, AuthController.send2faPhone);
 app.post('/api/auth/2fa/send-email', emailSendLimiter, AuthController.send2faEmail);
 app.post('/api/auth/2fa/verify', authLimiter, AuthController.verify2fa);

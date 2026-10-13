@@ -42,7 +42,10 @@ import {
   auditSecurity
 } from '../services/sellerLoginPipeline.js';
 import { issuePosAccessResponse } from '../services/posLoginService.js';
-import { isPosSuperAdminRole } from '../services/posEntitlement.js';
+import {
+  assertSellerPosAllowed,
+  isPosSuperAdminRole,
+} from '../services/posEntitlement.js';
 import {
   createAuthChallenge,
   consumeAuthChallenge,
@@ -797,6 +800,39 @@ export class AuthController {
    * Supplier → POS login. Reuses password + MFA_LOGIN challenges (meta.posLogin).
    * Only SUPER_ADMIN + posEnabled may finish into Nest JWTs.
    */
+  /**
+   * Nest POS refresh only — shared bootstrap secret.
+   * Re-checks marketplace posEnabled so revoke is not delayed until grace end.
+   */
+  static async checkPosEntitlementInternal(req: Request, res: Response) {
+    try {
+      const expected = String(ENV.POS_BOOTSTRAP_SECRET || '').trim();
+      const secret = String(req.headers['x-pos-bootstrap-secret'] || '').trim();
+      if (!expected || secret !== expected) {
+        return res.status(401).json({
+          error: 'Invalid bootstrap secret',
+          errorKey: 'err_pos_bootstrap_secret',
+        });
+      }
+      const sellerId = String(req.body?.sellerId || '').trim();
+      const gate = await assertSellerPosAllowed(sellerId);
+      if (!gate.ok) {
+        return res.status(gate.status).json({
+          error: gate.error,
+          errorKey: gate.errorKey,
+        });
+      }
+      return res.json({
+        status: 'ok',
+        sellerId: gate.sellerId,
+        graceDays: gate.graceDays,
+        entitlementExpiresAt: gate.entitlementExpiresAt,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'entitlement check failed' });
+    }
+  }
+
   static async loginForPos(req: Request, res: Response) {
     try {
       const identifier = String(

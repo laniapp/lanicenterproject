@@ -89,6 +89,51 @@ export class AuthService {
       const decoded = await this.jwt.verifyAsync(refreshToken);
       if (decoded.typ !== 'refresh') throw new Error('not refresh');
       const sellerId = String(decoded.sellerId || PLATFORM_INTERNAL_SELLER_ID);
+
+      // Marketplace revoke must kill refresh immediately (not only login).
+      if (sellerId && sellerId !== PLATFORM_INTERNAL_SELLER_ID) {
+        const mainOrigin = String(
+          process.env.MAIN_API_ORIGIN || 'http://127.0.0.1:3010',
+        ).replace(/\/$/, '');
+        const secret = String(
+          process.env.POS_BOOTSTRAP_SECRET || process.env.JWT_SECRET || '',
+        ).trim();
+        const r = await fetch(`${mainOrigin}/api/internal/pos-entitlement`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Pos-Bootstrap-Secret': secret,
+          },
+          body: JSON.stringify({ sellerId }),
+        });
+        if (!r.ok) {
+          const body = (await r.json().catch(() => ({}))) as {
+            error?: string;
+            errorKey?: string;
+          };
+          throw new ForbiddenException(
+            body.error || 'POS access is not enabled for this supplier',
+          );
+        }
+        const gate = (await r.json().catch(() => ({}))) as {
+          entitlementExpiresAt?: string;
+        };
+        const accessToken = await this.jwt.signAsync(
+          {
+            sub: decoded.sub,
+            username: decoded.username,
+            role: decoded.role,
+            sellerId,
+          },
+          { expiresIn: '15m' },
+        );
+        return {
+          accessToken,
+          sellerId,
+          entitlementExpiresAt: gate.entitlementExpiresAt || null,
+        };
+      }
+
       const accessToken = await this.jwt.signAsync(
         {
           sub: decoded.sub,
@@ -99,7 +144,8 @@ export class AuthService {
         { expiresIn: '15m' },
       );
       return { accessToken, sellerId };
-    } catch {
+    } catch (err) {
+      if (err instanceof ForbiddenException) throw err;
       throw new UnauthorizedException('Invalid refresh token');
     }
   }

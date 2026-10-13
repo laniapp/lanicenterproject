@@ -973,11 +973,17 @@ class SyncEngine extends ChangeNotifier {
         converted['password'] = e.value;
         continue;
       }
-      if (e.key == 'deleted_at' || e.key == 'row_version' || e.key == 'device_id' || e.key == 'updated_at') {
+      // Nest multi-tenant column — local SQLite is single-shop (boundSellerId in settings).
+      if (e.key == 'deleted_at' ||
+          e.key == 'row_version' ||
+          e.key == 'device_id' ||
+          e.key == 'updated_at' ||
+          e.key == 'seller_id') {
         continue;
       }
       converted[cam(e.key)] = e.value is bool ? ((e.value as bool) ? 1 : 0) : e.value;
     }
+    converted.remove('sellerId');
 
     // Entity-specific fixes
     switch (entityType) {
@@ -1089,6 +1095,17 @@ class SyncEngine extends ChangeNotifier {
           'locationId': converted['locationId'],
           'qty': converted['qty'] ?? 0,
           'updatedAt': converted['updatedAt']?.toString() ?? DateTime.now().toIso8601String(),
+        };
+      case 'locations':
+        return <String, dynamic>{
+          'id': converted['id'],
+          'name': converted['name'] ?? '',
+          'code': converted['code'] ?? '',
+          'type': converted['type'] ?? 'store',
+          'isSellable': converted['isSellable'] ?? 1,
+          'isActive': converted['isActive'] ?? 1,
+          'isDefaultSale': converted['isDefaultSale'] ?? 0,
+          'sortOrder': converted['sortOrder'] ?? 0,
         };
       case 'counters':
         return <String, dynamic>{

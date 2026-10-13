@@ -19,6 +19,7 @@ import {
 import { randomUUID } from 'crypto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DatabaseService } from '../common/database.service';
+import { PLATFORM_INTERNAL_SELLER_ID } from '../common/tenant.constants';
 
 class RegisterDeviceDto {
   @IsString()
@@ -164,9 +165,15 @@ export class DevicesController {
   }
 
   @Post('register')
-  async register(@Body() dto: RegisterDeviceDto) {
+  async register(
+    @Body() dto: RegisterDeviceDto,
+    @Req() req: { user?: { sellerId?: string } },
+  ) {
+    const sellerId = String(
+      req.user?.sellerId || PLATFORM_INTERNAL_SELLER_ID,
+    ).trim();
     const existing = await this.db.query(
-      `SELECT status FROM devices WHERE id = $1`,
+      `SELECT status, seller_id FROM devices WHERE id = $1`,
       [dto.id],
     );
     if (existing.rowCount) {
@@ -179,16 +186,20 @@ export class DevicesController {
           'Device was wiped — admin must Restore it in Device Security before sync can resume',
         );
       }
+      const bound = String(existing.rows[0].seller_id || '').trim();
+      if (bound && bound !== sellerId) {
+        throw new ForbiddenException('Device is bound to another seller shop');
+      }
     }
 
     await this.db.query(
       `INSERT INTO devices (
          id, name, platform, app_version, label, pending_outbox, last_error,
-         sync_cursor, last_seen_at, last_sync_at, status, updated_at
+         sync_cursor, last_seen_at, last_sync_at, status, updated_at, seller_id
        ) VALUES (
          $1,$2,$3,$4,$5,COALESCE($6,0),$7,COALESCE($8,0),NOW(),
          CASE WHEN $9 = true THEN NOW() ELSE NULL END,
-         'active', NOW()
+         'active', NOW(), $10
        )
        ON CONFLICT (id) DO UPDATE SET
          name = COALESCE(EXCLUDED.name, devices.name),
@@ -203,6 +214,7 @@ export class DevicesController {
            WHEN $9 = true THEN NOW()
            ELSE devices.last_sync_at
          END,
+         seller_id = COALESCE(devices.seller_id, EXCLUDED.seller_id),
          updated_at = NOW()`,
       [
         dto.id,
@@ -214,6 +226,7 @@ export class DevicesController {
         dto.lastError ?? null,
         dto.syncCursor ?? null,
         dto.syncedOk === true,
+        sellerId,
       ],
     );
 
