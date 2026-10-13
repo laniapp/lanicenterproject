@@ -1,0 +1,24 @@
+---
+description: Lani Design Pack — buyer Ocean + lani_design for every Lani app/UI
+alwaysApply: true
+---
+
+# Lani Design Pack (required)
+
+Canonical pack: [`packages/lani_design/DESIGN_PACK.md`](../../packages/lani_design/DESIGN_PACK.md)  
+Agent skill: [`.cursor/skills/lani-design-pack/SKILL.md`](../skills/lani-design-pack/SKILL.md)
+
+## Always
+
+- **Primary:** Ocean `#2563EB` (buyer L logo).
+- Flutter: `package:lani_design` kit + Forui only for chrome (`LaniPrimaryButton`, `LaniTextField`, `LaniPanel`, `LaniFilterChip`, `LaniTapScale`, …).
+- Wire apps with `LaniAppShell` + `LaniTheme` + `laniApplyMaterialChrome`.
+- Web: Ocean CSS from `packages/lani_design/web/lani-ocean.css` (or equivalent `--lani-*` / `--lc-*` / `--tb-*` mapped to Ocean).
+
+## Never
+
+- App-local button/card/input kits
+- Forest / gold / teal / indigo as brand primary for UI chrome
+- Raw Material `ElevatedButton` / `TextField` / `Card` / `FilterChip` for new chrome
+
+When creating a **new** Lani app or screen, follow the pack bootstrap template first — do not invent a new design system.

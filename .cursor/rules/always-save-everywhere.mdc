@@ -1,0 +1,36 @@
+---
+description: Always commit, push, and sync every change everywhere — never leave work only local
+alwaysApply: true
+---
+
+# Always save everywhere (mandatory)
+
+After any meaningful edit session — **do not wait for the user to ask**. Persist and propagate automatically.
+
+## Required end-of-turn checklist
+
+When you changed source, config, docs, scripts, design, or app assets:
+
+1. **Commit** all related files (no secrets: `.env`, `*.jks`, `key.properties`, credentials).
+2. **Push** to GitHub `origin` on the current branch (usually `main`).
+3. **Sync Raman** `D:\lanicenterproject` to the same commit (`fetch` + `reset --hard origin/<branch>` with a temporary token if needed; restore clean remote URL after).
+4. **Verify** Linux tree is clean and matches remote tip (`git status -sb`, `git rev-parse HEAD` == `origin/...`).
+5. If a Flutter app was edited this session, follow **publish-*-apk** / **publish-all-three-apks** (buyer/supplier/admin) and keep site/seller/staff release APKs current when those rules apply.
+
+## Standing order
+
+- Treat “save / commit / push / sync / everywhere / newest” as **always on** for this repo.
+- Do **not** leave polished work uncommitted on disk.
+- Do **not** stop at a local commit — GitHub + Raman must catch up in the same turn when network allows.
+- If push or Raman sync fails, retry once; report the blocker and the commit SHA that is safe locally.
+
+## Commit style
+
+- Follow repo history: short why-focused message (1–2 sentences).
+- Use `GIT_AUTHOR_*` / `GIT_COMMITTER_*` env matching prior commits if git identity is unset — **never** run `git config` to set user.name/email.
+- Never commit secrets or large generated `build/` trees.
+
+## Out of scope
+
+- Do not force-push `main`/`master`.
+- Do not amend commits you did not just create in this turn (follow normal amend safety).

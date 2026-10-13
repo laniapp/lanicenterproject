@@ -1,0 +1,22 @@
+---
+description: Database tenancy, settings, money, and catalog conventions for Lani Center
+alwaysApply: true
+---
+
+# Database conventions
+
+Canonical map: [`server/docs/db.md`](server/docs/db.md). Read/update it when changing Prisma models, settings keys, or money flows.
+
+## Rules
+
+1. **Tenant root** is `Seller.id` (`sellerId`). Buyers ≠ seller staff ≠ platform operators — never mix auth tables.
+2. **Settings:** write only `seller:{sellerId}:{shortKey}`. Read may fall back to legacy `org:` then global. Keep keys in `TENANT_SETTING_KEYS` ([`adminController.ts`](server/src/modules/adminController.ts)) and the registry in `server/docs/db.md`.
+3. **Money:** prefer `WalletLedgerEntry` + `OrderSettlement` (+ `PlatformLedgerEntry` / `PayoutRequest`). Do **not** add new credits to `FinancialLedger` or settings `wallet*Balance`.
+4. **Catalog:** `Product` = SPU, `ProductVariant` = SKU. Stock/price writes go on variants when present. Platform categories have `sellerId = null`; attach products to leaf `categoryId`.
+5. **No `deletedAt`.** Use `isActive`, `StaffStatus`, or seller suspend fields.
+6. **Migrations:** prefer numbered Prisma migrations over silent `db push` for lasting schema. If you push, add a follow-up migration.
+7. **Incomplete FKs:** cart/order `variantId`, settlement `sellerId`, etc. may lack Prisma relations — still enforce ownership in app code; harden FKs only when already touching that area (see backlog in `db.md`).
+
+## Schema layout
+
+- `buyers.prisma` / `staff.prisma` / `seller-tenant.prisma` / `catalog.prisma` / `orders.prisma` / `payments.prisma` / `marketplace.prisma` + `base.prisma`

@@ -1,0 +1,10 @@
+---
+description: Do not auto-build Flutter release binaries unless the user explicitly asks
+alwaysApply: true
+---
+
+# Flutter release builds
+
+Do **not** run `flutter build apk|appbundle|ipa|windows|macos|linux` or app `scripts/publish-*.sh` unless the user explicitly asks to build or publish in that message.
+
+When adding platforms or fixing multi-device compatibility, scaffold and fix project/config/analyze issues only — leave release artifacts for an explicit publish request.

@@ -1,0 +1,18 @@
+---
+description: Rebuild and publish admin APK after admin Flutter edits
+alwaysApply: true
+---
+
+# Admin APK publish
+
+When this session edits `lanicenter_admin/`, rebuild and publish **admin only**.
+
+```bash
+cd lanicenter_admin
+flutter build apk --release
+./scripts/publish-apk.sh
+```
+
+Destination: `server/public/staff/releases/lanicenter-admin.apk`
+
+Do not rebuild buyer/supplier unless those trees (or `packages/lani_design/`) were also edited. See **publish-all-three-apks**.

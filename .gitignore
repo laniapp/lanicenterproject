@@ -3,7 +3,9 @@
 *.swp
 .idea/
 .vscode/
-.cursor/
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
 *.iml
 
 # Local path discovery (machine-specific)

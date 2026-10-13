@@ -1,0 +1,45 @@
+---
+description: Publish only the Flutter app(s) this session edited
+alwaysApply: true
+---
+
+# Publish edited APKs only
+
+After Flutter/UI changes, rebuild and publish **only the app(s) you edited** — not all three by default.
+
+| Edited path | Publish |
+|-------------|---------|
+| `lanicenter/` | Buyer only |
+| `lanicenter_supplier/` | Supplier only |
+| `lanicenter_admin/` | Admin only |
+| `packages/lani_design/` | **All three** (shared theme) |
+
+## Commands
+
+```bash
+# Buyer
+cd lanicenter && flutter build apk --release && ./scripts/publish-apk.sh
+
+# Supplier
+cd lanicenter_supplier && flutter build apk --release && ./scripts/publish-apk.sh
+
+# Admin
+cd lanicenter_admin && flutter build apk --release && ./scripts/publish-apk.sh
+```
+
+## Destinations
+
+| App | Path | Download |
+|-----|------|----------|
+| Buyer | `server/public/site/releases/lanicenter.apk` | app host `/download/apk` |
+| Supplier | `server/public/seller/releases/lanicenter-supplier.apk` | sellers `/download/apk` |
+| Admin | `server/public/staff/releases/lanicenter-admin.apk` | staff `/download/apk` |
+
+## Rules
+
+- Do this automatically for each edited app — do not wait for the user to ask.
+- Do **not** rebuild untouched apps.
+- If several apps were edited in the same session, publish each of those (still skip untouched ones).
+- Do not use web-server as a substitute for shipping APKs.
+- Server-only edits with no Flutter/design changes do not require APK rebuilds.
+- Do not run release builds unless publishing is required by this rule (or the user asks).

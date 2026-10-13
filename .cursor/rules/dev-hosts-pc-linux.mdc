@@ -1,0 +1,24 @@
+---
+description: Host split — Flutter on Windows PC; Linux is API + release storage only
+alwaysApply: true
+---
+
+# Dev hosts (PC vs Linux)
+
+Canonical notes: [`docs/PC_MIGRATION.md`](../../docs/PC_MIGRATION.md), [`server/STORAGE.md`](../../server/STORAGE.md).
+
+## Linux (this machine)
+
+- Run / maintain **`server/`** (API, Prisma, tunnel).
+- Keep release artifacts only under **`server/public/{site,seller,staff}/releases/`**.
+- Do **not** run routine `flutter build` / Inno / `desktop-out` workflows here.
+- Do **not** recreate large app `build/` trees unless the user explicitly asks to build on Linux.
+
+## Windows PC (`D:\lanicenterproject`)
+
+- All Flutter APK + Windows desktop / Inno builds and Authenticode (when PFX exists).
+- After build, publish or rsync into Linux `server/public/.../releases/` (same relative paths).
+
+## Agent behavior on Linux
+
+Prefer editing source + server. If Flutter UI was changed in a Linux session, **do not auto-publish APKs** — note that the user should build/publish from the PC (or ask explicitly). Still apply code/design fixes in-repo.
