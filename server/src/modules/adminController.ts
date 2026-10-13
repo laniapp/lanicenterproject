@@ -463,7 +463,7 @@ const TENANT_SETTING_KEYS = [
   'publicStaffBand',
   'publicFacilityM2',
   'publicYears',
-  // publicVerified / publicTopRated are platform-only (not tenant-writable).
+  // publicVerified / publicTopRated / posEnabled are platform-only (not tenant-writable).
   'sys2FA',
   'showFibLedger',
   'showFastPayLedger',

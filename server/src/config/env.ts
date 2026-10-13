@@ -209,6 +209,10 @@ export const ENV = {
   POS_API_ORIGIN: String(
     process.env.POS_API_ORIGIN || 'http://127.0.0.1:3000'
   ).trim(),
+  /** Shared with Nest POS_BOOTSTRAP_SECRET for seller → POS JWT mint. */
+  POS_BOOTSTRAP_SECRET: String(
+    process.env.POS_BOOTSTRAP_SECRET || process.env.JWT_SECRET || ''
+  ).trim(),
   /** Chatwoot CE white-labeled as Lani Center Support (:3020). */
   SUPPORT_CHAT_UPSTREAM: String(
     process.env.SUPPORT_CHAT_UPSTREAM || 'http://127.0.0.1:3020'

@@ -781,6 +781,12 @@ export class MarketplaceController {
       if (req.body?.topRated != null) {
         updates.push({ key: `seller:${sellerId}:publicTopRated`, value: String(!!req.body.topRated) });
       }
+      if (req.body?.posEnabled != null) {
+        updates.push({
+          key: `seller:${sellerId}:posEnabled`,
+          value: String(!!req.body.posEnabled),
+        });
+      }
       for (const u of updates) {
         await prisma.setting.upsert({
           where: { key: u.key },
@@ -792,7 +798,8 @@ export class MarketplaceController {
         const { writePlatformAudit } = await import('./platformShared.js');
         await writePlatformAudit(req, 'supplier.flags', 'Seller', sellerId, {
           verified: req.body?.verified,
-          topRated: req.body?.topRated
+          topRated: req.body?.topRated,
+          posEnabled: req.body?.posEnabled,
         });
       } catch {
         /* optional */

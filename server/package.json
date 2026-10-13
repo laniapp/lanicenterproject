@@ -28,7 +28,8 @@
     "install:lean": "npm ci --omit=optional && npm install --include=optional sharp",
     "install:bg-removal": "npm install @imgly/background-removal-node",
     "test:pos-proxy": "tsx --test src/middleware/posProxy.test.ts",
-    "test:ops-principals": "tsx --test src/modules/opsPrincipals.test.ts"
+    "test:ops-principals": "tsx --test src/modules/opsPrincipals.test.ts",
+    "test:pos-entitlement": "tsx --test src/services/posEntitlement.test.ts"
   },
   "engines": {
     "node": ">=20"

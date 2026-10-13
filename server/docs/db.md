@@ -220,6 +220,7 @@ Source of truth in code: `TENANT_SETTING_KEYS` in [`adminController.ts`](../src/
 ### Platform-only / non-tenant-writable
 
 - `publicVerified`, `publicTopRated`, `publicFastShip` (trust badges — platform sets; sellers may purchase via promote APIs)
+- `posEnabled` — ops gate for Lani POS access (`seller:{id}:posEnabled`); sellers cannot self-enable; see `src/services/posEntitlement.ts`
 - Metadata keys like `seller:{id}:folder:{type}` (filtered from settings UI)
 - Global platform schedule keys as used by security audit
 - Monetization catalog (global `Setting` keys):

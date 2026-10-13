@@ -64,12 +64,21 @@ const publicOperator = (user: {
 });
 
 const loadSellerFlags = async (sellerId: string) => {
-  const keys = [`seller:${sellerId}:publicVerified`, `seller:${sellerId}:publicTopRated`];
+  const keys = [
+    `seller:${sellerId}:publicVerified`,
+    `seller:${sellerId}:publicTopRated`,
+    `seller:${sellerId}:posEnabled`,
+  ];
   const rows = await prisma.setting.findMany({ where: { key: { in: keys } } });
   const map = new Map(rows.map((r) => [r.key, r.value]));
+  const truthy = (k: string) =>
+    String(map.get(k) || '')
+      .trim()
+      .toLowerCase() === 'true';
   return {
-    verified: String(map.get(`seller:${sellerId}:publicVerified`) || '').toLowerCase() === 'true',
-    topRated: String(map.get(`seller:${sellerId}:publicTopRated`) || '').toLowerCase() === 'true'
+    verified: truthy(`seller:${sellerId}:publicVerified`),
+    topRated: truthy(`seller:${sellerId}:publicTopRated`),
+    posEnabled: truthy(`seller:${sellerId}:posEnabled`),
   };
 };
 
@@ -147,7 +156,7 @@ const mapOrgRow = (
     payoutMinIqd?: number | null;
     _count?: { staff: number; products: number; orders: number };
   },
-  flags?: { verified?: boolean; topRated?: boolean }
+  flags?: { verified?: boolean; topRated?: boolean; posEnabled?: boolean }
 ) => ({
   id: o.id,
   name: o.name,
@@ -165,6 +174,7 @@ const mapOrgRow = (
   payoutMinIqd: Number(o.payoutMinIqd ?? 0),
   verified: !!flags?.verified,
   topRated: !!flags?.topRated,
+  posEnabled: !!flags?.posEnabled,
   users: o._count?.staff ?? 0,
   products: o._count?.products ?? 0,
   orders: o._count?.orders ?? 0

@@ -11,7 +11,8 @@
     "start:prod": "node dist/main.js",
     "setup": "bash ./deploy/scripts/setup-nodejs.sh",
     "start:host": "bash ./deploy/scripts/start-api.sh",
-    "test:e6-sync": "node scripts/e6-sync-smoke.mjs"
+    "test:e6-sync": "node scripts/e6-sync-smoke.mjs",
+    "check:seller-id": "node scripts/check-seller-id-columns.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

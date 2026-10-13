@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:lani_pos/models/user.dart';
 import '../helpers/database_helper.dart';
+import '../helpers/pos_password.dart';
 import '../sync/sync_hooks.dart';
 
 class UserProvider with ChangeNotifier {
-  // Passwords are now back to plain text
   List<User> _users = [];
+
+  /// Set by [AuthScreen] / splash when local till is locked after grace expiry.
+  bool entitlementBlocked = false;
 
   User? _currentUser;
 
@@ -14,7 +17,10 @@ class UserProvider with ChangeNotifier {
 
   /// Seed / widget-test login without touching SQLite (phone-shell harness).
   @visibleForTesting
-  void debugSetCurrentUserForTest(User? user) {
+  void debugSetCurrentUserForTest(User? user) => setSessionUser(user);
+
+  /// Establish an in-memory session (e.g. after supplier owner bind).
+  void setSessionUser(User? user) {
     _currentUser = user;
     if (user != null && !_users.any((u) => u.id == user.id)) {
       _users = [..._users, user];
@@ -53,7 +59,7 @@ class UserProvider with ChangeNotifier {
       final admin = User(
         id: 'u1',
         username: 'admin',
-        password: 'Lonaxan21',
+        password: hashPosPassword('Lonaxan21'),
         role: UserRole.admin,
         name: 'شەنکار مەردان',
         phoneNumber: '07723853101',
@@ -82,20 +88,28 @@ class UserProvider with ChangeNotifier {
   bool get canSeeAccountantPanel => isAdmin || isAccountant || isAccountantChecker;
   bool get canSeeInventoryHub => canCountStock || canSeeAccountantPanel;
 
-  // Simple login with plain text password check
+  /// Local till login (POS-local users). Supports legacy plain + bcrypt hashes.
   Future<bool> login(String username, String password) async {
+    if (entitlementBlocked) return false;
     await loadUsers();
     try {
-      _currentUser = _users.firstWhere((u) => u.username == username && u.password == password);
-      // Record login event
+      final match = _users.firstWhere((u) => u.username == username);
+      if (!verifyPosPassword(password, match.password)) return false;
+      var updated = match;
+      // Upgrade legacy plain passwords to bcrypt on successful login.
+      if (!isBcryptHash(match.password)) {
+        updated = match.copyWith(password: hashPosPassword(password));
+      }
       final now = DateTime.now().toIso8601String();
       final logEntry = 'Login at $now';
-      final updatedUser = _currentUser!.copyWith(
+      updated = updated.copyWith(
         lastLogin: now,
-        activityLog: (_currentUser!.activityLog ?? '') + ( (_currentUser!.activityLog?.isNotEmpty ?? false) ? '\n' : '') + logEntry,
+        activityLog: (updated.activityLog ?? '') +
+            ((updated.activityLog?.isNotEmpty ?? false) ? '\n' : '') +
+            logEntry,
       );
-      await DatabaseHelper().updateUser(updatedUser);
-      _currentUser = updatedUser;
+      await DatabaseHelper().updateUser(updated);
+      _currentUser = updated;
       await loadUsers();
       notifyListeners();
       return true;
@@ -134,7 +148,7 @@ class UserProvider with ChangeNotifier {
     final newUser = User(
       id: DateTime.now().toString(),
       username: username,
-      password: password,
+      password: hashPosPassword(password),
       role: role,
       name: name,
       phoneNumber: phoneNumber,
@@ -187,7 +201,11 @@ class UserProvider with ChangeNotifier {
     // Record update event
     final now = DateTime.now().toIso8601String();
     final logEntry = 'User updated at $now';
+    final storedPassword = isBcryptHash(user.password)
+        ? user.password
+        : hashPosPassword(user.password);
     final updatedUser = user.copyWith(
+      password: storedPassword,
       activityLog: (user.activityLog ?? '') + ((user.activityLog?.isNotEmpty ?? false) ? '\n' : '') + logEntry,
     );
     await DatabaseHelper().updateUser(updatedUser);

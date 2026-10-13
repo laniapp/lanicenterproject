@@ -876,12 +876,14 @@ class PlatformApi {
     String id, {
     bool? verified,
     bool? topRated,
+    bool? posEnabled,
   }) async {
     await _api.dio.post(
       ApiConstants.platformSupplierFlags(id),
       data: {
         'verified': ?verified,
         'topRated': ?topRated,
+        'posEnabled': ?posEnabled,
       },
     );
   }

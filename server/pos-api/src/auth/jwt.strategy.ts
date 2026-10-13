@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { PLATFORM_INTERNAL_SELLER_ID } from '../common/tenant.constants';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -12,11 +13,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: { sub: string; username: string; role: string }) {
+  validate(payload: {
+    sub: string;
+    username: string;
+    role: string;
+    sellerId?: string;
+  }) {
     return {
       userId: payload.sub,
       username: payload.username,
       role: payload.role,
+      sellerId: String(payload.sellerId || PLATFORM_INTERNAL_SELLER_ID),
     };
   }
 }

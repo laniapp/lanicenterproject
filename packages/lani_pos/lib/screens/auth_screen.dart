@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import '../providers/user_provider.dart';
+import '../providers/settings_provider.dart';
+import '../services/pos_supplier_auth.dart';
 import './home_screen.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/responsive.dart';
+import '../helpers/database_helper.dart';
+import '../models/user.dart';
+
+enum _AuthMode { local, supplier }
 
 class AuthScreen extends StatefulWidget {
   static const routeName = '/auth';
@@ -17,33 +23,64 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _totpController = TextEditingController();
+  final _auth = PosSupplierAuth();
+
+  _AuthMode _mode = _AuthMode.local;
   bool _isLoading = false;
   String? _fieldError;
+  String? _pendingChallengeId;
+  bool _awaiting2fa = false;
 
   @override
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
+    _totpController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
+    if (_awaiting2fa) {
+      await _submit2fa();
+      return;
+    }
+    if (_mode == _AuthMode.supplier) {
+      await _submitSupplier();
+      return;
+    }
+    await _submitLocal();
+  }
+
+  Future<void> _submitLocal() async {
     final loc = AppLocalizations.of(context);
     final fillMsg = loc?.pleaseFillField ?? 'تکایە خانەکە پڕ بکەوە';
     final user = _usernameController.text.trim();
     final pass = _passwordController.text;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final users = Provider.of<UserProvider>(context, listen: false);
 
     if (user.isEmpty || pass.isEmpty) {
       setState(() => _fieldError = fillMsg);
       return;
     }
+
+    if (settings.isPosEntitlementExpired) {
+      setState(() {
+        _fieldError =
+            'POS access expired — reconnect with supplier owner account';
+        users.entitlementBlocked = true;
+      });
+      return;
+    }
+    users.entitlementBlocked = false;
+
     setState(() {
       _fieldError = null;
       _isLoading = true;
     });
     try {
-      final success = await Provider.of<UserProvider>(context, listen: false)
-          .login(user, pass);
+      final success = await users.login(user, pass);
       if (!mounted) return;
       if (success) {
         LaniMotion.lightHaptic();
@@ -66,6 +103,132 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _submitSupplier() async {
+    final fillMsg = 'تکایە خانەکە پڕ بکەوە';
+    final id = _usernameController.text.trim();
+    final pass = _passwordController.text;
+    if (id.isEmpty || pass.isEmpty) {
+      setState(() => _fieldError = fillMsg);
+      return;
+    }
+    setState(() {
+      _fieldError = null;
+      _isLoading = true;
+    });
+    try {
+      final body = await _auth.login(identifier: id, password: pass);
+      if (!mounted) return;
+      await _handleSupplierBody(body);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _fieldError = 'Network error: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _submit2fa() async {
+    final code = _totpController.text.trim();
+    if (code.isEmpty || _pendingChallengeId == null) {
+      setState(() => _fieldError = 'Enter authenticator code');
+      return;
+    }
+    setState(() {
+      _fieldError = null;
+      _isLoading = true;
+    });
+    try {
+      final body = await _auth.verify2fa(
+        challengeId: _pendingChallengeId!,
+        code: code,
+      );
+      if (!mounted) return;
+      await _handleSupplierBody(body);
+    } catch (e) {
+      if (mounted) setState(() => _fieldError = '2FA error: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleSupplierBody(Map<String, dynamic> body) async {
+    if (body['requires2FA'] == true) {
+      setState(() {
+        _awaiting2fa = true;
+        _pendingChallengeId = '${body['challengeId'] ?? ''}';
+        _fieldError = null;
+      });
+      return;
+    }
+
+    final ok = body['_ok'] == true && body['accessToken'] != null;
+    if (!ok) {
+      setState(() {
+        _fieldError = '${body['error'] ?? 'Supplier POS login failed'}';
+        _awaiting2fa = false;
+        _pendingChallengeId = null;
+      });
+      return;
+    }
+
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final users = Provider.of<UserProvider>(context, listen: false);
+    final sellerId = '${body['sellerId'] ?? ''}';
+    final expires = '${body['entitlementExpiresAt'] ?? ''}';
+    final access = '${body['accessToken']}';
+    final refresh = '${body['refreshToken'] ?? ''}';
+    final nestUser = body['user'] is Map
+        ? Map<String, dynamic>.from(body['user'] as Map)
+        : <String, dynamic>{};
+
+    await settings.applyPosSupplierSession(
+      sellerId: sellerId,
+      accessToken: access,
+      refreshToken: refresh,
+      entitlementExpiresAt: expires,
+    );
+    users.entitlementBlocked = false;
+
+    // Ensure a local admin exists for offline till after bind.
+    await users.loadUsers();
+    final uname = '${nestUser['username'] ?? _usernameController.text.trim()}'
+        .trim()
+        .toLowerCase();
+    var local = users.getUserByUsername(uname);
+    if (local == null) {
+      // Random local password — owner re-enters via Supplier tab; cashiers get separate users.
+      final tempPass = 'pos-${DateTime.now().millisecondsSinceEpoch}';
+      await users.addUser(
+        username: uname.isEmpty ? 'owner' : uname,
+        password: tempPass,
+        role: UserRole.admin,
+        name: '${nestUser['name'] ?? uname}',
+        phoneNumber: '${nestUser['phoneNumber'] ?? ''}',
+        idNumber: '',
+        isHidden: false,
+      );
+      await users.loadUsers();
+      local = users.getUserByUsername(uname.isEmpty ? 'owner' : uname);
+    } else if (local.role != UserRole.admin) {
+      await users.updateUser(local.copyWith(role: UserRole.admin));
+      await users.loadUsers();
+      local = users.getUserByUsername(local.username);
+    }
+
+    if (local != null) {
+      users.setSessionUser(local);
+      final now = DateTime.now().toIso8601String();
+      await DatabaseHelper().updateUser(
+        local.copyWith(lastLogin: now),
+      );
+    }
+
+    if (!mounted) return;
+    LaniMotion.lightHaptic();
+    Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
   }
 
   @override
@@ -117,34 +280,84 @@ class _AuthScreenState extends State<AuthScreen> {
                               letterSpacing: -0.2,
                             ),
                       ),
+                      SizedBox(height: compact ? 12 : 14),
+                      SegmentedButton<_AuthMode>(
+                        segments: const [
+                          ButtonSegment(
+                            value: _AuthMode.local,
+                            label: Text('Local'),
+                            icon: Icon(Icons.storefront_outlined, size: 16),
+                          ),
+                          ButtonSegment(
+                            value: _AuthMode.supplier,
+                            label: Text('Supplier'),
+                            icon: Icon(Icons.business_outlined, size: 16),
+                          ),
+                        ],
+                        selected: {_mode},
+                        onSelectionChanged: _isLoading
+                            ? null
+                            : (s) {
+                                setState(() {
+                                  _mode = s.first;
+                                  _awaiting2fa = false;
+                                  _pendingChallengeId = null;
+                                  _fieldError = null;
+                                  _totpController.clear();
+                                });
+                              },
+                      ),
                       SizedBox(height: compact ? 14 : 18),
-                      LaniTextField(
-                        controller: _usernameController,
-                        label: loc?.username ?? 'ناوی بەکارهێنەر',
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.username],
-                        prefix: Icon(
-                          FLucideIcons.user,
-                          size: 18,
-                          color: scheme.primary,
+                      if (_awaiting2fa) ...[
+                        Text(
+                          'Enter authenticator code',
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      LaniTextField(
-                        controller: _passwordController,
-                        label: loc?.password ?? 'وشەی نهێنی',
-                        obscure: true,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.password],
-                        onSubmitted: (_) {
-                          if (!_isLoading) _submit();
-                        },
-                        prefix: Icon(
-                          FLucideIcons.lock,
-                          size: 18,
-                          color: scheme.primary,
+                        const SizedBox(height: 10),
+                        LaniTextField(
+                          controller: _totpController,
+                          label: 'TOTP',
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) {
+                            if (!_isLoading) _submit();
+                          },
+                          prefix: Icon(
+                            FLucideIcons.lock,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
                         ),
-                      ),
+                      ] else ...[
+                        LaniTextField(
+                          controller: _usernameController,
+                          label: _mode == _AuthMode.supplier
+                              ? 'Email / phone / username'
+                              : (loc?.username ?? 'ناوی بەکارهێنەر'),
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.username],
+                          prefix: Icon(
+                            FLucideIcons.user,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        LaniTextField(
+                          controller: _passwordController,
+                          label: loc?.password ?? 'وشەی نهێنی',
+                          obscure: true,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) {
+                            if (!_isLoading) _submit();
+                          },
+                          prefix: Icon(
+                            FLucideIcons.lock,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ],
                       if (_fieldError != null) ...[
                         const SizedBox(height: 8),
                         Align(
@@ -172,7 +385,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         )
                       else
                         LaniPrimaryButton(
-                          label: loc?.login ?? 'چوونەژوورەوە',
+                          label: _awaiting2fa
+                              ? 'Verify'
+                              : (loc?.login ?? 'چوونەژوورەوە'),
                           onPress: _submit,
                         ),
                     ],

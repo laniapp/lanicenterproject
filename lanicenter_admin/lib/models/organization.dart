@@ -20,6 +20,7 @@ class Organization {
     this.payoutMinIqd = 0,
     this.verified = false,
     this.topRated = false,
+    this.posEnabled = false,
   });
 
   final String id;
@@ -42,6 +43,7 @@ class Organization {
   final int payoutMinIqd;
   final bool verified;
   final bool topRated;
+  final bool posEnabled;
 
   factory Organization.fromJson(Map<String, dynamic> json) {
     return Organization(
@@ -74,6 +76,7 @@ class Organization {
       payoutMinIqd: _asInt(json['payoutMinIqd']),
       verified: json['verified'] == true,
       topRated: json['topRated'] == true,
+      posEnabled: json['posEnabled'] == true,
     );
   }
 

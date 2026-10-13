@@ -1730,6 +1730,8 @@ app.post(
 // Password / passkey / 2FA verify: no IP rate limit (account lockout disabled for password login).
 // Phone OTP sends keep authLimiter below.
 app.post('/api/auth/login-pass', AuthController.loginWithPassword);
+// Same account-lockout model as login-pass (no IP authLimiter).
+app.post('/api/auth/pos-login', AuthController.loginForPos);
 app.post('/api/auth/2fa/send-phone', authLimiter, AuthController.send2faPhone);
 app.post('/api/auth/2fa/send-email', emailSendLimiter, AuthController.send2faEmail);
 app.post('/api/auth/2fa/verify', authLimiter, AuthController.verify2fa);

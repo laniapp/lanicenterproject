@@ -1,6 +1,10 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { DatabaseService } from '../common/database.service';
+import {
+  ENTITY_TABLE,
+  PLATFORM_INTERNAL_SELLER_ID,
+} from '../common/tenant.constants';
 
 export type SyncChange = {
   entityType: string;
@@ -25,49 +29,24 @@ const APPEND_ONLY = new Set([
   'bank_transactions',
 ]);
 
-const ENTITY_TABLE: Record<string, string> = {
-  users: 'users',
-  categories: 'categories',
-  products: 'products',
-  suppliers: 'suppliers',
-  customers: 'customers',
-  debt_transactions: 'debt_transactions',
-  sale_invoices: 'sale_invoices',
-  sale_invoice_items: 'sale_invoice_items',
-  purchase_invoices: 'purchase_invoices',
-  purchase_invoice_items: 'purchase_invoice_items',
-  return_invoices: 'return_invoices',
-  return_invoice_items: 'return_invoice_items',
-  expenditures: 'expenditures',
-  bank_accounts: 'bank_accounts',
-  bank_transactions: 'bank_transactions',
-  locations: 'locations',
-  stock_balances: 'stock_balances',
-  stock_movements: 'stock_movements',
-  stock_lots: 'stock_lots',
-  stock_reservations: 'stock_reservations',
-  stock_transfers: 'stock_transfers',
-  stock_adjustments: 'stock_adjustments',
-  stock_counts: 'stock_counts',
-  supplier_returns: 'supplier_returns',
-  deliveries: 'deliveries',
-  counters: 'counters',
-};
+/** Sync entities must map to a tenant table with seller_id filtering. */
+export const SYNC_ENTITY_TYPES = Object.keys(ENTITY_TABLE);
 
 @Injectable()
 export class SyncService {
   constructor(private readonly db: DatabaseService) {}
 
-  async push(changes: SyncChange[], userId: string) {
+  async push(changes: SyncChange[], userId: string, sellerId: string) {
+    const sid = String(sellerId || PLATFORM_INTERNAL_SELLER_ID);
     const acked: string[] = [];
     const rejected: { entityId: string; reason: string }[] = [];
 
     for (const change of changes) {
       try {
-        await this.applyChange(change);
+        await this.applyChange(change, sid);
         await this.db.query(
-          `INSERT INTO sync_changes (entity_type, entity_id, operation, payload, device_id, row_version)
-           VALUES ($1, $2, $3, $4::jsonb, $5, $6)`,
+          `INSERT INTO sync_changes (entity_type, entity_id, operation, payload, device_id, row_version, seller_id)
+           VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7)`,
           [
             change.entityType,
             change.entityId,
@@ -75,6 +54,7 @@ export class SyncService {
             JSON.stringify(change.payload || {}),
             change.deviceId || null,
             change.rowVersion || 1,
+            sid,
           ],
         );
         acked.push(`${change.entityType}:${change.entityId}`);
@@ -88,17 +68,18 @@ export class SyncService {
 
     // Recompute product stock from movements when movements pushed
     if (changes.some((c) => c.entityType === 'stock_movements')) {
-      await this.recomputeStockFromMovements();
+      await this.recomputeStockFromMovements(sid);
     }
 
-    return { acked, rejected, appliedBy: userId };
+    return { acked, rejected, appliedBy: userId, sellerId: sid };
   }
 
-  async pull(since: number, limit: number) {
+  async pull(since: number, limit: number, sellerId: string) {
+    const sid = String(sellerId || PLATFORM_INTERNAL_SELLER_ID);
     const res = await this.db.query(
       `SELECT seq, entity_type, entity_id, operation, payload, device_id, row_version, created_at
-       FROM sync_changes WHERE seq > $1 ORDER BY seq ASC LIMIT $2`,
-      [since, Math.min(limit, 2000)],
+       FROM sync_changes WHERE seller_id = $1 AND seq > $2 ORDER BY seq ASC LIMIT $3`,
+      [sid, since, Math.min(limit, 2000)],
     );
     const nextCursor =
       res.rows.length > 0 ? Number(res.rows[res.rows.length - 1].seq) : since;
@@ -115,47 +96,21 @@ export class SyncService {
       })),
       nextCursor,
       hasMore: res.rows.length === Math.min(limit, 2000),
+      sellerId: sid,
     };
   }
 
-  async snapshot(entities?: string[]) {
-    const types = entities?.length
-      ? entities
-      : [
-          'users',
-          'categories',
-          'products',
-          'suppliers',
-          'customers',
-          'sale_invoices',
-          'sale_invoice_items',
-          'purchase_invoices',
-          'purchase_invoice_items',
-          'return_invoices',
-          'return_invoice_items',
-          'debt_transactions',
-          'expenditures',
-          'bank_accounts',
-          'bank_transactions',
-          'locations',
-          'stock_balances',
-          'stock_movements',
-          'stock_lots',
-          'stock_reservations',
-          'stock_transfers',
-          'stock_adjustments',
-          'stock_counts',
-          'supplier_returns',
-          'deliveries',
-          'counters',
-        ];
+  async snapshot(entities: string[] | undefined, sellerId: string) {
+    const sid = String(sellerId || PLATFORM_INTERNAL_SELLER_ID);
+    const types = entities?.length ? entities : SYNC_ENTITY_TYPES;
 
     const data: Record<string, unknown[]> = {};
     for (const t of types) {
       const table = ENTITY_TABLE[t];
       if (!table) continue;
       const res = await this.db.query(
-        `SELECT * FROM ${table} WHERE deleted_at IS NULL`,
+        `SELECT * FROM ${table} WHERE seller_id = $1 AND deleted_at IS NULL`,
+        [sid],
       );
       if (t === 'users') {
         // Snapshot rows only have bcrypt. Re-attach plain password from the
@@ -168,9 +123,9 @@ export class SyncService {
           try {
             const last = await this.db.query(
               `SELECT payload FROM sync_changes
-               WHERE entity_type = 'users' AND entity_id = $1 AND operation <> 'delete'
+               WHERE seller_id = $1 AND entity_type = 'users' AND entity_id = $2 AND operation <> 'delete'
                ORDER BY seq DESC LIMIT 1`,
-              [enriched.id],
+              [sid, enriched.id],
             );
             if (last.rowCount) {
               const p = last.rows[0].payload as Record<string, unknown> | null;
@@ -190,25 +145,33 @@ export class SyncService {
     }
 
     const cursorRes = await this.db.query(
-      `SELECT COALESCE(MAX(seq), 0) AS max FROM sync_changes`,
+      `SELECT COALESCE(MAX(seq), 0) AS max FROM sync_changes WHERE seller_id = $1`,
+      [sid],
     );
     return {
       data,
       cursor: Number(cursorRes.rows[0].max),
       generatedAt: new Date().toISOString(),
+      sellerId: sid,
     };
   }
 
-  async createForceResyncMarker() {
+  async createForceResyncMarker(sellerId: string) {
+    const sid = String(sellerId || PLATFORM_INTERNAL_SELLER_ID);
     const res = await this.db.query(
-      `INSERT INTO sync_changes (entity_type, entity_id, operation, payload)
-       VALUES ('system', 'force_resync', 'upsert', '{"force":true}'::jsonb)
+      `INSERT INTO sync_changes (entity_type, entity_id, operation, payload, seller_id)
+       VALUES ('system', 'force_resync', 'upsert', '{"force":true}'::jsonb, $1)
        RETURNING seq`,
+      [sid],
     );
-    return { markerSeq: Number(res.rows[0].seq), message: 'Clients should reset cursor and pull snapshot' };
+    return {
+      markerSeq: Number(res.rows[0].seq),
+      message: 'Clients should reset cursor and pull snapshot',
+      sellerId: sid,
+    };
   }
 
-  private async applyChange(change: SyncChange) {
+  private async applyChange(change: SyncChange, sellerId: string) {
     const table = ENTITY_TABLE[change.entityType];
     if (!table) {
       throw new BadRequestException(`Unknown entityType: ${change.entityType}`);
@@ -219,15 +182,15 @@ export class SyncService {
         const [productId, locationId] = change.entityId.split('|');
         await this.db.query(
           `UPDATE stock_balances SET deleted_at = NOW(), updated_at = NOW()
-           WHERE product_id = $1 AND location_id = $2`,
-          [productId, locationId],
+           WHERE seller_id = $1 AND product_id = $2 AND location_id = $3`,
+          [sellerId, productId, locationId],
         );
         return;
       }
       await this.db.query(
         `UPDATE ${table} SET deleted_at = NOW(), updated_at = NOW(), row_version = COALESCE(row_version,1) + 1
-         WHERE id::text = $1`,
-        [change.entityId],
+         WHERE seller_id = $1 AND id::text = $2`,
+        [sellerId, change.entityId],
       );
       return;
     }
@@ -235,21 +198,20 @@ export class SyncService {
     const payload = { ...change.payload, id: change.entityId };
     // Normalize Flutter camelCase keys to snake_case columns where needed
     const row = this.toDbRow(change.entityType, payload);
+    row.seller_id = sellerId;
 
     if (change.entityType === 'users') {
-      // Username is unique — merge into existing row when ids differ (e.g. seed vs POS admin).
+      // Username unique per seller — merge when ids differ.
       const username = String(row.username || '').trim();
       if (username) {
         const byName = await this.db.query(
-          `SELECT id FROM users WHERE username = $1 AND deleted_at IS NULL`,
-          [username],
+          `SELECT id FROM users WHERE seller_id = $1 AND username = $2 AND deleted_at IS NULL`,
+          [sellerId, username],
         );
         if (byName.rowCount && String(byName.rows[0].id) !== String(change.entityId)) {
-          // Keep canonical id for that username; update fields from incoming payload.
           row.id = byName.rows[0].id;
         }
       }
-      // Never soft-hide via cloud seed colliding with a shop admin.
       if (String(change.entityId) === 'admin-seed-0001') {
         return;
       }
@@ -262,7 +224,6 @@ export class SyncService {
       return;
     }
 
-    // Counters use `key` as PK (not `id`) — skip id-based LWW lookup.
     if (change.entityType === 'counters') {
       row.key = row.key || change.entityId;
       await this.upsertRow(table, row);
@@ -271,21 +232,21 @@ export class SyncService {
 
     if (APPEND_ONLY.has(change.entityType)) {
       const exists = await this.db.query(
-        `SELECT id FROM ${table} WHERE id::text = $1`,
-        [change.entityId],
+        `SELECT id FROM ${table} WHERE seller_id = $1 AND id::text = $2`,
+        [sellerId, change.entityId],
       );
       if (exists.rowCount) {
-        // Append-only: keep existing invoice/movement; optionally update status fields for invoices
         if (
           change.entityType === 'sale_invoices' ||
           change.entityType === 'return_invoices' ||
           change.entityType === 'purchase_invoices'
         ) {
           await this.db.query(
-            `UPDATE ${table} SET status = COALESCE($2, status), accountant_notes = COALESCE($3, accountant_notes),
+            `UPDATE ${table} SET status = COALESCE($3, status), accountant_notes = COALESCE($4, accountant_notes),
              updated_at = NOW(), row_version = COALESCE(row_version,1) + 1
-             WHERE id::text = $1 AND deleted_at IS NULL`,
+             WHERE seller_id = $1 AND id::text = $2 AND deleted_at IS NULL`,
             [
+              sellerId,
               change.entityId,
               row.status ?? null,
               row.accountant_notes ?? null,
@@ -298,10 +259,9 @@ export class SyncService {
       return;
     }
 
-    // Last-write-wins by updated_at / row_version
     const existing = await this.db.query(
-      `SELECT row_version, updated_at FROM ${table} WHERE id::text = $1`,
-      [change.entityId],
+      `SELECT row_version, updated_at FROM ${table} WHERE seller_id = $1 AND id::text = $2`,
+      [sellerId, change.entityId],
     );
     if (existing.rowCount) {
       const cur = existing.rows[0];
@@ -317,7 +277,7 @@ export class SyncService {
         incomingVersion < currentVersion ||
         (incomingVersion === currentVersion && incomingUpdated < currentUpdated)
       ) {
-        return; // stale
+        return;
       }
       await this.upsertRow(table, row);
     } else {
@@ -343,10 +303,14 @@ export class SyncService {
     out.updated_at = out.updated_at || new Date().toISOString();
     out.row_version = Number(out.row_version || payload.rowVersion || 1);
     if (entityType === 'users') {
-      // password (plain from legacy app) → password_hash
+      // password (plain from app) → hash; already-bcrypt → store as password_hash
       if (out.password && !out.password_hash) {
-        // hashed synchronously via async path below — mark for hashing
-        out._plain_password = out.password;
+        const pw = String(out.password);
+        if (/^\$2[aby]\$\d{2}\$/.test(pw)) {
+          out.password_hash = pw;
+        } else {
+          out._plain_password = pw;
+        }
         delete out.password;
       }
     } else if (out.password && !out.password_hash) {
@@ -446,15 +410,16 @@ export class SyncService {
     }
     if (table === 'stock_balances') {
       await this.db.query(
-        `INSERT INTO stock_balances (product_id, location_id, qty, updated_at, row_version, device_id)
-         VALUES ($1,$2,$3,NOW(),$4,$5)
-         ON CONFLICT (product_id, location_id) DO UPDATE SET
+        `INSERT INTO stock_balances (seller_id, product_id, location_id, qty, updated_at, row_version, device_id)
+         VALUES ($1,$2,$3,$4,NOW(),$5,$6)
+         ON CONFLICT (seller_id, product_id, location_id) DO UPDATE SET
            qty = EXCLUDED.qty,
            updated_at = NOW(),
            row_version = EXCLUDED.row_version,
            device_id = EXCLUDED.device_id,
            deleted_at = NULL`,
         [
+          row.seller_id,
           row.product_id,
           row.location_id,
           row.qty ?? 0,
@@ -466,38 +431,43 @@ export class SyncService {
     }
     if (table === 'counters') {
       await this.db.query(
-        `INSERT INTO counters (key, value, updated_at, row_version)
-         VALUES ($1,$2,NOW(),$3)
-         ON CONFLICT (key) DO UPDATE SET
+        `INSERT INTO counters (seller_id, key, value, updated_at, row_version)
+         VALUES ($1,$2,$3,NOW(),$4)
+         ON CONFLICT (seller_id, key) DO UPDATE SET
            value = GREATEST(counters.value, EXCLUDED.value),
            updated_at = NOW(),
            row_version = counters.row_version + 1`,
-        [row.key, row.value ?? 0, row.row_version ?? 1],
+        [row.seller_id, row.key, row.value ?? 0, row.row_version ?? 1],
       );
       return;
     }
-    // Prefer insert with ON CONFLICT for normal tables
     await this.insertRow(table, row);
   }
 
-  private async recomputeStockFromMovements() {
-    await this.db.query(`
-      INSERT INTO stock_balances (product_id, location_id, qty, updated_at, row_version)
-      SELECT product_id, location_id, COALESCE(SUM(qty),0), NOW(), 1
+  private async recomputeStockFromMovements(sellerId: string) {
+    await this.db.query(
+      `
+      INSERT INTO stock_balances (seller_id, product_id, location_id, qty, updated_at, row_version)
+      SELECT seller_id, product_id, location_id, COALESCE(SUM(qty),0), NOW(), 1
       FROM stock_movements
-      WHERE deleted_at IS NULL
-      GROUP BY product_id, location_id
-      ON CONFLICT (product_id, location_id) DO UPDATE SET
+      WHERE seller_id = $1 AND deleted_at IS NULL
+      GROUP BY seller_id, product_id, location_id
+      ON CONFLICT (seller_id, product_id, location_id) DO UPDATE SET
         qty = EXCLUDED.qty,
         updated_at = NOW(),
         row_version = stock_balances.row_version + 1
-    `);
-    await this.db.query(`
+    `,
+      [sellerId],
+    );
+    await this.db.query(
+      `
       UPDATE products p SET stock = COALESCE((
         SELECT SUM(sb.qty) FROM stock_balances sb
-        WHERE sb.product_id = p.id::text AND sb.deleted_at IS NULL
+        WHERE sb.seller_id = p.seller_id AND sb.product_id = p.id::text AND sb.deleted_at IS NULL
       ), 0), updated_at = NOW()
-      WHERE p.deleted_at IS NULL
-    `);
+      WHERE p.seller_id = $1 AND p.deleted_at IS NULL
+    `,
+      [sellerId],
+    );
   }
 }

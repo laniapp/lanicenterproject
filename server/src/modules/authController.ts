@@ -41,6 +41,8 @@ import {
   deviceIdFromRequest,
   auditSecurity
 } from '../services/sellerLoginPipeline.js';
+import { issuePosAccessResponse } from '../services/posLoginService.js';
+import { isPosSuperAdminRole } from '../services/posEntitlement.js';
 import {
   createAuthChallenge,
   consumeAuthChallenge,
@@ -791,6 +793,111 @@ export class AuthController {
     }
   }
 
+  /**
+   * Supplier → POS login. Reuses password + MFA_LOGIN challenges (meta.posLogin).
+   * Only SUPER_ADMIN + posEnabled may finish into Nest JWTs.
+   */
+  static async loginForPos(req: Request, res: Response) {
+    try {
+      const identifier = String(
+        req.body?.identifier || req.body?.email || req.body?.phone || ''
+      ).trim();
+      const password = String(req.body?.password || '');
+      if (!identifier || !password) {
+        return res.status(400).json({
+          error: 'Email/phone and password are required',
+          errorKey: 'err_email_phone_password_required',
+        });
+      }
+
+      let user = await findUserByIdentifier(identifier);
+      if (!user) {
+        const fail = await failAuthAttempt(null, req);
+        return res.status(fail.status).json(fail.body);
+      }
+
+      const lock = await assertNotLocked(user.id);
+      if (lock.locked) {
+        return res.status(429).json({
+          error: ACCOUNT_LOCKED_ERROR,
+          errorKey: 'err_account_locked',
+          lockoutUntil: lock.until?.toISOString(),
+        });
+      }
+
+      const passwordValid = await verifyPassword(password, user.passwordHash);
+      if (!passwordValid) {
+        const fail = await failAuthAttempt(user.id, req);
+        return res.status(fail.status).json(fail.body);
+      }
+
+      const loginBlock = await assertUserCanLogin(user);
+      if (loginBlock) {
+        return res.status(403).json({ error: loginBlock });
+      }
+
+      if (!isPosSuperAdminRole(user.role)) {
+        return res.status(403).json({
+          error:
+            'Only supplier SUPER_ADMIN owners may open POS with marketplace credentials',
+          errorKey: 'err_pos_owner_only',
+        });
+      }
+
+      if (!BCRYPT_PREFIX.test(user.passwordHash || '')) {
+        const hashed = await bcrypt.hash(password, 10);
+        await prisma.sellerStaff.update({
+          where: { id: user.id },
+          data: { passwordHash: hashed },
+        });
+        user = { ...user, passwordHash: hashed };
+      }
+
+      const totpReady = !!(user.mfaEnabled && user.mfaSecret);
+      const passkeyCount = await prisma.passkey.count({
+        where: { sellerStaffId: user.id },
+      });
+
+      if (totpReady) {
+        const methods = {
+          totp: true,
+          passkey: passkeyCount > 0,
+          email: Boolean(user.email && isMailConfigured()),
+        };
+        const { challengeKey, expiresAt } = await createAuthChallenge({
+          sellerStaffId: user.id,
+          purpose: 'MFA_LOGIN',
+          secret: user.id,
+          meta: { userId: user.id, methods, posLogin: true },
+        });
+        await auditSecurity(user.id, 'pos.login.2fa.challenge', req, {
+          methods,
+        });
+        return res.json({
+          status: 'ok',
+          posLogin: true,
+          requires2FA: true,
+          challengeId: challengeKey,
+          methods,
+          expiresAt,
+          message: 'Complete two-factor authentication',
+        });
+      }
+
+      if (passkeyCount > 0) {
+        return res.status(400).json({
+          error:
+            'This account requires a passkey. Use authenticator TOTP for POS, or enroll TOTP in the supplier app.',
+          errorKey: 'err_pos_passkey_use_totp',
+        });
+      }
+
+      return issuePosAccessResponse(user, req, res);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
   static async send2faEmail(req: Request, res: Response) {
     try {
       if (!isMailConfigured()) {
@@ -920,6 +1027,11 @@ export class AuthController {
 
       const block = await assertUserCanLogin(user);
       if (block) return res.status(403).json({ error: block });
+
+      const posLogin = Boolean((challenge.meta as any)?.posLogin);
+      if (posLogin) {
+        return issuePosAccessResponse(user, req, res);
+      }
       return finishSellerLogin(user, req, res, { mfaVerified: true });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

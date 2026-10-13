@@ -93,16 +93,18 @@ export class DatabaseService implements OnModuleDestroy {
   }
 
   async ensureDefaultAdmin() {
-    const res = await this.pool.query('SELECT id FROM users LIMIT 1');
+    const res = await this.pool.query(
+      `SELECT id FROM users WHERE seller_id = 'platform_internal' LIMIT 1`,
+    );
     if (res.rowCount && res.rowCount > 0) return;
     const hash = await bcrypt.hash('admin1', 10);
     await this.pool.query(
-      `INSERT INTO users (id, username, password_hash, role, name, is_hidden)
-       VALUES ($1, 'admin1', $2, 'admin', 'Administrator', TRUE)
-       ON CONFLICT (username) DO NOTHING`,
+      `INSERT INTO users (id, username, password_hash, role, name, is_hidden, seller_id)
+       VALUES ($1, 'admin1', $2, 'admin', 'Administrator', TRUE, 'platform_internal')
+       ON CONFLICT DO NOTHING`,
       ['admin-seed-0001', hash],
     );
     // eslint-disable-next-line no-console
-    console.log('Seeded default admin user (admin1 / admin1)');
+    console.log('Seeded default admin user (admin1 / admin1) for platform_internal');
   }
 }

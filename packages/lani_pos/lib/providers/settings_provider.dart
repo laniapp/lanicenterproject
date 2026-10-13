@@ -329,6 +329,12 @@ class SettingsProvider with ChangeNotifier {
   String? _cloudUsername = defaultCloudUsername;
   String _cloudPassword = defaultCloudPassword;
 
+  /// Bound marketplace seller shop (null = unbound / legacy local).
+  String? _boundSellerId;
+  String? _posEntitlementExpiresAt;
+  bool _posLocalLocked = false;
+  static const int posEntitlementGraceDays = 7;
+
   // Printer settings
   String? _selectedPrinterName;
   double _labelWidthMm = 40.0; // default label width in mm
@@ -586,6 +592,9 @@ class SettingsProvider with ChangeNotifier {
     _syncCursor = prefs.getInt('syncCursor') ?? 0;
     _cloudUsername = prefs.getString('cloudUsername') ?? defaultCloudUsername;
     _cloudPassword = prefs.getString('cloudPassword') ?? defaultCloudPassword;
+    _boundSellerId = prefs.getString('boundSellerId');
+    _posEntitlementExpiresAt = prefs.getString('posEntitlementExpiresAt');
+    _posLocalLocked = prefs.getBool('posLocalLocked') ?? false;
   // Load printer settings
   _selectedPrinterName = prefs.getString('selectedPrinterName');
   _labelWidthMm = prefs.getDouble('labelWidthMm') ?? _labelWidthMm;
@@ -795,6 +804,61 @@ class SettingsProvider with ChangeNotifier {
     _cloudRefreshToken = null;
     await _saveSetting('cloudAccessToken', null);
     await _saveSetting('cloudRefreshToken', null);
+    notifyListeners();
+  }
+
+  String? get boundSellerId => _boundSellerId;
+  String? get posEntitlementExpiresAt => _posEntitlementExpiresAt;
+  bool get posLocalLocked => _posLocalLocked;
+
+  /// True when offline grace window has expired (or ops lock set).
+  bool get isPosEntitlementExpired {
+    if (_posLocalLocked) return true;
+    final raw = _posEntitlementExpiresAt;
+    if (raw == null || raw.isEmpty) {
+      // Unbound local shops (no seller) keep working.
+      return _boundSellerId != null && _boundSellerId!.isNotEmpty;
+    }
+    final at = DateTime.tryParse(raw);
+    if (at == null) return false;
+    return DateTime.now().isAfter(at);
+  }
+
+  Future<void> applyPosSupplierSession({
+    required String sellerId,
+    required String accessToken,
+    required String refreshToken,
+    required String entitlementExpiresAt,
+  }) async {
+    _boundSellerId = sellerId;
+    _cloudAccessToken = accessToken;
+    _cloudRefreshToken = refreshToken;
+    _posEntitlementExpiresAt = entitlementExpiresAt;
+    _posLocalLocked = false;
+    _cloudSyncEnabled = true;
+    await _saveSetting('boundSellerId', sellerId);
+    await _saveSetting('cloudAccessToken', accessToken);
+    await _saveSetting('cloudRefreshToken', refreshToken);
+    await _saveSetting('posEntitlementExpiresAt', entitlementExpiresAt);
+    await _saveSetting('posLocalLocked', false);
+    await _saveSetting('cloudSyncEnabled', true);
+    notifyListeners();
+  }
+
+  Future<void> refreshPosEntitlement(String entitlementExpiresAt) async {
+    _posEntitlementExpiresAt = entitlementExpiresAt;
+    _posLocalLocked = false;
+    await _saveSetting('posEntitlementExpiresAt', entitlementExpiresAt);
+    await _saveSetting('posLocalLocked', false);
+    notifyListeners();
+  }
+
+  Future<void> lockPosLocal({required bool locked}) async {
+    _posLocalLocked = locked;
+    await _saveSetting('posLocalLocked', locked);
+    if (locked) {
+      await clearCloudSession();
+    }
     notifyListeners();
   }
 

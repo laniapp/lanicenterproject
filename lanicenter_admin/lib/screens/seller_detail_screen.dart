@@ -474,6 +474,20 @@ class _OverviewTab extends ConsumerWidget {
                   }
                 },
               ),
+              LaniSwitchTile(
+                title: strings.tr('pos_access'),
+                value: org.posEnabled,
+                onChange: (v) async {
+                  try {
+                    await ref
+                        .read(platformApiProvider)
+                        .setSupplierFlags(org.id, posEnabled: v);
+                    ref.invalidate(orgDetailProvider(org.id));
+                  } catch (e) {
+                    if (context.mounted) ApiErrors.showSnack(context, ref, e);
+                  }
+                },
+              ),
               const SizedBox(height: 8),
               Text(
                 strings.tr('risk'),
