@@ -7,6 +7,7 @@ Use this pack for **every** Lani Center surface: buyer, supplier, admin, Flutter
 | Item | Path |
 |------|------|
 | Flutter package | [`packages/lani_design`](.) |
+| Figma library | [Lani Design System](https://www.figma.com/design/WFrwLxfL9iIOJw94cRCrX1) (Cover · Color · Space · Type · Kit · Desktop Chrome) |
 | Ocean tokens (DTCG) | [`design/tokens.ocean.json`](design/tokens.ocean.json) |
 | Web CSS variables | [`web/lani-ocean.css`](web/lani-ocean.css) |
 | New Flutter app wiring | [`templates/flutter_app_bootstrap.md`](templates/flutter_app_bootstrap.md) |
