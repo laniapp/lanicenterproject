@@ -71,8 +71,9 @@ class FeaturedRail extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
+          // Dense strip — tall fixed height left a white band under cards.
           SizedBox(
-            height: 220,
+            height: 196,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const LaniScrollPhysics(),
@@ -81,7 +82,7 @@ class FeaturedRail extends StatelessWidget {
               itemBuilder: (context, i) {
                 final p = items[i];
                 return SizedBox(
-                  width: 130,
+                  width: 128,
                   child: ProductCard(
                     product: p,
                     displayName: p.localizedName(lang),

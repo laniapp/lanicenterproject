@@ -28,12 +28,13 @@ class LaniFabNav extends StatelessWidget {
   final Color accentColor;
   final bool classified;
 
-  /// M3 NavigationBar content height (theme height). Safe inset separate.
-  static const double barHeight = 80;
+  /// Icon+label row only — gesture inset is applied separately (never doubled).
+  static const double barHeight = 64;
 
   static const double breath = 0;
   static const double minTopInset = 24;
-  static const double minBottomInset = 16;
+  /// Only used when the device reports no gesture inset.
+  static const double minBottomInset = 0;
   static const double dockGap = 0;
 
   /// System chrome insets for the dock. Uses [viewPadding] only — never
@@ -69,8 +70,13 @@ class LaniFabNav extends StatelessWidget {
     );
   }
 
-  static double systemBottomInset(BuildContext context) =>
-      viewInsetsOf(context).bottom + breath;
+  /// Cap OEM-inflated gesture insets (Honor was painting a second nav-tall band).
+  static const double maxBottomInset = 12;
+
+  static double systemBottomInset(BuildContext context) {
+    final raw = viewInsetsOf(context).bottom;
+    return raw.clamp(0.0, maxBottomInset) + breath;
+  }
 
   static double statusTopInset(BuildContext context) =>
       viewInsetsOf(context).top + breath;
@@ -79,8 +85,8 @@ class LaniFabNav extends StatelessWidget {
       barHeight + systemBottomInset(context) + dockGap;
 
   static double contentBottomPadding(BuildContext context) {
-    // Minimal breath — shell Column already owns the full dock height.
-    return 8;
+    // Shell Column already owns the dock — no extra spacer band.
+    return 0;
   }
 
   static double dockTopFromBottom(BuildContext context) =>
@@ -176,12 +182,14 @@ class LaniFabNav extends StatelessWidget {
         ? scheme.onSecondaryContainer
         : accentColor;
     final mq = MediaQuery.of(context);
-    // NavigationBar wraps itself in SafeArea — zero bottom media so we own
-    // the gesture inset once via outer Padding (kills Honor double white band).
+    // Kill every bottom inset channel — NavigationBar's internal SafeArea was
+    // stacking on our Padding and painting a ~nav-tall white void (Honor).
     final bareMedia = mq.copyWith(
-      padding: mq.padding.copyWith(bottom: 0),
-      viewPadding: mq.viewPadding.copyWith(bottom: 0),
+      padding: EdgeInsets.zero,
+      viewPadding: EdgeInsets.zero,
+      viewInsets: EdgeInsets.zero,
     );
+    final dockH = barHeight + bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -197,6 +205,7 @@ class LaniFabNav extends StatelessWidget {
           indicatorColor: pill,
           indicatorShape: const StadiumBorder(),
           backgroundColor: barColor,
+          height: barHeight,
           iconTheme: WidgetStateProperty.resolveWith((states) {
             final selected = states.contains(WidgetState.selected);
             return IconThemeData(
@@ -218,22 +227,38 @@ class LaniFabNav extends StatelessWidget {
           elevation: 0,
           shadowColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: bottom),
+          child: SizedBox(
+            height: dockH,
+            width: double.infinity,
             child: MediaQuery(
               data: bareMedia,
-              child: NavigationBar(
-                selectedIndex: index,
-                destinations: destinations,
-                onDestinationSelected: (i) {
-                  HapticFeedback.selectionClick();
-                  onSelect(i);
-                },
-                backgroundColor: barColor,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                height: barHeight,
-                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: barHeight,
+                    child: NavigationBar(
+                      selectedIndex: index,
+                      destinations: destinations,
+                      onDestinationSelected: (i) {
+                        HapticFeedback.selectionClick();
+                        onSelect(i);
+                      },
+                      backgroundColor: barColor,
+                      surfaceTintColor: Colors.transparent,
+                      elevation: 0,
+                      height: barHeight,
+                      labelBehavior:
+                          NavigationDestinationLabelBehavior.alwaysShow,
+                    ),
+                  ),
+                  if (bottom > 0)
+                    SizedBox(
+                      height: bottom,
+                      width: double.infinity,
+                      child: ColoredBox(color: barColor),
+                    ),
+                ],
               ),
             ),
           ),

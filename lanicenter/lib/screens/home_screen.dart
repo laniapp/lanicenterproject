@@ -17,7 +17,6 @@ import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/models/product_filter.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/screens/verticals/classified_home_shell.dart';
-import 'package:lanicenter/widgets/home/catalog_grid.dart';
 import 'package:lanicenter/widgets/home/circular_category_grid.dart';
 import 'package:lanicenter/widgets/home/deals_rail.dart';
 import 'package:lanicenter/widgets/home/featured_rail.dart';
@@ -29,7 +28,7 @@ import 'package:lanicenter/widgets/home/sponsored_section.dart';
 import 'package:lanicenter/widgets/home/stores_section.dart';
 import 'package:lanicenter/widgets/home/suppliers_section.dart';
 import 'package:lanicenter/widgets/home/vertical_switcher.dart';
-import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
+import 'package:lanicenter/widgets/product_card.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 import 'package:lani_map/lani_map.dart';
@@ -195,6 +194,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return out.take(16).toList();
   }
 
+  /// Prefer live catalog; if empty/loading, fill with discovery so the dock
+  /// never sits under a blank band after تایبەت.
+  AsyncValue<CatalogFeed> _homeCatalogOrFallback(
+    AsyncValue<CatalogFeed> catalog,
+    AsyncValue<DiscoveryData> discovery,
+  ) {
+    final feed = catalog.valueOrNull;
+    if (feed != null && feed.items.isNotEmpty) return catalog;
+
+    final d = discovery.valueOrNull;
+    if (d == null) return catalog;
+
+    final seen = <String>{};
+    final out = <Product>[];
+    for (final p in [...d.featured, ...d.vip, ..._sponsoredProducts(d, const [])]) {
+      if (seen.add(p.id)) out.add(p);
+      if (out.length >= 12) break;
+    }
+    if (out.isEmpty) return catalog;
+
+    return AsyncData(
+      CatalogFeed(
+        items: out,
+        page: 1,
+        totalPages: 1,
+        total: out.length,
+      ),
+    );
+  }
+
   String _marketSectionTitle(AsyncValue<AppStrings> s, HomeMarketTab tab) {
     switch (tab) {
       case HomeMarketTab.items:
@@ -253,6 +282,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(localeProvider);
     final cats = ref.watch(categoriesProvider).valueOrNull ?? const [];
+    final homeFeed = _homeCatalogOrFallback(catalog, discovery);
+    final homeItems = homeFeed.valueOrNull?.items ?? const <Product>[];
+    final marketTitle = _marketSectionTitle(
+      s,
+      HomeMarketTabX.fromKind(filter.marketKind),
+    );
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -446,129 +481,124 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
             ),
 
-            // Catalog header (market vertical title)
+            // Product grid under تایبەت — fills the band above the dock.
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(pad, 8, pad, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _marketSectionTitle(
-                              s,
-                              HomeMarketTabX.fromKind(filter.marketKind),
-                            ),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                  fontSize: 15,
-                                ),
-                          ),
-                          catalog.maybeWhen(
-                            data: (p) => Text(
-                                    s.tr('items_count', {
-                                      'count': '${p.total}',
-                                    }),
-                                    style: TextStyle(
-                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                            orElse: () => const SizedBox.shrink(),
-                          ),
-                        ],
+                padding: EdgeInsets.fromLTRB(pad, 8, pad, 8),
+                child: Text(
+                  homeItems.isEmpty
+                      ? marketTitle
+                      : '$marketTitle · ${homeItems.length}',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                        fontSize: 15,
                       ),
-                    ),
-                  ],
                 ),
               ),
             ),
+            if (homeItems.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(pad, 0, pad, 16),
+                  child: SizedBox(
+                    height: 220,
+                    child: ProductGridShimmer(columns: cols),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(pad, 0, pad, 16),
+                sliver: SliverGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: Responsive.gridAspect(context),
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) {
+                      final p = homeItems[i];
+                      return ProductCard(
+                        key: ValueKey<String>('home-${p.id}'),
+                        product: p,
+                        displayName: p.localizedName(lang),
+                        enableHero: false,
+                        onTap: () {
+                          trackProductClick(ref, p.id);
+                          context.push('/product/${p.id}');
+                        },
+                        onAddToCart: () => _addToCart(p),
+                      );
+                    },
+                    childCount: homeItems.length.clamp(0, 12),
+                  ),
+                ),
+              ),
 
-            // Catalog grid — omit idle empty fill (discovery rails already show).
-            ...CatalogGridSlivers.build(
-              context: context,
-              ref: ref,
-              catalog: catalog,
-              pad: pad,
-              cols: cols,
-              lang: lang,
-              s: s,
-              onClearSearch: () => ref.read(filterProvider.notifier).setQuery(''),
-              onAddToCart: _addToCart,
-              fillHeight: 120,
-              omitIdleEmptyFill: true,
+            discovery.maybeWhen(
+              data: (d) {
+                if (d.stores.isEmpty) {
+                  return const SliverToBoxAdapter(child: SizedBox.shrink());
+                }
+                return SliverToBoxAdapter(
+                  child: LaniFadeRise(
+                    delay: const Duration(milliseconds: 100),
+                    child: StoresSection(
+                      stores: d.stores,
+                      padding: pad,
+                      title: s.tr('section_visit_us'),
+                      mapLabel: s.tr('stores_on_map'),
+                      lang: lang,
+                      onTap: _openStore,
+                      onOpenMap: () => _openStoresMap(d.stores),
+                    ),
+                  ),
+                );
+              },
+              orElse: () =>
+                  const SliverToBoxAdapter(child: SizedBox.shrink()),
             ),
 
-            // Stores then compact suppliers (lower — not on product cards)
-            discovery.maybeWhen(
+            SliverToBoxAdapter(
+              child: discovery.when(
+                loading: () => Padding(
+                  padding: EdgeInsets.fromLTRB(pad, 12, pad, 0),
+                  child: const ShimmerBox(
+                    height: 176,
+                    radius: LaniSpace.radiusMd,
+                  ),
+                ),
+                error: (_, _) => const SizedBox.shrink(),
                 data: (d) {
-                  if (d.stores.isEmpty) {
-                    return const SliverToBoxAdapter(child: SizedBox.shrink());
-                  }
-                  return SliverToBoxAdapter(
-                    child: LaniFadeRise(
-                      delay: const Duration(milliseconds: 100),
-                      child: StoresSection(
-                        stores: d.stores,
-                        padding: pad,
-                        title: s.tr('section_visit_us'),
-                        mapLabel: s.tr('stores_on_map'),
-                        lang: lang,
-                        onTap: _openStore,
-                        onOpenMap: () => _openStoresMap(d.stores),
-                      ),
+                  if (d.suppliers.isEmpty) return const SizedBox.shrink();
+                  return LaniFadeRise(
+                    delay: const Duration(milliseconds: 110),
+                    child: SuppliersSection(
+                      suppliers: d.suppliers.take(8).toList(),
+                      padding: pad,
+                      title: s.tr('suppliers'),
+                      selectedBrand: filter.sellerId,
+                      allLabel: s.tr('chip_all_products'),
+                      lang: lang,
+                      countLabel: (n) =>
+                          s.tr('items_count', {'count': '$n'}),
+                      onClear: () =>
+                          ref.read(filterProvider.notifier).setSellerId(null),
+                      onOpenSupplier: (sup) {
+                        HapticFeedback.selectionClick();
+                        if (sup.id.isEmpty) return;
+                        context.push('/supplier/${sup.id}');
+                      },
                     ),
                   );
                 },
-                orElse: () =>
-                    const SliverToBoxAdapter(child: SizedBox.shrink()),
-              ),
-
-            SliverToBoxAdapter(
-                child: discovery.when(
-                  loading: () => Padding(
-                    padding: EdgeInsets.fromLTRB(pad, 12, pad, 0),
-                    child: const ShimmerBox(
-                      height: 176,
-                      radius: LaniSpace.radiusMd,
-                    ),
-                  ),
-                  error: (_, _) => const SizedBox.shrink(),
-                  data: (d) {
-                    if (d.suppliers.isEmpty) return const SizedBox.shrink();
-                    return LaniFadeRise(
-                      delay: const Duration(milliseconds: 110),
-                      child: SuppliersSection(
-                        suppliers: d.suppliers.take(8).toList(),
-                        padding: pad,
-                        title: s.tr('suppliers'),
-                        selectedBrand: filter.sellerId,
-                        allLabel: s.tr('chip_all_products'),
-                        lang: lang,
-                        countLabel: (n) =>
-                            s.tr('items_count', {'count': '$n'}),
-                        onClear: () =>
-                            ref.read(filterProvider.notifier).setSellerId(null),
-                        onOpenSupplier: (sup) {
-                          HapticFeedback.selectionClick();
-                          if (sup.id.isEmpty) return;
-                          context.push('/supplier/${sup.id}');
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: NativeGlassTabBar.contentBottomPadding(context),
               ),
             ),
+
+            // Shell Column owns the dock — only a breath of end padding.
+            const SliverToBoxAdapter(child: SizedBox(height: 8)),
           ],
         ),
       ),

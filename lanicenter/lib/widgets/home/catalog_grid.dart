@@ -70,21 +70,20 @@ class CatalogGridSlivers {
     SliverToBoxAdapter fill(Widget child) =>
         SliverToBoxAdapter(child: SizedBox(height: fillHeight, child: child));
 
+    final shimmer = SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: pad),
+      sliver: SliverToBoxAdapter(
+        child: SizedBox(
+          height: fillHeight.clamp(160.0, 520.0),
+          child: ProductGridShimmer(columns: cols),
+        ),
+      ),
+    );
+
     return catalog.when(
-      loading: () => [
-        if (!omitIdleEmptyFill)
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: pad),
-            sliver: SliverToBoxAdapter(
-              child: SizedBox(
-                height: fillHeight.clamp(160.0, 520.0),
-                child: ProductGridShimmer(columns: cols),
-              ),
-            ),
-          )
-        else
-          const SliverToBoxAdapter(child: SizedBox.shrink()),
-      ],
+      // Always paint a grid placeholder — omitting it leaves a home void
+      // between Featured and the dock while the feed loads.
+      loading: () => [shimmer],
       error: (e, _) => [
         fill(
           AppErrorView(
@@ -97,23 +96,16 @@ class CatalogGridSlivers {
       data: (feed) {
         if (feed.items.isEmpty) {
           final searching = ref.read(filterProvider).searchActive;
-          // Soft refresh / AI in-flight: don't paint empty-state over a load.
+          // Soft refresh / AI in-flight: keep shimmer, never a blank band.
           if (feed.loadingMore) {
-            if (omitIdleEmptyFill) {
-              return [const SliverToBoxAdapter(child: SizedBox.shrink())];
-            }
-            return [
-              fill(
-                Padding(
-                  padding: EdgeInsets.all(pad + 12),
-                  child: ProductGridShimmer(columns: cols),
-                ),
-              ),
-            ];
+            return [shimmer];
           }
-          // Home: discovery/special already filled the feed — no idle void.
+          // Home idle: skip the tall EmptyState lottie (rails already show),
+          // but keep a short canvas breath so the dock isn't jammed.
           if (omitIdleEmptyFill && !searching) {
-            return [const SliverToBoxAdapter(child: SizedBox.shrink())];
+            return [
+              const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            ];
           }
           return [
             fill(

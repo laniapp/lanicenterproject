@@ -28,7 +28,8 @@ Future<bool> showAuthBottomSheet(
     framed: true,
     title: null,
     expandBody: true,
-    mainAxisMaxRatio: 0.92,
+    // Tall max left a white void above the system nav (Honor).
+    mainAxisMaxRatio: 0.78,
     builder: (_) => AuthBottomSheet(reason: reason),
   );
   if (result == true && context.mounted) {
@@ -59,6 +60,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   final _totp = TextEditingController();
   final _loginFormKey = GlobalKey<FormState>();
   final _registerFormKey = GlobalKey<FormState>();
+  late final PageController _loginModePages;
   bool _busy = false;
   bool _otpSent = false;
   bool _loginPhoneMode = false;
@@ -76,6 +78,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   @override
   void initState() {
     super.initState();
+    _loginModePages = PageController();
     _phone.lockIraq();
     _loginPhoneCtrl.lockIraq();
     unawaited(_probeGoogleSignIn());
@@ -93,6 +96,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
 
   @override
   void dispose() {
+    _loginModePages.dispose();
     _loginId.dispose();
     _loginPass.dispose();
     _name.dispose();
@@ -103,6 +107,57 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     _otp.dispose();
     _totp.dispose();
     super.dispose();
+  }
+
+  /// PageController is source of truth for password/phone; bool tracks it.
+  int get _loginModeIndex {
+    if (_loginModePages.hasClients) {
+      return (_loginModePages.page ?? 0).round().clamp(0, 1);
+    }
+    return _loginPhoneMode ? 1 : 0;
+  }
+
+  bool get _isLoginPhoneMode => _loginModeIndex == 1;
+
+  void _syncLoginModeFromPage(int index) {
+    final phone = index == 1;
+    if (_loginPhoneMode == phone) return;
+    setState(() {
+      _loginPhoneMode = phone;
+      _loginError = null;
+      if (!phone) _loginOtpSent = false;
+    });
+  }
+
+  void _setLoginMode(int index) {
+    if (_busy) return;
+    final i = index.clamp(0, 1);
+    _syncLoginModeFromPage(i);
+    void go() {
+      if (!_loginModePages.hasClients) return;
+      if ((_loginModePages.page ?? 0).round() == i) return;
+      if (LaniMotion.reduced(context)) {
+        _loginModePages.jumpToPage(i);
+        return;
+      }
+      unawaited(
+        _loginModePages.animateToPage(
+          i,
+          duration: LaniMotion.pageSlide,
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
+
+    if (_loginModePages.hasClients) {
+      go();
+    } else {
+      // Segment can fire before the inner PageView attaches — sync next frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        go();
+      });
+    }
   }
 
   void _toast(String msg) {
@@ -117,7 +172,15 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     setState(() => _tabIndex = idx);
     // Let MediaQuery/viewInsets settle before allowing another tab tap.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _switchingTabs = false;
+      // Re-attach can leave the password/phone PageView on a stale offset.
+      if (idx == 0 && _loginModePages.hasClients) {
+        final want = _loginPhoneMode ? 1 : 0;
+        if ((_loginModePages.page ?? 0).round() != want) {
+          _loginModePages.jumpToPage(want);
+        }
+      }
     });
   }
 
@@ -462,9 +525,11 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   Widget build(BuildContext context) {
     // sizeOf / not MediaQuery.of — keyboard inset must not rebuild this tree.
     final screenH = MediaQuery.sizeOf(context).height;
-    final sheetH = (screenH * 0.82).clamp(300.0, screenH * 0.88);
+    // Hug the form — 0.82 left a tall empty band above the home indicator.
+    final sheetH = (screenH * 0.72).clamp(420.0, screenH * 0.78);
     final s = ref.watch(stringsProvider);
     final colors = context.theme.colors;
+    final bottomInset = laniSheetBottomInset(context, breath: 2);
 
     return _KeyboardBottomInset(
       child: SizedBox(
@@ -513,12 +578,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
               ),
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    8,
-                    16,
-                    laniSheetBottomInset(context, breath: 4),
-                  ),
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, bottomInset),
                   child: _AuthTabBody(
                     s: s,
                     tabIndex: _tabIndex,
@@ -536,241 +596,238 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   }
 
   Widget _loginTab(AsyncValue<AppStrings> s, double keyboardInset) {
+    final scrollPad = EdgeInsets.only(top: 8, bottom: 12 + keyboardInset);
+
+    Widget passwordBody() {
+      return ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: scrollPad,
+        children: [
+          AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LaniTextField(
+                  controller: _loginId,
+                  label: s.tr('email_or_phone'),
+                  textInputAction: TextInputAction.next,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [
+                    AutofillHints.username,
+                    AutofillHints.email,
+                    AutofillHints.telephoneNumber,
+                  ],
+                ),
+                const SizedBox(height: 12),
+                LaniTextField(
+                  controller: _loginPass,
+                  label: s.tr('password'),
+                  obscure: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  onSubmitted: (_) {
+                    if (!_busy) unawaited(_login());
+                  },
+                ),
+              ],
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: LaniSpringTap(
+              onTap: () => showForgotPasswordSheet(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  s.tr('forgot_password'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_loginError != null) ...[
+            Text(
+              _loginError!,
+              style: TextStyle(
+                color: context.theme.colors.destructive,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      );
+    }
+
+    Widget phoneBody() {
+      return ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: scrollPad,
+        children: [
+          Text(
+            s.tr('login_phone_otp_hint'),
+            style: TextStyle(
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          IntlPhoneField(
+            controller: _loginPhoneCtrl,
+            iraqOnly: true,
+            enabled: !_loginOtpSent,
+            label: s.tr('phone_required'),
+          ),
+          if (!_loginOtpSent) ...[
+            const SizedBox(height: 10),
+            Text(
+              s.tr('otp_channel_label'),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            _OtpChannelChips(
+              selected: _loginChannel,
+              enabled: !_busy,
+              onSelect: (id) => setState(() => _loginChannel = id),
+              s: s,
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            LaniTextField(
+              controller: _otp,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              label: s.tr('otp_code'),
+            ),
+          ],
+          if (_loginError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _loginError!,
+              style: TextStyle(
+                color: context.theme.colors.destructive,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    Widget mfaBody() {
+      return ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: scrollPad,
+        children: [
+          Text(
+            s.tr('totp_login_hint'),
+            style: TextStyle(
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          LaniTextField(
+            controller: _totp,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            label: s.tr('otp_code'),
+          ),
+          if (_loginError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _loginError!,
+              style: TextStyle(
+                color: context.theme.colors.destructive,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    // Match top Sign-in/Sign-up: LTR PageView + segment geometry; forms use appDir.
+    // Nested inside the outer tab PageView — disable swipe here so pages can't
+    // desync from the segment (Honor was showing password fields + Send OTP).
+    final appDir = Directionality.of(context);
+    final phoneMode = _isLoginPhoneMode;
     return Form(
       key: _loginFormKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.only(
-                top: 8,
-                bottom: 12 + keyboardInset,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!_mfaStep)
-                    LaniAppleSegmented(
-                      selectedIndex: _loginPhoneMode ? 1 : 0,
-                      labels: [
-                        s.tr('password'),
-                        s.softMin(
-                          'login_mode_phone',
-                          s.tr('sign_in_with_phone'),
-                        ),
-                      ],
-                      onChanged: (i) {
-                        if (_busy) return;
-                        setState(() {
-                          _loginPhoneMode = i == 1;
-                          _loginError = null;
-                          if (i == 0) _loginOtpSent = false;
-                        });
-                      },
-                    ),
-                  if (!_mfaStep) const SizedBox(height: 14),
-                  AnimatedSwitcher(
-                    duration: LaniMotion.pageSlide,
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, anim) {
-                      return FadeTransition(
-                        opacity: anim,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0.04, 0),
-                            end: Offset.zero,
-                          ).animate(anim),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: KeyedSubtree(
-                      key: ValueKey<String>(
-                        _mfaStep
-                            ? 'mfa'
-                            : (_loginPhoneMode ? 'phone' : 'password'),
-                      ),
-                      child: _mfaStep
-                          ? Column(
-                              key: const ValueKey('mfa-body'),
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  s.tr('totp_login_hint'),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                LaniTextField(
-                                  controller: _totp,
-                                  keyboardType: TextInputType.number,
-                                  textInputAction: TextInputAction.done,
-                                  autofillHints: const [
-                                    AutofillHints.oneTimeCode,
-                                  ],
-                                  label: s.tr('otp_code'),
-                                ),
-                              ],
-                            )
-                          : _loginPhoneMode
-                              ? Column(
-                                  key: const ValueKey('phone-body'),
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      s.tr('login_phone_otp_hint'),
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    IntlPhoneField(
-                                      controller: _loginPhoneCtrl,
-                                      iraqOnly: true,
-                                      enabled: !_loginOtpSent,
-                                      label: s.tr('phone_required'),
-                                    ),
-                                    if (!_loginOtpSent) ...[
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        s.tr('otp_channel_label'),
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      _OtpChannelChips(
-                                        selected: _loginChannel,
-                                        enabled: !_busy,
-                                        onSelect: (id) => setState(
-                                          () => _loginChannel = id,
-                                        ),
-                                        s: s,
-                                      ),
-                                    ] else ...[
-                                      const SizedBox(height: 10),
-                                      LaniTextField(
-                                        controller: _otp,
-                                        keyboardType: TextInputType.number,
-                                        textInputAction: TextInputAction.done,
-                                        autofillHints: const [
-                                          AutofillHints.oneTimeCode,
-                                        ],
-                                        label: s.tr('otp_code'),
-                                      ),
-                                    ],
-                                  ],
-                                )
-                              : Column(
-                                  key: const ValueKey('password-body'),
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    AutofillGroup(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          LaniTextField(
-                                            controller: _loginId,
-                                            label: s.tr('email_or_phone'),
-                                            textInputAction:
-                                                TextInputAction.next,
-                                            keyboardType:
-                                                TextInputType.emailAddress,
-                                            autofillHints: const [
-                                              AutofillHints.username,
-                                              AutofillHints.email,
-                                              AutofillHints.telephoneNumber,
-                                            ],
-                                          ),
-                                          const SizedBox(height: 12),
-                                          LaniTextField(
-                                            controller: _loginPass,
-                                            label: s.tr('password'),
-                                            obscure: true,
-                                            textInputAction:
-                                                TextInputAction.done,
-                                            autofillHints: const [
-                                              AutofillHints.password,
-                                            ],
-                                            onSubmitted: (_) {
-                                              if (!_busy) {
-                                                unawaited(_login());
-                                              }
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Align(
-                                      alignment:
-                                          AlignmentDirectional.centerStart,
-                                      child: LaniSpringTap(
-                                        onTap: () =>
-                                            showForgotPasswordSheet(context),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 8,
-                                          ),
-                                          child: Text(
-                                            s.tr('forgot_password'),
-                                            style: TextStyle(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .primary,
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                    ),
+          if (!_mfaStep) ...[
+            RepaintBoundary(
+              child: LaniAppleSegmented(
+                selectedIndex: _loginModeIndex,
+                pageController: _loginModePages,
+                labels: [
+                  s.tr('password'),
+                  s.softMin(
+                    'login_mode_phone',
+                    s.tr('sign_in_with_phone'),
                   ),
-                  if (_loginError != null) ...[
-                    Text(
-                      _loginError!,
-                      style: TextStyle(
-                        color: context.theme.colors.destructive,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
                 ],
+                onChanged: _setLoginMode,
               ),
             ),
+            const SizedBox(height: 14),
+          ],
+          Expanded(
+            child: _mfaStep
+                ? mfaBody()
+                : Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: PageView(
+                      controller: _loginModePages,
+                      // Never reverse — must match LaniAppleSegmented LTR geometry.
+                      physics: const NeverScrollableScrollPhysics(),
+                      allowImplicitScrolling: false,
+                      clipBehavior: Clip.hardEdge,
+                      onPageChanged: _syncLoginModeFromPage,
+                      children: [
+                        _KeepAlivePage(
+                          key: const ValueKey('login-password'),
+                          child: Directionality(
+                            textDirection: appDir,
+                            child: passwordBody(),
+                          ),
+                        ),
+                        _KeepAlivePage(
+                          key: const ValueKey('login-phone'),
+                          child: Directionality(
+                            textDirection: appDir,
+                            child: phoneBody(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
           ),
           LaniPrimaryButton(
             label: _mfaStep
                 ? s.tr('verify')
-                : (_loginPhoneMode
+                : (phoneMode
                     ? (_loginOtpSent ? s.tr('verify') : s.tr('send_otp'))
                     : s.tr('continue')),
             onPress: _busy
                 ? null
                 : (_mfaStep
                     ? _verifyTotp
-                    : (_loginPhoneMode ? _loginPhone : _login)),
+                    : (phoneMode ? _loginPhone : _login)),
           ),
-          if (_mfaStep || (_loginPhoneMode && _loginOtpSent)) ...[
+          if (_mfaStep || (phoneMode && _loginOtpSent)) ...[
             const SizedBox(height: 4),
             LaniOutlineButton(
               label: s.tr('back'),
@@ -794,11 +851,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                     },
             ),
           ],
-          if (_showGoogleSignIn &&
-              !_mfaStep &&
-              !(_loginPhoneMode && _loginOtpSent))
+          if (_showGoogleSignIn && !_mfaStep && !(phoneMode && _loginOtpSent))
             _googleSignInFooter(s),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
         ],
       ),
     );
@@ -1021,6 +1076,7 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
               // Never reverse — must match LaniAppleSegmented LTR geometry.
               physics: const ClampingScrollPhysics(),
               allowImplicitScrolling: false,
+              clipBehavior: Clip.hardEdge,
               onPageChanged: (i) {
                 _page = i;
                 if (widget.tabIndex != i) widget.onSelect(i);
