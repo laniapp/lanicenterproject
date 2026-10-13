@@ -243,42 +243,30 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
               width: railWidth,
               child: Column(
                 children: [
+                  // Compact under LaniDesktopTitleBar — avoid triple brand chrome.
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                    padding: EdgeInsets.fromLTRB(12, desktop ? 10 : 12, 12, 8),
                     child: desktop
-                        ? Row(
+                        ? const Row(
                             children: [
-                              const LaniBrandMark(
-                                size: 32,
+                              LaniBrandMark(
+                                size: 26,
                                 brand: LaniAppBrand.supplier,
                                 color: LaniSupplier.primary,
-                                radius: 10,
+                                radius: 8,
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      strings.tr('app_name'),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: LaniColors.text,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    const Text(
-                                      'Supplier',
-                                      style: TextStyle(
-                                        color: LaniSupplier.primary,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 11,
-                                        letterSpacing: 0.4,
-                                      ),
-                                    ),
-                                  ],
+                                child: Text(
+                                  'Supplier',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: LaniSupplier.primary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    letterSpacing: 0.2,
+                                  ),
                                 ),
                               ),
                             ],
@@ -427,43 +415,64 @@ class _RailNavTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2, left: 6, right: 6),
       child: Material(
-        color: selected ? LaniSupplier.primarySoft : Colors.transparent,
+        color: selected ? LaniOcean.canvas : Colors.transparent,
         borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
         clipBehavior: Clip.antiAlias,
         child: LaniSpringTap(
           onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: desktop ? 12 : 8,
-              vertical: 10,
-            ),
-            child: Row(
-              mainAxisAlignment:
-                  desktop ? MainAxisAlignment.start : MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  color: selected ? LaniSupplier.primary : LaniColors.textMuted,
-                  size: 22,
-                ),
-                if (desktop) ...[
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: selected ? LaniColors.text : LaniColors.textMuted,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        fontSize: 13,
-                      ),
+          child: Stack(
+            children: [
+              if (selected)
+                PositionedDirectional(
+                  start: 0,
+                  top: 8,
+                  bottom: 8,
+                  child: Container(
+                    width: 3,
+                    decoration: BoxDecoration(
+                      color: LaniSupplier.primary,
+                      borderRadius: BorderRadius.circular(99),
                     ),
                   ),
-                ],
-              ],
-            ),
+                ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: desktop ? 12 : 8,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisAlignment: desktop
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      color:
+                          selected ? LaniSupplier.primary : LaniColors.textMuted,
+                      size: 22,
+                    ),
+                    if (desktop) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: selected
+                                ? LaniColors.text
+                                : LaniColors.textMuted,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

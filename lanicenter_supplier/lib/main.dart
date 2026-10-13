@@ -13,6 +13,7 @@ import 'package:lanicenter_supplier/providers/live_alarm_provider.dart';
 import 'package:lanicenter_supplier/providers/theme_provider.dart';
 import 'package:lanicenter_supplier/services/desktop_window.dart';
 import 'package:lanicenter_supplier/services/push_bootstrap.dart';
+import 'package:lanicenter_supplier/widgets/supplier_desktop_chrome.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 Future<void> main() async {
@@ -86,14 +87,19 @@ class SupplierApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
+        final appTitle = title == 'app_name' ? 'Lani Center Supplier' : title;
         return DesktopWindowScope(
           child: LaniAppShell(
             brightness: Brightness.light,
             brand: LaniAppBrand.supplier,
             fontFamily: uiFont.packageFamily,
-            child: Directionality(
-              textDirection: lang.direction,
-              child: child ?? const SizedBox.shrink(),
+            child: SupplierDesktopChrome(
+              title: appTitle,
+              subtitle: 'Supplier',
+              child: Directionality(
+                textDirection: lang.direction,
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         );

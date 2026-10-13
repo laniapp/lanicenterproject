@@ -1,8 +1,15 @@
 // File: lib/core/theme/app_theme.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 
 export 'package:lani_design/lani_design.dart';
+
+bool get _desktopDensity =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS);
 
 /// Supplier color aliases → emerald/teal green brand.
 class LaniColors {
@@ -52,7 +59,7 @@ class AppTheme {
     LaniBrandTokens.install(LaniAppBrand.supplier);
     final base = LaniTheme.ofBrightness(
       Brightness.light,
-      touch: true,
+      touch: !_desktopDensity,
       brand: LaniAppBrand.supplier,
     ).toApproximateMaterialTheme();
     return laniApplyMaterialChrome(base, primary: LaniSupplier.primary);
@@ -62,7 +69,7 @@ class AppTheme {
     LaniBrandTokens.install(LaniAppBrand.supplier);
     final base = LaniTheme.ofBrightness(
       Brightness.dark,
-      touch: true,
+      touch: !_desktopDensity,
       brand: LaniAppBrand.supplier,
     ).toApproximateMaterialTheme();
     return laniApplyMaterialChrome(
