@@ -16,6 +16,7 @@ export const OPS_OWNER_EMAILS = [
 export const PUBLISH_LANE_OPS_EMAILS = [
   'admin@lanicenter.com',
   'test-admin@lanicenter.com',
+  'qa-admin-smoke@lanicenter.local',
 ] as const;
 
 export type OpsOwnerEmail = (typeof OPS_OWNER_EMAILS)[number];
