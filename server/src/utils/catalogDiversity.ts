@@ -65,10 +65,19 @@ const idOrderCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 60_000;
 
 export function cachedDiversifiedIds(cacheKey: string, rows: DiversityRow[]): string[] {
+  const ids = diversifyRoundRobinIds(rows);
   const hit = idOrderCache.get(cacheKey);
   const now = Date.now();
-  if (hit && now - hit.at < CACHE_TTL_MS) return hit.ids;
-  const ids = diversifyRoundRobinIds(rows);
+  // Never serve a prior id order when the input set changed (e.g. PUBLIC vs TEST lane).
+  if (
+    hit &&
+    now - hit.at < CACHE_TTL_MS &&
+    hit.ids.length === ids.length &&
+    hit.ids[0] === ids[0] &&
+    hit.ids[hit.ids.length - 1] === ids[ids.length - 1]
+  ) {
+    return hit.ids;
+  }
   idOrderCache.set(cacheKey, { at: now, ids });
   if (idOrderCache.size > 32) {
     for (const [k, v] of idOrderCache) {

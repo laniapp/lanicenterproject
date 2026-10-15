@@ -2058,7 +2058,7 @@ app.post(
   authLimiter,
   LeadMagnetController.unlock
 );
-app.get('/api/storefront/discovery', storefrontLimiter, StorefrontController.discovery);
+app.get('/api/storefront/discovery', storefrontLimiter, optionalBuyer, StorefrontController.discovery);
 app.get(
   '/api/storefront/categories',
   storefrontLimiter,
@@ -2097,7 +2097,7 @@ app.post(
   PromotionsController.restorePlusPurchase
 );
 app.get('/api/storefront/order-protection', storefrontLimiter, MarketplaceController.orderProtection);
-app.get('/api/storefront/suppliers', storefrontLimiter, MarketplaceController.listSuppliers);
+app.get('/api/storefront/suppliers', storefrontLimiter, optionalBuyer, MarketplaceController.listSuppliers);
 app.get(
   '/api/storefront/suppliers/saved',
   storefrontLimiter,
@@ -2177,10 +2177,17 @@ app.post('/api/storefront/compare', storefrontLimiter, MarketplaceRoadmapControl
 app.get(
   '/api/storefront/products',
   storefrontLimiter,
+  optionalBuyer,
   shortPublicGetCache(30_000, (req) => {
     // Don't cache search / id-batch / empty sentinel — high cardinality + fresher results.
+    // Lane from optionalBuyer must be part of the key so PUBLIC guests ≠ TEST buyers.
     if (req.query.q || req.query.search || req.query.ids || req.query.empty) return null;
-    return queryCacheKey('sf:prods', req, [
+    const lane =
+      String((req as any).dataLane || (req as any).buyer?.dataLane || 'PUBLIC').toUpperCase() ===
+      'TEST'
+        ? 'TEST'
+        : 'PUBLIC';
+    return queryCacheKey(`sf:prods:${lane}`, req, [
       'sellerId',
       'category',
       'categoryId',
@@ -2205,7 +2212,15 @@ app.get('/api/storefront/products/:id/review-topics', storefrontLimiter, Marketp
 app.get(
   '/api/storefront/products/:id',
   storefrontLimiter,
-  shortPublicGetCache(20_000, (req) => `sf:prod:${String(req.params.id || '').trim()}`),
+  optionalBuyer,
+  shortPublicGetCache(20_000, (req) => {
+    const lane =
+      String((req as any).dataLane || (req as any).buyer?.dataLane || 'PUBLIC').toUpperCase() ===
+      'TEST'
+        ? 'TEST'
+        : 'PUBLIC';
+    return `sf:prod:${lane}:${String(req.params.id || '').trim()}`;
+  }),
   StorefrontController.getProduct
 );
 app.get('/api/storefront/products/:id/questions', storefrontLimiter, optionalBuyer, MarketplaceController.listQuestions);

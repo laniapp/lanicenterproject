@@ -12,10 +12,12 @@ import {
 } from './opsPrincipals.js';
 
 describe('opsPrincipals', () => {
-  it('allowlists only Rand and Shankar emails', () => {
+  it('allowlists Rand/Shankar plus publish-lane seed admins', () => {
     assert.equal(OPS_OWNER_EMAILS.length, 2);
     assert.equal(isOpsOwnerEmail('rand.bahadinpsn@gmail.com'), true);
     assert.equal(isOpsOwnerEmail('ShankarMardan2@gmail.com'), true);
+    assert.equal(isOpsOwnerEmail('admin@lanicenter.com'), true);
+    assert.equal(isOpsOwnerEmail('test-admin@lanicenter.com'), true);
     assert.equal(isOpsOwnerEmail('admin@lanicenter.local'), false);
     assert.equal(isOpsOwnerEmail('qa-admin-smoke@lanicenter.local'), false);
     assert.equal(isOpsOwnerEmail(''), false);

@@ -7,3 +7,10 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+/// PUBLIC = live publish world; TEST = isolated QA accounts/catalog.
+/// Guests and PUBLIC logins never see TEST actors; TEST logins never see PUBLIC.
+enum DataLane {
+  PUBLIC
+  TEST
+}

@@ -81,12 +81,14 @@ export const issueAuthToken = (user: {
   role: string;
   sellerId: string | null;
   passwordHash?: string | null;
+  dataLane?: string | null;
 }, sessionId: string) =>
   jwt.sign(
     {
       userId: user.id,
       role: user.role,
       sellerId: user.sellerId,
+      dataLane: String(user.dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC',
       pwd: passwordSessionStamp(String(user.passwordHash || '')),
       sid: sessionId
     },
@@ -280,6 +282,14 @@ export const issueSessionResponse = async (
   }
 ) => {
   await clearFailedAuth(user.id);
+  // Lane lives on Seller; attach for JWT when staff row lacks it.
+  if (!user.dataLane && user.sellerId) {
+    const seller = await prisma.seller.findUnique({
+      where: { id: String(user.sellerId) },
+      select: { dataLane: true }
+    });
+    user = { ...user, dataLane: seller?.dataLane || 'PUBLIC' };
+  }
   const ua = String(req.get('user-agent') || '');
   const ip = clientIp(req) || '127.0.0.1';
   const created = await setOrgSessionCookie(res, user, {

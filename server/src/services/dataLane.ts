@@ -1,0 +1,49 @@
+/**
+ * PUBLIC vs TEST data isolation — same apps, filter by login lane.
+ * Guests default to PUBLIC. Products inherit lane via seller.dataLane.
+ */
+export type DataLane = 'PUBLIC' | 'TEST';
+
+export const parseDataLane = (raw: unknown): DataLane =>
+  String(raw || '').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC';
+
+/** Lane for the current request: buyer / platform / seller tenant / guest→PUBLIC. */
+export const requestDataLane = (req: {
+  buyer?: { dataLane?: string | null } | null;
+  user?: { dataLane?: string | null; sellerId?: string | null } | null;
+  PlatformOperator?: { dataLane?: string | null } | null;
+  dataLane?: string | null;
+}): DataLane => {
+  if (req.dataLane) return parseDataLane(req.dataLane);
+  if (req.buyer?.dataLane) return parseDataLane(req.buyer.dataLane);
+  if (req.PlatformOperator?.dataLane) return parseDataLane(req.PlatformOperator.dataLane);
+  if (req.user?.dataLane) return parseDataLane(req.user.dataLane);
+  return 'PUBLIC';
+};
+
+/** Prisma where fragment for Seller / Buyer / PlatformOperator rows. */
+export const actorLaneWhere = (lane: DataLane) => ({ dataLane: lane });
+
+/**
+ * Product list filter: only sellers in this lane (null sellerId treated as PUBLIC-only).
+ * Platform taxonomy categories stay shared (no seller).
+ */
+export const productLaneAnd = (lane: DataLane) => ({
+  OR: [
+    { seller: { is: { dataLane: lane, isActive: true } } },
+    // Legacy orphan products without seller — PUBLIC lane only.
+    ...(lane === 'PUBLIC' ? [{ sellerId: null }] : []),
+  ],
+});
+
+/** Seller list / supplier cards. */
+export const sellerLaneWhere = (lane: DataLane, extra: Record<string, unknown> = {}) => ({
+  ...extra,
+  dataLane: lane,
+});
+
+/** Buyer ops lists. */
+export const buyerLaneWhere = (lane: DataLane, extra: Record<string, unknown> = {}) => ({
+  ...extra,
+  dataLane: lane,
+});

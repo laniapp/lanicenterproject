@@ -10,6 +10,7 @@ import {
   writePlatformAudit
 } from './platformShared.js';
 import { publicProductId, resolveProductId } from '../utils/productVariants.js';
+import { buyerLaneWhere, productLaneAnd, requestDataLane } from '../services/dataLane.js';
 
 const orderTotalIqd = (o: any) => Number(o.codAmountIqd ?? o.totalUsd ?? 0);
 
@@ -199,7 +200,8 @@ export class PlatformOpsController {
       const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 40));
       const q = String(req.query.q || '').trim();
       const isActiveRaw = req.query.isActive;
-      const where: any = {};
+      const lane = requestDataLane(req as any);
+      const where: any = buyerLaneWhere(lane);
       if (q) {
         where.OR = [
           { name: { contains: q, mode: 'insensitive' } },
@@ -248,6 +250,7 @@ export class PlatformOpsController {
     try {
       if (!requirePlatformPermission(req, res, 'buyers.read')) return;
       const id = String(req.params.id || '');
+      const lane = requestDataLane(req as any);
       const buyer = await prisma.buyer.findUnique({
         where: { id },
         include: {
@@ -269,7 +272,9 @@ export class PlatformOpsController {
           }
         }
       });
-      if (!buyer) return res.status(404).json({ error: 'Buyer not found', errorKey: 'err_buyer_not_found' });
+      if (!buyer || String((buyer as any).dataLane || 'PUBLIC') !== lane) {
+        return res.status(404).json({ error: 'Buyer not found', errorKey: 'err_buyer_not_found' });
+      }
 
       res.json({
         status: 'ok',
@@ -572,7 +577,8 @@ export class PlatformOpsController {
       const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 40));
       const q = String(req.query.q || '').trim();
       const sellerId = String(req.query.sellerId || '').trim();
-      const where: any = {};
+      const lane = requestDataLane(req as any);
+      const where: any = { AND: [productLaneAnd(lane)] };
       if (sellerId) where.sellerId = sellerId;
       if (q) {
         where.OR = [

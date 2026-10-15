@@ -13,6 +13,8 @@ model Buyer {
   mfaSecret     String?
   mfaEnabled    Boolean             @default(false)
   isActive      Boolean             @default(true)
+  /// PUBLIC vs TEST isolation — guest storefront is PUBLIC only.
+  dataLane      DataLane            @default(PUBLIC)
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
   wishlist      WishlistItem[]
@@ -30,6 +32,7 @@ model Buyer {
   memberships   BuyerMembership[]
   membershipPurchases MembershipPurchase[]
 
+  @@index([dataLane])
   @@map("buyers")
 }
 

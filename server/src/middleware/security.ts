@@ -142,7 +142,8 @@ export const authorizeRoles = (allowedRoles: string[]) => {
             isActive: true,
             status: true,
             phoneVerified: true,
-            passwordHash: true
+            passwordHash: true,
+            seller: { select: { dataLane: true, isActive: true } }
           }
         });
         if (!dbUser || !dbUser.isActive || dbUser.status === 'REMOVED' || dbUser.status === 'PERM_BANNED') {
@@ -173,13 +174,21 @@ export const authorizeRoles = (allowedRoles: string[]) => {
           return res.status(403).json({ error: 'RBAC Access Denied.', errorKey: 'err_rbac_denied' });
         }
 
+        const dataLane =
+          String((dbUser as any).seller?.dataLane || decoded.dataLane || 'PUBLIC').toUpperCase() ===
+          'TEST'
+            ? 'TEST'
+            : 'PUBLIC';
+
         req.user = {
           id: dbUser.id,
           role: userRole,
           email: dbUser.email || '',
           sellerId: dbUser.sellerId,
-          phoneVerified: Boolean(dbUser.phoneVerified)
+          phoneVerified: Boolean(dbUser.phoneVerified),
+          dataLane
         } as any;
+        (req as any).dataLane = dataLane;
 
         return next();
       } catch {

@@ -12,6 +12,12 @@ export const OPS_OWNER_EMAILS = [
   'shankarmardan2@gmail.com',
 ] as const;
 
+/** Wipe+seed publish-lane OWNER accounts (PUBLIC / TEST isolation). */
+export const PUBLISH_LANE_OPS_EMAILS = [
+  'admin@lanicenter.com',
+  'test-admin@lanicenter.com',
+] as const;
+
 export type OpsOwnerEmail = (typeof OPS_OWNER_EMAILS)[number];
 
 export const normalizeOpsEmail = (email: string | null | undefined): string =>
@@ -21,7 +27,10 @@ export const normalizeOpsEmail = (email: string | null | undefined): string =>
 
 export const isOpsOwnerEmail = (email: string | null | undefined): boolean => {
   const e = normalizeOpsEmail(email);
-  return (OPS_OWNER_EMAILS as readonly string[]).includes(e);
+  return (
+    (OPS_OWNER_EMAILS as readonly string[]).includes(e) ||
+    (PUBLISH_LANE_OPS_EMAILS as readonly string[]).includes(e)
+  );
 };
 
 export type OpsSessionSubject = {

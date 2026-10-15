@@ -11,12 +11,15 @@ model PlatformOperator {
   mfaSecret    String?
   mfaEnabled   Boolean            @default(false)
   isActive     Boolean            @default(true)
+  /// PUBLIC vs TEST isolation for staff console lists.
+  dataLane     DataLane           @default(PUBLIC)
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
   auditLogs    PlatformAuditLog[]
   deskInvites  SupportDeskInvite[]
   installInvites AppInstallInvite[]
 
+  @@index([dataLane])
   @@map("platform_operators")
 }
 

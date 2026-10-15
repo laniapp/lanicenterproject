@@ -49,6 +49,7 @@ flowchart TB
 5. Categories: platform taxonomy has `sellerId = null`; products attach to leaf (`isLeaf`) via `categoryId`.
 6. No `deletedAt` — use `isActive`, `StaffStatus`, or seller suspend fields.
 7. Prefer numbered migrations over silent `db push` for lasting changes.
+8. **Data lane:** `Buyer` / `Seller` / `PlatformOperator` carry `dataLane` (`PUBLIC` | `TEST`). Guests and PUBLIC logins never see TEST actors/catalog; TEST logins never see PUBLIC. Products/orders inherit lane via seller/buyer. Platform categories (`sellerId = null`) are shared. Wipe+seed: `CONFIRM_WIPE=YES node scripts/publish-clean-db.mjs`.
 
 ---
 

@@ -48,6 +48,7 @@ import { PaymentWebhookController } from './paymentWebhookController.js';
 import { signMediaAbsoluteUrl, signMediaPath } from '../utils/signedMedia.js';
 import { persistUploadedImage, unlinkPublicUpload } from '../utils/imageStore.js';
 import { cachedDiversifiedIds, diversifyPublicProducts, diversifyRoundRobinIds } from '../utils/catalogDiversity.js';
+import { productLaneAnd, requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
 import {
   createOtpCode,
   sendOtpViaOtpiq,
@@ -314,13 +315,20 @@ const loadOrgSettingsMap = async (sellerId: string) => {
   return map;
 };
 
-const issueBuyerTokens = async (buyer: { id: string; email?: string | null; phone?: string | null; name: string }) => {
+const issueBuyerTokens = async (buyer: {
+  id: string;
+  email?: string | null;
+  phone?: string | null;
+  name: string;
+  dataLane?: string | null;
+}) => {
   // Access token: minimal claims only (no email/phone/name PII in JWT).
   const accessToken = jwt.sign(
     {
       typ: 'buyer',
       buyerId: buyer.id,
-      role: 'BUYER'
+      role: 'BUYER',
+      dataLane: String(buyer.dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC'
     },
     JWT_SECRET(),
     { expiresIn: BUYER_ACCESS_TTL }
@@ -397,15 +405,21 @@ async function attachBuyerFromAuthHeader(req: StorefrontRequest): Promise<boolea
     // Prefer DB profile (JWT no longer carries PII).
     const row = await (prisma as any).buyer.findUnique({
       where: { id: buyerId },
-      select: { id: true, email: true, phone: true, name: true, isActive: true }
+      select: { id: true, email: true, phone: true, name: true, isActive: true, dataLane: true }
     });
     if (!row || row.isActive === false) return false;
+    const dataLane =
+      String(row.dataLane || decoded.dataLane || 'PUBLIC').toUpperCase() === 'TEST'
+        ? 'TEST'
+        : 'PUBLIC';
     req.buyer = {
       id: row.id,
       email: row.email || null,
       phone: row.phone || null,
-      name: String(row.name || 'Customer')
-    };
+      name: String(row.name || 'Customer'),
+      dataLane
+    } as any;
+    (req as any).dataLane = dataLane;
     return true;
   } catch {
     return false;
@@ -594,14 +608,11 @@ export class StorefrontController {
         });
       }
 
+      const lane = requestDataLane(req as any);
       const where: any = {
         isAvailable: true,
-        // Hide catalog from suspended sellers (multi-seller storefront).
-        AND: [
-          {
-            OR: [{ sellerId: null }, { seller: { isActive: true } }]
-          }
-        ],
+        // Hide catalog from suspended / wrong-lane sellers (multi-seller storefront).
+        AND: [productLaneAnd(lane)],
         ...(filterSellerIds.length === 1
           ? { sellerId: filterSellerIds[0] }
           : filterSellerIds.length > 1
@@ -748,7 +759,7 @@ export class StorefrontController {
           orderBy: { updatedAt: 'desc' },
           take: Math.min(Math.max(dbTotal, 1), 8000),
         });
-        const cacheKey = `browse:${filterSellerId || 'all'}:${categoryId || category || '-'}:${brand || '-'}`;
+        const cacheKey = `browse:${lane}:${filterSellerId || 'all'}:${categoryId || category || '-'}:${brand || '-'}`;
         const diversifiedIds = cachedDiversifiedIds(cacheKey, light);
         total = diversifiedIds.length;
         const pageIds = diversifiedIds.slice((page - 1) * pageSize, page * pageSize);
@@ -1064,11 +1075,12 @@ export class StorefrontController {
       }
       const { id } = req.params;
       const qtyHint = Number(req.query.qty);
+      const lane = requestDataLane(req as any);
       // Marketplace: resolve by public LC SKU or legacy UUID.
       const product = await findProductByPublicRef(id, {
         where: {
           isAvailable: true,
-          OR: [{ sellerId: null }, { seller: { isActive: true } }]
+          AND: [productLaneAnd(lane)]
         },
         include: PRODUCT_VARIANTS_INCLUDE
       });
@@ -1078,11 +1090,13 @@ export class StorefrontController {
       if (product.sellerId) {
         const seller = await prisma.seller.findUnique({
           where: { id: String(product.sellerId) },
-          select: { isActive: true }
+          select: { isActive: true, dataLane: true }
         });
-        if (seller && !seller.isActive) {
+        if (!seller || !seller.isActive || String(seller.dataLane || 'PUBLIC') !== lane) {
           return res.status(404).json({ error: 'Product not found.', errorKey: 'err_product_not_found' });
         }
+      } else if (lane !== 'PUBLIC') {
+        return res.status(404).json({ error: 'Product not found.', errorKey: 'err_product_not_found' });
       }
       const settings = await loadOrgSettingsMap(ownerId);
       if (String(settings.get('sysStorePaused') || '').toLowerCase() === 'true') {
@@ -1337,8 +1351,9 @@ export class StorefrontController {
       const brand = settings.get('companyName') || ENV.OTP_BRAND_NAME || 'Lani Center';
 
       // Marketplace-wide catalog for merchandising rails (diversify ASIN clone buckets).
+      const lane = requestDataLane(req as any);
       const products = await (prisma as any).product.findMany({
-        where: { isAvailable: true },
+        where: { isAvailable: true, AND: [productLaneAnd(lane)] },
         include: PRODUCT_VARIANTS_INCLUDE,
         orderBy: { updatedAt: 'desc' },
         take: 400
@@ -1501,7 +1516,7 @@ export class StorefrontController {
 
       // Real marketplace suppliers (seller IDs — not brand-name fake ids)
       const sellerRows = await prisma.seller.findMany({
-        where: { isActive: true },
+        where: sellerLaneWhere(lane, { isActive: true }),
         orderBy: { name: 'asc' },
         take: 24
       });

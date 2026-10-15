@@ -9,6 +9,7 @@ import { sellerPublicNames } from '../utils/sellerPublicName.js';
 import { resolveSellerLogoUrl } from '../utils/storeLogo.js';
 import { PLAY_APPS } from '../config/playTesting.js';
 import { publicProductId, findProductByPublicRef, resolveProductId } from '../utils/productVariants.js';
+import { productLaneAnd, requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
 
 const IRAQ_GOVERNORATES: Array<{ en: string; ckb: string; ar: string }> = [
   { en: 'Erbil', ckb: 'هەولێر', ar: 'أربيل' },
@@ -121,8 +122,9 @@ export class MarketplaceController {
     try {
       const q = String(req.query.q || '').trim().toLowerCase();
       const lang = requestLocale(req);
+      const lane = requestDataLane(req as any);
       const sellers = await prisma.seller.findMany({
-        where: { isActive: true },
+        where: sellerLaneWhere(lane, { isActive: true }),
         orderBy: { name: 'asc' },
         take: 80
       });
@@ -147,11 +149,14 @@ export class MarketplaceController {
     try {
       const id = String(req.params.id || '');
       const lang = requestLocale(req);
-      const seller = await prisma.seller.findFirst({ where: { id, isActive: true } });
+      const lane = requestDataLane(req as any);
+      const seller = await prisma.seller.findFirst({
+        where: sellerLaneWhere(lane, { id, isActive: true })
+      });
       if (!seller) return res.status(404).json({ error: 'Supplier not found' });
       const map = await settingsMapForSeller(seller.id);
       const products = await prisma.product.findMany({
-        where: { sellerId: seller.id, isAvailable: true },
+        where: { sellerId: seller.id, isAvailable: true, AND: [productLaneAnd(lane)] },
         take: 24,
         orderBy: { updatedAt: 'desc' },
         include: { variants: { take: 1, orderBy: { createdAt: 'asc' } } }
@@ -224,8 +229,10 @@ export class MarketplaceController {
         take: 100
       });
       const suppliers = [];
+      const lane = requestDataLane(req as any);
       for (const row of rows) {
         if (!row.seller || row.seller.isActive === false) continue;
+        if (String(row.seller.dataLane || 'PUBLIC') !== lane) continue;
         const map = await settingsMapForSeller(row.seller.id);
         const card = publicSellerCard(row.seller, map, requestLocale(req));
         const agg = await (prisma as any).sellerReview.aggregate({
@@ -260,8 +267,9 @@ export class MarketplaceController {
       });
       const sellerIds = rows.map((r: any) => r.sellerId);
       if (!sellerIds.length) return res.json({ products: [] });
+      const lane = requestDataLane(req as any);
       const products = await prisma.product.findMany({
-        where: { sellerId: { in: sellerIds }, isAvailable: true },
+        where: { sellerId: { in: sellerIds }, isAvailable: true, AND: [productLaneAnd(lane)] },
         take: 48,
         orderBy: { updatedAt: 'desc' },
         include: { variants: { take: 1, orderBy: { createdAt: 'asc' } } }
@@ -309,10 +317,15 @@ export class MarketplaceController {
           errorKey: 'err_inquiry_restricted'
         });
       }
-      const seller = await prisma.seller.findFirst({ where: { id: sellerId, isActive: true } });
+      const lane = requestDataLane(req as any);
+      const seller = await prisma.seller.findFirst({
+        where: sellerLaneWhere(lane, { id: sellerId, isActive: true })
+      });
       if (!seller) return res.status(404).json({ error: 'Supplier not found' });
       if (productId) {
-        const p = await prisma.product.findFirst({ where: { id: productId, sellerId } });
+        const p = await prisma.product.findFirst({
+          where: { id: productId, sellerId, AND: [productLaneAnd(lane)] }
+        });
         if (!p) return res.status(400).json({ error: 'Product does not belong to seller' });
       }
       // Never attach buyer identity — suppliers must not see who asked.
@@ -372,7 +385,10 @@ export class MarketplaceController {
       const buyerId = (req as any).buyer?.id;
       if (!buyerId) return res.status(401).json({ error: 'Login required' });
       const sellerId = String(req.params.id || '');
-      const seller = await prisma.seller.findFirst({ where: { id: sellerId, isActive: true } });
+      const lane = requestDataLane(req as any);
+      const seller = await prisma.seller.findFirst({
+        where: sellerLaneWhere(lane, { id: sellerId, isActive: true })
+      });
       if (!seller) return res.status(404).json({ error: 'Supplier not found' });
       await (prisma as any).savedSeller.upsert({
         where: { buyerId_sellerId: { buyerId, sellerId } },

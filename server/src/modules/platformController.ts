@@ -24,6 +24,7 @@ import {
   reactivateSettingKey,
   recordReactivateApproval,
 } from './opsPrincipals.js';
+import { requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
 
 const BCRYPT_PREFIX = /^\$2[aby]\$\d{2}\$/;
 const PLATFORM_JWT_TYP = 'platform';
@@ -34,9 +35,14 @@ const verifyPassword = async (plain: string, hash: string | null | undefined) =>
   return plain === hash;
 };
 
-const issuePlatformToken = (user: { id: string; role: string }) =>
+const issuePlatformToken = (user: { id: string; role: string; dataLane?: string | null }) =>
   jwt.sign(
-    { platformOperatorId: user.id, role: user.role, typ: PLATFORM_JWT_TYP },
+    {
+      platformOperatorId: user.id,
+      role: user.role,
+      typ: PLATFORM_JWT_TYP,
+      dataLane: String(user.dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC'
+    },
     ENV.JWT_SECRET,
     { expiresIn: SESSION_JWT_TTL }
   );
@@ -216,16 +222,21 @@ export const platformAuthorize = async (req: Request, res: Response, next: NextF
         role: true,
         isActive: true,
         permissions: true,
-        mfaEnabled: true
+        mfaEnabled: true,
+        dataLane: true
       } as any
     });
     if (!user || !opsSessionAllowed(user)) {
       return res.status(401).json({ error: 'Platform session expired', errorKey: 'err_platform_session_expired' });
     }
+    const dataLane =
+      String((user as any).dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC';
     (req as any).PlatformOperator = {
       ...user,
+      dataLane,
       permissions: Array.isArray((user as any).permissions) ? (user as any).permissions : []
     };
+    (req as any).dataLane = dataLane;
     next();
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Platform auth failed' });
@@ -276,7 +287,11 @@ export class PlatformController {
         const activeUser = { ...user, isActive: true };
         clearOrgSessionCookie(res);
         setPlatformSessionCookie(res, { id: activeUser.id, role: activeUser.role });
-        const token = issuePlatformToken({ id: activeUser.id, role: activeUser.role });
+        const token = issuePlatformToken({
+          id: activeUser.id,
+          role: activeUser.role,
+          dataLane: (activeUser as any).dataLane
+        });
         return res.json({
           status: 'ok',
           token,
@@ -307,7 +322,11 @@ export class PlatformController {
 
       clearOrgSessionCookie(res);
       setPlatformSessionCookie(res, { id: user.id, role: user.role });
-      const token = issuePlatformToken({ id: user.id, role: user.role });
+      const token = issuePlatformToken({
+        id: user.id,
+        role: user.role,
+        dataLane: (user as any).dataLane
+      });
 
       res.json({
         status: 'ok',
@@ -442,7 +461,11 @@ export class PlatformController {
 
       clearOrgSessionCookie(res);
       setPlatformSessionCookie(res, { id: user.id, role: user.role });
-      const jwtToken = issuePlatformToken({ id: user.id, role: user.role });
+      const jwtToken = issuePlatformToken({
+        id: user.id,
+        role: user.role,
+        dataLane: (user as any).dataLane
+      });
       res.json({
         status: 'ok',
         token: jwtToken,
@@ -506,7 +529,11 @@ export class PlatformController {
       }
       clearOrgSessionCookie(res);
       setPlatformSessionCookie(res, { id: user.id, role: user.role });
-      const jwtToken = issuePlatformToken({ id: user.id, role: user.role });
+      const jwtToken = issuePlatformToken({
+        id: user.id,
+        role: user.role,
+        dataLane: (user as any).dataLane
+      });
       res.json({
         status: 'ok',
         token: jwtToken,
@@ -591,8 +618,9 @@ export class PlatformController {
       const isActiveRaw = req.query.isActive;
       const page = Math.max(1, Number(req.query.page) || 1);
       const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 50));
+      const lane = requestDataLane(req as any);
 
-      const where: any = {};
+      const where: any = sellerLaneWhere(lane);
       if (q) {
         where.OR = [
           { name: { contains: q, mode: 'insensitive' } },
@@ -638,6 +666,7 @@ export class PlatformController {
   static async getOrganization(req: Request, res: Response) {
     try {
       const id = String(req.params.id || '');
+      const lane = requestDataLane(req as any);
       const org = await prisma.seller.findUnique({
         where: { id },
         include: {
@@ -672,7 +701,9 @@ export class PlatformController {
           }
         }
       });
-      if (!org) return res.status(404).json({ error: 'Seller not found', errorKey: 'err_seller_not_found' });
+      if (!org || String((org as any).dataLane || 'PUBLIC') !== lane) {
+        return res.status(404).json({ error: 'Seller not found', errorKey: 'err_seller_not_found' });
+      }
 
       const flags = await loadSellerFlags(org.id);
       res.json({

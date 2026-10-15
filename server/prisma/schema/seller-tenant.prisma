@@ -17,6 +17,8 @@ model Seller {
   settlementScheduleCron String?
   settlementDelayDays  Int            @default(0)
   payoutMinIqd         Int            @default(0)
+  /// PUBLIC vs TEST isolation — catalog inherits lane via sellerId.
+  dataLane             DataLane       @default(PUBLIC)
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
   staff                SellerStaff[]
@@ -46,6 +48,7 @@ model Seller {
   securityScans        SecurityScan[]
   dropshipFulfillments DropshipFulfillment[]
 
+  @@index([dataLane])
   @@map("sellers")
 }
 
