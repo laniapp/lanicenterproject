@@ -1,0 +1,8 @@
+---
+description: Lani Center test suites and unit/integration verification
+globs: ["**/*.test.*", "**/*.spec.*", "**/tests/**", "**/__tests__/**", "**/test/**"]
+alwaysApply: false
+---
+# Lani Center Testing Standards
+- Test real business logic (cart calculations, multi-vendor split orders, auth guards) rather than mocking everything.
+- Ensure all bug fixes include a regression test.

@@ -1,0 +1,10 @@
+---
+description: Lani Center Node.js, Express, TypeScript, and Prisma backend database standards
+globs: ["**/server/**", "**/backend/**", "**/prisma/**", "**/*.ts", "!**/*.d.ts"]
+alwaysApply: false
+---
+# Lani Center Backend & Prisma Standards
+- Validate all incoming request bodies and query params using strict schema validators before hitting controllers.
+- Eliminate N+1 queries using Prisma `include` or explicit relation selections.
+- Wrap multi-table orders, multi-vendor cart splits, and payment settlements in Prisma interactive transactions (`prisma.$transaction`).
+- Verify `vendorId` and tenant permissions on every resource mutation.
