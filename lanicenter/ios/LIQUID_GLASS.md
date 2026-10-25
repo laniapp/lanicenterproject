@@ -9,6 +9,7 @@ built with Xcode 26+. Android stays on solid Lani / Material 3 design.
 
 - `ios/Flutter/Debug.xcconfig`
 - `ios/Flutter/Release.xcconfig`
+- `ios/Flutter/Profile.xcconfig`
 - Runner target `SWIFT_ACTIVE_COMPILATION_CONDITIONS` (Debug / Release / Profile)
 
 ## Requirements for *real* glass at runtime

@@ -1,4 +1,5 @@
-// Real Apple Liquid Glass (requires Xcode 26+ / iOS 26 SDK).
-SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) LANI_LIQUID_GLASS_SDK
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
 #include? "MapsSecrets.xcconfig"
+// Apple Liquid Glass (Xcode 26+ / iOS 26 SDK). Remove LANI_LIQUID_GLASS_SDK for a frost-only build.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) LANI_LIQUID_GLASS_SDK
