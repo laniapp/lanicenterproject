@@ -1,0 +1,33 @@
+---
+description: Enforce area-branch ownership from docs/AREA_WORKERS.md
+alwaysApply: true
+---
+# Area workers (path + branch lock)
+
+Canonical roster: [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). Host/path map: [`docs/DEV_HOSTS_WORKFLOW.md`](../../docs/DEV_HOSTS_WORKFLOW.md).
+
+## Before editing
+
+1. Read `docs/AREA_WORKERS.md`.
+2. Confirm current git branch is the matching `area/<name>` (or a short topic off it like `area/buyer/fix-glass`).
+3. Edit **only** that area’s allowed paths. Stop and ask the user if the task needs another area.
+
+| Branch | Edit only |
+|--------|-----------|
+| `area/server` | `server/**` |
+| `area/buyer` | `lanicenter/**` |
+| `area/supplier` | `lanicenter_supplier/**` |
+| `area/admin` | `lanicenter_admin/**` |
+| `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` |
+| `area/design` | `packages/lani_design/**` |
+
+## Do not
+
+- Create or push long-lived `cursor/*` branches for normal work.
+- Touch another area’s paths while this chat is on a different area branch.
+- Mix API + Flutter + publish + Simulator in one chat when another owner is claimed on those paths.
+- Force-push `main`.
+
+## Claiming
+
+If the user assigns this chat to an area, remind them to update the roster row (Owner / Status / Current task) in `docs/AREA_WORKERS.md`. If the row is already claimed by someone else, do not start editing — ask first.

@@ -25,9 +25,11 @@ How to work across Linux, Mac, and Windows without mixing commits or puppeting t
 | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | PC |
 | `area/design` | `packages/lani_design/**` | whoever is theming; merge before app areas if shared |
 
+**Who works on what:** edit the roster in [`AREA_WORKERS.md`](AREA_WORKERS.md). Run `./scripts/area-workers.sh` to print branches + claims. Do not keep long-lived `cursor/*` branches.
+
 ### Rules
 
-1. One AI chat / one person → **one area branch** at a time.
+1. One AI chat / one person → **one area branch** at a time (must match a claimed row in `AREA_WORKERS.md`).
 2. Do not edit outside that area’s paths on that branch.
 3. When a slice is done: open a PR **area → `main`**, then refresh other area branches from `main` (`git checkout area/X && git merge origin/main` or recreate from `main`).
 4. Optional topic branches later: `area/buyer/fix-glass`.
@@ -35,7 +37,7 @@ How to work across Linux, Mac, and Windows without mixing commits or puppeting t
 
 ### No-mix (AI + colleagues)
 
-- **Claim before edit:** branch name + allowed paths in the first message of the chat.
+- **Claim before edit:** update `AREA_WORKERS.md`, then put branch name + allowed paths in the first message of the chat.
 - Two writers must not own the same paths in parallel; serialize or split first.
 - One AI chat owns one branch; new task → new chat → (usually) same area branch or a short topic branch off it.
 - Ban prompts that span API + Flutter + publish + Simulator while another person is mid-work.
