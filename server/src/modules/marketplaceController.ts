@@ -433,15 +433,21 @@ export class MarketplaceController {
         )
       ] as string[];
 
+      const lane = requestDataLane(req as any);
       const products = await (prisma as any).product.findMany({
         where: {
           isAvailable: true,
-          OR: [
-            { salePrice: { not: null } },
-            { listPrice: { not: null } },
-            { laniChoice: true },
-            { dealEndsAt: { gte: now } },
-            ...(slotProductIds.length ? [{ id: { in: slotProductIds } }] : [])
+          AND: [
+            productLaneAnd(lane),
+            {
+              OR: [
+                { salePrice: { not: null } },
+                { listPrice: { not: null } },
+                { laniChoice: true },
+                { dealEndsAt: { gte: now } },
+                ...(slotProductIds.length ? [{ id: { in: slotProductIds } }] : [])
+              ]
+            }
           ]
         },
         take: 48,

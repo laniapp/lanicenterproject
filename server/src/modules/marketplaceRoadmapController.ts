@@ -11,6 +11,7 @@ import {
   resolveProductId,
   resolveProductIds
 } from '../utils/productVariants.js';
+import { productLaneAnd, requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
 
 const PRODUCT_INCLUDE = { variants: { take: 1, orderBy: { createdAt: 'asc' as const } } };
 
@@ -123,9 +124,11 @@ export class MarketplaceRoadmapController {
       const sort = String(req.query.sort || 'relevance');
       const { page, limit, skip } = parsePageLimit(req);
 
+      const lane = requestDataLane(req as any);
+
       if (mode === 'suppliers') {
         const sellers = await prisma.seller.findMany({
-          where: { isActive: true },
+          where: sellerLaneWhere(lane, { isActive: true }),
           orderBy: { name: 'asc' },
           take: 200
         });
@@ -152,16 +155,18 @@ export class MarketplaceRoadmapController {
         });
       }
 
-      const where: any = { isAvailable: true };
+      const where: any = { isAvailable: true, AND: [productLaneAnd(lane)] };
       if (q) {
-        where.OR = [
-          { nameEn: { contains: q, mode: 'insensitive' } },
-          { nameCkb: { contains: q, mode: 'insensitive' } },
-          { nameAr: { contains: q, mode: 'insensitive' } },
-          { brand: { contains: q, mode: 'insensitive' } },
-          { category: { contains: q, mode: 'insensitive' } },
-          { searchDocument: { contains: q, mode: 'insensitive' } }
-        ];
+        where.AND.push({
+          OR: [
+            { nameEn: { contains: q, mode: 'insensitive' } },
+            { nameCkb: { contains: q, mode: 'insensitive' } },
+            { nameAr: { contains: q, mode: 'insensitive' } },
+            { brand: { contains: q, mode: 'insensitive' } },
+            { category: { contains: q, mode: 'insensitive' } },
+            { searchDocument: { contains: q, mode: 'insensitive' } }
+          ]
+        });
       }
       if (category) where.category = { equals: category, mode: 'insensitive' };
       if (brand) where.brand = { equals: brand, mode: 'insensitive' };
@@ -210,7 +215,7 @@ export class MarketplaceRoadmapController {
       if (sort === 'rating') items.sort((a: { ratingAvg?: number | null }, b: { ratingAvg?: number | null }) => (b.ratingAvg || 0) - (a.ratingAvg || 0));
 
       const facetRows = await (prisma as any).product.findMany({
-        where: { isAvailable: true },
+        where: { isAvailable: true, AND: [productLaneAnd(lane)] },
         select: { brand: true, condition: true, category: true, salePrice: true, listPrice: true },
         take: 500
       });
@@ -239,8 +244,9 @@ export class MarketplaceRoadmapController {
       if (!imageBase64 && !imageUrl) {
         return res.status(400).json({ error: 'imageBase64 or imageUrl required' });
       }
+      const lane = requestDataLane(req as any);
       const rows = await (prisma as any).product.findMany({
-        where: { isAvailable: true },
+        where: { isAvailable: true, AND: [productLaneAnd(lane)] },
         include: PRODUCT_INCLUDE,
         orderBy: { soldCount: 'desc' },
         take: 12
@@ -270,8 +276,9 @@ export class MarketplaceRoadmapController {
       const or: any[] = [{ nameEn: { equals: anchor.nameEn, mode: 'insensitive' } }];
       if (barcode) or.push({ barcode });
 
+      const lane = requestDataLane(req as any);
       const siblings = await (prisma as any).product.findMany({
-        where: { isAvailable: true, OR: or },
+        where: { isAvailable: true, AND: [productLaneAnd(lane)], OR: or },
         include: PRODUCT_INCLUDE,
         orderBy: [{ condition: 'asc' }, { salePrice: 'asc' }]
       });
@@ -304,10 +311,11 @@ export class MarketplaceRoadmapController {
         : [];
       if (!productIds.length) return res.json({ items: [] });
 
+      const lane = requestDataLane(req as any);
       const resolved = await resolveProductIds(productIds);
       const rows = resolved.length
         ? await (prisma as any).product.findMany({
-            where: { id: { in: resolved }, isAvailable: true },
+            where: { id: { in: resolved }, isAvailable: true, AND: [productLaneAnd(lane)] },
             include: PRODUCT_INCLUDE
           })
         : [];
@@ -340,7 +348,8 @@ export class MarketplaceRoadmapController {
         category = p?.category || null;
       }
 
-      const where: any = { isAvailable: true };
+      const lane = requestDataLane(req as any);
+      const where: any = { isAvailable: true, AND: [productLaneAnd(lane)] };
       if (category) where.category = { equals: category, mode: 'insensitive' };
       const excludeUuid = productId ? await resolveProductId(productId) : null;
       if (excludeUuid) where.NOT = { id: excludeUuid };
@@ -787,8 +796,9 @@ export class MarketplaceRoadmapController {
       ]);
       if (!or.length) or.push({ nameEn: { contains: need, mode: 'insensitive' as const } });
 
+      const lane = requestDataLane(req as any);
       const products = await (prisma as any).product.findMany({
-        where: { isAvailable: true, OR: or },
+        where: { isAvailable: true, AND: [productLaneAnd(lane)], OR: or },
         include: PRODUCT_INCLUDE,
         take: 12,
         orderBy: { soldCount: 'desc' }
@@ -965,10 +975,11 @@ export class MarketplaceRoadmapController {
         return res.status(400).json({ error: 'At least 2 productIds required' });
       }
 
+      const lane = requestDataLane(req as any);
       const resolved = await resolveProductIds(productIds);
       const rows = resolved.length
         ? await (prisma as any).product.findMany({
-            where: { id: { in: resolved }, isAvailable: true },
+            where: { id: { in: resolved }, isAvailable: true, AND: [productLaneAnd(lane)] },
             include: PRODUCT_INCLUDE
           })
         : [];

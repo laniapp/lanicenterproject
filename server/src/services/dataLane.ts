@@ -25,15 +25,18 @@ export const requestDataLane = (req: {
 export const actorLaneWhere = (lane: DataLane) => ({ dataLane: lane });
 
 /**
- * Product list filter: only sellers in this lane (null sellerId treated as PUBLIC-only).
+ * Product list filter: only active sellers in this lane.
+ * Orphan products (null sellerId) are never listed — they would leak across lanes.
  * Platform taxonomy categories stay shared (no seller).
  */
 export const productLaneAnd = (lane: DataLane) => ({
-  OR: [
-    { seller: { is: { dataLane: lane, isActive: true } } },
-    // Legacy orphan products without seller — PUBLIC lane only.
-    ...(lane === 'PUBLIC' ? [{ sellerId: null }] : []),
-  ],
+  seller: { is: { dataLane: lane, isActive: true } },
+});
+
+/** Orders belong to a seller tenant — inherit that seller's lane. */
+export const orderLaneWhere = (lane: DataLane, extra: Record<string, unknown> = {}) => ({
+  ...extra,
+  seller: { is: { dataLane: lane } },
 });
 
 /** Seller list / supplier cards. */
