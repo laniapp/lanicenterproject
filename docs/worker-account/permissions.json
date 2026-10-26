@@ -1,0 +1,56 @@
+{
+  "mcpAllowlist": [],
+  "terminalAllowlist": [
+    "git status",
+    "git diff",
+    "git log",
+    "git fetch",
+    "git pull",
+    "git push",
+    "git checkout",
+    "git switch",
+    "git branch",
+    "git merge",
+    "git add",
+    "git commit",
+    "git rev-parse",
+    "git ls-remote",
+    "flutter",
+    "dart",
+    "xcrun",
+    "open -a Simulator",
+    "ls",
+    "pwd",
+    "cd",
+    "cat",
+    "head",
+    "tail",
+    "rg",
+    "grep",
+    "find",
+    "npm",
+    "npx",
+    "node",
+    "pnpm",
+    "yarn",
+    "which",
+    "echo",
+    "mkdir",
+    "chmod",
+    "./scripts/area-workers.sh"
+  ],
+  "autoRun": {
+    "allow_instructions": [
+      "Allow flutter run/build for the assigned Lani app on the local iOS Simulator or Android emulator.",
+      "Allow read-only git status/diff/log and push to the claimed area/* branch.",
+      "Allow edits only under the paths listed for the worker's area in docs/AREA_WORKERS.md."
+    ],
+    "block_instructions": [
+      "Block any command that leaves the lanicenterproject repo or touches /Users other than the worker home.",
+      "Block force-push, rewriting main, deleting remotes, or changing git remotes.",
+      "Block reading or editing .env, *.jks, key.properties, PFX, SSH keys, or other secrets.",
+      "Block deploying or restarting production server unless the roster assigns area/server to this worker.",
+      "Block opening or cloning unrelated repositories."
+    ]
+  }
+}

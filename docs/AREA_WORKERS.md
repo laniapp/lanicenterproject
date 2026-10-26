@@ -2,7 +2,8 @@
 
 Owner control board for Lani Center. Edit this file to assign people or AI chats to an area. **One owner per area at a time** (or mark `shared` only when you explicitly allow parallel writers).
 
-Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
+Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).  
+**Lock down a second Mac/Cursor account** (job-only): [`WORKER_ACCOUNT_LOCKDOWN.md`](WORKER_ACCOUNT_LOCKDOWN.md).
 
 ## Roster (edit me)
 

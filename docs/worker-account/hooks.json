@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "./hooks/worker-session-start.sh"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "./hooks/worker-shell-gate.sh"
+      }
+    ]
+  }
+}

@@ -10,6 +10,9 @@
 !.cursor/agents/**
 !.cursor/skills/
 !.cursor/skills/**
+!.cursor/hooks.json
+!.cursor/hooks/
+!.cursor/hooks/**
 *.iml
 
 # Local path discovery (machine-specific)
