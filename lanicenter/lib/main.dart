@@ -327,7 +327,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: theme,
-            scrollBehavior: const LaniScrollBehavior(),
+            scrollBehavior: const LaniBuyerScrollBehavior(),
             locale: _materialLocale,
             supportedLocales: supported,
             localizationsDelegates: delegates,
@@ -340,7 +340,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: theme,
-            scrollBehavior: const LaniScrollBehavior(),
+            scrollBehavior: const LaniBuyerScrollBehavior(),
             locale: _materialLocale,
             supportedLocales: supported,
             localizationsDelegates: delegates,
@@ -355,7 +355,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           title: strings.t('app_name'),
           debugShowCheckedModeBanner: false,
           theme: theme,
-          scrollBehavior: const LaniScrollBehavior(),
+          scrollBehavior: const LaniBuyerScrollBehavior(),
           locale: _materialLocale,
           supportedLocales: supported,
           localizationsDelegates: delegates,

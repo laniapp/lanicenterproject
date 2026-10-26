@@ -10,6 +10,7 @@ class Buyer {
     this.avatarUrl = '',
     this.mfaEnabled = false,
     this.localAvatarPath,
+    this.dataLane = 'PUBLIC',
   });
 
   final String id;
@@ -18,6 +19,9 @@ class Buyer {
   final String? phone;
   final String avatarUrl;
   final bool mfaEnabled;
+
+  /// `PUBLIC` or `TEST`. Guests and omitted JSON stay `PUBLIC`.
+  final String dataLane;
 
   /// Device-local avatar file (not from API) for offline display.
   final String? localAvatarPath;
@@ -31,6 +35,10 @@ class Buyer {
       avatarUrl: json['avatarUrl']?.toString() ?? '',
       mfaEnabled: json['mfaEnabled'] == true,
       localAvatarPath: json['localAvatarPath']?.toString(),
+      dataLane: () {
+        final raw = json['dataLane']?.toString().trim().toUpperCase() ?? '';
+        return raw == 'TEST' ? 'TEST' : 'PUBLIC';
+      }(),
     );
   }
 
@@ -41,6 +49,7 @@ class Buyer {
         if (phone != null && phone!.isNotEmpty) 'phone': phone,
         'avatarUrl': avatarUrl,
         'mfaEnabled': mfaEnabled,
+        'dataLane': dataLane == 'TEST' ? 'TEST' : 'PUBLIC',
         if (localAvatarPath != null && localAvatarPath!.isNotEmpty)
           'localAvatarPath': localAvatarPath,
       };
@@ -64,6 +73,7 @@ class Buyer {
     String? avatarUrl,
     bool? mfaEnabled,
     String? localAvatarPath,
+    String? dataLane,
     bool clearLocalAvatarPath = false,
   }) {
     return Buyer(
@@ -73,6 +83,7 @@ class Buyer {
       phone: phone ?? this.phone,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       mfaEnabled: mfaEnabled ?? this.mfaEnabled,
+      dataLane: dataLane ?? this.dataLane,
       localAvatarPath:
           clearLocalAvatarPath ? null : (localAvatarPath ?? this.localAvatarPath),
     );

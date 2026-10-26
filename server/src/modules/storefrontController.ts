@@ -48,7 +48,7 @@ import { PaymentWebhookController } from './paymentWebhookController.js';
 import { signMediaAbsoluteUrl, signMediaPath } from '../utils/signedMedia.js';
 import { persistUploadedImage, unlinkPublicUpload } from '../utils/imageStore.js';
 import { cachedDiversifiedIds, diversifyPublicProducts, diversifyRoundRobinIds } from '../utils/catalogDiversity.js';
-import { productLaneAnd, requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
+import { parseDataLane, productLaneAnd, requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
 import {
   createOtpCode,
   sendOtpViaOtpiq,
@@ -351,7 +351,8 @@ const issueBuyerTokens = async (buyer: {
       name: buyer.name,
       email: buyer.email,
       phone: buyer.phone,
-      mfaEnabled: !!(buyer as any).mfaEnabled
+      mfaEnabled: !!(buyer as any).mfaEnabled,
+      dataLane: parseDataLane(buyer.dataLane)
     }
   };
 };
@@ -363,7 +364,8 @@ const publicBuyer = (b: any) => ({
   phone: b.phone,
   avatarUrl: b.avatarUrl ? signMediaPath(String(b.avatarUrl)) : '',
   mfaEnabled: !!b.mfaEnabled,
-  createdAt: b.createdAt
+  createdAt: b.createdAt,
+  dataLane: parseDataLane(b?.dataLane)
 });
 
 const BUYER_MFA_TYP = 'buyer_mfa';
@@ -946,7 +948,11 @@ export class StorefrontController {
           });
           if (toInject.length) {
             const extraRows = await (prisma as any).product.findMany({
-              where: { id: { in: toInject.slice(0, 12) }, isAvailable: true },
+              where: {
+                id: { in: toInject.slice(0, 12) },
+                isAvailable: true,
+                AND: [productLaneAnd(lane)]
+              },
               include: PRODUCT_VARIANTS_INCLUDE
             });
             const extras = extraRows.map((p: any) =>
@@ -1122,7 +1128,7 @@ export class StorefrontController {
     try {
       const productRef = String(req.params.id || '').trim();
       const product = await findProductByPublicRef(productRef, {
-        where: { isAvailable: true },
+        where: { isAvailable: true, AND: [productLaneAnd(requestDataLane(req as any))] },
         select: { id: true, sellerId: true }
       });
       if (!product) return res.status(404).json({ error: 'Product not found.', errorKey: 'err_product_not_found' });
@@ -1252,9 +1258,10 @@ export class StorefrontController {
           const showAll =
             String(req.query.all || '') === '1' ||
             String(req.query.all || '').toLowerCase() === 'true';
+          const lane = requestDataLane(req as any);
           const visible = showAll
             ? categories
-            : await filterCategoriesWithProducts(null, categories);
+            : await filterCategoriesWithProducts(null, categories, lane);
 
           // If nothing matched taxonomy (legacy string categories / missing categoryId),
           // do not return [] — fall through to string fallback below.
@@ -1287,9 +1294,10 @@ export class StorefrontController {
         console.error('[storefront.listCategories] taxonomy', inner?.message || inner);
       }
 
-      // Fallback: distinct product.category strings across marketplace
+      // Fallback: distinct product.category strings across marketplace (lane-scoped)
+      const lane = requestDataLane(req as any);
       const products = await (prisma as any).product.findMany({
-        where: { isAvailable: true },
+        where: { isAvailable: true, AND: [productLaneAnd(lane)] },
         select: { category: true },
         distinct: ['category']
       });
@@ -2312,7 +2320,11 @@ export class StorefrontController {
       const productIds = [...new Set(items.map((i: any) => i.productId))];
       const products = productIds.length
         ? await (prisma as any).product.findMany({
-            where: { id: { in: productIds }, isAvailable: true },
+            where: {
+              id: { in: productIds },
+              isAvailable: true,
+              AND: [productLaneAnd(requestDataLane(req as any))]
+            },
             include: PRODUCT_VARIANTS_INCLUDE
           })
         : [];
@@ -2501,7 +2513,11 @@ export class StorefrontController {
       const productIds = items.map((i: any) => i.productId);
       const products = productIds.length
         ? await (prisma as any).product.findMany({
-            where: { id: { in: productIds }, isAvailable: true },
+            where: {
+              id: { in: productIds },
+              isAvailable: true,
+              AND: [productLaneAnd(requestDataLane(req as any))]
+            },
             include: PRODUCT_VARIANTS_INCLUDE
           })
         : [];
@@ -2530,7 +2546,7 @@ export class StorefrontController {
       if (!productRef) return res.status(400).json({ error: 'productId required.', errorKey: 'err_product_id_required' });
 
       const product = await findProductByPublicRef(productRef, {
-        where: { isAvailable: true }
+        where: { isAvailable: true, AND: [productLaneAnd(requestDataLane(req as any))] }
       });
       if (!product) return res.status(404).json({ error: 'Product not found.', errorKey: 'err_product_not_found' });
       const productId = String(product.id);
@@ -2591,7 +2607,8 @@ export class StorefrontController {
       const availableRows = await (prisma as any).product.findMany({
         where: {
           id: { in: cartItems.map((i: any) => i.productId) },
-          isAvailable: true
+          isAvailable: true,
+          AND: [productLaneAnd(requestDataLane(req as any))]
         },
         select: { id: true }
       });
@@ -2611,7 +2628,8 @@ export class StorefrontController {
         include: PRODUCT_VARIANTS_INCLUDE,
         where: {
           id: { in: activeCartItems.map((i: any) => i.productId) },
-          isAvailable: true
+          isAvailable: true,
+          AND: [productLaneAnd(requestDataLane(req as any))]
         }
       });
       const byId = new Map<string, any>(products.map((p: any) => [p.id, p]));
@@ -3322,7 +3340,8 @@ export class StorefrontController {
         include: PRODUCT_VARIANTS_INCLUDE,
         where: {
           id: { in: cartItems.map((i: any) => i.productId) },
-          isAvailable: true
+          isAvailable: true,
+          AND: [productLaneAnd(requestDataLane(req as any))]
         }
       });
       const byId = new Map<string, any>(products.map((p: any) => [p.id, p]));

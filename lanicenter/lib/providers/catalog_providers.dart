@@ -7,6 +7,8 @@ import 'package:lanicenter/models/home_shop_tab.dart';
 import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/models/product_filter.dart';
 import 'package:lanicenter/providers/core_providers.dart';
+import 'package:lanicenter/widgets/home/deals_rail.dart';
+import 'package:lanicenter/widgets/home/hero_banners.dart';
 
 class FilterNotifier extends StateNotifier<ProductFilter> {
   FilterNotifier() : super(const ProductFilter());
@@ -118,6 +120,16 @@ final filterProvider = StateNotifierProvider<FilterNotifier, ProductFilter>((
 ) {
   return FilterNotifier();
 });
+
+/// Drop cached storefront payloads after login, logout, or session restore.
+/// Server lane is authoritative; this only forces the next read to use it.
+void invalidateStorefrontCatalog(Ref ref) {
+  ref.invalidate(categoriesProvider);
+  ref.invalidate(discoveryProvider);
+  ref.invalidate(catalogFeedProvider);
+  ref.invalidate(dealsProvider);
+  ref.invalidate(chromeProvider);
+}
 
 final discoveryProvider = FutureProvider<DiscoveryData>((ref) async {
   return ref.watch(catalogServiceProvider).fetchDiscovery();

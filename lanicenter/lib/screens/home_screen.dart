@@ -1,6 +1,7 @@
 // File: lib/screens/home_screen.dart
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,48 @@ import 'package:lanicenter/widgets/product_card.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 import 'package:lani_map/lani_map.dart';
+
+Widget _homeChrome({
+  required AppVertical vertical,
+  required double pad,
+  required ValueChanged<AppVertical> onVertical,
+  required HomeMarketTab market,
+  required String itemsLabel,
+  required String giftCardsLabel,
+  required String digitalCardsLabel,
+  required String gamesLabel,
+  required ValueChanged<HomeMarketTab> onMarket,
+}) {
+  final column = Column(
+    children: [
+      VerticalSwitcher(
+        value: vertical,
+        padding: pad,
+        onChanged: onVertical,
+      ),
+      ShopSearchRow(padding: pad),
+      HomeMarketTabs(
+        value: market,
+        padding: pad,
+        itemsLabel: itemsLabel,
+        giftCardsLabel: giftCardsLabel,
+        digitalCardsLabel: digitalCardsLabel,
+        gamesLabel: gamesLabel,
+        onChanged: onMarket,
+      ),
+    ],
+  );
+  // Real Apple glass only (iOS 26+). Android stays the solid Lani canvas.
+  if (LaniAppleGlass.useOpticalGlass) {
+    return LaniAppleGlassPane(
+      borderRadius: const BorderRadius.vertical(
+        bottom: Radius.circular(22),
+      ),
+      child: column,
+    );
+  }
+  return ColoredBox(color: LaniOcean.canvas, child: column);
+}
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -305,41 +348,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           },
           child: CustomScrollView(
             controller: _scroll,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: LaniScrollPhysics(),
-            ),
-            slivers: [
-              SliverToBoxAdapter(
-                child: ColoredBox(
-                  color: LaniOcean.canvas,
-                  child: Column(
-                    children: [
-                      VerticalSwitcher(
-                        value: vertical,
-                        padding: pad,
-                        onChanged: (v) => ref
-                            .read(appVerticalProvider.notifier)
-                            .setVertical(v),
-                      ),
-                      ShopSearchRow(padding: pad),
-                      // Secondary market-kind pills (Items / Gift / Digital / Games)
-                      HomeMarketTabs(
-                        value: HomeMarketTabX.fromKind(filter.marketKind),
-                        padding: pad,
-                        itemsLabel: s.tr('home_tab_items'),
-                        giftCardsLabel: s.tr('home_tab_gift_cards'),
-                        digitalCardsLabel: s.tr('home_tab_digital_cards'),
-                        gamesLabel: s.tr('home_tab_games'),
-                        onChanged: (tab) {
-                          ref
-                              .read(filterProvider.notifier)
-                              .setHomeMarketTab(tab);
-                        },
-                      ),
-                    ],
+            physics: (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                ? const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  )
+                : const AlwaysScrollableScrollPhysics(
+                    parent: LaniScrollPhysics(),
                   ),
-                ),
-              ),
+            slivers: [
+              SliverToBoxAdapter(child: _homeChrome(
+                vertical: vertical,
+                pad: pad,
+                onVertical: (v) =>
+                    ref.read(appVerticalProvider.notifier).setVertical(v),
+                market: HomeMarketTabX.fromKind(filter.marketKind),
+                itemsLabel: s.tr('home_tab_items'),
+                giftCardsLabel: s.tr('home_tab_gift_cards'),
+                digitalCardsLabel: s.tr('home_tab_digital_cards'),
+                gamesLabel: s.tr('home_tab_games'),
+                onMarket: (tab) =>
+                    ref.read(filterProvider.notifier).setHomeMarketTab(tab),
+              )),
 
             SliverToBoxAdapter(
               child: LaniFadeRise(

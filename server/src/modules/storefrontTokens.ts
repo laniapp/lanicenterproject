@@ -7,6 +7,7 @@ import {
   BUYER_ACCESS_TTL_SEC,
   BUYER_REFRESH_DAYS,
 } from '../config/sessionTtl.js';
+import { parseDataLane } from '../services/dataLane.js';
 
 export async function issueBuyerTokens(buyer: {
   id: string;
@@ -14,12 +15,15 @@ export async function issueBuyerTokens(buyer: {
   phone?: string | null;
   name: string;
   mfaEnabled?: boolean;
+  dataLane?: string | null;
 }) {
+  const dataLane = parseDataLane(buyer.dataLane);
   const accessToken = jwt.sign(
     {
       typ: 'buyer',
       buyerId: buyer.id,
       role: 'BUYER',
+      dataLane,
     },
     ENV.JWT_SECRET,
     { expiresIn: BUYER_ACCESS_TTL }
@@ -43,6 +47,7 @@ export async function issueBuyerTokens(buyer: {
       email: buyer.email,
       phone: buyer.phone,
       mfaEnabled: !!buyer.mfaEnabled,
+      dataLane,
     },
   };
 }

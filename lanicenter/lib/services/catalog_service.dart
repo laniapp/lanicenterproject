@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/network/api_client.dart';
+import 'package:lanicenter/core/test_lane_gate.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/models/category.dart';
@@ -20,6 +21,27 @@ class CatalogService {
   final ApiClient _api;
   final OfflineCatalogCache _cache;
 
+  /// Server lane is authoritative. Auth binds this so guests and PUBLIC
+  /// buyers drop known test fixtures if a stale payload still contains them.
+  /// Defaults to hiding fixtures until a session says `dataLane == TEST`.
+  bool Function() hideTestFixtures = () => true;
+
+  DiscoveryData _gateDiscovery(DiscoveryData data) =>
+      hideTestFixtures() ? omitTestDiscovery(data) : data;
+
+  List<CategoryModel> _gateCategories(List<CategoryModel> cats) =>
+      hideTestFixtures() ? omitTestCategories(cats) : cats;
+
+  ProductPage _gatePage(ProductPage page) =>
+      hideTestFixtures() ? omitTestProductPage(page) : page;
+
+  Product _gateProduct(Product product) {
+    if (hideTestFixtures() && isTestFixtureBrand(product.brand)) {
+      throw StateError('Product is not available.');
+    }
+    return product;
+  }
+
   bool _isNetworkError(Object e) {
     if (e is! DioException) return false;
     return e.type == DioExceptionType.connectionError ||
@@ -34,11 +56,11 @@ class CatalogService {
       final res = await _api.dio.get(ApiConstants.discovery);
       final map = Map<String, dynamic>.from(res.data as Map);
       await _cache.saveDiscovery(map);
-      return DiscoveryData.fromJson(map);
+      return _gateDiscovery(DiscoveryData.fromJson(map));
     } catch (e) {
       if (_isNetworkError(e)) {
         final cached = await _cache.loadDiscovery();
-        if (cached != null) return DiscoveryData.fromJson(cached);
+        if (cached != null) return _gateDiscovery(DiscoveryData.fromJson(cached));
       }
       rethrow;
     }
@@ -53,18 +75,22 @@ class CatalogService {
       final raw = res.data;
       if (raw is! List) return const [];
       await _cache.saveCategories(raw);
-      return raw
-          .whereType<Map>()
-          .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
+      return _gateCategories(
+        raw
+            .whereType<Map>()
+            .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
+            .toList(),
+      );
     } catch (e) {
       if (_isNetworkError(e)) {
         final cached = await _cache.loadCategories();
         if (cached != null) {
-          return cached
-              .whereType<Map>()
-              .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
-              .toList();
+          return _gateCategories(
+            cached
+                .whereType<Map>()
+                .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
+                .toList(),
+          );
         }
       }
       rethrow;
@@ -107,7 +133,7 @@ class CatalogService {
           filter.brand == null) {
         await _cache.saveHomeProducts(map);
       }
-      final pageData = ProductPage.fromJson(map);
+      final pageData = _gatePage(ProductPage.fromJson(map));
       for (final p in pageData.items) {
         // Soft-save product shells for detail offline opens.
         await _cache.saveProduct(p.id, {
@@ -151,7 +177,7 @@ class CatalogService {
           filter.aiIds.isEmpty &&
           filter.query.trim().isEmpty) {
         final cached = await _cache.loadHomeProducts();
-        if (cached != null) return ProductPage.fromJson(cached);
+        if (cached != null) return _gatePage(ProductPage.fromJson(cached));
       }
       rethrow;
     }
@@ -162,11 +188,11 @@ class CatalogService {
       final res = await _api.dio.get(ApiConstants.product(id));
       final map = Map<String, dynamic>.from(res.data as Map);
       await _cache.saveProduct(id, map);
-      return Product.fromJson(map);
+      return _gateProduct(Product.fromJson(map));
     } catch (e) {
       if (_isNetworkError(e)) {
         final cached = await _cache.loadProduct(id);
-        if (cached != null) return Product.fromJson(cached);
+        if (cached != null) return _gateProduct(Product.fromJson(cached));
       }
       rethrow;
     }

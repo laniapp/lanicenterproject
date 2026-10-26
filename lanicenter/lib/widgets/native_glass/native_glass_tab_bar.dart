@@ -156,8 +156,10 @@ class _IosNativeGlassTabBarState extends State<_IosNativeGlassTabBar> {
   @override
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
-    return SizedBox(
-      height: NativeGlassTabBar.barHeight + bottom,
+    // Keep the glass row at bar height. The home-indicator inset sits under
+    // it so the UiKitView is not stretched across the safe area.
+    final glass = SizedBox(
+      height: NativeGlassTabBar.barHeight,
       child: UiKitView(
         viewType: 'com.lanicenter.app/glass_tab_bar',
         creationParams: _creationParams,
@@ -177,6 +179,17 @@ class _IosNativeGlassTabBarState extends State<_IosNativeGlassTabBar> {
             }
           });
         },
+      ),
+    );
+    return SizedBox(
+      height: NativeGlassTabBar.barHeight + bottom,
+      width: double.infinity,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          glass,
+          if (bottom > 0) SizedBox(height: bottom, width: double.infinity),
+        ],
       ),
     );
   }

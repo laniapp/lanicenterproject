@@ -1,7 +1,9 @@
 // File: lib/screens/shell_screen.dart
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
@@ -365,7 +367,9 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
               sell: s.softMin('nav_sell', 'فرۆشتن'),
             ),
             onSelect: (i) {
-              LaniMotion.lightHaptic();
+              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+                HapticFeedback.selectionClick();
+              }
               if (classified) {
                 switch (i) {
                   case 0:

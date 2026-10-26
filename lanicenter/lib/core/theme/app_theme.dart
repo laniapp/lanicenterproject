@@ -1,4 +1,6 @@
 // File: lib/core/theme/app_theme.dart
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 
@@ -47,9 +49,11 @@ class AppTheme {
     String? fontFamily,
     List<String>? fontFamilyFallback,
   }) {
-    return laniMaterial3Theme(
-      fontFamily: fontFamily,
-      fontFamilyFallback: fontFamilyFallback,
+    return _iosCupertinoTransitions(
+      laniMaterial3Theme(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fontFamilyFallback,
+      ),
     );
   }
 
@@ -58,10 +62,45 @@ class AppTheme {
     String? fontFamily,
     List<String>? fontFamilyFallback,
   }) {
-    return laniMaterial3Theme(
-      dark: true,
-      fontFamily: fontFamily,
-      fontFamilyFallback: fontFamilyFallback,
+    return _iosCupertinoTransitions(
+      laniMaterial3Theme(
+        dark: true,
+        fontFamily: fontFamily,
+        fontFamilyFallback: fontFamilyFallback,
+      ),
     );
+  }
+
+  /// iOS keeps MaterialApp + LaniTheme, with Cupertino pushes on every target.
+  static ThemeData _iosCupertinoTransitions(ThemeData theme) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return theme;
+    const cupertino = CupertinoPageTransitionsBuilder();
+    return theme.copyWith(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: cupertino,
+          TargetPlatform.iOS: cupertino,
+          TargetPlatform.macOS: cupertino,
+          TargetPlatform.linux: cupertino,
+          TargetPlatform.windows: cupertino,
+          TargetPlatform.fuchsia: cupertino,
+        },
+      ),
+    );
+  }
+}
+
+/// Buyer scroll: Cupertino bounce on iOS, existing Lani glide elsewhere.
+class LaniBuyerScrollBehavior extends LaniScrollBehavior {
+  const LaniBuyerScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    if (!kIsWeb && getPlatform(context) == TargetPlatform.iOS) {
+      return const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      );
+    }
+    return super.getScrollPhysics(context);
   }
 }

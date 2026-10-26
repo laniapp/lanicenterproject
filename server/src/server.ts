@@ -2062,14 +2062,21 @@ app.get('/api/storefront/discovery', storefrontLimiter, optionalBuyer, Storefron
 app.get(
   '/api/storefront/categories',
   storefrontLimiter,
-  shortPublicGetCache(60_000, (req) =>
-    queryCacheKey('sf:cats', req, ['all', 'tree'])
-  ),
+  // Lane must be resolved before the cache key is built. Guests stay PUBLIC.
+  optionalBuyer,
+  shortPublicGetCache(60_000, (req) => {
+    const lane =
+      String((req as any).dataLane || (req as any).buyer?.dataLane || 'PUBLIC').toUpperCase() ===
+      'TEST'
+        ? 'TEST'
+        : 'PUBLIC';
+    return queryCacheKey(`sf:cats:${lane}`, req, ['all', 'tree']);
+  }),
   StorefrontController.listCategories
 );
 app.get('/api/storefront/categories/:id/attributes', storefrontLimiter, StorefrontController.listCategoryAttributes);
 app.get('/api/storefront/chrome', storefrontLimiter, MarketplaceController.buyerChrome);
-app.get('/api/storefront/deals', storefrontLimiter, MarketplaceController.listDeals);
+app.get('/api/storefront/deals', storefrontLimiter, optionalBuyer, MarketplaceController.listDeals);
 app.get('/api/storefront/monetization', storefrontLimiter, PromotionsController.publicCatalog);
 app.get('/api/storefront/membership/plus', storefrontLimiter, authorizeBuyer, PromotionsController.getPlus);
 app.post('/api/storefront/membership/plus', storefrontLimiter, authorizeBuyer, PromotionsController.buyPlus);
@@ -2156,9 +2163,9 @@ app.get('/api/platform/monetization/memberships', platformAuthorize, PromotionsC
 app.post('/api/platform/coupons', platformAuthorize, PromotionsController.adminCreatePlatformCoupon);
 app.get('/api/storefront/loyalty', storefrontLimiter, authorizeBuyer, MarketplaceController.getLoyalty);
 app.get('/api/storefront/marketplace/status', storefrontLimiter, MarketplaceController.roadmapStatus);
-app.get('/api/storefront/marketplace/search', storefrontLimiter, MarketplaceRoadmapController.searchMarketplace);
-app.post('/api/storefront/marketplace/image-search', authLimiter, MarketplaceRoadmapController.imageSearch);
-app.get('/api/storefront/reco-rail', storefrontLimiter, MarketplaceRoadmapController.recoRail);
+app.get('/api/storefront/marketplace/search', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.searchMarketplace);
+app.post('/api/storefront/marketplace/image-search', authLimiter, optionalBuyer, MarketplaceRoadmapController.imageSearch);
+app.get('/api/storefront/reco-rail', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.recoRail);
 app.post('/api/storefront/recent-views', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.recentViews);
 app.post('/api/storefront/sample-request', authLimiter, optionalBuyer, MarketplaceRoadmapController.sampleRequest);
 app.get('/api/storefront/live-sessions', storefrontLimiter, MarketplaceRoadmapController.liveSessions);
@@ -2168,12 +2175,12 @@ app.get('/api/storefront/loyalty/earn-preview', storefrontLimiter, optionalBuyer
 app.get('/api/storefront/referral', storefrontLimiter, authorizeBuyer, MarketplaceRoadmapController.referralCode);
 app.post('/api/storefront/referral', authLimiter, authorizeBuyer, MarketplaceRoadmapController.referralCode);
 app.post('/api/storefront/price-alerts', authLimiter, authorizeBuyer, MarketplaceRoadmapController.priceAlert);
-app.post('/api/storefront/ai-guided-sourcing', aiSearchLimiter, MarketplaceRoadmapController.aiGuidedSourcing);
+app.post('/api/storefront/ai-guided-sourcing', aiSearchLimiter, optionalBuyer, MarketplaceRoadmapController.aiGuidedSourcing);
 app.get('/api/storefront/vertical-pack', storefrontLimiter, MarketplaceRoadmapController.verticalPackMeta);
 app.get('/api/storefront/fintech-offers', storefrontLimiter, MarketplaceRoadmapController.fintechOffers);
 app.get('/api/storefront/creator-storefront', storefrontLimiter, MarketplaceRoadmapController.creatorStorefront);
 app.post('/api/storefront/wishlist/share', storefrontLimiter, authorizeBuyer, MarketplaceRoadmapController.wishlistSocial);
-app.post('/api/storefront/compare', storefrontLimiter, MarketplaceRoadmapController.compareTray);
+app.post('/api/storefront/compare', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.compareTray);
 app.get(
   '/api/storefront/products',
   storefrontLimiter,
@@ -2207,7 +2214,7 @@ app.get(
   }),
   StorefrontController.listProducts
 );
-app.get('/api/storefront/products/:id/offers', storefrontLimiter, MarketplaceRoadmapController.conditionOffers);
+app.get('/api/storefront/products/:id/offers', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.conditionOffers);
 app.get('/api/storefront/products/:id/review-topics', storefrontLimiter, MarketplaceRoadmapController.reviewTopics);
 app.get(
   '/api/storefront/products/:id',

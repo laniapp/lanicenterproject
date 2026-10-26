@@ -1,4 +1,5 @@
 // File: lib/widgets/shell/lani_fab_nav.dart — Material 3 NavigationBar + Lani.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
@@ -75,6 +76,11 @@ class LaniFabNav extends StatelessWidget {
 
   static double systemBottomInset(BuildContext context) {
     final raw = viewInsetsOf(context).bottom;
+    // iOS home indicator is real safe area. The 12px cap is only for OEMs
+    // that report a second nav-tall inset (Honor).
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return raw + breath;
+    }
     return raw.clamp(0.0, maxBottomInset) + breath;
   }
 
@@ -241,7 +247,12 @@ class LaniFabNav extends StatelessWidget {
                       selectedIndex: index,
                       destinations: destinations,
                       onDestinationSelected: (i) {
-                        HapticFeedback.selectionClick();
+                        // Shell owns the iOS click so native glass does not
+                        // double-fire. Android keeps the selection click here.
+                        if (kIsWeb ||
+                            defaultTargetPlatform != TargetPlatform.iOS) {
+                          HapticFeedback.selectionClick();
+                        }
                         onSelect(i);
                       },
                       backgroundColor: barColor,
