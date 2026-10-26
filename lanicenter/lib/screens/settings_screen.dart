@@ -17,7 +17,7 @@ import 'package:lanicenter/services/local_push_service.dart';
 import 'package:lanicenter/services/notification_prefs.dart';
 import 'package:lanicenter/services/session_idle_prefs.dart';
 import 'package:lanicenter/widgets/force_update_gate.dart';
-import 'package:lanicenter/widgets/lani_dialog.dart';
+
 import 'package:lanicenter/widgets/language_flag.dart';
 
 class SettingsScreen extends ConsumerWidget {

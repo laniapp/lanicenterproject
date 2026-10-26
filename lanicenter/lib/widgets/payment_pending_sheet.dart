@@ -401,7 +401,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
     var out = digits;
     if (digits.length >= 3) {
       out = '${digits.substring(0, 2)}/${digits.substring(2, digits.length.clamp(2, 4))}';
-    } else if (digits.length >= 1) {
+    } else if (digits.isNotEmpty) {
       out = digits;
     }
     if (out.length > 5) out = out.substring(0, 5);

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:lanicenter/core/theme/app_theme.dart';
+
 import 'package:lanicenter/widgets/app_network_image.dart';
 
 /// Avatar for buyer profile — local file, data URL, or network.

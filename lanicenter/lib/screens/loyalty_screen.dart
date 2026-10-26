@@ -81,7 +81,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
             ? ListView(
                 children: const [
                   SizedBox(height: 120),
-                  const PageSkeleton(),
+                  PageSkeleton(),
                 ],
               )
             : _error != null

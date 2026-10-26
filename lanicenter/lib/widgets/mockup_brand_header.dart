@@ -3,7 +3,7 @@ export 'package:lanicenter/widgets/brand_logo.dart'
     show LaniBrandLockup, MockupBrandLockup, BrandMark, BrandWordmark;
 
 import 'package:flutter/material.dart';
-import 'package:lanicenter/core/theme/app_theme.dart';
+
 import 'package:lanicenter/widgets/brand_logo.dart';
 
 /// Standard page header: optional brand lockup + large title + subtitle.

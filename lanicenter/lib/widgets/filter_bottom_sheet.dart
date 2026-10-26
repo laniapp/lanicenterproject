@@ -359,10 +359,27 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                             ),
                           ),
                         ),
-                        error: (_, _) => Text(
-                          '—',
-                          style: TextStyle(color: LaniColors.textMuted),
-                        ),
+                        error: (e, _) => Padding(
+                           padding: const EdgeInsets.symmetric(vertical: 8),
+                           child: Row(
+                             children: [
+                               Icon(
+                                 FLucideIcons.alertCircle,
+                                 size: 16,
+                                 color: LaniColors.textMuted,
+                               ),
+                               const SizedBox(width: 6),
+                               Expanded(
+                                 child: Text(
+                                   s.tr('error_loading_suppliers'),
+                                   style: TextStyle(color: LaniColors.textMuted, fontSize: 12),
+                                   maxLines: 2,
+                                   overflow: TextOverflow.ellipsis,
+                                 ),
+                               ),
+                             ],
+                           ),
+                         ),
                         data: (disc) {
                           final suppliers = disc.suppliers;
                           if (suppliers.isEmpty) {

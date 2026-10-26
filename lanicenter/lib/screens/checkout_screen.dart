@@ -21,7 +21,7 @@ import 'package:lanicenter/services/funnel_analytics.dart';
 import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
-import 'package:lanicenter/widgets/lani_dialog.dart';
+
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
 import 'package:lanicenter/widgets/price_text.dart';

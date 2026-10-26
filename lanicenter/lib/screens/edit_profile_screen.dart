@@ -12,7 +12,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/profile_avatar.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
-import 'package:lanicenter/widgets/lani_dialog.dart';
+
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 

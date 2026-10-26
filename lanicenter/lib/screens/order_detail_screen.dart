@@ -10,7 +10,7 @@ import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/app_rating.dart';
-import 'package:lanicenter/widgets/lani_dialog.dart';
+
 import 'package:lanicenter/widgets/order_tracking_timeline.dart';
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/price_text.dart';
