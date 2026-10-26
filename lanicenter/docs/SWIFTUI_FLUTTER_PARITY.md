@@ -1,12 +1,19 @@
-# Flutter app + native SwiftUI Liquid Glass (iOS)
+# Flutter app + platform chrome
 
-Buyer stays a **Flutter** app. On **iOS 26+**, chrome is **SwiftUI** hosted via
-`UiKitView` platform views (real Apple `.glassEffect`).
+Buyer is a **Flutter** app. Chrome materials differ by OS:
 
-## Native components (`ios/Runner/LaniGlassChrome/`)
+| Platform | Chrome |
+|----------|--------|
+| **Android** | Exact Material 3 + Lani Ocean — [`ANDROID_M3.md`](ANDROID_M3.md) |
+| **iOS 26+** | Native **SwiftUI** Liquid Glass via `UiKitView` |
+| **iOS &lt; 26** | Solid Lani / M3-style (same as Android fallback) |
 
-| SwiftUI | Flutter host | View type |
-|---------|--------------|-----------|
+Do **not** use Flutter liquid-glass packages (`liquid_glass_renderer`, FakeGlass, etc.) for product chrome.
+
+## iOS SwiftUI hosts (`ios/Runner/LaniGlassChrome/`)
+
+| SwiftUI | Flutter | View type |
+|---------|---------|-----------|
 | `GlassTabBarRoot` | `NativeGlassTabBar` | `glass_tab_bar` |
 | `GlassSearchRoot` | `NativeGlassSearchField` | `glass_search` |
 | `GlassIconButtonRoot` | `NativeGlassIconButton` | `glass_icon_button` |
@@ -16,4 +23,6 @@ Buyer stays a **Flutter** app. On **iOS 26+**, chrome is **SwiftUI** hosted via
 Gate: `LaniLiquidGlassGate.useRealAppleGlass` ← Runner `isLiquidGlassAvailable`
 (`LANI_LIQUID_GLASS_SDK` + iOS 26+).
 
-Android / older iOS → solid Lani / M3 (no FakeGlass docks).
+## Android dock
+
+Always `LaniFabNav` → Material 3 `NavigationBar` + `NavigationDestination` + `Badge`.

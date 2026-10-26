@@ -36,10 +36,10 @@ Future<void> main() async {
   await runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
-      // Real Apple Liquid Glass on iOS 26+ only (fresnel / native UiKitView).
-      // Android: solid Lani design — no Impeller "fake liquid glass" wrap.
+      // Platform chrome:
+      // - Android: Material 3 + Lani Ocean only (no glass packages).
+      // - iOS 26+: SwiftUI Liquid Glass via UiKitView (Runner probe below).
       await Fresnel.ensureInitialized();
-      // Probe Runner SwiftUI Liquid Glass — unlocks UiKitView chrome.
       if (!kIsWeb && Platform.isIOS) {
         final native = await LiquidGlassChannel.isLiquidGlassAvailable();
         LaniImpellerGlassGate.nativeGlassOverride =
@@ -88,10 +88,9 @@ Future<void> main() async {
         print('[Lani] API_BASE=${ApiConstants.baseUrl}');
         // ignore: avoid_print
         print(
-          '[Lani] glass=${LaniLiquidGlassGate.useRealAppleGlass ? 'ios-swiftui-native' : LaniLiquidGlassGate.debugLabel} '
+          '[Lani] chrome=${LaniLiquidGlassGate.useRealAppleGlass ? 'ios-swiftui-native' : LaniLiquidGlassGate.debugLabel} '
           'fresnelNative=${Fresnel.capabilities.hasNativeGlass} '
-          'nativeOverride=${LaniImpellerGlassGate.nativeGlassOverride} '
-          'impeller=${Fresnel.capabilities.hasImpeller}',
+          'nativeOverride=${LaniImpellerGlassGate.nativeGlassOverride}',
         );
       }
       unawaited(PushBootstrap.instance.init());
@@ -307,16 +306,12 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
               ),
             ),
           );
-          // iOS 26+: fresnel still hosts native Apple glass for other chrome.
+          // iOS only: Fresnel scope for optional optical panes (not the dock —
+          // dock is SwiftUI UiKitView). Android never enters this branch.
           if (LaniLiquidGlassGate.useRealAppleGlass) {
-            // Match SwiftUI Liquid Glass feel (jelly dock + refracting panes).
             body = FresnelScope(
               path: GlassRenderPath.auto,
-              theme: FresnelThemeData.light().copyWith(
-                blurSigma: 28,
-                thickness: 1.05,
-                refraction: 1.65,
-              ),
+              theme: FresnelThemeData.light(),
               child: body,
             );
           }

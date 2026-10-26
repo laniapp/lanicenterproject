@@ -41,13 +41,17 @@ CI: `.github/workflows/ios-liquid-glass.yml` (prefers Xcode 26; frost fallback i
 |-------|------|
 | Gate | `lib/widgets/native_glass/lani_liquid_glass_gate.dart` → `useRealAppleGlass` |
 | Channel / availability | `lib/widgets/native_glass/liquid_glass_channel.dart` |
-| Tab bar | `NativeGlassTabBar` → UiKitView `glass_tab_bar` on iOS 26+; solid `LaniFabNav` otherwise |
-| Icon buttons | `NativeGlassIconButton` → UiKitView when `symbol` + real glass; else solid |
+| Tab bar | `NativeGlassTabBar` → UiKitView `glass_tab_bar` on iOS 26+; Android `LaniFabNav` (M3) |
+| Search | `NativeGlassSearchField` → `glass_search` |
+| Icon buttons | `NativeGlassIconButton` → `glass_icon_button` when `symbol` set |
+| Panes | `NativeGlassPane` → `glass_pane` |
 | Sheets | `NativeGlassSheet`; variations via `preferGlassSheetChrome` |
 
 ## Native sources
 
-`ios/Runner/LaniGlassChrome/` — plugin, tab bar, icons, sheets, `.glassEffect` wrappers.
+`ios/Runner/LaniGlassChrome/` — plugin, tab, search, panes, icons, sheets, `.glassEffect`.
+
+Android policy: [`docs/ANDROID_M3.md`](../docs/ANDROID_M3.md).
 
 ## Runtime matrix
 

@@ -11,7 +11,8 @@ import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 ///
 /// - **iOS 26+:** SwiftUI Liquid Glass capsule via [UiKitView]
 ///   (`com.lanicenter.app/glass_tab_bar`).
-/// - **Else:** solid [LaniFabNav].
+/// - **Android / older iOS:** stock Material 3 [LaniFabNav] (`NavigationBar`).
+///   Never Flutter shader / FakeGlass docks.
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,

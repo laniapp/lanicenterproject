@@ -18,7 +18,6 @@ import 'package:lanicenter/services/push_bootstrap.dart';
 import 'package:lanicenter/services/session_idle_prefs.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/force_update_gate.dart';
-import 'package:fresnel/fresnel.dart';
 import 'package:lanicenter/widgets/native_glass/native_liquid_glass.dart';
 import 'package:lanicenter/widgets/offline_banner.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
@@ -38,7 +37,6 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
   final _alerts = OrderAlertService();
   final _bio = BiometricLock();
   final _idlePrefs = SessionIdlePrefs();
-  final _glassScroll = GlassScrollState();
   Timer? _pollTimer;
   Timer? _idleTimer;
   DateTime _lastActivity = DateTime.now();
@@ -69,7 +67,6 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
   void dispose() {
     _pollTimer?.cancel();
     _idleTimer?.cancel();
-    _glassScroll.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -449,76 +446,47 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         padding: EdgeInsets.zero,
         viewPadding: EdgeInsets.zero,
       );
-      // Floating WNM LoupeTabBar: feed must paint under the dock so the
-      // capsule can refract it (empty canvas = milky flat glass).
-      shell = GlassScrollScope(
-        state: _glassScroll,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(
-              color: LaniOcean.canvas,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: topInset),
-                  Expanded(
-                    child: MediaQuery(
-                      data: pageMedia,
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: _glassScroll.handle,
-                        child: body,
-                      ),
-                    ),
+      // Floating dock: iOS 26+ = SwiftUI UiKitView glass; Android = M3 NavigationBar.
+      shell = Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(
+            color: LaniOcean.canvas,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: topInset),
+                Expanded(
+                  child: MediaQuery(
+                    data: pageMedia,
+                    child: body,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            // Soft color under the dock so refraction/glint read on empty pages.
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: tabBar,
+          ),
+          if (showScrollTop)
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: navReserve + 48,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        LaniOcean.canvas.withValues(alpha: 0),
-                        LaniOcean.primary.withValues(alpha: 0.10),
-                        LaniOcean.primary.withValues(alpha: 0.18),
-                      ],
-                    ),
-                  ),
+              bottom: scrollTopBottom,
+              right: rtl ? null : NativeGlassTabBar.sideInset + 6,
+              left: rtl ? NativeGlassTabBar.sideInset + 6 : null,
+              child: Semantics(
+                button: true,
+                label: 'Back to top',
+                child: NativeGlassIconButton(
+                  icon: FLucideIcons.chevronUp,
+                  size: 44,
+                  onTap: () => scrollTop?.onPressed(),
                 ),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: tabBar,
-            ),
-            if (showScrollTop)
-              Positioned(
-                bottom: scrollTopBottom,
-                right: rtl ? null : NativeGlassTabBar.sideInset + 6,
-                left: rtl ? NativeGlassTabBar.sideInset + 6 : null,
-                child: Semantics(
-                  button: true,
-                  label: 'Back to top',
-                  child: NativeGlassIconButton(
-                    icon: FLucideIcons.chevronUp,
-                    size: 44,
-                    onTap: () => scrollTop?.onPressed(),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        ],
       );
     } else {
       shell = FScaffold(childPad: false, footer: tabBar, child: body);
