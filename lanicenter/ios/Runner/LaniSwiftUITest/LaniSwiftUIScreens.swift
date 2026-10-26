@@ -142,14 +142,35 @@ struct LaniSwiftUIDealsScreen: View {
 
 struct LaniSwiftUICartScreen: View {
   var body: some View {
-    ContentUnavailableView {
-      Label("سەبەتە بەتاڵە", systemImage: "cart")
-    } description: {
-      Text("کاڵاکان لە سەرەتا زیاد بکە بۆ تاقیکردنەوەی SwiftUI.")
-    } actions: {
-      Button("بڕۆ سەرەتا") {}
-        .buttonStyle(.borderedProminent)
-        .tint(LaniOcean.primary)
+    Group {
+      if #available(iOS 17.0, *) {
+        ContentUnavailableView {
+          Label("سەبەتە بەتاڵە", systemImage: "cart")
+        } description: {
+          Text("کاڵاکان لە سەرەتا زیاد بکە بۆ تاقیکردنەوەی SwiftUI.")
+        } actions: {
+          Button("بڕۆ سەرەتا") {}
+            .buttonStyle(.borderedProminent)
+            .tint(LaniOcean.primary)
+        }
+      } else {
+        VStack(spacing: 14) {
+          Image(systemName: "cart")
+            .font(.system(size: 48))
+            .foregroundStyle(.secondary)
+          Text("سەبەتە بەتاڵە")
+            .font(.title3.weight(.bold))
+          Text("کاڵاکان لە سەرەتا زیاد بکە بۆ تاقیکردنەوەی SwiftUI.")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+          Button("بڕۆ سەرەتا") {}
+            .buttonStyle(.borderedProminent)
+            .tint(LaniOcean.primary)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
     }
     .background(LaniOcean.canvas.ignoresSafeArea())
     .navigationTitle("سەبەتە")

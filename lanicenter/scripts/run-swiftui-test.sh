@@ -10,5 +10,9 @@ if [[ -z "$BOOT" ]]; then
   exit 1
 fi
 
-echo "→ Pure SwiftUI Liquid Glass test on $BOOT"
-exec flutter run -d "$BOOT" -- --lani-swiftui-test
+BUNDLE_ID="com.lanicenter.app"
+echo "→ Enabling SwiftUI test flag on Simulator $BOOT"
+xcrun simctl spawn "$BOOT" defaults write "$BUNDLE_ID" lani.swiftui.test -bool true
+
+echo "→ Building & running (SceneDelegate swaps to pure SwiftUI)"
+exec flutter run -d "$BOOT"
