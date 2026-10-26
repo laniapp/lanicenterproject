@@ -11,11 +11,7 @@ import 'package:lanicenter/providers/app_providers.dart';
 
 /// Search field + notification bell with live typewriter placeholder.
 class ShopSearchRow extends ConsumerWidget {
-  const ShopSearchRow({
-    super.key,
-    this.padding = 12,
-    this.showChat = false,
-  });
+  const ShopSearchRow({super.key, this.padding = 12, this.showChat = false});
 
   final double padding;
   final bool showChat;
@@ -57,10 +53,7 @@ class ShopSearchRow extends ConsumerWidget {
               onTap: () {
                 context.push('/search');
               },
-              child: DecoratedBox(
-                decoration: LaniSurfaces.searchFieldM3(
-                  Theme.of(context).colorScheme,
-                ),
+              child: _SearchFieldChrome(
                 child: SizedBox(
                   height: 48,
                   child: Padding(
@@ -235,7 +228,8 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
       }
     }
 
-    dirty = dirty ||
+    dirty =
+        dirty ||
         beforeChars != _chars ||
         beforeDeleting != _deleting ||
         beforeIndex != _index;
@@ -247,24 +241,26 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
     final word = _current;
     final shown = word.isEmpty
         ? ''
-        : word.characters.take(_chars.clamp(0, word.characters.length)).toString();
+        : word.characters
+              .take(_chars.clamp(0, word.characters.length))
+              .toString();
 
     return Text.rich(
       TextSpan(
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: LaniColors.textMuted.withValues(alpha: 0.95),
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
-            ),
+          color: LaniColors.textMuted.withValues(alpha: 0.95),
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
         children: [
           TextSpan(text: widget.prefix),
           TextSpan(
             text: shown,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                ),
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+              fontSize: 13.5,
+            ),
           ),
           TextSpan(
             text: _cursorOn ? '|' : ' ',
@@ -272,8 +268,9 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
               color: LaniColors.primary.withValues(alpha: _cursorOn ? 1 : 0.15),
               fontWeight: FontWeight.w800,
               fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-              fontFamilyFallback:
-                  Theme.of(context).textTheme.bodyMedium?.fontFamilyFallback,
+              fontFamilyFallback: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.fontFamilyFallback,
             ),
           ),
         ],
@@ -281,6 +278,27 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.start,
+    );
+  }
+}
+
+/// Search pill — Apple glass on iOS 26+, solid Lani search fill otherwise.
+class _SearchFieldChrome extends StatelessWidget {
+  const _SearchFieldChrome({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (LaniAppleGlass.paneAllowed(context)) {
+      return LaniAppleGlassPane(
+        borderRadius: LaniAppleGlass.capsule,
+        child: child,
+      );
+    }
+    return DecoratedBox(
+      decoration: LaniSurfaces.searchFieldM3(Theme.of(context).colorScheme),
+      child: child,
     );
   }
 }
@@ -299,28 +317,31 @@ class _RoundIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Match search field surface — not grey compactM3 idle chip.
+    final glyph = SizedBox(
+      width: 48,
+      height: 48,
+      child: Center(child: Icon(icon, size: 20, color: scheme.onSurface)),
+    );
+    // copyWith(borderRadius: null) does not clear the radius — a circle
+    // built that way paints with both and spams the framework assert.
+    final decoration = LaniAppleGlass.paneAllowed(context)
+        ? null
+        : BoxDecoration(
+            shape: BoxShape.circle,
+            color: scheme.surfaceContainerLowest,
+            boxShadow: LaniSurfaces.elevationSoft,
+          );
     return Tooltip(
       message: tooltip,
       child: LaniLiquidPress(
         onTap: onTap,
-        child: DecoratedBox(
-          decoration: LaniSurfaces.searchFieldM3(scheme).copyWith(
-            shape: BoxShape.circle,
-            borderRadius: null,
-          ),
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: Icon(
-                icon,
-                size: 20,
-                color: scheme.onSurface,
-              ),
-            ),
-          ),
-        ),
+        child: decoration == null
+            ? LaniAppleGlassPane(
+                borderRadius: LaniAppleGlass.capsule,
+                interactive: true,
+                child: glyph,
+              )
+            : DecoratedBox(decoration: decoration, child: glyph),
       ),
     );
   }

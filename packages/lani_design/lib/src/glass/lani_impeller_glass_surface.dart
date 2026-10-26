@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/motion/lani_liquid_press.dart';
 import 'package:lani_design/src/surfaces.dart';
 import 'package:lani_design/src/tokens.dart';
@@ -25,19 +26,25 @@ class LaniImpellerGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
-      height: height,
-      padding: padding,
-      decoration: LaniSurfaces.card(color: LaniOcean.surface).copyWith(
+    final Widget card;
+    if (LaniAppleGlass.paneAllowed(context)) {
+      card = LaniAppleGlassPane(
         borderRadius: BorderRadius.circular(borderRadius),
-      ),
-      child: child,
-    );
+        padding: padding,
+        child: height == null ? child : SizedBox(height: height, child: child),
+      );
+    } else {
+      card = Container(
+        height: height,
+        padding: padding,
+        decoration: LaniSurfaces.card(
+          color: LaniOcean.surface,
+        ).copyWith(borderRadius: BorderRadius.circular(borderRadius)),
+        child: child,
+      );
+    }
 
     if (onTap == null) return card;
-    return LaniLiquidPress(
-      onTap: onTap!,
-      child: card,
-    );
+    return LaniLiquidPress(onTap: onTap!, child: card);
   }
 }

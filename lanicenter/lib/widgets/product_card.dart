@@ -41,17 +41,21 @@ class ProductCard extends ConsumerWidget {
     final wished = ref.watch(wishlistProvider).contains(product.id);
     final showNew = product.sponsored && product.discountPercent <= 0;
     final compareAt = product.compareAtPrice;
-    final showStrike = compareAt != null &&
+    final showStrike =
+        compareAt != null &&
         compareAt > range.min + 0.5 &&
         product.discountPercent > 0;
     final canAdd =
         onAddToCart != null && product.inStock && product.isAvailable;
 
+    final glassCard = LaniAppleGlass.paneAllowed(context);
     final image = Stack(
       fit: StackFit.expand,
       children: [
         ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          color: glassCard
+              ? Colors.transparent
+              : Theme.of(context).colorScheme.surfaceContainerLowest,
           child: Padding(
             padding: EdgeInsets.all(compact ? 6 : 10),
             child: ClipRRect(
@@ -82,18 +86,16 @@ class ProductCard extends ConsumerWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
           ),
-        if (showOutOfStockBadge &&
-            (!product.inStock || !product.isAvailable))
+        if (showOutOfStockBadge && (!product.inStock || !product.isAvailable))
           Positioned.directional(
             textDirection: Directionality.of(context),
             start: 8,
             bottom: 8,
             child: _Badge(
               label: s.tr('out_of_stock'),
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.72),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.72),
             ),
           ),
         Positioned.directional(
@@ -188,42 +190,52 @@ class ProductCard extends ConsumerWidget {
       ),
     );
 
+    final radius = BorderRadius.circular(LaniSpace.radiusMd);
+    final column = compact
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: image),
+              bottom,
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 5, child: image),
+              bottom,
+            ],
+          );
+    final scheme = Theme.of(context).colorScheme;
+    // iOS 26+: the card is the glass. Android keeps the opaque M3 card.
+    final Widget chrome = glassCard
+        ? LaniAppleGlassPane(
+            borderRadius: radius,
+            child: ClipRRect(
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: column,
+            ),
+          )
+        : DecoratedBox(
+            decoration: LaniSurfaces.cardM3(scheme),
+            child: ClipRRect(
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: ColoredBox(
+                color: scheme.surfaceContainerLowest,
+                child: column,
+              ),
+            ),
+          );
+
     return Semantics(
       button: true,
       label: name,
       child: LaniFadeRise(
         duration: LaniMotion.normal,
         offset: 0.018,
-        child: LaniTapScale(
-          onTap: onTap,
-          child: DecoratedBox(
-            // Opaque content card — soft shadow, no outline.
-            decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
-            child: ClipRRect(
-              // Must match cardM3 (radiusMd) — Xl left white crescent corners.
-              borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
-              clipBehavior: Clip.antiAlias,
-              child: ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                child: compact
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: image),
-                          bottom,
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(flex: 5, child: image),
-                          bottom,
-                        ],
-                      ),
-              ),
-            ),
-          ),
-        ),
+        child: LaniTapScale(onTap: onTap, child: chrome),
       ),
     );
   }

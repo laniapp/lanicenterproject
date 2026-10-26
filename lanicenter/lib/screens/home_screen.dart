@@ -47,11 +47,7 @@ Widget _homeChrome({
 }) {
   final column = Column(
     children: [
-      VerticalSwitcher(
-        value: vertical,
-        padding: pad,
-        onChanged: onVertical,
-      ),
+      VerticalSwitcher(value: vertical, padding: pad, onChanged: onVertical),
       ShopSearchRow(padding: pad),
       HomeMarketTabs(
         value: market,
@@ -64,15 +60,9 @@ Widget _homeChrome({
       ),
     ],
   );
-  // Real Apple glass only (iOS 26+). Android stays the solid Lani canvas.
-  if (LaniAppleGlass.useOpticalGlass) {
-    return LaniAppleGlassPane(
-      borderRadius: const BorderRadius.vertical(
-        bottom: Radius.circular(22),
-      ),
-      child: column,
-    );
-  }
+  // Solid canvas behind the controls. Search, vertical chips, and market
+  // tabs each host their own pane on iOS 26+. One wrapping pane would nest
+  // glass (fresnel forbids that) and hide the controls under an opaque fill.
   return ColoredBox(color: LaniOcean.canvas, child: column);
 }
 
@@ -251,19 +241,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final seen = <String>{};
     final out = <Product>[];
-    for (final p in [...d.featured, ...d.vip, ..._sponsoredProducts(d, const [])]) {
+    for (final p in [
+      ...d.featured,
+      ...d.vip,
+      ..._sponsoredProducts(d, const []),
+    ]) {
       if (seen.add(p.id)) out.add(p);
       if (out.length >= 12) break;
     }
     if (out.isEmpty) return catalog;
 
     return AsyncData(
-      CatalogFeed(
-        items: out,
-        page: 1,
-        totalPages: 1,
-        total: out.length,
-      ),
+      CatalogFeed(items: out, page: 1, totalPages: 1, total: out.length),
     );
   }
 
@@ -280,7 +269,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  List<Product> _sponsoredProducts(DiscoveryData d, List<Product> catalogItems) {
+  List<Product> _sponsoredProducts(
+    DiscoveryData d,
+    List<Product> catalogItems,
+  ) {
     final out = <Product>[];
     final seen = <String>{};
     void addAll(Iterable<Product> list) {
@@ -289,6 +281,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (seen.add(p.id)) out.add(p);
       }
     }
+
     // Prefer explicitly sponsored, then deals from discovery/featured.
     for (final p in [...catalogItems, ...d.featured, ...d.vip]) {
       if (p.sponsored && seen.add(p.id)) out.add(p);
@@ -338,25 +331,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       backgroundColor: LaniOcean.canvas,
       // Shell Column already carves status + dock and zeroes page MediaQuery.
       body: RefreshIndicator(
-          color: Theme.of(context).colorScheme.primary,
-          onRefresh: () async {
-            ref.invalidate(discoveryProvider);
-            ref.invalidate(categoriesProvider);
-            ref.invalidate(dealsProvider);
-            await ref.read(catalogFeedProvider.notifier).refresh();
-            await ref.read(cartProvider.notifier).refresh();
-          },
-          child: CustomScrollView(
-            controller: _scroll,
-            physics: (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
-                ? const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  )
-                : const AlwaysScrollableScrollPhysics(
-                    parent: LaniScrollPhysics(),
-                  ),
-            slivers: [
-              SliverToBoxAdapter(child: _homeChrome(
+        color: Theme.of(context).colorScheme.primary,
+        onRefresh: () async {
+          ref.invalidate(discoveryProvider);
+          ref.invalidate(categoriesProvider);
+          ref.invalidate(dealsProvider);
+          await ref.read(catalogFeedProvider.notifier).refresh();
+          await ref.read(cartProvider.notifier).refresh();
+        },
+        child: CustomScrollView(
+          controller: _scroll,
+          physics: (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+              ? const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                )
+              : const AlwaysScrollableScrollPhysics(
+                  parent: LaniScrollPhysics(),
+                ),
+          slivers: [
+            SliverToBoxAdapter(
+              child: _homeChrome(
                 vertical: vertical,
                 pad: pad,
                 onVertical: (v) =>
@@ -368,7 +362,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 gamesLabel: s.tr('home_tab_games'),
                 onMarket: (tab) =>
                     ref.read(filterProvider.notifier).setHomeMarketTab(tab),
-              )),
+              ),
+            ),
 
             SliverToBoxAdapter(
               child: LaniFadeRise(
@@ -429,31 +424,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
             // Featured / Deals rail
             SliverToBoxAdapter(
-                child: discovery.when(
-                  loading: () => Padding(
-                    padding: EdgeInsets.fromLTRB(pad, 8, pad, 0),
-                    child: const ShimmerBox(
-                      height: 168,
-                      radius: LaniSpace.radiusMd,
-                    ),
+              child: discovery.when(
+                loading: () => Padding(
+                  padding: EdgeInsets.fromLTRB(pad, 8, pad, 0),
+                  child: const ShimmerBox(
+                    height: 168,
+                    radius: LaniSpace.radiusMd,
                   ),
-                  error: (_, _) => const SizedBox.shrink(),
-                  data: (d) {
-                    final featured = _featuredProducts(d);
-                    if (featured.isEmpty) return const SizedBox.shrink();
-                    return LaniFadeRise(
-                      delay: const Duration(milliseconds: 80),
-                      child: FeaturedRail(
+                ),
+                error: (_, _) => const SizedBox.shrink(),
+                data: (d) {
+                  final featured = _featuredProducts(d);
+                  if (featured.isEmpty) return const SizedBox.shrink();
+                  return LaniFadeRise(
+                    delay: const Duration(milliseconds: 80),
+                    child: FeaturedRail(
                       products: featured,
                       padding: pad,
                       title: s.softMin(
                         'section_featured',
                         s.tr('section_best_sellers'),
                       ),
-                      subtitle: s.softMin(
-                        'section_featured_hint',
-                        '',
-                      ),
+                      subtitle: s.softMin('section_featured_hint', ''),
                       badgeLabel: s.softMin('badge_featured', 'Featured'),
                       lang: lang,
                       viewAllLabel: s.tr('see_all'),
@@ -469,16 +461,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         context.push('/product/${p.id}');
                       },
                       onAddToCart: _addToCart,
-                      ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
+            ),
 
             // Sponsored: main card + feed (not a tab)
             discovery.maybeWhen(
               data: (d) {
-                final feedItems = catalog.valueOrNull?.items ?? const <Product>[];
+                final feedItems =
+                    catalog.valueOrNull?.items ?? const <Product>[];
                 final sponsored = _sponsoredProducts(d, feedItems);
                 if (sponsored.isEmpty) {
                   return const SliverToBoxAdapter(child: SizedBox.shrink());
@@ -506,8 +499,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 );
               },
-              orElse: () =>
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
+              orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
             ),
 
             // Product grid under تایبەت — fills the band above the dock.
@@ -519,10 +511,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ? marketTitle
                       : '$marketTitle · ${homeItems.length}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        fontSize: 15,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ),
@@ -546,23 +538,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     crossAxisSpacing: 8,
                     childAspectRatio: Responsive.gridAspect(context),
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) {
-                      final p = homeItems[i];
-                      return ProductCard(
-                        key: ValueKey<String>('home-${p.id}'),
-                        product: p,
-                        displayName: p.localizedName(lang),
-                        enableHero: false,
-                        onTap: () {
-                          trackProductClick(ref, p.id);
-                          context.push('/product/${p.id}');
-                        },
-                        onAddToCart: () => _addToCart(p),
-                      );
-                    },
-                    childCount: homeItems.length.clamp(0, 12),
-                  ),
+                  delegate: SliverChildBuilderDelegate((context, i) {
+                    final p = homeItems[i];
+                    return ProductCard(
+                      key: ValueKey<String>('home-${p.id}'),
+                      product: p,
+                      displayName: p.localizedName(lang),
+                      enableHero: false,
+                      onTap: () {
+                        trackProductClick(ref, p.id);
+                        context.push('/product/${p.id}');
+                      },
+                      onAddToCart: () => _addToCart(p),
+                    );
+                  }, childCount: homeItems.length.clamp(0, 12)),
                 ),
               ),
 
@@ -586,8 +575,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 );
               },
-              orElse: () =>
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
+              orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
             ),
 
             SliverToBoxAdapter(
@@ -611,8 +599,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       selectedBrand: filter.sellerId,
                       allLabel: s.tr('chip_all_products'),
                       lang: lang,
-                      countLabel: (n) =>
-                          s.tr('items_count', {'count': '$n'}),
+                      countLabel: (n) => s.tr('items_count', {'count': '$n'}),
                       onClear: () =>
                           ref.read(filterProvider.notifier).setSellerId(null),
                       onOpenSupplier: (sup) {
@@ -781,4 +768,3 @@ class _ActiveFilterChips extends StatelessWidget {
     );
   }
 }
-

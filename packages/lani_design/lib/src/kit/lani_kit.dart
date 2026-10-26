@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
+import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/glass/lani_glass.dart';
 import 'package:lani_design/src/glass/lani_impeller_glass_chrome.dart';
 import 'package:lani_design/src/glass/lani_impeller_glass_gate.dart';
@@ -17,22 +18,22 @@ import 'package:lani_design/src/tokens.dart';
 enum LaniTone { primary, success, warning, danger, muted, info }
 
 Color laniToneFg(LaniTone tone) => switch (tone) {
-      LaniTone.primary => LaniBrandTokens.primary,
-      LaniTone.success => LaniOcean.success,
-      LaniTone.warning => LaniOcean.warning,
-      LaniTone.danger => LaniOcean.danger,
-      LaniTone.muted => LaniOcean.muted,
-      LaniTone.info => LaniBrandTokens.primary,
-    };
+  LaniTone.primary => LaniBrandTokens.primary,
+  LaniTone.success => LaniOcean.success,
+  LaniTone.warning => LaniOcean.warning,
+  LaniTone.danger => LaniOcean.danger,
+  LaniTone.muted => LaniOcean.muted,
+  LaniTone.info => LaniBrandTokens.primary,
+};
 
 Color laniToneBg(LaniTone tone) => switch (tone) {
-      LaniTone.primary => LaniBrandTokens.primary.withValues(alpha: 0.12),
-      LaniTone.success => LaniOcean.success.withValues(alpha: 0.10),
-      LaniTone.warning => LaniOcean.warning.withValues(alpha: 0.10),
-      LaniTone.danger => LaniOcean.danger.withValues(alpha: 0.10),
-      LaniTone.muted => LaniOcean.muted.withValues(alpha: 0.12),
-      LaniTone.info => LaniBrandTokens.primary.withValues(alpha: 0.12),
-    };
+  LaniTone.primary => LaniBrandTokens.primary.withValues(alpha: 0.12),
+  LaniTone.success => LaniOcean.success.withValues(alpha: 0.10),
+  LaniTone.warning => LaniOcean.warning.withValues(alpha: 0.10),
+  LaniTone.danger => LaniOcean.danger.withValues(alpha: 0.10),
+  LaniTone.muted => LaniOcean.muted.withValues(alpha: 0.12),
+  LaniTone.info => LaniBrandTokens.primary.withValues(alpha: 0.12),
+};
 
 /// Maps common order / payment status strings to a [LaniTone].
 LaniTone orderStatusTone(String status) {
@@ -128,6 +129,7 @@ class LaniPrimaryIconButton extends StatelessWidget {
   final double iconSize;
   final String? tooltip;
   final bool busy;
+
   /// `null` → fully circular (999). Use [LaniSpace.radiusMd] for chat send.
   final double? borderRadius;
 
@@ -165,11 +167,7 @@ class LaniPrimaryIconButton extends StatelessWidget {
                       ),
                     ),
                   )
-                : Icon(
-                    icon,
-                    size: iconSize,
-                    color: scheme.onPrimary,
-                  ),
+                : Icon(icon, size: iconSize, color: scheme.onPrimary),
           ),
         ),
       ),
@@ -263,11 +261,7 @@ class LaniOutlineButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniSecondaryButton(
-      label: label,
-      onPress: onPress,
-      expand: expand,
-    );
+    return LaniSecondaryButton(label: label, onPress: onPress, expand: expand);
   }
 }
 
@@ -295,9 +289,7 @@ class LaniDestructiveButton extends StatelessWidget {
       onTap: onPress,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: enabled
-              ? scheme.error
-              : scheme.error.withValues(alpha: 0.35),
+          color: enabled ? scheme.error : scheme.error.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(999),
           boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
         ),
@@ -482,10 +474,7 @@ class LaniChoiceCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: 14),
-              ],
+              if (leading != null) ...[leading!, const SizedBox(width: 14)],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,10 +506,7 @@ class LaniChoiceCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 14),
-                trailing!,
-              ],
+              if (trailing != null) ...[const SizedBox(width: 14), trailing!],
             ],
           ),
         ),
@@ -555,9 +541,9 @@ class LaniPanelHeader extends StatelessWidget {
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
                   ),
                 ),
                 if (badge != null) ...[const SizedBox(width: 8), badge!],
@@ -585,10 +571,10 @@ class LaniSectionTitle extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0,
-              color: scheme.onSurfaceVariant,
-            ),
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -637,12 +623,12 @@ class LaniStatCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurfaceVariant,
-                        letterSpacing: 0,
-                        fontSize: 10.5,
-                        height: 1.2,
-                      ),
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                    letterSpacing: 0,
+                    fontSize: 10.5,
+                    height: 1.2,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 FittedBox(
@@ -653,12 +639,12 @@ class LaniStatCard extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: scheme.onSurface,
-                          height: 1.1,
-                          letterSpacing: 0,
-                          fontSize: 17,
-                        ),
+                      fontWeight: FontWeight.w800,
+                      color: scheme.onSurface,
+                      height: 1.1,
+                      letterSpacing: 0,
+                      fontSize: 17,
+                    ),
                   ),
                 ),
               ],
@@ -668,10 +654,7 @@ class LaniStatCard extends StatelessWidget {
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(
-              color: iconBg,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
             child: Icon(icon, color: fg, size: 16),
           ),
         ],
@@ -682,10 +665,7 @@ class LaniStatCard extends StatelessWidget {
       decoration: LaniSurfaces.card(),
       child: onTap == null
           ? content
-          : LaniSpringTap(
-              onTap: onTap,
-              child: content,
-            ),
+          : LaniSpringTap(onTap: onTap, child: content),
     );
 
     return LayoutBuilder(
@@ -693,7 +673,8 @@ class LaniStatCard extends StatelessWidget {
         final maxW = constraints.maxWidth;
         if (!maxW.isFinite) return card;
 
-        final tight = constraints.hasBoundedWidth &&
+        final tight =
+            constraints.hasBoundedWidth &&
             (constraints.maxWidth - constraints.minWidth).abs() < 0.5;
         if (tight) return card;
 
@@ -769,17 +750,14 @@ class LaniStatusBadge extends StatelessWidget {
   final LaniTone tone;
 
   FBadgeVariant get _variant => switch (tone) {
-        LaniTone.danger => .destructive,
-        LaniTone.primary || LaniTone.info => .primary,
-        LaniTone.success || LaniTone.warning || LaniTone.muted => .secondary,
-      };
+    LaniTone.danger => .destructive,
+    LaniTone.primary || LaniTone.info => .primary,
+    LaniTone.success || LaniTone.warning || LaniTone.muted => .secondary,
+  };
 
   @override
   Widget build(BuildContext context) {
-    return FBadge(
-      variant: _variant,
-      child: Text(label),
-    );
+    return FBadge(variant: _variant, child: Text(label));
   }
 }
 
@@ -915,21 +893,13 @@ class LaniChoiceGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-      spacing: spacing,
-      runSpacing: runSpacing,
-      children: children,
-    );
+    return Wrap(spacing: spacing, runSpacing: runSpacing, children: children);
   }
 }
 
 /// Sort / page-size trigger that matches [LaniSelectChip] chrome (PopupMenus).
 class LaniMenuChip extends StatelessWidget {
-  const LaniMenuChip({
-    super.key,
-    required this.label,
-    this.leading,
-  });
+  const LaniMenuChip({super.key, required this.label, this.leading});
 
   final String label;
   final Widget? leading;
@@ -947,10 +917,7 @@ class LaniMenuChip extends StatelessWidget {
         children: [
           if (leading != null) ...[
             IconTheme(
-              data: IconThemeData(
-                size: 16,
-                color: scheme.onSurfaceVariant,
-              ),
+              data: IconThemeData(size: 16, color: scheme.onSurfaceVariant),
               child: leading!,
             ),
             const SizedBox(width: 8),
@@ -998,70 +965,78 @@ class LaniSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     Widget field({required bool focused}) {
+      final inner = Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(999),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Icon(
+                FLucideIcons.search,
+                size: 20,
+                color: focused ? scheme.primary : scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  autofocus: autofocus,
+                  textInputAction: TextInputAction.search,
+                  onChanged: onChanged,
+                  onSubmitted: onSubmitted,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                    height: 1.25,
+                  ),
+                  cursorColor: scheme.primary,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: false,
+                    fillColor: Colors.transparent,
+                    hintText: hint,
+                    hintStyle: TextStyle(
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.9),
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14.5,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
+              if (suffixIcon != null) ...[
+                const SizedBox(width: 4),
+                suffixIcon!,
+              ],
+            ],
+          ),
+        ),
+      );
+      if (LaniAppleGlass.paneAllowed(context)) {
+        return LaniAppleGlassPane(
+          borderRadius: LaniAppleGlass.capsule,
+          tint: focused ? scheme.primary : null,
+          child: SizedBox(height: 48, child: inner),
+        );
+      }
       return AnimatedContainer(
         duration: LaniMotion.fast,
         curve: LaniCurves.easeOutQuint,
         height: 48,
-        decoration: LaniSurfaces.searchFieldM3(scheme).copyWith(
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(999),
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                Icon(
-                  FLucideIcons.search,
-                  size: 20,
-                  color: focused ? scheme.primary : scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    autofocus: autofocus,
-                    textInputAction: TextInputAction.search,
-                    onChanged: onChanged,
-                    onSubmitted: onSubmitted,
-                    style: TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurface,
-                      height: 1.25,
-                    ),
-                    cursorColor: scheme.primary,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      fillColor: Colors.transparent,
-                      hintText: hint,
-                      hintStyle: TextStyle(
-                        color: scheme.onSurfaceVariant.withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14.5,
-                      ),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-                if (suffixIcon != null) ...[
-                  const SizedBox(width: 4),
-                  suffixIcon!,
-                ],
-              ],
-            ),
-          ),
-        ),
+        decoration: LaniSurfaces.searchFieldM3(
+          scheme,
+        ).copyWith(boxShadow: LaniSurfaces.elevationSoft),
+        child: inner,
       );
     }
 
@@ -1161,9 +1136,7 @@ class LaniTextField extends StatelessWidget {
         errorBorder: InputBorder.none,
         focusedErrorBorder: InputBorder.none,
         isDense: true,
-        contentPadding: EdgeInsets.symmetric(
-          vertical: maxLines > 1 ? 12 : 14,
-        ),
+        contentPadding: EdgeInsets.symmetric(vertical: maxLines > 1 ? 12 : 14),
       ),
     );
 
@@ -1184,9 +1157,7 @@ class LaniTextField extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             // Neutral recessed fill — never brand-tinted pink/teal from seed.
-            color: enabled
-                ? LaniOcean.fieldFill
-                : LaniOcean.fieldFillDisabled,
+            color: enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled,
             borderRadius: BorderRadius.circular(maxLines > 1 ? 16 : 999),
             boxShadow: LaniSurfaces.elevationSoft,
           ),
@@ -1215,10 +1186,7 @@ class LaniTextField extends StatelessWidget {
                     const SizedBox(width: 10),
                   ],
                   Expanded(child: field),
-                  if (suffix != null) ...[
-                    const SizedBox(width: 8),
-                    suffix!,
-                  ],
+                  if (suffix != null) ...[const SizedBox(width: 8), suffix!],
                 ],
               ),
             ),
@@ -1290,11 +1258,11 @@ class LaniQuickAction extends StatelessWidget {
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: LaniOcean.ink,
-                        letterSpacing: 0,
-                        fontSize: 13,
-                      ),
+                    fontWeight: FontWeight.w600,
+                    color: LaniOcean.ink,
+                    letterSpacing: 0,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
@@ -1409,11 +1377,7 @@ class LaniDropzone extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                FLucideIcons.camera,
-                color: brandPrimary,
-                size: 26,
-              ),
+              Icon(FLucideIcons.camera, color: brandPrimary, size: 26),
               const SizedBox(height: 4),
               Text(
                 '+',
@@ -1488,10 +1452,7 @@ class LaniSwitchTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (leading != null) ...[
-            leading!,
-            const SizedBox(width: 12),
-          ],
+          if (leading != null) ...[leading!, const SizedBox(width: 12)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1499,29 +1460,25 @@ class LaniSwitchTile extends StatelessWidget {
                 Text(
                   title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
-                      ),
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
                 ),
                 if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          height: 1.3,
-                        ),
+                      color: scheme.onSurfaceVariant,
+                      height: 1.3,
+                    ),
                   ),
                 ],
               ],
             ),
           ),
           const SizedBox(width: 8),
-          LaniSwitch(
-            value: value,
-            enabled: enabled,
-            onChange: onChange,
-          ),
+          LaniSwitch(value: value, enabled: enabled, onChange: onChange),
         ],
       ),
     );
@@ -1648,9 +1605,7 @@ class LaniProgressSteps extends StatelessWidget {
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   decoration: BoxDecoration(
                     color: on
-                        ? (current
-                            ? brand
-                            : brand.withValues(alpha: 0.45))
+                        ? (current ? brand : brand.withValues(alpha: 0.45))
                         : scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(99),
                   ),
@@ -1663,13 +1618,10 @@ class LaniProgressSteps extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight:
-                        current ? FontWeight.w800 : FontWeight.w500,
+                    fontWeight: current ? FontWeight.w800 : FontWeight.w500,
                     color: current
                         ? brand
-                        : (done
-                            ? scheme.onSurface
-                            : scheme.onSurfaceVariant),
+                        : (done ? scheme.onSurface : scheme.onSurfaceVariant),
                   ),
                 ),
               ],
@@ -1825,8 +1777,9 @@ class LaniRangeSlider extends StatelessWidget {
           overlayColor: brand.withValues(alpha: 0.12),
           rangeThumbShape: const HandleRangeSliderThumbShape(),
           rangeTrackShape: const GappedRangeSliderTrackShape(),
-          rangeTickMarkShape:
-              const RoundRangeSliderTickMarkShape(tickMarkRadius: 2),
+          rangeTickMarkShape: const RoundRangeSliderTickMarkShape(
+            tickMarkRadius: 2,
+          ),
           rangeValueIndicatorShape:
               const RoundedRectRangeSliderValueIndicatorShape(),
           showValueIndicator: ShowValueIndicator.onDrag,

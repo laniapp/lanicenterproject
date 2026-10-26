@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
+import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/glass/lani_apple_materials.dart';
 import 'package:lani_design/src/glass/lani_glass.dart';
 import 'package:lani_design/src/kit/lani_apple_components.dart';
@@ -93,6 +94,7 @@ class LaniSheetFrame extends StatelessWidget {
     this.title,
     this.onClose,
     this.padding = const EdgeInsets.fromLTRB(16, 0, 16, 16),
+
     /// When false, sheet height follows content (capped by parent max).
     /// Use for short pickers so they are not stretched to [mainAxisMaxRatio].
     this.expandBody = true,
@@ -150,12 +152,7 @@ class LaniSheetFrame extends StatelessWidget {
       duration: LaniMotion.normal,
       offset: 0.04,
       beginScale: 0.98,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: LaniAppleMaterials.secondaryGrouped,
-          borderRadius: LaniGlass.sheetBorderRadius,
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
+      child: _LaniSheetSurface(
         child: ClipRRect(
           borderRadius: LaniGlass.sheetBorderRadius,
           child: SafeArea(
@@ -163,7 +160,8 @@ class LaniSheetFrame extends StatelessWidget {
             bottom: false,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final bounded = constraints.hasBoundedHeight &&
+                final bounded =
+                    constraints.hasBoundedHeight &&
                     constraints.maxHeight.isFinite &&
                     constraints.maxHeight < double.infinity;
                 final body = Padding(padding: padding, child: child);
@@ -176,8 +174,9 @@ class LaniSheetFrame extends StatelessWidget {
                     );
                   }
                   return ConstrainedBox(
-                    constraints:
-                        BoxConstraints(maxHeight: constraints.maxHeight),
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight,
+                    ),
                     child: ListView(
                       shrinkWrap: true,
                       padding: EdgeInsets.zero,
@@ -203,6 +202,65 @@ class LaniSheetFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Sheet fill. iOS 26+ uses one glass pane; Android stays the solid grouped fill.
+///
+/// The glass bleeds past the bottom edge so fresnel's uniform corner radius
+/// does not bite the home-indicator corners of a bottom sheet.
+class _LaniSheetSurface extends StatelessWidget {
+  const _LaniSheetSurface({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!LaniAppleGlass.useOpticalGlass) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: LaniAppleMaterials.secondaryGrouped,
+          borderRadius: LaniGlass.sheetBorderRadius,
+          boxShadow: LaniSurfaces.elevationSoft,
+        ),
+        child: child,
+      );
+    }
+    const bleed = 40.0;
+    return LaniOpticalGlassScope(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: -bleed,
+            child: const LaniAppleGlassPane(
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(LaniGlass.sheetRadius),
+              ),
+              child: SizedBox.expand(),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Grouped list card — glass on iOS 26+ when not already inside a pane.
+Widget _laniGroupedSurface(BuildContext context, {required Widget child}) {
+  final radius = BorderRadius.circular(20);
+  final clipped = ClipRRect(
+    borderRadius: radius,
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+  if (LaniAppleGlass.paneAllowed(context)) {
+    return LaniAppleGlassPane(borderRadius: radius, child: clipped);
+  }
+  return DecoratedBox(decoration: LaniSurfaces.card(), child: clipped);
 }
 
 /// Dense settings/profile cell — Telegram profile cell density.
@@ -233,7 +291,9 @@ class LaniTgCell extends StatelessWidget {
     // m3.material.io lists — onSurface / onSurfaceVariant, soft divider.
     final scheme = Theme.of(context).colorScheme;
     final titleColor = destructive ? scheme.error : scheme.onSurface;
-    final minH = dense ? LaniTgFeel.cellMinHeightDense : LaniTgFeel.cellMinHeight;
+    final minH = dense
+        ? LaniTgFeel.cellMinHeightDense
+        : LaniTgFeel.cellMinHeight;
     final vPad = dense ? 6.0 : 8.0;
     final titleSize = dense ? 14.5 : 15.0;
     return Column(
@@ -248,10 +308,7 @@ class LaniTgCell extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: vPad),
               child: Row(
                 children: [
-                  if (leading != null) ...[
-                    leading!,
-                    const SizedBox(width: 10),
-                  ],
+                  if (leading != null) ...[leading!, const SizedBox(width: 10)],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,14 +396,11 @@ class LaniTgSection extends StatelessWidget {
               ),
             ),
           ],
-          DecoratedBox(
-            decoration: LaniSurfaces.card(),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: LaniStagger(
-                step: const Duration(milliseconds: 28),
-                children: children,
-              ),
+          _laniGroupedSurface(
+            context,
+            child: LaniStagger(
+              step: const Duration(milliseconds: 28),
+              children: children,
             ),
           ),
         ],
@@ -371,13 +425,7 @@ class LaniTgListSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: margin,
-      child: DecoratedBox(
-        decoration: LaniSurfaces.card(),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: child,
-        ),
-      ),
+      child: _laniGroupedSurface(context, child: child),
     );
   }
 }

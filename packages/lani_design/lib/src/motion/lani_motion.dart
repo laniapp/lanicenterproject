@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/motion/lani_springs.dart';
 import 'package:lani_design/src/surfaces.dart';
 import 'package:lani_design/src/tokens.dart';
@@ -104,12 +105,7 @@ class _LaniTapScaleState extends State<LaniTapScale>
       return;
     }
     _c.animateWith(
-      SpringSimulation(
-        LaniSprings.bouncy,
-        _c.value,
-        target,
-        _c.velocity,
-      ),
+      SpringSimulation(LaniSprings.bouncy, _c.value, target, _c.velocity),
     );
   }
 
@@ -268,6 +264,7 @@ class LaniSelectChip extends StatelessWidget {
   final Widget? leading;
   final bool enabled;
   final bool expand;
+
   /// Denser padding for horizontal filter rails (search / browse chips).
   final bool compact;
 
@@ -280,6 +277,73 @@ class LaniSelectChip extends StatelessWidget {
         ? const EdgeInsets.symmetric(horizontal: 14, vertical: 9)
         : const EdgeInsets.symmetric(horizontal: 14, vertical: 12);
     final fontSize = compact ? 13.5 : 15.0;
+    final content = Row(
+      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        if (leading != null) ...[
+          IconTheme(
+            data: IconThemeData(
+              size: compact ? 16 : 18,
+              color: selected ? onSelected : scheme.onSurfaceVariant,
+            ),
+            child: leading!,
+          ),
+          SizedBox(width: compact ? 8 : 10),
+        ],
+        // Avoid [Flexible] when width is unbounded (horizontal chip rails) —
+        // it breaks Arabic/Kurdish shaping into isolated glyphs.
+        Builder(
+          builder: (context) {
+            final rtl = Directionality.of(context) == TextDirection.rtl;
+            final text = AnimatedDefaultTextStyle(
+              duration: LaniMotion.fast,
+              curve: LaniMotion.easeOut,
+              style: DefaultTextStyle.of(context).style.copyWith(
+                fontSize: fontSize,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: selected ? onSelected : onIdle,
+                height: 1.3,
+                letterSpacing: 0,
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                // softWrap keeps Kurdish joining; chips size to content.
+                softWrap: true,
+                textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+              ),
+            );
+            if (!expand) return text;
+            return Expanded(child: text);
+          },
+        ),
+      ],
+    );
+    // Home market tabs use this chip. Skip glass when already inside a pane
+    // (sheets / settings sections) so fresnel does not nest materials.
+    if (LaniAppleGlass.paneAllowed(context)) {
+      Widget glassChild = Padding(padding: pad, child: content);
+      if (expand) {
+        glassChild = SizedBox(width: double.infinity, child: glassChild);
+      }
+      return Semantics(
+        button: true,
+        selected: selected,
+        enabled: enabled,
+        label: label,
+        child: LaniTapScale(
+          enabled: enabled,
+          onTap: onTap,
+          child: LaniAppleGlassPane(
+            borderRadius: LaniAppleGlass.capsule,
+            tint: selected ? scheme.primary : null,
+            interactive: enabled,
+            child: glassChild,
+          ),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       selected: selected,
@@ -294,52 +358,7 @@ class LaniSelectChip extends StatelessWidget {
           width: expand ? double.infinity : null,
           padding: pad,
           decoration: LaniSurfaces.chipM3(scheme, selected: selected),
-          child: Row(
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-            children: [
-              if (leading != null) ...[
-                IconTheme(
-                  data: IconThemeData(
-                    size: compact ? 16 : 18,
-                    color: selected ? onSelected : scheme.onSurfaceVariant,
-                  ),
-                  child: leading!,
-                ),
-                SizedBox(width: compact ? 8 : 10),
-              ],
-              // Avoid [Flexible] when width is unbounded (horizontal chip rails) —
-              // it breaks Arabic/Kurdish shaping into isolated glyphs.
-              Builder(
-                builder: (context) {
-                  final rtl =
-                      Directionality.of(context) == TextDirection.rtl;
-                  final text = AnimatedDefaultTextStyle(
-                    duration: LaniMotion.fast,
-                    curve: LaniMotion.easeOut,
-                    style: DefaultTextStyle.of(context).style.copyWith(
-                          fontSize: fontSize,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w600,
-                          color: selected ? onSelected : onIdle,
-                          height: 1.3,
-                          letterSpacing: 0,
-                        ),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      // softWrap keeps Kurdish joining; chips size to content.
-                      softWrap: true,
-                      textDirection:
-                          rtl ? TextDirection.rtl : TextDirection.ltr,
-                    ),
-                  );
-                  if (!expand) return text;
-                  return Expanded(child: text);
-                },
-              ),
-            ],
-          ),
+          child: content,
         ),
       ),
     );
@@ -359,10 +378,7 @@ Widget laniSwitchChild({
     layoutBuilder: (current, previous) {
       return Stack(
         alignment: Alignment.topCenter,
-        children: [
-          ...previous,
-          if (current != null) current,
-        ],
+        children: [...previous, if (current != null) current],
       );
     },
     transitionBuilder: (c, anim) {
@@ -504,10 +520,7 @@ class LaniStaggerRow extends StatelessWidget {
       padding: padding ?? EdgeInsets.zero,
       itemCount: children.length,
       separatorBuilder: (_, _) => const SizedBox(width: 12),
-      itemBuilder: (_, i) => LaniPopIn(
-        delay: step * i,
-        child: children[i],
-      ),
+      itemBuilder: (_, i) => LaniPopIn(delay: step * i, child: children[i]),
     );
     if (height == null) return list;
     return SizedBox(height: height, child: list);

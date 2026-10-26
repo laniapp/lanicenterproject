@@ -99,12 +99,40 @@ class _VerticalChip extends StatelessWidget {
     final isOcean = accent == LaniOcean.primary;
     final fill = selected
         ? (isOcean
-            ? scheme.secondaryContainer
-            : Color.alphaBlend(accent.withValues(alpha: 0.20), soft))
+              ? scheme.secondaryContainer
+              : Color.alphaBlend(accent.withValues(alpha: 0.20), soft))
         : soft;
     final ink = selected
         ? (isOcean ? scheme.onSecondaryContainer : accent)
         : accent;
+    final labelText = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+        fontSize: 11.5,
+        fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+        color: ink,
+      ),
+    );
+    if (LaniAppleGlass.paneAllowed(context)) {
+      return LaniTapScale(
+        onTap: onTap,
+        child: LaniAppleGlassPane(
+          borderRadius: LaniAppleGlass.capsule,
+          tint: selected ? accent : null,
+          interactive: true,
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Center(child: labelText),
+            ),
+          ),
+        ),
+      );
+    }
     return LaniTapScale(
       onTap: onTap,
       child: AnimatedContainer(
@@ -117,17 +145,7 @@ class _VerticalChip extends StatelessWidget {
           color: fill,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontSize: 11.5,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
-                color: ink,
-              ),
-        ),
+        child: labelText,
       ),
     );
   }

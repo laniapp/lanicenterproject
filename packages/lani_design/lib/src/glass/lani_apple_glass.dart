@@ -22,6 +22,11 @@ abstract final class LaniAppleGlass {
     return false;
   }
 
+  /// A new pane is allowed only outside an existing pane.
+  /// Fresnel rejects nested [GlassSurface] (glass cannot sample glass).
+  static bool paneAllowed(BuildContext context) =>
+      useOpticalGlass && !LaniOpticalGlassScope.isInside(context);
+
   static Color fill(BuildContext context) {
     if (!useOpticalGlass) return LaniOcean.surface;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -57,10 +62,26 @@ abstract final class LaniAppleGlass {
       tileMode: TileMode.clamp,
     );
     const matrix = ColorFilter.matrix(<double>[
-      1.06, 0.00, 0.00, 0, 4,
-      0.00, 1.06, 0.00, 0, 4,
-      0.00, 0.00, 1.08, 0, 6,
-      0, 0, 0, 1, 0,
+      1.06,
+      0.00,
+      0.00,
+      0,
+      4,
+      0.00,
+      1.06,
+      0.00,
+      0,
+      4,
+      0.00,
+      0.00,
+      1.08,
+      0,
+      6,
+      0,
+      0,
+      0,
+      1,
+      0,
     ]);
     return ImageFilter.compose(outer: blurFilter, inner: matrix);
   }
@@ -69,6 +90,22 @@ abstract final class LaniAppleGlass {
   static BorderRadius get dock => BorderRadius.circular(34);
 
   static const List<BoxShadow> floatShadow = LaniSurfaces.elevationSoft;
+}
+
+/// Marks a subtree that already hosts a [LaniAppleGlassPane].
+///
+/// Descendants must stay solid — fresnel throws if a [GlassSurface] is nested.
+class LaniOpticalGlassScope extends InheritedWidget {
+  const LaniOpticalGlassScope({super.key, required super.child});
+
+  static bool isInside(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<LaniOpticalGlassScope>() !=
+        null;
+  }
+
+  @override
+  bool updateShouldNotify(LaniOpticalGlassScope oldWidget) => false;
 }
 
 /// Multi-layer panel. On iOS 26+ prefers fresnel [GlassSurface] (real Apple
@@ -97,24 +134,28 @@ class LaniAppleGlassPane extends StatelessWidget {
     // Prefer fresnel GlassSurface — real Apple material on iOS 26+.
     if (optical) {
       final r = radius.topLeft.x;
+      // Capsule for pills / circles. A huge rounded() radius is not a capsule.
+      final shape = r >= 100 ? GlassShape.capsule : GlassShape.rounded(r);
       var glass = Glass.regular;
       if (tint != null) {
         glass = glass.tinted(tint!.withValues(alpha: 0.20));
       }
       if (interactive) glass = glass.interactive();
 
-      return RepaintBoundary(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: LaniAppleGlass.floatShadow,
-          ),
-          child: GlassSurface(
-            glass: glass,
-            shape: GlassShape.rounded(r),
-            child: padding == null
-                ? child
-                : Padding(padding: padding!, child: child),
+      return LaniOpticalGlassScope(
+        child: RepaintBoundary(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: LaniAppleGlass.floatShadow,
+            ),
+            child: GlassSurface(
+              glass: glass,
+              shape: shape,
+              child: padding == null
+                  ? child
+                  : Padding(padding: padding!, child: child),
+            ),
           ),
         ),
       );
@@ -168,10 +209,7 @@ class LaniLiquidTabBar extends StatelessWidget {
         interactive: true,
         borderRadius: LaniAppleGlass.dock,
         tint: accentColor,
-        padding: EdgeInsets.symmetric(
-          horizontal: 6,
-          vertical: compact ? 4 : 8,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 4 : 8),
         child: SizedBox(
           height: compact ? 48 : 58,
           child: Row(
