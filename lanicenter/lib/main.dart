@@ -37,9 +37,15 @@ Future<void> main() async {
       // Real Apple Liquid Glass on iOS 26+ only (fresnel / native UiKitView).
       // Android: solid Lani design — no Impeller "fake liquid glass" wrap.
       await Fresnel.ensureInitialized();
-      // Image decode budget — enough for smooth grids, not so high it thrashs RAM.
-      PaintingBinding.instance.imageCache.maximumSize = 160;
-      PaintingBinding.instance.imageCache.maximumSizeBytes = 96 << 20; // 96 MB
+      // Image decode budget — release gets a larger cache for smooth grids.
+      // Debug stays smaller so hot-reload machines do not thrash RAM.
+      if (kReleaseMode) {
+        PaintingBinding.instance.imageCache.maximumSize = 280;
+        PaintingBinding.instance.imageCache.maximumSizeBytes = 160 << 20; // 160 MB
+      } else {
+        PaintingBinding.instance.imageCache.maximumSize = 160;
+        PaintingBinding.instance.imageCache.maximumSizeBytes = 96 << 20; // 96 MB
+      }
       // Clean URLs on lanicenter.com (/product/123 instead of /#/product/123).
       usePathUrlStrategy();
       // Public hosts only. `.env` is gitignored and is not an asset.
