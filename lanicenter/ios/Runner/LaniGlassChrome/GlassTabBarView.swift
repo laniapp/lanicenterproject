@@ -98,15 +98,17 @@ struct GlassTabBarRoot: View {
   let onSelect: (Int) -> Void
 
   var body: some View {
+    // System-like SwiftUI dock: glass capsule + SF Symbols + selection tint.
     HStack(spacing: 0) {
       ForEach(Array(model.labels.enumerated()), id: \.offset) { index, label in
         Button {
           onSelect(index)
         } label: {
-          VStack(spacing: 2) {
+          VStack(spacing: 3) {
             ZStack(alignment: .topTrailing) {
               Image(systemName: iconName(for: index))
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 20, weight: .semibold))
+                .symbolRenderingMode(.hierarchical)
               if index < model.badges.count, model.badges[index] > 0 {
                 Text(badgeText(model.badges[index]))
                   .font(.system(size: 9, weight: .bold))
@@ -122,23 +124,22 @@ struct GlassTabBarRoot: View {
               .lineLimit(1)
               .minimumScaleFactor(0.65)
           }
-          // Dark labels on clear glass — Ocean only for the selected tab.
           .foregroundStyle(
             index == model.selectedIndex
               ? model.accent
-              : Color.primary.opacity(0.72)
+              : Color.primary.opacity(0.78)
           )
           .frame(maxWidth: .infinity)
-          .padding(.vertical, 6)
+          .padding(.vertical, 8)
+          .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
       }
     }
-    .padding(.horizontal, 12)
-    .padding(.top, 8)
-    .padding(.bottom, 8)
+    .padding(.horizontal, 8)
+    .padding(.vertical, 4)
     .background { tabBackground }
-    .padding(.horizontal, 10)
+    .padding(.horizontal, 12)
   }
 
   @ViewBuilder

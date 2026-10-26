@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fresnel/fresnel.dart';
+import 'package:lani_design/src/glass/lani_impeller_glass_gate.dart';
 import 'package:lani_design/src/surfaces.dart';
 import 'package:lani_design/src/tokens.dart';
 
@@ -17,6 +18,8 @@ abstract final class LaniAppleGlass {
   static bool get useOpticalGlass {
     if (kIsWeb) return false;
     if (defaultTargetPlatform == TargetPlatform.iOS) {
+      // Prefer Runner override (native SwiftUI glass) then Fresnel.
+      if (LaniImpellerGlassGate.nativeGlassOverride == true) return true;
       return Fresnel.capabilities.hasNativeGlass;
     }
     return false;

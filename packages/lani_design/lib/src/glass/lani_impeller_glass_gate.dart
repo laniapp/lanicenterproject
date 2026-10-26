@@ -10,6 +10,11 @@ import 'package:fresnel/fresnel.dart';
 ///   Use solid Lani / Material 3 surfaces instead (see docs).
 /// - **Never** milky BackdropFilter / Impeller fakes as “Liquid Glass”.
 abstract final class LaniImpellerGlassGate {
+  /// Set from buyer `main` after probing the Runner glass channel.
+  /// Lets native SwiftUI chrome (tab / icons / sheets) turn on even if Fresnel
+  /// reports late or false on a fresh Simulator boot.
+  static bool? nativeGlassOverride;
+
   /// True when the OS hosts real Apple Liquid Glass (iOS 26+).
   static bool get useRealAppleGlass {
     if (kIsWeb) return false;
@@ -18,6 +23,7 @@ abstract final class LaniImpellerGlassGate {
     } catch (_) {
       return false;
     }
+    if (nativeGlassOverride == true) return true;
     return Fresnel.capabilities.hasNativeGlass;
   }
 

@@ -60,7 +60,8 @@ class ProfileScreen extends ConsumerWidget {
         : 0;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      // Canvas (not flat white) so SwiftUI / Fresnel glass cards can refract.
+      backgroundColor: LaniOcean.canvas,
       body: SafeArea(
         // Shell owns status-bar + dock limits.
         top: false,
