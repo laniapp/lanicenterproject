@@ -8,6 +8,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/native_glass/wnm_liquid_glass.dart';
 
 /// Search field + notification bell with live typewriter placeholder.
 class ShopSearchRow extends ConsumerWidget {
@@ -282,7 +283,7 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
   }
 }
 
-/// Search pill — Apple glass on iOS 26+, solid Lani search fill otherwise.
+/// Search pill — WNM liquid glass → Fresnel Apple glass → solid Lani.
 class _SearchFieldChrome extends StatelessWidget {
   const _SearchFieldChrome({required this.child});
 
@@ -290,6 +291,13 @@ class _SearchFieldChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (WnmLiquidGlass.enabled) {
+      return WnmLiquidGlass.capsule(
+        radius: 24,
+        interactiveStretch: true,
+        child: child,
+      );
+    }
     if (LaniAppleGlass.paneAllowed(context)) {
       return LaniAppleGlassPane(
         borderRadius: LaniAppleGlass.capsule,
@@ -325,25 +333,28 @@ class _RoundIcon extends StatelessWidget {
     );
     // copyWith(borderRadius: null) does not clear the radius — a circle
     // built that way paints with both and spams the framework assert.
-    final decoration = LaniAppleGlass.paneAllowed(context)
-        ? null
-        : BoxDecoration(
-            shape: BoxShape.circle,
-            color: scheme.surfaceContainerLowest,
-            boxShadow: LaniSurfaces.elevationSoft,
-          );
+    Widget chrome;
+    if (WnmLiquidGlass.enabled) {
+      chrome = WnmLiquidGlass.circle(interactiveStretch: true, child: glyph);
+    } else if (LaniAppleGlass.paneAllowed(context)) {
+      chrome = LaniAppleGlassPane(
+        borderRadius: LaniAppleGlass.capsule,
+        interactive: true,
+        child: glyph,
+      );
+    } else {
+      chrome = DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: scheme.surfaceContainerLowest,
+          boxShadow: LaniSurfaces.elevationSoft,
+        ),
+        child: glyph,
+      );
+    }
     return Tooltip(
       message: tooltip,
-      child: LaniLiquidPress(
-        onTap: onTap,
-        child: decoration == null
-            ? LaniAppleGlassPane(
-                borderRadius: LaniAppleGlass.capsule,
-                interactive: true,
-                child: glyph,
-              )
-            : DecoratedBox(decoration: decoration, child: glyph),
-      ),
+      child: LaniLiquidPress(onTap: onTap, child: chrome),
     );
   }
 }

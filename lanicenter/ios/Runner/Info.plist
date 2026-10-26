@@ -4,6 +4,11 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- liquid_glass_renderer: full refraction needs Flutter GPU + Impeller -->
+	<key>FLTEnableFlutterGPU</key>
+	<true/>
+	<key>FLTEnableWideGamut</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

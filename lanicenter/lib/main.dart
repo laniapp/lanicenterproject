@@ -30,7 +30,9 @@ import 'package:lanicenter/widgets/buyer_desktop_chrome.dart';
 import 'package:lanicenter/widgets/lani_system_back.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
+import 'package:lanicenter/widgets/native_glass/wnm_liquid_glass.dart';
 import 'package:lanicenter/core/io_compat.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 Future<void> main() async {
   await runZonedGuarded(
@@ -39,8 +41,12 @@ Future<void> main() async {
       // Real Apple Liquid Glass on iOS 26+ only (fresnel / native UiKitView).
       // Android: solid Lani design — no Impeller "fake liquid glass" wrap.
       await Fresnel.ensureInitialized();
-      // Probe Runner SwiftUI glass independently — unlocks NativeGlassTabBar +
-      // LaniAppleGlass panes when Fresnel is slow/false on Simulator.
+      // whynotmake-it liquid_glass_renderer (Impeller + Flutter GPU).
+      if (WnmLiquidGlass.enabled) {
+        await LiquidGlass.precache();
+      }
+      // Probe Runner SwiftUI glass independently — unlocks Fresnel panes when
+      // WNM is off / FakeGlass-only.
       if (!kIsWeb && Platform.isIOS) {
         final native = await LiquidGlassChannel.isLiquidGlassAvailable();
         LaniImpellerGlassGate.nativeGlassOverride =
@@ -89,7 +95,7 @@ Future<void> main() async {
         print('[Lani] API_BASE=${ApiConstants.baseUrl}');
         // ignore: avoid_print
         print(
-          '[Lani] glass=${LaniLiquidGlassGate.debugLabel} '
+          '[Lani] glass=${WnmLiquidGlass.enabled ? 'wnm-liquid-glass-renderer' : LaniLiquidGlassGate.debugLabel} '
           'fresnelNative=${Fresnel.capabilities.hasNativeGlass} '
           'nativeOverride=${LaniImpellerGlassGate.nativeGlassOverride} '
           'impeller=${Fresnel.capabilities.hasImpeller}',

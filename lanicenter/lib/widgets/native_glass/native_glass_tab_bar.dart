@@ -3,18 +3,15 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:fresnel/fresnel.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
-import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/wnm_liquid_glass.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 /// Shell bottom nav.
 ///
-/// - **iOS 26+:** Fresnel [GlassTabBar] — Flutter counterpart of SwiftUI’s
-///   liquid-glass `TabView` dock (jelly capsule that refracts feed content).
-///   Native `UiKitView` glass cannot sample Flutter pixels behind it, so it
-///   looked “missing”; Fresnel glass samples the scene correctly.
-/// - **Android / older iOS:** solid [LaniFabNav] (Material 3 / Lani design).
+/// - **iOS / Impeller:** [liquid_glass_renderer] jelly capsule (iOS 27-style).
+/// - **Fallback:** solid [LaniFabNav] (web / forced off).
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,
@@ -58,17 +55,19 @@ class NativeGlassTabBar extends StatelessWidget {
   bool get _useJellyGlass {
     if (forceFlutterFallback || kIsWeb) return false;
     try {
-      if (!Platform.isIOS) return false;
+      if (!(Platform.isIOS || Platform.isAndroid || Platform.isMacOS)) {
+        return false;
+      }
     } catch (_) {
       return false;
     }
-    return LaniLiquidGlassGate.useRealAppleGlass;
+    return WnmLiquidGlass.enabled;
   }
 
   @override
   Widget build(BuildContext context) {
     if (_useJellyGlass) {
-      return _FresnelJellyTabBar(
+      return _WnmJellyTabBar(
         selectedIndex: selectedIndex,
         cartCount: cartCount,
         wishlistCount: wishlistCount,
@@ -90,8 +89,8 @@ class NativeGlassTabBar extends StatelessWidget {
   }
 }
 
-class _FresnelJellyTabBar extends StatelessWidget {
-  const _FresnelJellyTabBar({
+class _WnmJellyTabBar extends StatelessWidget {
+  const _WnmJellyTabBar({
     required this.selectedIndex,
     required this.cartCount,
     required this.wishlistCount,
@@ -109,124 +108,121 @@ class _FresnelJellyTabBar extends StatelessWidget {
   final Color accentColor;
   final bool classified;
 
-  List<GlassTab> get _tabs {
+  List<_TabSpec> get _tabs {
     final l = labels;
     if (classified) {
       return [
-        GlassTab(
-          icon: const GlassSymbol('house', fallback: FLucideIcons.house),
-          selectedIcon: const GlassSymbol(
-            'house.fill',
-            fallback: FLucideIcons.house,
-          ),
-          label: l.home,
-        ),
-        GlassTab(
-          icon: const GlassSymbol('play.rectangle', fallback: FLucideIcons.play),
-          selectedIcon: const GlassSymbol(
-            'play.rectangle.fill',
-            fallback: FLucideIcons.play,
-          ),
-          label: l.videos,
-        ),
-        GlassTab(
-          icon: const GlassSymbol('plus.circle', fallback: FLucideIcons.plus),
-          selectedIcon: const GlassSymbol(
-            'plus.circle.fill',
-            fallback: FLucideIcons.plus,
-          ),
-          label: l.sell,
-        ),
-        GlassTab(
-          icon: const GlassSymbol('heart', fallback: FLucideIcons.heart),
-          selectedIcon: const GlassSymbol(
-            'heart.fill',
-            fallback: FLucideIcons.heart,
-          ),
-          label: l.wishlist,
-        ),
-        GlassTab(
-          icon: const GlassSymbol('person', fallback: FLucideIcons.user),
-          selectedIcon: const GlassSymbol(
-            'person.fill',
-            fallback: FLucideIcons.userRound,
-          ),
-          label: l.profile,
-        ),
+        _TabSpec(l.home, Icons.home_rounded),
+        _TabSpec(l.videos, Icons.play_circle_outline_rounded),
+        _TabSpec(l.sell, Icons.add_circle_outline_rounded),
+        _TabSpec(l.wishlist, Icons.favorite_border_rounded, badge: wishlistCount),
+        _TabSpec(l.profile, Icons.person_outline_rounded),
       ];
     }
     return [
-      GlassTab(
-        icon: const GlassSymbol('house', fallback: FLucideIcons.house),
-        selectedIcon: const GlassSymbol(
-          'house.fill',
-          fallback: FLucideIcons.house,
-        ),
-        label: l.home,
-      ),
-      GlassTab(
-        icon: const GlassSymbol(
-          'square.grid.2x2',
-          fallback: FLucideIcons.layoutGrid,
-        ),
-        selectedIcon: const GlassSymbol(
-          'square.grid.2x2.fill',
-          fallback: FLucideIcons.layoutDashboard,
-        ),
-        label: l.categories,
-      ),
-      GlassTab(
-        icon: const GlassSymbol('tag', fallback: FLucideIcons.badgePercent),
-        selectedIcon: const GlassSymbol(
-          'tag.fill',
-          fallback: FLucideIcons.badgePercent,
-        ),
-        label: l.deals,
-      ),
-      GlassTab(
-        icon: Badge(
-          isLabelVisible: cartCount > 0,
-          label: Text(cartCount > 99 ? '99+' : '$cartCount'),
-          child: const GlassSymbol('cart', fallback: FLucideIcons.shoppingCart),
-        ),
-        selectedIcon: Badge(
-          isLabelVisible: cartCount > 0,
-          label: Text(cartCount > 99 ? '99+' : '$cartCount'),
-          child: const GlassSymbol(
-            'cart.fill',
-            fallback: FLucideIcons.shoppingBag,
-          ),
-        ),
-        label: l.cart,
-      ),
-      GlassTab(
-        icon: const GlassSymbol('person', fallback: FLucideIcons.user),
-        selectedIcon: const GlassSymbol(
-          'person.fill',
-          fallback: FLucideIcons.userRound,
-        ),
-        label: l.profile,
-      ),
+      _TabSpec(l.home, Icons.home_rounded),
+      _TabSpec(l.categories, Icons.grid_view_rounded),
+      _TabSpec(l.deals, Icons.local_offer_outlined),
+      _TabSpec(l.cart, Icons.shopping_cart_outlined, badge: cartCount),
+      _TabSpec(l.profile, Icons.person_outline_rounded),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
-    final index = selectedIndex.clamp(0, _tabs.length - 1);
-    // Apple HIG: liquid glass capsule dock floating over content.
-    return GlassTabBar(
-      tabs: _tabs,
-      currentIndex: index,
-      onTabSelected: (i) {
-        HapticFeedback.selectionClick();
-        onSelect(i);
-      },
-      minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
-      glass: Glass.regular.interactive(),
-      shape: GlassShape.capsule,
+    final brightness = Theme.of(context).brightness;
+    final tabs = _tabs;
+    final index = selectedIndex.clamp(0, tabs.length - 1);
+
+    return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottom + 10),
-      spacing: 8,
+      child: LiquidGlassLayer(
+        settings: WnmLiquidGlass.settings(brightness, tint: 0.4),
+        defaultAppearance: WnmLiquidGlass.appearance(
+          brightness,
+          tint: accentColor,
+        ),
+        child: LiquidGlass(
+          shape: const LiquidRoundedSuperellipse(borderRadius: 34),
+          shadows: WnmLiquidGlass.dockShadows,
+          child: SizedBox(
+            height: NativeGlassTabBar.barHeight,
+            child: Row(
+              children: [
+                for (var i = 0; i < tabs.length; i++)
+                  Expanded(
+                    child: _TabButton(
+                      spec: tabs[i],
+                      selected: i == index,
+                      accent: accentColor,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onSelect(i);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabSpec {
+  const _TabSpec(this.label, this.icon, {this.badge = 0});
+  final String label;
+  final IconData icon;
+  final int badge;
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({
+    required this.spec,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final _TabSpec spec;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? accent
+        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Badge(
+              isLabelVisible: spec.badge > 0,
+              label: Text(spec.badge > 99 ? '99+' : '${spec.badge}'),
+              child: Icon(spec.icon, size: 22, color: color),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              spec.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
