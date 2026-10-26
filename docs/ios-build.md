@@ -1,5 +1,15 @@
 # iOS builds without a Mac (GitHub Actions + Sideloadly / Codemagic / TestFlight)
 
+## Fastest local run (Mac)
+
+| Target | Command | Speed |
+|--------|---------|-------|
+| **Physical iPhone** | `cd lanicenter && ./scripts/run-ios-release.sh` | True **release** (AOT) — only way to feel ship performance on iOS |
+| **iOS Simulator** | `flutter run -d <sim>` | **Debug only** — Flutter rejects `--release` / `--profile` on Simulator |
+| **macOS desktop** | `flutter run --release -d macos` | AOT on Mac (UI differs; good for “is the app fast?”) |
+
+Debug on Simulator will always feel heavier (JIT + asserts). That is a Flutter tooling limit, not a Lani bug.
+
 ## Bundle IDs
 
 | App | Folder | Bundle ID |

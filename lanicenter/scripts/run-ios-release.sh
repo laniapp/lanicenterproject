@@ -1,44 +1,66 @@
 #!/usr/bin/env bash
-# Fast buyer run for iOS.
-# - Simulator: --profile (AOT; Flutter rejects --release on Simulator)
-# - Physical iPhone: --release (true ship binary)
+# Fastest buyer iOS experience.
+#
+# IMPORTANT: Flutter does NOT support --release or --profile on the iOS
+# Simulator (tooling limitation). True ship speed needs a physical iPhone:
+#
+#   ./scripts/run-ios-release.sh
+#
+# Simulator stays on optimized debug (still includes our release image-cache
+# and network fixes when kReleaseMode is false). For AOT on Mac desktop:
+#   flutter run --release -d macos
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DEVICE="${1:-}"
-MODE="${2:-}"
+echo "Checking for a physical iPhone…"
+# Give wireless devices a moment to appear
+DEVICES_JSON="$(flutter devices --machine 2>/dev/null || echo '[]')"
+PHYS="$(python3 - <<'PY' "$DEVICES_JSON"
+import json,sys
+raw=sys.argv[1] if len(sys.argv)>1 else '[]'
+try: data=json.loads(raw)
+except Exception: data=[]
+for d in data:
+  if d.get('targetPlatform')!='ios': continue
+  if d.get('emulator') is True: continue
+  # simulator ids are UUIDs; physical have different id shapes / emulator false
+  if d.get('emulator') is False or d.get('isEmulator') is False:
+    print(d.get('id','')); break
+  # Some tool versions only set platform
+  cat=(d.get('category') or '')
+  name=(d.get('name') or '')
+  if 'simulator' not in name.lower() and d.get('id'):
+    # skip if id looks like simctl UUID already listed as emulator
+    pass
+print('')
+PY
+)" || true
 
-BOOT_UDID="$(xcrun simctl list devices booted 2>/dev/null | awk -F'[()]' '/Booted/{print $2; exit}' || true)"
-
-if [[ -z "$DEVICE" ]]; then
-  if [[ -n "$BOOT_UDID" ]]; then
-    DEVICE="$BOOT_UDID"
-  else
-    DEVICE="$(flutter devices 2>/dev/null | awk '/•/{print $NF}' | head -1 || true)"
-  fi
+# Fallback parse of flutter devices text
+if [[ -z "${PHYS// }" ]]; then
+  PHYS="$(flutter devices 2>/dev/null | awk -F'•' '
+    /ios/ && $0 !~ /simulator/ && $0 !~ /Simulator/ {
+      gsub(/^[ \t]+|[ \t]+$/,"",$2); print $2; exit
+    }')"
 fi
 
-if [[ -z "$DEVICE" ]]; then
-  echo "No iOS device/simulator found. Boot Simulator or plug in an iPhone."
-  exit 1
+if [[ -n "${PHYS// }" ]]; then
+  echo "→ Physical device $PHYS — flutter run --release"
+  exec flutter run --release -d "$PHYS"
 fi
 
-is_sim=0
-if [[ -n "$BOOT_UDID" && "$DEVICE" == "$BOOT_UDID" ]]; then
-  is_sim=1
+echo
+echo "No physical iPhone connected."
+echo "Flutter cannot run --release / --profile on the iOS Simulator."
+echo
+echo "Options:"
+echo "  1) Plug in an iPhone (Developer Mode + trust) then re-run this script"
+echo "  2) Feel AOT speed on Mac:  flutter run --release -d macos"
+echo "  3) Keep Simulator:         flutter run -d <sim-udid>   (debug only)"
+echo
+BOOT="$(xcrun simctl list devices booted 2>/dev/null | awk -F'[()]' '/Booted/{print $2; exit}' || true)"
+if [[ -n "$BOOT" ]]; then
+  echo "Booted Simulator $BOOT — starting optimized debug…"
+  exec flutter run -d "$BOOT"
 fi
-# Flutter device ids for sims are UDIDs; physical often look different
-if flutter devices 2>/dev/null | grep -F "$DEVICE" | grep -qi simulator; then
-  is_sim=1
-fi
-
-if [[ -z "$MODE" ]]; then
-  if [[ "$is_sim" -eq 1 ]]; then
-    MODE=profile
-  else
-    MODE=release
-  fi
-fi
-
-echo "→ flutter run --$MODE -d $DEVICE"
-exec flutter run "--$MODE" -d "$DEVICE"
+exit 1
