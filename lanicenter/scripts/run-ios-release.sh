@@ -8,7 +8,8 @@
 #
 # Simulator stays on optimized debug (still includes our release image-cache
 # and network fixes when kReleaseMode is false). For AOT on Mac desktop:
-#   flutter run --release -d macos
+#   flutter build macos --release && open build/macos/Build/Products/Release/lanicenter.app
+#   (flutter config --enable-macos-arm64-only if Xcode dual-arch crashes)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

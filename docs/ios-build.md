@@ -8,7 +8,7 @@ You are on a Mac with Xcode — **build and run locally**. GitHub Actions / Side
 |--------|---------|-------|
 | **Physical iPhone** | `cd lanicenter && flutter run --release` | True ship speed (AOT). Plug in + trust the phone. |
 | **iOS Simulator** | `cd lanicenter && flutter run` | Flutter only allows **debug** on Simulator (not a Lani limit). |
-| **macOS desktop** | `cd lanicenter && flutter run --release -d macos` | Local AOT check without a phone. |
+| **macOS desktop** | `cd lanicenter && flutter build macos --release && open build/macos/Build/Products/Release/lanicenter.app` | Local AOT. Use `flutter config --enable-macos-arm64-only` if Xcode crashes on dual-arch. |
 | **Release archive** | `cd lanicenter && flutter build ios --release` | Local Xcode/IPA path — no GitHub. |
 
 Helper: `lanicenter/scripts/run-ios-release.sh` (uses a connected iPhone for `--release`, else Simulator debug).
