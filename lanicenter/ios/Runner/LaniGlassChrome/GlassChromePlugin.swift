@@ -42,6 +42,17 @@ enum GlassChromePlugin {
         // should keep system sheet Liquid Glass (iOS 26+) when available.
         GlassSheetHost.preferSystemGlassChrome = true
         result(nil)
+      case "showTabBarOverlay":
+        GlassTabBarOverlay.show(args: call.arguments) { index in
+          channel.invokeMethod("onTabSelect", arguments: ["index": index])
+        }
+        result(nil)
+      case "updateTabBarOverlay":
+        GlassTabBarOverlay.update(args: call.arguments)
+        result(nil)
+      case "hideTabBarOverlay":
+        GlassTabBarOverlay.hide()
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }

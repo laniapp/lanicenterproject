@@ -2,6 +2,7 @@ import Flutter
 import SwiftUI
 import UIKit
 
+/// Kept for lab / spike embeds; production dock uses [GlassTabBarOverlay].
 final class GlassTabBarFactory: NSObject, FlutterPlatformViewFactory {
   private let messenger: FlutterBinaryMessenger
 
@@ -95,7 +96,7 @@ struct GlassTabBarModel {
   }
 }
 
-/// Native SwiftUI jelly dock — Apple Liquid Glass capsule + SF Symbols.
+/// Native SwiftUI Liquid Glass dock — capsule + SF Symbols (no M3 selection pill).
 struct GlassTabBarRoot: View {
   let model: GlassTabBarModel
   let onSelect: (Int) -> Void
@@ -117,12 +118,13 @@ struct GlassTabBarRoot: View {
         tabButton(index: index)
       }
     }
-    .padding(.horizontal, 6)
-    .padding(.vertical, 6)
+    .padding(.horizontal, 10)
+    .padding(.vertical, 8)
     .frame(maxWidth: .infinity)
-    .frame(height: 62)
+    .frame(minHeight: 62)
     .laniChromeGlass(shape: .capsule, interactive: true)
-    .padding(.horizontal, 4)
+    .padding(.horizontal, 16)
+    .padding(.bottom, 10)
     .environment(\.layoutDirection, model.rtl ? .rightToLeft : .leftToRight)
   }
 
@@ -133,14 +135,15 @@ struct GlassTabBarRoot: View {
     let badge = index < model.badges.count ? model.badges[index] : 0
 
     return Button {
+      UIImpactFeedbackGenerator(style: .light).impactOccurred()
       onSelect(index)
     } label: {
-      VStack(spacing: 2) {
+      VStack(spacing: 3) {
         ZStack(alignment: .topTrailing) {
           Image(systemName: icon)
-            .font(.system(size: 20, weight: .semibold))
+            .font(.system(size: 22, weight: .semibold))
             .symbolRenderingMode(.hierarchical)
-            .frame(width: 28, height: 28)
+            .frame(height: 26)
           if badge > 0 {
             Text(badge > 99 ? "99+" : "\(badge)")
               .font(.system(size: 9, weight: .bold))
@@ -154,21 +157,14 @@ struct GlassTabBarRoot: View {
         Text(label)
           .font(.system(size: 10, weight: .semibold))
           .lineLimit(1)
-          .minimumScaleFactor(0.6)
+          .minimumScaleFactor(0.55)
       }
-      .foregroundStyle(selected ? model.accent : Color.primary.opacity(0.78))
+      // System tab bars tint the glyph — no filled M3 indicator blob.
+      .foregroundStyle(selected ? model.accent : Color.primary.opacity(0.75))
       .frame(maxWidth: .infinity)
-      .padding(.vertical, 6)
-      .padding(.horizontal, 2)
-      .background {
-        if selected {
-          Capsule()
-            .fill(model.accent.opacity(0.16))
-            .padding(.horizontal, 2)
-        }
-      }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? [.isSelected] : [])
   }
 }

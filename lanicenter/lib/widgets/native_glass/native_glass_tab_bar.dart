@@ -5,14 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 
 /// Shell bottom nav.
 ///
-/// - **iOS 26+:** SwiftUI Liquid Glass capsule via [UiKitView]
-///   (`com.lanicenter.app/glass_tab_bar`).
-/// - **Android / older iOS:** stock Material 3 [LaniFabNav] (`NavigationBar`).
-///   Never Flutter shader / FakeGlass docks.
+/// - **iOS 26+:** real SwiftUI Liquid Glass **overlay** above Flutter (not
+///   UiKitView — platform views cannot sample Flutter pixels → fake milky bar).
+/// - **Android / older iOS:** Material 3 [LaniFabNav].
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,
@@ -66,7 +66,7 @@ class NativeGlassTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (_useNativeSwiftUi) {
-      return _SwiftUiGlassTabBar(
+      return _SwiftUiGlassTabBarOverlay(
         selectedIndex: selectedIndex,
         cartCount: cartCount,
         wishlistCount: wishlistCount,
@@ -88,8 +88,9 @@ class NativeGlassTabBar extends StatelessWidget {
   }
 }
 
-class _SwiftUiGlassTabBar extends StatefulWidget {
-  const _SwiftUiGlassTabBar({
+/// Transparent layout spacer; real glass paints in a native overlay.
+class _SwiftUiGlassTabBarOverlay extends StatefulWidget {
+  const _SwiftUiGlassTabBarOverlay({
     required this.selectedIndex,
     required this.cartCount,
     required this.wishlistCount,
@@ -108,12 +109,11 @@ class _SwiftUiGlassTabBar extends StatefulWidget {
   final bool classified;
 
   @override
-  State<_SwiftUiGlassTabBar> createState() => _SwiftUiGlassTabBarState();
+  State<_SwiftUiGlassTabBarOverlay> createState() =>
+      _SwiftUiGlassTabBarOverlayState();
 }
 
-class _SwiftUiGlassTabBarState extends State<_SwiftUiGlassTabBar> {
-  MethodChannel? _channel;
-
+class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> {
   List<String> get _labelList {
     final l = widget.labels;
     if (widget.classified) {
@@ -146,43 +146,39 @@ class _SwiftUiGlassTabBarState extends State<_SwiftUiGlassTabBar> {
       };
 
   @override
-  void didUpdateWidget(covariant _SwiftUiGlassTabBar oldWidget) {
+  void initState() {
+    super.initState();
+    LiquidGlassChannel.bindTabSelectHandler((i) {
+      HapticFeedback.selectionClick();
+      widget.onSelect(i);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      LiquidGlassChannel.showTabBarOverlay(_params(context));
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _SwiftUiGlassTabBarOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _channel?.invokeMethod<void>('update', _params(context));
+    LiquidGlassChannel.bindTabSelectHandler((i) {
+      HapticFeedback.selectionClick();
+      widget.onSelect(i);
+    });
+    LiquidGlassChannel.updateTabBarOverlay(_params(context));
+  }
+
+  @override
+  void dispose() {
+    LiquidGlassChannel.hideTabBarOverlay();
+    LiquidGlassChannel.bindTabSelectHandler(null);
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 8),
-      child: SizedBox(
-        height: NativeGlassTabBar.barHeight,
-        child: UiKitView(
-          viewType: 'com.lanicenter.app/glass_tab_bar',
-          creationParams: _params(context),
-          creationParamsCodec: const StandardMessageCodec(),
-          onPlatformViewCreated: (id) {
-            _channel =
-                MethodChannel('com.lanicenter.app/liquid_glass_tab_$id');
-            _channel!.setMethodCallHandler((call) async {
-              if (call.method == 'onSelect') {
-                final args = call.arguments;
-                int? index;
-                if (args is Map) {
-                  final raw = args['index'];
-                  if (raw is int) index = raw;
-                  if (raw is num) index = raw.toInt();
-                }
-                if (index != null) {
-                  HapticFeedback.selectionClick();
-                  widget.onSelect(index);
-                }
-              }
-            });
-          },
-        ),
-      ),
-    );
+    // Spacer only — native overlay draws the real glass dock.
+    return SizedBox(height: NativeGlassTabBar.barHeight + bottom + 10);
   }
 }
