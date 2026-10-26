@@ -449,8 +449,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         padding: EdgeInsets.zero,
         viewPadding: EdgeInsets.zero,
       );
-      // Floating jelly dock: feed scrolls under Fresnel GlassTabBar.
-      // GlassScrollScope drives tabBarMinimizeBehavior (Apple TabView).
+      // Floating WNM LoupeTabBar: feed must paint under the dock so the
+      // capsule can refract it (empty canvas = milky flat glass).
       shell = GlassScrollScope(
         state: _glassScroll,
         child: Stack(
@@ -472,6 +472,28 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
                     ),
                   ),
                 ],
+              ),
+            ),
+            // Soft color under the dock so refraction/glint read on empty pages.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: navReserve + 48,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        LaniOcean.canvas.withValues(alpha: 0),
+                        LaniOcean.primary.withValues(alpha: 0.10),
+                        LaniOcean.primary.withValues(alpha: 0.18),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
             Positioned(

@@ -12,9 +12,9 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 /// Shell bottom nav.
 ///
-/// - **iOS / Impeller + Flutter GPU:** real [LoupeTabBar] jelly from
-///   `liquid_glass_renderer`’s example (blend capsule + loupe platter).
-/// - **Fallback:** solid [LaniFabNav].
+/// Real jelly: vendored [LoupeTabBar] inside one [LiquidGlassLayer] +
+/// [LiquidGlassBlendGroup] (liquid_glass_renderer example). Forced LTR layout
+/// math with RTL-reversed tabs so the loupe tracks the visible icons.
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,
@@ -92,8 +92,6 @@ class NativeGlassTabBar extends StatelessWidget {
   }
 }
 
-/// One [LiquidGlassLayer] + [LiquidGlassBlendGroup] + [LoupeTabBar] —
-/// the real iOS 27 jelly from the package example.
 class _WnmLoupeDock extends StatelessWidget {
   const _WnmLoupeDock({
     required this.selectedIndex,
@@ -113,7 +111,7 @@ class _WnmLoupeDock extends StatelessWidget {
   final Color accentColor;
   final bool classified;
 
-  List<BottomBarTab> get _tabs {
+  List<BottomBarTab> _logicalTabs() {
     final l = labels;
     if (classified) {
       return [
@@ -126,7 +124,10 @@ class _WnmLoupeDock extends StatelessWidget {
     }
     return [
       BottomBarTab(icon: CupertinoIcons.house_fill, label: l.home),
-      BottomBarTab(icon: CupertinoIcons.square_grid_2x2_fill, label: l.categories),
+      BottomBarTab(
+        icon: CupertinoIcons.square_grid_2x2_fill,
+        label: l.categories,
+      ),
       BottomBarTab(icon: CupertinoIcons.tag_fill, label: l.deals),
       BottomBarTab(icon: CupertinoIcons.cart_fill, label: l.cart),
       BottomBarTab(icon: CupertinoIcons.person_fill, label: l.profile),
@@ -137,15 +138,20 @@ class _WnmLoupeDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
     final brightness = Theme.of(context).brightness;
-    final tabs = _tabs;
-    final index = selectedIndex.clamp(0, tabs.length - 1);
+    final logical = _logicalTabs();
+    final index = selectedIndex.clamp(0, logical.length - 1);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // LoupeTabBar slot math is LTR-only. Keep Home on the trailing edge in RTL
+    // by reversing the tab list under an LTR Directionality.
+    final tabs = rtl ? logical.reversed.toList() : logical;
+    final visualIndex = rtl ? (logical.length - 1 - index) : index;
     final fake = !ImageFilter.isShaderFilterSupported;
 
     if (kDebugMode) {
       // ignore: avoid_print
       print(
-        '[Lani] wnm-dock fake=$fake '
-        'shaderFilters=${ImageFilter.isShaderFilterSupported}',
+        '[Lani] wnm-dock fake=$fake shaderFilters='
+        '${ImageFilter.isShaderFilterSupported} rtl=$rtl',
       );
     }
 
@@ -155,28 +161,34 @@ class _WnmLoupeDock extends StatelessWidget {
         primaryColor: accentColor,
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, bottom + 10),
-        child: LiquidGlassLayer(
-          settings: LiquidGlassSettings.ios27Regular(
-            brightness: brightness,
-            tintAmount: 0.45,
-          ),
-          defaultAppearance: LiquidGlassAppearance.ios27Regular(
-            brightness: brightness,
-            tint: accentColor.withValues(alpha: 0.18),
-          ),
-          fake: fake,
-          child: LiquidGlassBlendGroup(
-            blend: 5,
-            child: LoupeTabBar(
-              tabs: tabs,
-              selectedIndex: index,
-              onSelected: onSelect,
-              tint: accentColor,
-              tintBrightness: brightness,
-              fake: fake,
-              shadows: WnmLiquidGlass.dockShadows,
-              height: NativeGlassTabBar.barHeight,
+        padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 8),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: LiquidGlassLayer(
+            // Clear-leaning regular glass so the feed refracts through the rim
+            // (milky tintAmount washed out the jelly in the CleanShot).
+            settings: LiquidGlassSettings.ios27Regular(
+              brightness: brightness,
+              tintAmount: 0.12,
+            ),
+            defaultAppearance: LiquidGlassAppearance.ios27Regular(
+              brightness: brightness,
+            ),
+            fake: fake,
+            child: LiquidGlassBlendGroup(
+              blend: 5,
+              child: LoupeTabBar(
+                tabs: tabs,
+                selectedIndex: visualIndex,
+                onSelected: (i) {
+                  onSelect(rtl ? logical.length - 1 - i : i);
+                },
+                tint: accentColor,
+                tintBrightness: brightness,
+                fake: fake,
+                shadows: WnmLiquidGlass.dockShadows,
+                height: NativeGlassTabBar.barHeight,
+              ),
             ),
           ),
         ),
