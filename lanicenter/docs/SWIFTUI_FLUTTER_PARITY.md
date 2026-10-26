@@ -3,20 +3,13 @@
 Pure SwiftUI spike lives in `ios/Runner/LaniSwiftUITest/` (launch: `./scripts/run-swiftui-test.sh`).  
 **Production buyer app is Flutter.**
 
-## Glass stack (trial order)
+## Glass stack
 
-1. **`liquid_glass_renderer`** ([whynotmake-it](https://github.com/whynotmake-it/flutter_liquid_glass/tree/main/packages/liquid_glass_renderer)) — Impeller + Flutter GPU (`FLTEnableFlutterGPU`). iOS 27-style refraction / frost / glint. See `wnm_liquid_glass.dart` + `NativeGlassTabBar`.
-2. **Fresnel** — fallback Apple-native glass panes when WNM is off.
-3. **Solid Lani / M3** — Android/web when neither path applies.
-
-| Surface | Flutter |
-|---------|---------|
-| Jelly dock | `LiquidGlassLayer` + capsule in `native_glass_tab_bar.dart` |
-| Search / bell | `WnmLiquidGlass.capsule` / `.circle` |
-| Category wells | `WnmLiquidGlass.circle` |
-| Product cards | `WnmLiquidGlass.rounded` |
-
-Run with GPU (also set in `Info.plist`):
+1. **Dock (real jelly):** vendored `LoupeTabBar` from the
+   [`liquid_glass_renderer` example](https://github.com/whynotmake-it/flutter_liquid_glass/tree/main/packages/liquid_glass_renderer/example/lib/bottom_bar)
+   — `LiquidGlassLayer` + `LiquidGlassBlendGroup` + loupe platter. Needs Impeller + Flutter GPU.
+2. **In-content panes:** Fresnel `LaniAppleGlassPane` (or solid Lani). Do **not** stack many
+   independent `LiquidGlass.auto` layers over the feed — that kills refraction and FPS.
 
 ```bash
 cd lanicenter

@@ -9,7 +9,6 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/providers/app_providers.dart';
-import 'package:lanicenter/widgets/native_glass/wnm_liquid_glass.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 
@@ -50,8 +49,7 @@ class ProductCard extends ConsumerWidget {
     final canAdd =
         onAddToCart != null && product.inStock && product.isAvailable;
 
-    final glassCard =
-        WnmLiquidGlass.enabled || LaniAppleGlass.paneAllowed(context);
+    final glassCard = LaniAppleGlass.paneAllowed(context);
     final image = Stack(
       fit: StackFit.expand,
       children: [
@@ -211,36 +209,27 @@ class ProductCard extends ConsumerWidget {
           );
     final scheme = Theme.of(context).colorScheme;
     // iOS 26+: the card is the glass. Android keeps the opaque M3 card.
-    final clipped = ClipRRect(
-      borderRadius: radius,
-      clipBehavior: Clip.antiAlias,
-      child: column,
-    );
-    final Widget chrome;
-    if (WnmLiquidGlass.enabled) {
-      chrome = WnmLiquidGlass.rounded(
-        radius: LaniSpace.radiusMd,
-        child: clipped,
-      );
-    } else if (LaniAppleGlass.paneAllowed(context)) {
-      chrome = LaniAppleGlassPane(
-        borderRadius: radius,
-        interactive: true,
-        child: clipped,
-      );
-    } else {
-      chrome = DecoratedBox(
-        decoration: LaniSurfaces.cardM3(scheme),
-        child: ClipRRect(
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: ColoredBox(
-            color: scheme.surfaceContainerLowest,
-            child: column,
-          ),
-        ),
-      );
-    }
+    final Widget chrome = glassCard
+        ? LaniAppleGlassPane(
+            borderRadius: radius,
+            interactive: true,
+            child: ClipRRect(
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: column,
+            ),
+          )
+        : DecoratedBox(
+            decoration: LaniSurfaces.cardM3(scheme),
+            child: ClipRRect(
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: ColoredBox(
+                color: scheme.surfaceContainerLowest,
+                child: column,
+              ),
+            ),
+          );
 
     return Semantics(
       button: true,
