@@ -4,9 +4,7 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<!-- liquid_glass_renderer: full refraction needs Flutter GPU + Impeller -->
-	<key>FLTEnableFlutterGPU</key>
-	<true/>
+	<!-- Wide gamut helps SwiftUI Liquid Glass glint on capable displays -->
 	<key>FLTEnableWideGamut</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
