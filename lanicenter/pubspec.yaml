@@ -71,7 +71,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - .env
+    # Public config only. Do not list gitignored `.env` — a fresh clone has no
+    # `.env`, and Flutter fails the iOS/Android asset bundle
+    # ("No file or variants found for asset: .env").
+    - .env.example
     - assets/l10n/
     - assets/brand/logo-mark.png
     - assets/brand/logo-mark-sm.png

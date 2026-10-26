@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Secure storefront API — never embed org API keys (sk_…) in the app.
-/// Hosts / URLs from project-root `.env` only (see `.env.example`).
+/// Hosts / URLs from bundled `.env.example` (public config; see that file).
 /// Apps talk to the public HTTPS API only — no DB / filesystem paths.
 class ApiConstants {
   ApiConstants._();
@@ -31,7 +31,7 @@ class ApiConstants {
     );
     if (fromEnv.isEmpty) {
       // Prefer shipping a working production API over crashing cold starts
-      // (missing asset `.env` in some cloud emulator packages).
+      // (dotenv not loaded, or empty API_BASE in `.env.example`).
       return productionApiBase;
     }
     final uri = Uri.tryParse(fromEnv);

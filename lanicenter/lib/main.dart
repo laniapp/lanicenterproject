@@ -42,7 +42,8 @@ Future<void> main() async {
       PaintingBinding.instance.imageCache.maximumSizeBytes = 96 << 20; // 96 MB
       // Clean URLs on lanicenter.com (/product/123 instead of /#/product/123).
       usePathUrlStrategy();
-      await dotenv.load(fileName: '.env');
+      // Public hosts only. `.env` is gitignored and is not an asset.
+      await dotenv.load(fileName: '.env.example');
       await DesktopWindow.init(title: 'Lani Center');
       // Phone-portrait only on mobile; desktop stays free to resize.
       if (!isDesktopOs) {

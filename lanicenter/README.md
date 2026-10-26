@@ -20,7 +20,15 @@ Download: `https://lanicenter.com/download/apk`
 
 ## Config
 
-Public keys live in `.env` (API host, legal URLs, WhatsApp). Secrets stay on the server. Live support uses `/api/support/chat/*` (no Chatwoot website token in the APK).
+Public config is bundled from `.env.example` (API host, legal URLs, WhatsApp). That file is safe to commit. Secrets stay on the server. Do not add `.env` as a Flutter asset — it is gitignored, and a missing file fails the iOS simulator bundle step. No copy step is required for a fresh clone.
+
+To point a debug run at another API:
+
+```bash
+flutter run --dart-define=API_BASE=http://127.0.0.1:3000
+```
+
+Live support uses `/api/support/chat/*` (no Chatwoot website token in the APK).
 
 ## Store listing
 
