@@ -12,7 +12,9 @@ fi
 
 BUNDLE_ID="com.lanicenter.app"
 echo "→ Enabling SwiftUI test flag on Simulator $BOOT"
+echo "   (clear with: xcrun simctl spawn $BOOT defaults delete $BUNDLE_ID lani.swiftui.test)"
 xcrun simctl spawn "$BOOT" defaults write "$BUNDLE_ID" lani.swiftui.test -bool true
 
 echo "→ Building & running (SceneDelegate swaps to pure SwiftUI)"
+echo "   For production Flutter glass: delete the flag, then flutter run"
 exec flutter run -d "$BOOT"

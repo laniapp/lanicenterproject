@@ -310,12 +310,13 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           );
           // iOS 26+: fresnel still hosts native Apple glass for other chrome.
           if (LaniLiquidGlassGate.useRealAppleGlass) {
+            // Match SwiftUI Liquid Glass feel (jelly dock + refracting panes).
             body = FresnelScope(
               path: GlassRenderPath.auto,
               theme: FresnelThemeData.light().copyWith(
-                blurSigma: 18,
-                thickness: 0.75,
-                refraction: 1.5,
+                blurSigma: 28,
+                thickness: 1.05,
+                refraction: 1.65,
               ),
               child: body,
             );

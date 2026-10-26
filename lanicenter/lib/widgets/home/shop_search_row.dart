@@ -293,6 +293,7 @@ class _SearchFieldChrome extends StatelessWidget {
     if (LaniAppleGlass.paneAllowed(context)) {
       return LaniAppleGlassPane(
         borderRadius: LaniAppleGlass.capsule,
+        interactive: true,
         child: child,
       );
     }

@@ -212,6 +212,7 @@ class ProductCard extends ConsumerWidget {
     final Widget chrome = glassCard
         ? LaniAppleGlassPane(
             borderRadius: radius,
+            interactive: true,
             child: ClipRRect(
               borderRadius: radius,
               clipBehavior: Clip.antiAlias,
