@@ -79,19 +79,6 @@ private struct GlassIconButtonRoot: View {
         .frame(width: 44, height: 44)
     }
     .buttonStyle(.plain)
-    .background { circleBackground }
-  }
-
-  @ViewBuilder
-  private var circleBackground: some View {
-    #if LANI_LIQUID_GLASS_SDK
-    if #available(iOS 26.0, *) {
-      LiquidGlassViews.applyCircle(Color.clear.frame(width: 44, height: 44))
-    } else {
-      FallbackFrostCircle()
-    }
-    #else
-    FallbackFrostCircle()
-    #endif
+    .laniChromeGlass(shape: .circle, interactive: true)
   }
 }

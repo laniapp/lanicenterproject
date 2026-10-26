@@ -26,6 +26,8 @@
 		A1B2C3D40E000006AABBCC06 /* GlassIconButtonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000016AABBCC06 /* GlassIconButtonView.swift */; };
 		A1B2C3D40E000007AABBCC07 /* GlassSheetHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000017AABBCC07 /* GlassSheetHost.swift */; };
 		A1B2C3D40E000008AABBCC08 /* GlassChromePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000018AABBCC08 /* GlassChromePlugin.swift */; };
+		A1B2C3D40E000009AABBCC09 /* GlassSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000019AABBCC09 /* GlassSearchView.swift */; };
+		A1B2C3D40E00000AAABBCC0A /* GlassPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E00001AAABBCC0A /* GlassPaneView.swift */; };
 		A1B2C3D40E000021AABBCC01 /* LaniOcean.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000031AABBCC01 /* LaniOcean.swift */; };
 		A1B2C3D40E000022AABBCC02 /* LaniGlassCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000032AABBCC02 /* LaniGlassCompat.swift */; };
 		A1B2C3D40E000023AABBCC03 /* LaniSwiftUIStorefrontRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000033AABBCC03 /* LaniSwiftUIStorefrontRoot.swift */; };
@@ -95,6 +97,8 @@
 		A1B2C3D40E000016AABBCC06 /* GlassIconButtonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassIconButtonView.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000017AABBCC07 /* GlassSheetHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSheetHost.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000018AABBCC08 /* GlassChromePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassChromePlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40E000019AABBCC09 /* GlassSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSearchView.swift; sourceTree = "<group>"; };
+		A1B2C3D40E00001AAABBCC0A /* GlassPaneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassPaneView.swift; sourceTree = "<group>"; };
 		B7E4C1A12F0D4E8B00C0FF01 /* Profile.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Profile.xcconfig; path = Flutter/Profile.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -225,6 +229,8 @@
 				A1B2C3D40E000016AABBCC06 /* GlassIconButtonView.swift */,
 				A1B2C3D40E000017AABBCC07 /* GlassSheetHost.swift */,
 				A1B2C3D40E000018AABBCC08 /* GlassChromePlugin.swift */,
+				A1B2C3D40E000019AABBCC09 /* GlassSearchView.swift */,
+				A1B2C3D40E00001AAABBCC0A /* GlassPaneView.swift */,
 			);
 			path = LaniGlassChrome;
 			sourceTree = "<group>";
@@ -476,6 +482,8 @@
 				A1B2C3D40E000006AABBCC06 /* GlassIconButtonView.swift in Sources */,
 				A1B2C3D40E000007AABBCC07 /* GlassSheetHost.swift in Sources */,
 				A1B2C3D40E000008AABBCC08 /* GlassChromePlugin.swift in Sources */,
+				A1B2C3D40E000009AABBCC09 /* GlassSearchView.swift in Sources */,
+				A1B2C3D40E00000AAABBCC0A /* GlassPaneView.swift in Sources */,
 				A1B2C3D40E000025AABBCC05 /* LaniSwiftUIComponents.swift in Sources */,
 				A1B2C3D40E000024AABBCC04 /* LaniSwiftUIScreens.swift in Sources */,
 				A1B2C3D40E000023AABBCC03 /* LaniSwiftUIStorefrontRoot.swift in Sources */,

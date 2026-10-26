@@ -70,6 +70,7 @@ struct GlassTabBarModel {
   var labels: [String]
   var badges: [Int]
   var accentArgb: UInt32
+  var rtl: Bool
 
   init(from args: Any?) {
     let map = args as? [String: Any] ?? [:]
@@ -82,6 +83,7 @@ struct GlassTabBarModel {
     } else {
       accentArgb = 0xFF2563EB
     }
+    rtl = (map["rtl"] as? NSNumber)?.boolValue ?? false
   }
 
   var accent: Color {
@@ -93,80 +95,80 @@ struct GlassTabBarModel {
   }
 }
 
+/// Native SwiftUI jelly dock — Apple Liquid Glass capsule + SF Symbols.
 struct GlassTabBarRoot: View {
   let model: GlassTabBarModel
   let onSelect: (Int) -> Void
 
+  private let icons = [
+    "house.fill",
+    "square.grid.2x2.fill",
+    "tag.fill",
+    "cart.fill",
+    "person.fill",
+  ]
+
   var body: some View {
-    // System-like SwiftUI dock: glass capsule + SF Symbols + selection tint.
+    let indices = Array(model.labels.indices)
+    let ordered = model.rtl ? Array(indices.reversed()) : indices
+
     HStack(spacing: 0) {
-      ForEach(Array(model.labels.enumerated()), id: \.offset) { index, label in
-        Button {
-          onSelect(index)
-        } label: {
-          VStack(spacing: 3) {
-            ZStack(alignment: .topTrailing) {
-              Image(systemName: iconName(for: index))
-                .font(.system(size: 20, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-              if index < model.badges.count, model.badges[index] > 0 {
-                Text(badgeText(model.badges[index]))
-                  .font(.system(size: 9, weight: .bold))
-                  .foregroundStyle(.white)
-                  .padding(.horizontal, 4)
-                  .padding(.vertical, 1)
-                  .background(Capsule().fill(model.accent))
-                  .offset(x: 10, y: -8)
-              }
-            }
-            Text(label)
-              .font(.system(size: 10, weight: .semibold))
-              .lineLimit(1)
-              .minimumScaleFactor(0.65)
-          }
-          .foregroundStyle(
-            index == model.selectedIndex
-              ? model.accent
-              : Color.primary.opacity(0.78)
-          )
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 8)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+      ForEach(ordered, id: \.self) { index in
+        tabButton(index: index)
       }
     }
-    .padding(.horizontal, 8)
-    .padding(.vertical, 4)
-    .background { tabBackground }
-    .padding(.horizontal, 12)
+    .padding(.horizontal, 6)
+    .padding(.vertical, 6)
+    .frame(maxWidth: .infinity)
+    .frame(height: 62)
+    .laniChromeGlass(shape: .capsule, interactive: true)
+    .padding(.horizontal, 4)
+    .environment(\.layoutDirection, model.rtl ? .rightToLeft : .leftToRight)
   }
 
-  @ViewBuilder
-  private var tabBackground: some View {
-    #if LANI_LIQUID_GLASS_SDK
-    if #available(iOS 26.0, *) {
-      LiquidGlassViews.applyTab(Color.clear)
-    } else {
-      FallbackFrostBar()
+  private func tabButton(index: Int) -> some View {
+    let selected = index == model.selectedIndex
+    let label = index < model.labels.count ? model.labels[index] : ""
+    let icon = index < icons.count ? icons[index] : "circle.fill"
+    let badge = index < model.badges.count ? model.badges[index] : 0
+
+    return Button {
+      onSelect(index)
+    } label: {
+      VStack(spacing: 2) {
+        ZStack(alignment: .topTrailing) {
+          Image(systemName: icon)
+            .font(.system(size: 20, weight: .semibold))
+            .symbolRenderingMode(.hierarchical)
+            .frame(width: 28, height: 28)
+          if badge > 0 {
+            Text(badge > 99 ? "99+" : "\(badge)")
+              .font(.system(size: 9, weight: .bold))
+              .foregroundStyle(.white)
+              .padding(.horizontal, 4)
+              .padding(.vertical, 1)
+              .background(Capsule().fill(model.accent))
+              .offset(x: 10, y: -6)
+          }
+        }
+        Text(label)
+          .font(.system(size: 10, weight: .semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+      }
+      .foregroundStyle(selected ? model.accent : Color.primary.opacity(0.78))
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 6)
+      .padding(.horizontal, 2)
+      .background {
+        if selected {
+          Capsule()
+            .fill(model.accent.opacity(0.16))
+            .padding(.horizontal, 2)
+        }
+      }
+      .contentShape(Rectangle())
     }
-    #else
-    FallbackFrostBar()
-    #endif
-  }
-
-  private func iconName(for index: Int) -> String {
-    switch index {
-    case 0: return "house.fill"
-    case 1: return "square.grid.2x2.fill"
-    case 2: return "tag.fill"
-    case 3: return "cart.fill"
-    case 4: return "person.fill"
-    default: return "circle.fill"
-    }
-  }
-
-  private func badgeText(_ n: Int) -> String {
-    n > 99 ? "99+" : "\(n)"
+    .buttonStyle(.plain)
   }
 }

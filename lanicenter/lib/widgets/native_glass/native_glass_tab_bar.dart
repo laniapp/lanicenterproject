@@ -1,20 +1,17 @@
 import 'dart:io' show Platform;
-import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
-import 'package:lanicenter/widgets/native_glass/wnm_liquid_glass.dart';
-import 'package:lanicenter/widgets/native_glass/wnm_tab/loupe_tab_bar.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 /// Shell bottom nav.
 ///
-/// Real jelly: vendored [LoupeTabBar] inside one [LiquidGlassLayer] +
-/// [LiquidGlassBlendGroup] (liquid_glass_renderer example). Forced LTR layout
-/// math with RTL-reversed tabs so the loupe tracks the visible icons.
+/// - **iOS 26+:** SwiftUI Liquid Glass capsule via [UiKitView]
+///   (`com.lanicenter.app/glass_tab_bar`).
+/// - **Else:** solid [LaniFabNav].
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,
@@ -55,22 +52,20 @@ class NativeGlassTabBar extends StatelessWidget {
   static double dockTopFromBottom(BuildContext context) =>
       reservedHeight(context);
 
-  bool get _useJellyGlass {
+  bool get _useNativeSwiftUi {
     if (forceFlutterFallback || kIsWeb) return false;
     try {
-      if (!(Platform.isIOS || Platform.isAndroid || Platform.isMacOS)) {
-        return false;
-      }
+      if (!Platform.isIOS) return false;
     } catch (_) {
       return false;
     }
-    return WnmLiquidGlass.enabled;
+    return LaniLiquidGlassGate.useRealAppleGlass;
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_useJellyGlass) {
-      return _WnmLoupeDock(
+    if (_useNativeSwiftUi) {
+      return _SwiftUiGlassTabBar(
         selectedIndex: selectedIndex,
         cartCount: cartCount,
         wishlistCount: wishlistCount,
@@ -92,8 +87,8 @@ class NativeGlassTabBar extends StatelessWidget {
   }
 }
 
-class _WnmLoupeDock extends StatelessWidget {
-  const _WnmLoupeDock({
+class _SwiftUiGlassTabBar extends StatefulWidget {
+  const _SwiftUiGlassTabBar({
     required this.selectedIndex,
     required this.cartCount,
     required this.wishlistCount,
@@ -111,86 +106,80 @@ class _WnmLoupeDock extends StatelessWidget {
   final Color accentColor;
   final bool classified;
 
-  List<BottomBarTab> _logicalTabs() {
-    final l = labels;
-    if (classified) {
-      return [
-        BottomBarTab(icon: CupertinoIcons.house_fill, label: l.home),
-        BottomBarTab(icon: CupertinoIcons.play_rectangle_fill, label: l.videos),
-        BottomBarTab(icon: CupertinoIcons.plus_circle_fill, label: l.sell),
-        BottomBarTab(icon: CupertinoIcons.heart_fill, label: l.wishlist),
-        BottomBarTab(icon: CupertinoIcons.person_fill, label: l.profile),
-      ];
+  @override
+  State<_SwiftUiGlassTabBar> createState() => _SwiftUiGlassTabBarState();
+}
+
+class _SwiftUiGlassTabBarState extends State<_SwiftUiGlassTabBar> {
+  MethodChannel? _channel;
+
+  List<String> get _labelList {
+    final l = widget.labels;
+    if (widget.classified) {
+      return [l.home, l.videos, l.sell, l.wishlist, l.profile];
     }
-    return [
-      BottomBarTab(icon: CupertinoIcons.house_fill, label: l.home),
-      BottomBarTab(
-        icon: CupertinoIcons.square_grid_2x2_fill,
-        label: l.categories,
-      ),
-      BottomBarTab(icon: CupertinoIcons.tag_fill, label: l.deals),
-      BottomBarTab(icon: CupertinoIcons.cart_fill, label: l.cart),
-      BottomBarTab(icon: CupertinoIcons.person_fill, label: l.profile),
-    ];
+    return [l.home, l.categories, l.deals, l.cart, l.profile];
+  }
+
+  List<int> get _badges {
+    if (widget.classified) {
+      return [0, 0, 0, widget.wishlistCount, 0];
+    }
+    return [0, 0, 0, widget.cartCount, 0];
+  }
+
+  int get _accentArgb {
+    final c = widget.accentColor;
+    return ((c.a * 255).round() << 24) |
+        ((c.r * 255).round() << 16) |
+        ((c.g * 255).round() << 8) |
+        (c.b * 255).round();
+  }
+
+  Map<String, Object?> _params(BuildContext context) => {
+        'selectedIndex': widget.selectedIndex,
+        'labels': _labelList,
+        'badges': _badges,
+        'accent': _accentArgb,
+        'rtl': Directionality.of(context) == TextDirection.rtl,
+      };
+
+  @override
+  void didUpdateWidget(covariant _SwiftUiGlassTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _channel?.invokeMethod<void>('update', _params(context));
   }
 
   @override
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
-    final brightness = Theme.of(context).brightness;
-    final logical = _logicalTabs();
-    final index = selectedIndex.clamp(0, logical.length - 1);
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    // LoupeTabBar slot math is LTR-only. Keep Home on the trailing edge in RTL
-    // by reversing the tab list under an LTR Directionality.
-    final tabs = rtl ? logical.reversed.toList() : logical;
-    final visualIndex = rtl ? (logical.length - 1 - index) : index;
-    final fake = !ImageFilter.isShaderFilterSupported;
-
-    if (kDebugMode) {
-      // ignore: avoid_print
-      print(
-        '[Lani] wnm-dock fake=$fake shaderFilters='
-        '${ImageFilter.isShaderFilterSupported} rtl=$rtl',
-      );
-    }
-
-    return CupertinoTheme(
-      data: CupertinoThemeData(
-        brightness: brightness,
-        primaryColor: accentColor,
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 8),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: LiquidGlassLayer(
-            // Clear-leaning regular glass so the feed refracts through the rim
-            // (milky tintAmount washed out the jelly in the CleanShot).
-            settings: LiquidGlassSettings.ios27Regular(
-              brightness: brightness,
-              tintAmount: 0.12,
-            ),
-            defaultAppearance: LiquidGlassAppearance.ios27Regular(
-              brightness: brightness,
-            ),
-            fake: fake,
-            child: LiquidGlassBlendGroup(
-              blend: 5,
-              child: LoupeTabBar(
-                tabs: tabs,
-                selectedIndex: visualIndex,
-                onSelected: (i) {
-                  onSelect(rtl ? logical.length - 1 - i : i);
-                },
-                tint: accentColor,
-                tintBrightness: brightness,
-                fake: fake,
-                shadows: WnmLiquidGlass.dockShadows,
-                height: NativeGlassTabBar.barHeight,
-              ),
-            ),
-          ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom + 8),
+      child: SizedBox(
+        height: NativeGlassTabBar.barHeight,
+        child: UiKitView(
+          viewType: 'com.lanicenter.app/glass_tab_bar',
+          creationParams: _params(context),
+          creationParamsCodec: const StandardMessageCodec(),
+          onPlatformViewCreated: (id) {
+            _channel =
+                MethodChannel('com.lanicenter.app/liquid_glass_tab_$id');
+            _channel!.setMethodCallHandler((call) async {
+              if (call.method == 'onSelect') {
+                final args = call.arguments;
+                int? index;
+                if (args is Map) {
+                  final raw = args['index'];
+                  if (raw is int) index = raw;
+                  if (raw is num) index = raw.toInt();
+                }
+                if (index != null) {
+                  HapticFeedback.selectionClick();
+                  widget.onSelect(index);
+                }
+              }
+            });
+          },
         ),
       ),
     );

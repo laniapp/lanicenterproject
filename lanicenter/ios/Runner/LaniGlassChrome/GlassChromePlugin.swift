@@ -7,6 +7,8 @@ enum GlassChromePlugin {
   static let tabViewType = "com.lanicenter.app/glass_tab_bar"
   static let iconViewType = "com.lanicenter.app/glass_icon_button"
   static let spikeViewType = "com.lanicenter.app/glass_spike"
+  static let searchViewType = "com.lanicenter.app/glass_search"
+  static let paneViewType = "com.lanicenter.app/glass_pane"
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let messenger = registrar.messenger()
@@ -48,5 +50,7 @@ enum GlassChromePlugin {
     registrar.register(GlassTabBarFactory(messenger: messenger), withId: tabViewType)
     registrar.register(GlassIconButtonFactory(messenger: messenger), withId: iconViewType)
     registrar.register(GlassSpikeFactory(messenger: messenger), withId: spikeViewType)
+    registrar.register(GlassSearchFactory(messenger: messenger), withId: searchViewType)
+    registrar.register(GlassPaneFactory(messenger: messenger), withId: paneViewType)
   }
 }

@@ -1,17 +1,19 @@
-# SwiftUI test ↔ Flutter production parity
+# Flutter app + native SwiftUI Liquid Glass (iOS)
 
-Pure SwiftUI spike lives in `ios/Runner/LaniSwiftUITest/` (launch: `./scripts/run-swiftui-test.sh`).  
-**Production buyer app is Flutter.**
+Buyer stays a **Flutter** app. On **iOS 26+**, chrome is **SwiftUI** hosted via
+`UiKitView` platform views (real Apple `.glassEffect`).
 
-## Glass stack
+## Native components (`ios/Runner/LaniGlassChrome/`)
 
-1. **Dock (real jelly):** vendored `LoupeTabBar` from the
-   [`liquid_glass_renderer` example](https://github.com/whynotmake-it/flutter_liquid_glass/tree/main/packages/liquid_glass_renderer/example/lib/bottom_bar)
-   — `LiquidGlassLayer` + `LiquidGlassBlendGroup` + loupe platter. Needs Impeller + Flutter GPU.
-2. **In-content panes:** Fresnel `LaniAppleGlassPane` (or solid Lani). Do **not** stack many
-   independent `LiquidGlass.auto` layers over the feed — that kills refraction and FPS.
+| SwiftUI | Flutter host | View type |
+|---------|--------------|-----------|
+| `GlassTabBarRoot` | `NativeGlassTabBar` | `glass_tab_bar` |
+| `GlassSearchRoot` | `NativeGlassSearchField` | `glass_search` |
+| `GlassIconButtonRoot` | `NativeGlassIconButton` | `glass_icon_button` |
+| `GlassPaneRoot` | `NativeGlassPane` | `glass_pane` |
+| Sheets | `NativeGlassSheet` | method channel |
 
-```bash
-cd lanicenter
-flutter run -d <ios-sim> --enable-flutter-gpu
-```
+Gate: `LaniLiquidGlassGate.useRealAppleGlass` ← Runner `isLiquidGlassAvailable`
+(`LANI_LIQUID_GLASS_SDK` + iOS 26+).
+
+Android / older iOS → solid Lani / M3 (no FakeGlass docks).
