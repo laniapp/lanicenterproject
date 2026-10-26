@@ -18,6 +18,7 @@ import 'package:lanicenter/services/push_bootstrap.dart';
 import 'package:lanicenter/services/session_idle_prefs.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/force_update_gate.dart';
+import 'package:fresnel/fresnel.dart';
 import 'package:lanicenter/widgets/native_glass/native_liquid_glass.dart';
 import 'package:lanicenter/widgets/offline_banner.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
@@ -37,6 +38,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
   final _alerts = OrderAlertService();
   final _bio = BiometricLock();
   final _idlePrefs = SessionIdlePrefs();
+  final _glassScroll = GlassScrollState();
   Timer? _pollTimer;
   Timer? _idleTimer;
   DateTime _lastActivity = DateTime.now();
@@ -67,6 +69,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
   void dispose() {
     _pollTimer?.cancel();
     _idleTimer?.cancel();
+    _glassScroll.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -446,51 +449,54 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         padding: EdgeInsets.zero,
         viewPadding: EdgeInsets.zero,
       );
-      // Floating dock: body fills the screen so iOS liquid glass refracts
-      // scroll content behind the tab bar (Column kept the dock opaque).
-      // Bottom inset comes from [LaniFabNav.contentBottomPadding] in scroll views.
-      shell = Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(
-            color: LaniOcean.canvas,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(height: topInset),
-                Expanded(
-                  child: MediaQuery(
-                    data: pageMedia,
-                    child: body,
+      // Floating jelly dock: feed scrolls under Fresnel GlassTabBar.
+      // GlassScrollScope drives tabBarMinimizeBehavior (Apple TabView).
+      shell = GlassScrollScope(
+        state: _glassScroll,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(
+              color: LaniOcean.canvas,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: topInset),
+                  Expanded(
+                    child: MediaQuery(
+                      data: pageMedia,
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _glassScroll.handle,
+                        child: body,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: tabBar,
-          ),
-          // Mount only when visible — ghost opacity still painted a white
-          // “tray” strip above the dock on Honor.
-          if (showScrollTop)
-            Positioned(
-              bottom: scrollTopBottom,
-              right: rtl ? null : NativeGlassTabBar.sideInset + 6,
-              left: rtl ? NativeGlassTabBar.sideInset + 6 : null,
-              child: Semantics(
-                button: true,
-                label: 'Back to top',
-                child: NativeGlassIconButton(
-                  icon: FLucideIcons.chevronUp,
-                  size: 44,
-                  onTap: () => scrollTop?.onPressed(),
-                ),
+                ],
               ),
             ),
-        ],
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: tabBar,
+            ),
+            if (showScrollTop)
+              Positioned(
+                bottom: scrollTopBottom,
+                right: rtl ? null : NativeGlassTabBar.sideInset + 6,
+                left: rtl ? NativeGlassTabBar.sideInset + 6 : null,
+                child: Semantics(
+                  button: true,
+                  label: 'Back to top',
+                  child: NativeGlassIconButton(
+                    icon: FLucideIcons.chevronUp,
+                    size: 44,
+                    onTap: () => scrollTop?.onPressed(),
+                  ),
+                ),
+              ),
+          ],
+        ),
       );
     } else {
       shell = FScaffold(childPad: false, footer: tabBar, child: body);
