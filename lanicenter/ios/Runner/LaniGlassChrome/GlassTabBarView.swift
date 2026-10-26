@@ -106,7 +106,7 @@ struct GlassTabBarRoot: View {
           VStack(spacing: 2) {
             ZStack(alignment: .topTrailing) {
               Image(systemName: iconName(for: index))
-                .font(.system(size: 20, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
               if index < model.badges.count, model.badges[index] > 0 {
                 Text(badgeText(model.badges[index]))
                   .font(.system(size: 9, weight: .bold))
@@ -120,19 +120,25 @@ struct GlassTabBarRoot: View {
             Text(label)
               .font(.system(size: 10, weight: .semibold))
               .lineLimit(1)
-              .minimumScaleFactor(0.7)
+              .minimumScaleFactor(0.65)
           }
-          .foregroundStyle(index == model.selectedIndex ? model.accent : Color.secondary)
+          // Dark labels on clear glass — Ocean only for the selected tab.
+          .foregroundStyle(
+            index == model.selectedIndex
+              ? model.accent
+              : Color.primary.opacity(0.72)
+          )
           .frame(maxWidth: .infinity)
-          .padding(.vertical, 8)
+          .padding(.vertical, 6)
         }
         .buttonStyle(.plain)
       }
     }
-    .padding(.horizontal, 10)
-    .padding(.top, 6)
-    .padding(.bottom, 4)
+    .padding(.horizontal, 12)
+    .padding(.top, 8)
+    .padding(.bottom, 8)
     .background { tabBackground }
+    .padding(.horizontal, 10)
   }
 
   @ViewBuilder

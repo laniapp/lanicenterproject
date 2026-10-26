@@ -8,8 +8,10 @@ import SwiftUI
 @available(iOS 26.0, *)
 enum LiquidGlassViews {
   static func applyTab<V: View>(_ view: V) -> some View {
+    // Untinted regular glass — heavy Ocean tint made the dock a solid blue
+    // slab with unreadable selected icons. Selection color stays on labels.
     view.glassEffect(
-      .regular.tint(LaniGlassTokens.oceanSwift).interactive(),
+      .regular.interactive(),
       in: .rect(cornerRadius: 28)
     )
   }

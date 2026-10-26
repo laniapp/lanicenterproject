@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/media_url.dart';
 import 'package:lanicenter/core/utils/network_image_headers.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
@@ -241,11 +242,24 @@ class ProductCard extends ConsumerWidget {
   }
 
   Widget _buildImage() {
-    final src = product.image;
+    final raw = (product.image ?? '').trim().isNotEmpty
+        ? product.image
+        : (product.images.isNotEmpty ? product.images.first : null);
+    final src = resolveMediaUrl(raw);
     final headers = networkImageHeadersFor(src);
     // Decode near display size — product tiles are ~half screen / 2–3 cols.
     final memW = compact ? 220 : 360;
-    final image = src != null
+    final placeholder = ColoredBox(
+      color: LaniOcean.canvas,
+      child: Center(
+        child: Icon(
+          FLucideIcons.image,
+          size: 28,
+          color: LaniColors.textMuted.withValues(alpha: 0.55),
+        ),
+      ),
+    );
+    final image = src.isNotEmpty
         ? CachedNetworkImage(
             imageUrl: src,
             httpHeaders: headers.isEmpty ? null : headers,
@@ -258,13 +272,9 @@ class ProductCard extends ConsumerWidget {
             fadeOutDuration: const Duration(milliseconds: 180),
             fadeInCurve: Curves.easeOutCubic,
             placeholder: (_, _) => const ShimmerBox(height: double.infinity),
-            errorWidget: (_, _, _) => Center(
-              child: Icon(FLucideIcons.imageOff, color: LaniColors.textMuted),
-            ),
+            errorWidget: (_, _, _) => placeholder,
           )
-        : Center(
-            child: Icon(FLucideIcons.imageOff, color: LaniColors.textMuted),
-          );
+        : placeholder;
     if (!enableHero) return image;
     return LaniHero(tag: laniProductHeroTag(product.id), child: image);
   }

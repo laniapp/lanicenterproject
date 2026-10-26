@@ -446,28 +446,33 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         padding: EdgeInsets.zero,
         viewPadding: EdgeInsets.zero,
       );
-      final columnShell = ColoredBox(
-        color: LaniOcean.canvas,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: topInset),
-            Expanded(
-              child: MediaQuery(
-                data: pageMedia,
-                child: body,
-              ),
-            ),
-            SizedBox(height: LaniFabNav.dockGap),
-            tabBar,
-          ],
-        ),
-      );
-      // Scroll-to-top floats above the dock.
+      // Floating dock: body fills the screen so iOS liquid glass refracts
+      // scroll content behind the tab bar (Column kept the dock opaque).
+      // Bottom inset comes from [LaniFabNav.contentBottomPadding] in scroll views.
       shell = Stack(
         fit: StackFit.expand,
         children: [
-          columnShell,
+          ColoredBox(
+            color: LaniOcean.canvas,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: topInset),
+                Expanded(
+                  child: MediaQuery(
+                    data: pageMedia,
+                    child: body,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: tabBar,
+          ),
           // Mount only when visible — ghost opacity still painted a white
           // “tray” strip above the dock on Honor.
           if (showScrollTop)

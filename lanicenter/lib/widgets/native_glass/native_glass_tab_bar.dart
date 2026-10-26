@@ -188,7 +188,9 @@ class _IosNativeGlassTabBarState extends State<_IosNativeGlassTabBar> {
         mainAxisSize: MainAxisSize.min,
         children: [
           glass,
-          if (bottom > 0) SizedBox(height: bottom, width: double.infinity),
+          // Transparent home-indicator band so glass still reads as floating.
+          if (bottom > 0)
+            SizedBox(height: bottom, width: double.infinity),
         ],
       ),
     );

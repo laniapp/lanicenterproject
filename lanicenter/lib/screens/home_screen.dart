@@ -29,6 +29,7 @@ import 'package:lanicenter/widgets/home/sponsored_section.dart';
 import 'package:lanicenter/widgets/home/stores_section.dart';
 import 'package:lanicenter/widgets/home/suppliers_section.dart';
 import 'package:lanicenter/widgets/home/vertical_switcher.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/product_card.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
@@ -614,7 +615,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
 
             // Shell Column owns the dock — only a breath of end padding.
-            const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 8 + NativeGlassTabBar.contentBottomPadding(context),
+              ),
+            ),
           ],
         ),
       ),

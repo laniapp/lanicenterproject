@@ -91,8 +91,8 @@ class LaniFabNav extends StatelessWidget {
       barHeight + systemBottomInset(context) + dockGap;
 
   static double contentBottomPadding(BuildContext context) {
-    // Shell Column already owns the dock — no extra spacer band.
-    return 0;
+    // Floating dock overlays the body — scroll content needs this inset.
+    return reservedHeight(context) + 8;
   }
 
   static double dockTopFromBottom(BuildContext context) =>
