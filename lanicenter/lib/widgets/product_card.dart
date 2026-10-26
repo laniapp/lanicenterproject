@@ -49,14 +49,13 @@ class ProductCard extends ConsumerWidget {
     final canAdd =
         onAddToCart != null && product.inStock && product.isAvailable;
 
-    final glassCard = LaniAppleGlass.paneAllowed(context);
+    // Product tiles stay solid M3/Lani — glass panes are chrome-only and look
+    // inconsistent next to compact rails / sponsored heroes.
     final image = Stack(
       fit: StackFit.expand,
       children: [
         ColoredBox(
-          color: glassCard
-              ? Colors.transparent
-              : Theme.of(context).colorScheme.surfaceContainerLowest,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           child: Padding(
             padding: EdgeInsets.all(compact ? 6 : 10),
             child: ClipRRect(
@@ -208,28 +207,17 @@ class ProductCard extends ConsumerWidget {
             ],
           );
     final scheme = Theme.of(context).colorScheme;
-    // iOS 26+: the card is the glass. Android keeps the opaque M3 card.
-    final Widget chrome = glassCard
-        ? LaniAppleGlassPane(
-            borderRadius: radius,
-            interactive: true,
-            child: ClipRRect(
-              borderRadius: radius,
-              clipBehavior: Clip.antiAlias,
-              child: column,
-            ),
-          )
-        : DecoratedBox(
-            decoration: LaniSurfaces.cardM3(scheme),
-            child: ClipRRect(
-              borderRadius: radius,
-              clipBehavior: Clip.antiAlias,
-              child: ColoredBox(
-                color: scheme.surfaceContainerLowest,
-                child: column,
-              ),
-            ),
-          );
+    final Widget chrome = DecoratedBox(
+      decoration: LaniSurfaces.cardM3(scheme),
+      child: ClipRRect(
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: ColoredBox(
+          color: scheme.surfaceContainerLowest,
+          child: column,
+        ),
+      ),
+    );
 
     return Semantics(
       button: true,

@@ -15,22 +15,55 @@ import 'package:lanicenter/services/pending_navigation.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/forgot_password_sheet.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
 Future<bool> showAuthBottomSheet(
   BuildContext context, {
   required String reason,
 }) async {
-  // Grabber-only frame — sheet body owns brand header + close (title stays null).
+  // Solid framed sheet — Fresnel optical glass on Flutter modals bleeds
+  // fake blue/orange blobs (cannot sample Metal). Keep grabber via LaniSheetFrame
+  // only when optical glass is off; otherwise paint an opaque Lani surface.
+  final useOptical = LaniLiquidGlassGate.useRealAppleGlass;
   final result = await showLaniSheet<bool>(
     context: context,
     useSafeArea: true,
     useRootNavigator: true,
-    framed: true,
+    framed: !useOptical,
     title: null,
     expandBody: true,
     // Tall max left a white void above the system nav (Honor).
     mainAxisMaxRatio: 0.78,
-    builder: (_) => AuthBottomSheet(reason: reason),
+    builder: (ctx) {
+      final sheet = AuthBottomSheet(reason: reason);
+      if (!useOptical) return sheet;
+      final scheme = Theme.of(ctx).colorScheme;
+      return Material(
+        color: scheme.surface,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            Expanded(child: sheet),
+          ],
+        ),
+      );
+    },
   );
   if (result == true && context.mounted) {
     await PendingNavigation.goIfPending(context);

@@ -10,8 +10,8 @@ import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 
 /// Shell bottom nav.
 ///
-/// - **iOS 26+:** real SwiftUI Liquid Glass **overlay** above Flutter (not
-///   UiKitView — platform views cannot sample Flutter pixels → fake milky bar).
+/// - **iOS 26+:** system [UITabBar] overlay (Apple Liquid Glass — not a custom
+///   SwiftUI capsule / UiKitView, which cannot sample Flutter Metal).
 /// - **Android / older iOS:** Material 3 [LaniFabNav].
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
@@ -35,8 +35,9 @@ class NativeGlassTabBar extends StatelessWidget {
   final bool classified;
   final bool forceFlutterFallback;
 
-  static const double barHeight = 62;
-  static const double sideInset = 16;
+  /// Intrinsic system tab bar content height (excludes home indicator).
+  static const double barHeight = 49;
+  static const double sideInset = 0;
 
   static double systemBottomInset(BuildContext context) =>
       LaniFabNav.systemBottomInset(context);
@@ -44,11 +45,12 @@ class NativeGlassTabBar extends StatelessWidget {
   static double statusTopInset(BuildContext context) =>
       LaniFabNav.statusTopInset(context);
 
+  /// Space reserved for the system UITabBar + home indicator.
   static double reservedHeight(BuildContext context) =>
-      barHeight + systemBottomInset(context) + 22;
+      barHeight + systemBottomInset(context);
 
   static double contentBottomPadding(BuildContext context) =>
-      reservedHeight(context) + 8;
+      reservedHeight(context) + 12;
 
   static double dockTopFromBottom(BuildContext context) =>
       reservedHeight(context);
@@ -178,7 +180,7 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
   @override
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
-    // Spacer only — native overlay draws the real glass dock.
-    return SizedBox(height: NativeGlassTabBar.barHeight + bottom + 10);
+    // Spacer only — system UITabBar draws above Flutter.
+    return SizedBox(height: NativeGlassTabBar.barHeight + bottom);
   }
 }
