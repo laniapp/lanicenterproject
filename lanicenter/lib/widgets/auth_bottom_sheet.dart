@@ -15,55 +15,28 @@ import 'package:lanicenter/services/pending_navigation.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/forgot_password_sheet.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
-import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 
 Future<bool> showAuthBottomSheet(
   BuildContext context, {
   required String reason,
 }) async {
-  // Solid framed sheet — Fresnel optical glass on Flutter modals bleeds
-  // fake blue/orange blobs (cannot sample Metal). Keep grabber via LaniSheetFrame
-  // only when optical glass is off; otherwise paint an opaque Lani surface.
-  final useOptical = LaniLiquidGlassGate.useRealAppleGlass;
+  // iOS 26+: prefer system sheet Liquid Glass chrome; sheet surface is clipped
+  // optical glass (no bleed blobs over Flutter Metal).
+  if (LiquidGlassChannel.isIos) {
+    await LiquidGlassChannel.preferGlassSheetChrome();
+  }
+  if (!context.mounted) return false;
   final result = await showLaniSheet<bool>(
     context: context,
     useSafeArea: true,
     useRootNavigator: true,
-    framed: !useOptical,
+    framed: true,
     title: null,
     expandBody: true,
     // Tall max left a white void above the system nav (Honor).
     mainAxisMaxRatio: 0.78,
-    builder: (ctx) {
-      final sheet = AuthBottomSheet(reason: reason);
-      if (!useOptical) return sheet;
-      final scheme = Theme.of(ctx).colorScheme;
-      return Material(
-        color: scheme.surface,
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 10),
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ),
-            Expanded(child: sheet),
-          ],
-        ),
-      );
-    },
+    builder: (_) => AuthBottomSheet(reason: reason),
   );
   if (result == true && context.mounted) {
     await PendingNavigation.goIfPending(context);

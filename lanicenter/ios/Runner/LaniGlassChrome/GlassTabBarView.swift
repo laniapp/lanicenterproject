@@ -72,6 +72,7 @@ struct GlassTabBarModel {
   var badges: [Int]
   var accentArgb: UInt32
   var rtl: Bool
+  var classified: Bool
 
   init(from args: Any?) {
     let map = args as? [String: Any] ?? [:]
@@ -85,6 +86,7 @@ struct GlassTabBarModel {
       accentArgb = 0xFF2563EB
     }
     rtl = (map["rtl"] as? NSNumber)?.boolValue ?? false
+    classified = (map["classified"] as? NSNumber)?.boolValue ?? false
   }
 
   var accent: Color {
@@ -94,20 +96,31 @@ struct GlassTabBarModel {
     let b = Double(accentArgb & 0xFF) / 255
     return Color(.sRGB, red: r, green: g, blue: b, opacity: a)
   }
+
+  var icons: [String] {
+    if classified {
+      return [
+        "house.fill",
+        "play.square.stack.fill",
+        "tag.fill",
+        "heart.fill",
+        "person.fill",
+      ]
+    }
+    return [
+      "house.fill",
+      "square.grid.2x2.fill",
+      "tag.fill",
+      "cart.fill",
+      "person.fill",
+    ]
+  }
 }
 
-/// Native SwiftUI Liquid Glass dock — capsule + SF Symbols (no M3 selection pill).
+/// Native SwiftUI Liquid Glass dock — capsule + SF Symbols (tint-only selection).
 struct GlassTabBarRoot: View {
   let model: GlassTabBarModel
   let onSelect: (Int) -> Void
-
-  private let icons = [
-    "house.fill",
-    "square.grid.2x2.fill",
-    "tag.fill",
-    "cart.fill",
-    "person.fill",
-  ]
 
   var body: some View {
     let indices = Array(model.labels.indices)
@@ -118,10 +131,10 @@ struct GlassTabBarRoot: View {
         tabButton(index: index)
       }
     }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 8)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 10)
     .frame(maxWidth: .infinity)
-    .frame(minHeight: 62)
+    .frame(minHeight: 64)
     .laniChromeGlass(shape: .capsule, interactive: true)
     .padding(.horizontal, 16)
     .padding(.bottom, 10)
@@ -131,6 +144,7 @@ struct GlassTabBarRoot: View {
   private func tabButton(index: Int) -> some View {
     let selected = index == model.selectedIndex
     let label = index < model.labels.count ? model.labels[index] : ""
+    let icons = model.icons
     let icon = index < icons.count ? icons[index] : "circle.fill"
     let badge = index < model.badges.count ? model.badges[index] : 0
 
@@ -138,7 +152,7 @@ struct GlassTabBarRoot: View {
       UIImpactFeedbackGenerator(style: .light).impactOccurred()
       onSelect(index)
     } label: {
-      VStack(spacing: 3) {
+      VStack(spacing: 4) {
         ZStack(alignment: .topTrailing) {
           Image(systemName: icon)
             .font(.system(size: 22, weight: .semibold))
@@ -155,12 +169,13 @@ struct GlassTabBarRoot: View {
           }
         }
         Text(label)
-          .font(.system(size: 10, weight: .semibold))
+          // Explicit Arabic/Kurdish-capable system text style (not truncated UITabBar).
+          .font(.system(size: 11, weight: .semibold, design: .rounded))
           .lineLimit(1)
-          .minimumScaleFactor(0.55)
+          .minimumScaleFactor(0.5)
+          .multilineTextAlignment(.center)
       }
-      // System tab bars tint the glyph — no filled M3 indicator blob.
-      .foregroundStyle(selected ? model.accent : Color.primary.opacity(0.75))
+      .foregroundStyle(selected ? model.accent : Color.primary.opacity(0.78))
       .frame(maxWidth: .infinity)
       .contentShape(Rectangle())
     }

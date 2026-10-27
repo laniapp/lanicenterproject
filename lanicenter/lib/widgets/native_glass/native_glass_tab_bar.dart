@@ -10,8 +10,7 @@ import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 
 /// Shell bottom nav.
 ///
-/// - **iOS 26+:** system [UITabBar] overlay (Apple Liquid Glass — not a custom
-///   SwiftUI capsule / UiKitView, which cannot sample Flutter Metal).
+/// - **iOS 26+:** SwiftUI Liquid Glass capsule overlay above Flutter.
 /// - **Android / older iOS:** Material 3 [LaniFabNav].
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
@@ -35,9 +34,8 @@ class NativeGlassTabBar extends StatelessWidget {
   final bool classified;
   final bool forceFlutterFallback;
 
-  /// Intrinsic system tab bar content height (excludes home indicator).
-  static const double barHeight = 49;
-  static const double sideInset = 0;
+  static const double barHeight = 64;
+  static const double sideInset = 16;
 
   static double systemBottomInset(BuildContext context) =>
       LaniFabNav.systemBottomInset(context);
@@ -45,12 +43,12 @@ class NativeGlassTabBar extends StatelessWidget {
   static double statusTopInset(BuildContext context) =>
       LaniFabNav.statusTopInset(context);
 
-  /// Space reserved for the system UITabBar + home indicator.
+  /// Space reserved for the SwiftUI glass dock + home indicator.
   static double reservedHeight(BuildContext context) =>
-      barHeight + systemBottomInset(context);
+      barHeight + systemBottomInset(context) + 10;
 
   static double contentBottomPadding(BuildContext context) =>
-      reservedHeight(context) + 12;
+      reservedHeight(context) + 8;
 
   static double dockTopFromBottom(BuildContext context) =>
       reservedHeight(context);
@@ -145,6 +143,7 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
         'badges': _badges,
         'accent': _accentArgb,
         'rtl': Directionality.of(context) == TextDirection.rtl,
+        'classified': widget.classified,
       };
 
   @override
@@ -180,7 +179,7 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
   @override
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
-    // Spacer only — system UITabBar draws above Flutter.
-    return SizedBox(height: NativeGlassTabBar.barHeight + bottom);
+    // Spacer only — SwiftUI glass overlay draws the real dock.
+    return SizedBox(height: NativeGlassTabBar.barHeight + bottom + 10);
   }
 }

@@ -225,25 +225,26 @@ class _LaniSheetSurface extends StatelessWidget {
         child: child,
       );
     }
-    const bleed = 40.0;
+    // Clip glass to the sheet — bleed past the rounded top painted orange/blue
+    // blobs over Flutter Metal (auth / filter sheets).
     return LaniOpticalGlassScope(
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: -bleed,
-            child: const LaniAppleGlassPane(
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(LaniGlass.sheetRadius),
+      child: ClipRRect(
+        borderRadius: LaniGlass.sheetBorderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            const Positioned.fill(
+              child: LaniAppleGlassPane(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(LaniGlass.sheetRadius),
+                ),
+                child: SizedBox.expand(),
               ),
-              child: SizedBox.expand(),
             ),
-          ),
-          child,
-        ],
+            child,
+          ],
+        ),
       ),
     );
   }

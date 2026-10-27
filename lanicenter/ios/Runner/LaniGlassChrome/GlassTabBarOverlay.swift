@@ -1,22 +1,23 @@
 import Flutter
+import SwiftUI
 import UIKit
 
-/// System `UITabBar` above Flutter — same chrome family as SwiftUI `TabView`
-/// (Liquid Glass on iOS 26+). Avoids custom `.glassEffect` capsules that cannot
-/// sample Flutter Metal (milky fake bars).
+/// Pins real SwiftUI Liquid Glass dock **above** the Flutter view.
+///
+/// System `UITabBar` alone went white-on-white (invisible on Profile) and
+/// dropped Kurdish label rendering. `GlassTabBarRoot` + `.glassEffect` matches
+/// the SwiftUI test chrome and keeps Ocean-tinted, fonted labels.
 enum GlassTabBarOverlay {
-  private static var bar: UITabBar?
+  private static var host: UIHostingController<GlassTabBarRoot>?
   private static var model = GlassTabBarModel(from: nil)
   private static var onSelect: ((Int) -> Void)?
   private static weak var container: UIView?
-  private static let bridge = GlassTabBarBridge()
 
   static func show(
     args: Any?,
     onSelect: @escaping (Int) -> Void
   ) {
     self.onSelect = onSelect
-    bridge.onSelect = onSelect
     model = GlassTabBarModel(from: args)
     attachIfNeeded()
     refresh()
@@ -28,78 +29,47 @@ enum GlassTabBarOverlay {
   }
 
   static func hide() {
-    bar?.removeFromSuperview()
-    bar = nil
+    host?.view.removeFromSuperview()
+    host = nil
     container = nil
     onSelect = nil
-    bridge.onSelect = nil
   }
 
   private static func refresh() {
-    guard let bar else {
+    guard let host else {
       attachIfNeeded()
-      guard self.bar != nil else { return }
+      guard self.host != nil else { return }
       refresh()
       return
     }
-    let items = makeItems(from: model)
-    bar.items = items
-    let idx = model.selectedIndex.clamped(to: 0...(max(items.count - 1, 0)))
-    if idx < items.count {
-      bar.selectedItem = items[idx]
+    let select = onSelect
+    host.rootView = GlassTabBarRoot(model: model) { index in
+      select?(index)
     }
-    bar.semanticContentAttribute = model.rtl
-      ? .forceRightToLeft
-      : .forceLeftToRight
-    bar.tintColor = uiColor(argb: model.accentArgb)
-    bar.unselectedItemTintColor = UIColor.label.withAlphaComponent(0.55)
-    container?.bringSubviewToFront(bar)
+    container?.bringSubviewToFront(host.view)
   }
 
   private static func attachIfNeeded() {
-    if bar != nil, bar?.superview != nil { return }
+    if host != nil, host?.view.superview != nil { return }
     guard let parent = flutterContentView() else { return }
 
-    let tabBar = UITabBar()
-    tabBar.delegate = bridge
-    tabBar.translatesAutoresizingMaskIntoConstraints = false
-    tabBar.isTranslucent = true
-    // Leave system appearance alone so iOS 26+ Liquid Glass applies.
-
-    parent.addSubview(tabBar)
-    NSLayoutConstraint.activate([
-      tabBar.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
-      tabBar.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
-      tabBar.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
-    ])
-    parent.bringSubviewToFront(tabBar)
-
-    bar = tabBar
-    container = parent
-  }
-
-  private static func makeItems(from model: GlassTabBarModel) -> [UITabBarItem] {
-    let icons = [
-      "house.fill",
-      "square.grid.2x2.fill",
-      "tag.fill",
-      "cart.fill",
-      "person.fill",
-    ]
-    var items: [UITabBarItem] = []
-    for i in model.labels.indices {
-      let title = model.labels[i]
-      let symbol = i < icons.count ? icons[i] : "circle.fill"
-      let item = UITabBarItem(
-        title: title,
-        image: UIImage(systemName: symbol),
-        tag: i
-      )
-      let badge = i < model.badges.count ? model.badges[i] : 0
-      item.badgeValue = badge > 0 ? (badge > 99 ? "99+" : "\(badge)") : nil
-      items.append(item)
+    let root = GlassTabBarRoot(model: model) { index in
+      onSelect?(index)
     }
-    return items
+    let hc = UIHostingController(rootView: root)
+    hc.view.backgroundColor = .clear
+    hc.view.isOpaque = false
+    hc.view.translatesAutoresizingMaskIntoConstraints = false
+
+    parent.addSubview(hc.view)
+    NSLayoutConstraint.activate([
+      hc.view.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+      hc.view.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
+      hc.view.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+    ])
+    parent.bringSubviewToFront(hc.view)
+    host = hc
+    container = parent
   }
 
   private static func flutterContentView() -> UIView? {
@@ -126,27 +96,4 @@ enum GlassTabBarOverlay {
     }
     return nil
   }
-}
-
-private final class GlassTabBarBridge: NSObject, UITabBarDelegate {
-  var onSelect: ((Int) -> Void)?
-
-  func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    onSelect?(item.tag)
-  }
-}
-
-private extension Int {
-  func clamped(to range: ClosedRange<Int>) -> Int {
-    Swift.min(Swift.max(self, range.lowerBound), range.upperBound)
-  }
-}
-
-private func uiColor(argb: UInt32) -> UIColor {
-  let a = CGFloat((argb >> 24) & 0xFF) / 255
-  let r = CGFloat((argb >> 16) & 0xFF) / 255
-  let g = CGFloat((argb >> 8) & 0xFF) / 255
-  let b = CGFloat(argb & 0xFF) / 255
-  return UIColor(red: r, green: g, blue: b, alpha: a)
 }

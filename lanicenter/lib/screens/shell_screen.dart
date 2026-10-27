@@ -446,7 +446,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         padding: EdgeInsets.zero,
         viewPadding: EdgeInsets.zero,
       );
-      // Dock: iOS 26+ = system UITabBar overlay; Android = M3 NavigationBar.
+      // Dock: iOS 26+ = SwiftUI Liquid Glass overlay; Android = M3 NavigationBar.
       shell = Stack(
         fit: StackFit.expand,
         children: [
