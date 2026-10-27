@@ -89,33 +89,46 @@ class _LaniSheetDragDismissState extends State<_LaniSheetDragDismiss> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onVerticalDragUpdate: (d) {
-        final next = (_dy.value + d.primaryDelta!).clamp(0.0, 480.0);
-        if (next != _dy.value) _dy.value = next;
-      },
-      onVerticalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        final cm = MediaQuery.sizeOf(context).shortestSide > 0
-            ? _dy.value / 38
-            : 0;
-        final commit = cm >= LaniGesture.sheetDismissCm ||
-            v >= LaniGesture.flingVelocity;
-        if (commit) {
-          LaniMotion.lightHaptic();
-          Navigator.of(context).maybePop();
-          return;
-        }
-        _dy.value = 0;
-      },
-      // ValueListenableBuilder caches [child] — drag frames don't rebuild sheet.
-      child: ValueListenableBuilder<double>(
-        valueListenable: _dy,
-        child: widget.child,
-        builder: (context, dy, child) => Transform.translate(
-          offset: Offset(0, dy),
-          child: child,
-        ),
+    // deferToChild: do not steal RangeSlider / text-field gestures. A competing
+    // vertical drag arena made the filter end-thumb only tappable once.
+    // Grabber strip only — never the body. Competing vertical drag with
+    // RangeSlider / text fields made the filter end-thumb die after one tap.
+    return ValueListenableBuilder<double>(
+      valueListenable: _dy,
+      child: widget.child,
+      builder: (context, dy, child) => Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Transform.translate(
+            offset: Offset(0, dy),
+            child: child,
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 36,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (d) {
+                final next = (_dy.value + d.primaryDelta!).clamp(0.0, 480.0);
+                if (next != _dy.value) _dy.value = next;
+              },
+              onVerticalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                final cm = _dy.value / 38;
+                final commit = cm >= LaniGesture.sheetDismissCm ||
+                    v >= LaniGesture.flingVelocity;
+                if (commit) {
+                  LaniMotion.lightHaptic();
+                  Navigator.of(context).maybePop();
+                  return;
+                }
+                _dy.value = 0;
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forui/forui.dart';
+import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/glass/lani_apple_materials.dart';
 import 'package:lani_design/src/kit/lani_directional_icons.dart';
 import 'package:lani_design/src/motion/lani_liquid_press.dart';
@@ -422,13 +423,18 @@ class LaniAppleSegmented extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: cellW,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: LaniOcean.surface,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: LaniSurfaces.elevationSoft,
-                  ),
-                ),
+                child: LaniAppleGlass.paneAllowed(context)
+                    ? LaniAppleGlassPane(
+                        borderRadius: BorderRadius.circular(9),
+                        child: const SizedBox.expand(),
+                      )
+                    : DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: LaniOcean.surface,
+                          borderRadius: BorderRadius.circular(9),
+                          boxShadow: LaniSurfaces.elevationSoft,
+                        ),
+                      ),
               ),
               Row(
                 children: [
@@ -471,34 +477,51 @@ class LaniAppleSegmented extends StatelessWidget {
     }
 
     // Force LTR geometry so both auth sliders match PageView indices.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: DecoratedBox(
+    final track = SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: page == null
+            ? buildTrack(selectedIndex.toDouble(), dragging: false)
+            : AnimatedBuilder(
+                animation: page,
+                builder: (context, _) {
+                  final has = page.hasClients;
+                  final p = has
+                      ? (page.page ?? page.initialPage.toDouble())
+                      : selectedIndex.toDouble();
+                  final dragging = has && (p - p.round()).abs() > 0.001;
+                  return buildTrack(p, dragging: dragging);
+                },
+              ),
+      ),
+    );
+    final radius = BorderRadius.circular(12);
+    final Widget chrome;
+    if (LaniAppleGlass.paneAllowed(context)) {
+      chrome = LaniAppleGlassPane(borderRadius: radius, child: track);
+    } else if (LaniAppleGlass.useOpticalGlass) {
+      // Nested in a glass sheet — translucent track still reads as liquid glass.
+      chrome = DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.45),
+          borderRadius: radius,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
+        ),
+        child: track,
+      );
+    } else {
+      chrome = DecoratedBox(
         decoration: BoxDecoration(
           color: LaniBrandTokens.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: radius,
         ),
-        child: SizedBox(
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: page == null
-                ? buildTrack(selectedIndex.toDouble(), dragging: false)
-                : AnimatedBuilder(
-                    animation: page,
-                    builder: (context, _) {
-                      final has = page.hasClients;
-                      final p = has
-                          ? (page.page ?? page.initialPage.toDouble())
-                          : selectedIndex.toDouble();
-                      // Mid-drag → snap thumb to offset; settled → ease.
-                      final dragging = has && (p - p.round()).abs() > 0.001;
-                      return buildTrack(p, dragging: dragging);
-                    },
-                  ),
-          ),
-        ),
-      ),
+        child: track,
+      );
+    }
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: chrome,
     );
   }
 }

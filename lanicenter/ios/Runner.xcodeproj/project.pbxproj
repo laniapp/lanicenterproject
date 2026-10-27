@@ -34,6 +34,8 @@
 		A1B2C3D40E000023AABBCC03 /* LaniSwiftUIStorefrontRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000033AABBCC03 /* LaniSwiftUIStorefrontRoot.swift */; };
 		A1B2C3D40E000024AABBCC04 /* LaniSwiftUIScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000034AABBCC04 /* LaniSwiftUIScreens.swift */; };
 		A1B2C3D40E000025AABBCC05 /* LaniSwiftUIComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E000035AABBCC05 /* LaniSwiftUIComponents.swift */; };
+		A1B2C3D40E0000F1AABBCC01 /* NRT-Reg.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E0000F3AABBCC01 /* NRT-Reg.ttf */; };
+		A1B2C3D40E0000F2AABBCC02 /* Peshang.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40E0000F4AABBCC02 /* Peshang.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -95,6 +97,8 @@
 		A1B2C3D40E000033AABBCC03 /* LaniSwiftUIStorefrontRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIStorefrontRoot.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000034AABBCC04 /* LaniSwiftUIScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIScreens.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000035AABBCC05 /* LaniSwiftUIComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIComponents.swift; sourceTree = "<group>"; };
+		A1B2C3D40E0000F3AABBCC01 /* NRT-Reg.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "NRT-Reg.ttf"; path = Fonts/NRT-Reg.ttf; sourceTree = "<group>"; };
+		A1B2C3D40E0000F4AABBCC02 /* Peshang.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Peshang.ttf"; path = Fonts/Peshang.ttf; sourceTree = "<group>"; };
 		A1B2C3D40E000016AABBCC06 /* GlassIconButtonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassIconButtonView.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000017AABBCC07 /* GlassSheetHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSheetHost.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000018AABBCC08 /* GlassChromePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassChromePlugin.swift; sourceTree = "<group>"; };
@@ -204,6 +208,8 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				A1B2C3D40E0000F3AABBCC01 /* NRT-Reg.ttf */,
+				A1B2C3D40E0000F4AABBCC02 /* Peshang.ttf */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -344,6 +350,8 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+				A1B2C3D40E0000F1AABBCC01 /* NRT-Reg.ttf in Resources */,
+				A1B2C3D40E0000F2AABBCC02 /* Peshang.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

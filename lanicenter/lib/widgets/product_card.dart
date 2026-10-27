@@ -238,13 +238,15 @@ class ProductCard extends ConsumerWidget {
     final headers = networkImageHeadersFor(src);
     // Decode near display size — product tiles are ~half screen / 2–3 cols.
     final memW = compact ? 220 : 360;
+    // Soft brand well — not a "broken image" glyph (API demo SKUs often
+    // ship with image:null; a slash-camera reads as a client bug).
     final placeholder = ColoredBox(
       color: LaniOcean.canvas,
       child: Center(
         child: Icon(
-          FLucideIcons.image,
+          FLucideIcons.shoppingBag,
           size: 28,
-          color: LaniColors.textMuted.withValues(alpha: 0.55),
+          color: LaniOcean.primary.withValues(alpha: 0.28),
         ),
       ),
     );

@@ -225,16 +225,17 @@ class _LaniSheetSurface extends StatelessWidget {
         child: child,
       );
     }
-    // Clip glass to the sheet — bleed past the rounded top painted orange/blue
-    // blobs over Flutter Metal (auth / filter sheets).
-    return LaniOpticalGlassScope(
-      child: ClipRRect(
-        borderRadius: LaniGlass.sheetBorderRadius,
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            const Positioned.fill(
+    // Glass seat only on the sheet background. Do NOT wrap [child] in
+    // [LaniOpticalGlassScope] — that blocked field/segment panes inside auth
+    // + filter sheets (everything fell back to flat gray fills).
+    return ClipRRect(
+      borderRadius: LaniGlass.sheetBorderRadius,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          const Positioned.fill(
+            child: LaniOpticalGlassScope(
               child: LaniAppleGlassPane(
                 borderRadius: BorderRadius.vertical(
                   top: Radius.circular(LaniGlass.sheetRadius),
@@ -242,9 +243,18 @@ class _LaniSheetSurface extends StatelessWidget {
                 child: SizedBox.expand(),
               ),
             ),
-            child,
-          ],
-        ),
+          ),
+          // Soft white veil so nested glass panes have something to sample
+          // and form chrome stays readable over Metal.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ColoredBox(
+                color: Colors.white.withValues(alpha: 0.42),
+              ),
+            ),
+          ),
+          child,
+        ],
       ),
     );
   }

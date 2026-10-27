@@ -1,3 +1,4 @@
+import CoreText
 import Flutter
 import SwiftUI
 import UIKit
@@ -169,10 +170,10 @@ struct GlassTabBarRoot: View {
           }
         }
         Text(label)
-          // Explicit Arabic/Kurdish-capable system text style (not truncated UITabBar).
-          .font(.system(size: 11, weight: .semibold, design: .rounded))
+          // Bundled NRTReg — Kurdish nav labels must never fall back to system.
+          .font(Self.tabLabelFont)
           .lineLimit(1)
-          .minimumScaleFactor(0.5)
+          .minimumScaleFactor(0.55)
           .multilineTextAlignment(.center)
       }
       .foregroundStyle(selected ? model.accent : Color.primary.opacity(0.78))
@@ -182,4 +183,34 @@ struct GlassTabBarRoot: View {
     .buttonStyle(.plain)
     .accessibilityAddTraits(selected ? [.isSelected] : [])
   }
+
+  /// Prefer bundled NRT (PostScript `NRTReg`) so Kurdish nav labels are fonted.
+  private static var tabLabelFont: Font {
+    // Force-register once in case Info.plist load raced the first paint.
+    _ = FontBootstrap.ensureRegistered
+    if UIFont(name: "NRTReg", size: 11) != nil {
+      return .custom("NRTReg", size: 11)
+    }
+    if UIFont(name: "NRT Reg", size: 11) != nil {
+      return .custom("NRT Reg", size: 11)
+    }
+    if UIFont(name: "PeshangDes2", size: 11) != nil {
+      return .custom("PeshangDes2", size: 11)
+    }
+    return .system(size: 11, weight: .semibold, design: .rounded)
+  }
+}
+
+enum FontBootstrap {
+  static let ensureRegistered: Bool = {
+    let names = ["NRT-Reg", "Peshang"]
+    for name in names {
+      if let url = Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
+        ?? Bundle.main.url(forResource: name, withExtension: "ttf")
+      {
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+      }
+    }
+    return true
+  }()
 }

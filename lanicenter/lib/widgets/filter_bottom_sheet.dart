@@ -325,13 +325,20 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Directionality(
-                    // RangeSlider thumb math is LTR; keep values correct in RTL UI.
-                    textDirection: TextDirection.ltr,
-                    child: _DualPriceSlider(
-                      values: _price,
-                      max: _priceMax,
-                      onChanged: _setPrice,
+                  // Absorb vertical sheet-dismiss gestures so both thumbs stay live.
+                  NotificationListener<ScrollNotification>(
+                    onNotification: (_) => true,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (_) {},
+                        child: _DualPriceSlider(
+                          values: _price,
+                          max: _priceMax,
+                          onChanged: _setPrice,
+                        ),
+                      ),
                     ),
                   ),
                   Text(
@@ -647,8 +654,8 @@ class _PriceField extends StatelessWidget {
   }
 }
 
-/// Round thumbs with a large hit target — [LaniRangeSlider]'s thin handle
-/// shape made the end thumb only tappable once before hit-testing stuck.
+/// White elevated thumbs on the blue track — both ends stay visible + tappable.
+/// Sheet dismiss is grabber-only so vertical drag never steals the end thumb.
 class _DualPriceSlider extends StatelessWidget {
   const _DualPriceSlider({
     required this.values,
@@ -667,20 +674,21 @@ class _DualPriceSlider extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final brand = scheme.primary;
     return SizedBox(
-      height: 48,
+      height: 52,
       child: SliderTheme(
         data: SliderTheme.of(context).copyWith(
           trackHeight: 6,
           activeTrackColor: brand,
           inactiveTrackColor: scheme.secondaryContainer,
-          thumbColor: brand,
-          overlayColor: brand.withValues(alpha: 0.14),
+          thumbColor: Colors.white,
+          overlappingShapeStrokeColor: brand,
+          overlayColor: brand.withValues(alpha: 0.16),
           rangeThumbShape: const RoundRangeSliderThumbShape(
-            enabledThumbRadius: 12,
-            elevation: 2,
-            pressedElevation: 4,
+            enabledThumbRadius: 13,
+            elevation: 3,
+            pressedElevation: 6,
           ),
-          overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
+          overlayShape: const RoundSliderOverlayShape(overlayRadius: 24),
           rangeTrackShape: const RoundedRectRangeSliderTrackShape(),
           showValueIndicator: ShowValueIndicator.onDrag,
           valueIndicatorColor: scheme.inverseSurface,
@@ -695,7 +703,7 @@ class _DualPriceSlider extends StatelessWidget {
           values: values,
           min: 0,
           max: max,
-          divisions: 100,
+          divisions: 200,
           labels: RangeLabels(
             Money.display(values.start, tight: true),
             Money.display(values.end, tight: true),
@@ -704,7 +712,6 @@ class _DualPriceSlider extends StatelessWidget {
             var start = v.start;
             var end = v.end;
             if (end - start < _minSpan) {
-              // Keep a usable gap so thumbs don't fuse (second thumb dies).
               if ((start - values.start).abs() >= (end - values.end).abs()) {
                 start = (end - _minSpan).clamp(0, max);
               } else {

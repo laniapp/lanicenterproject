@@ -4,24 +4,50 @@ import SwiftUI
 /// Real Apple Liquid Glass — Xcode 26+ / iOS 26+ (`LANI_LIQUID_GLASS_SDK`).
 @available(iOS 26.0, *)
 enum LiquidGlassViews {
+  /// Glass over Flutter Metal / white Profile canvas often samples nothing
+  /// (invisible dock). Always seat an opaque-enough material under
+  /// `.glassEffect` so chrome stays visible on every tab.
+  @ViewBuilder
+  private static func seated<V: View, S: InsettableShape>(
+    _ view: V,
+    shape: S,
+    interactive: Bool,
+    tint: Color? = nil
+  ) -> some View {
+    let base = view
+      .background {
+        ZStack {
+          // Guaranteed silhouette on flat white Profile / sheets.
+          shape.fill(Color.white.opacity(0.72))
+          shape.fill(.regularMaterial)
+        }
+      }
+    Group {
+      if let tint {
+        if interactive {
+          base.glassEffect(.regular.tint(tint).interactive(), in: shape)
+        } else {
+          base.glassEffect(.regular.tint(tint), in: shape)
+        }
+      } else if interactive {
+        base.glassEffect(.regular.interactive(), in: shape)
+      } else {
+        base.glassEffect(.regular, in: shape)
+      }
+    }
+    .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
+  }
+
   static func applyTab<V: View>(_ view: V) -> some View {
-    view.glassEffect(.regular.interactive(), in: .capsule)
+    seated(view, shape: Capsule(), interactive: true)
   }
 
   static func applyCapsule<V: View>(_ view: V, interactive: Bool = true) -> some View {
-    if interactive {
-      view.glassEffect(.regular.interactive(), in: .capsule)
-    } else {
-      view.glassEffect(.regular, in: .capsule)
-    }
+    seated(view, shape: Capsule(), interactive: interactive)
   }
 
   static func applyCircle<V: View>(_ view: V, interactive: Bool = true) -> some View {
-    if interactive {
-      view.glassEffect(.regular.interactive(), in: .circle)
-    } else {
-      view.glassEffect(.regular, in: .circle)
-    }
+    seated(view, shape: Circle(), interactive: interactive)
   }
 
   static func applyRounded<V: View>(
@@ -29,25 +55,28 @@ enum LiquidGlassViews {
     cornerRadius: CGFloat,
     interactive: Bool = true
   ) -> some View {
-    if interactive {
-      view.glassEffect(
-        .regular.interactive(),
-        in: .rect(cornerRadius: cornerRadius)
-      )
-    } else {
-      view.glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
-    }
+    seated(
+      view,
+      shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
+      interactive: interactive
+    )
   }
 
   static func applySpike<V: View>(_ view: V) -> some View {
-    view.glassEffect(
-      .regular.tint(LaniGlassTokens.oceanSwift).interactive(),
-      in: .capsule
+    seated(
+      view,
+      shape: Capsule(),
+      interactive: true,
+      tint: LaniGlassTokens.oceanSwift
     )
   }
 
   static func applySheet<V: View>(_ view: V) -> some View {
-    view.glassEffect(.regular, in: .rect(cornerRadius: 28))
+    seated(
+      view,
+      shape: RoundedRectangle(cornerRadius: 28, style: .continuous),
+      interactive: false
+    )
   }
 }
 #endif
@@ -81,14 +110,31 @@ extension View {
   private func frostChrome(shape: LaniChromeGlassShape) -> some View {
     switch shape {
     case .capsule:
-      background(.ultraThinMaterial, in: Capsule())
+      background {
+        ZStack {
+          Capsule().fill(Color.white.opacity(0.72))
+          Capsule().fill(.regularMaterial)
+        }
+      }
+      .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
     case .circle:
-      background(.ultraThinMaterial, in: Circle())
+      background {
+        ZStack {
+          Circle().fill(Color.white.opacity(0.72))
+          Circle().fill(.regularMaterial)
+        }
+      }
+      .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
     case .rounded(let r):
-      background(
-        .ultraThinMaterial,
-        in: RoundedRectangle(cornerRadius: r, style: .continuous)
-      )
+      background {
+        ZStack {
+          RoundedRectangle(cornerRadius: r, style: .continuous)
+            .fill(Color.white.opacity(0.72))
+          RoundedRectangle(cornerRadius: r, style: .continuous)
+            .fill(.regularMaterial)
+        }
+      }
+      .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
     }
   }
 }
