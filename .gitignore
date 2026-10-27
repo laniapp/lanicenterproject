@@ -4,6 +4,7 @@
 .idea/
 .vscode/
 .cursor/*
+!.cursor/README.md
 !.cursor/rules/
 !.cursor/rules/**
 !.cursor/agents/

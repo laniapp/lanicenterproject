@@ -1,10 +1,11 @@
 ---
-description: Lani Center Node.js, Express, TypeScript, and Prisma backend database standards
+description: Lani Center Node.js, Express, TypeScript, and Prisma backend standards
 globs: ["**/server/**", "**/backend/**", "**/prisma/**", "**/*.ts", "!**/*.d.ts"]
 alwaysApply: false
 ---
 # Lani Center Backend & Prisma Standards
-- Validate all incoming request bodies and query params using strict schema validators before hitting controllers.
-- Eliminate N+1 queries using Prisma `include` or explicit relation selections.
-- Wrap multi-table orders, multi-vendor cart splits, and payment settlements in Prisma interactive transactions (`prisma.$transaction`).
-- Verify `vendorId` and tenant permissions on every resource mutation.
+- Validate request bodies/query with strict schemas before controllers.
+- Eliminate N+1 via Prisma `include` / explicit selects.
+- Wrap multi-table orders, multi-vendor splits, and settlements in `prisma.$transaction`.
+- Enforce tenant root `sellerId` (and role isolation) on every resource mutation — see `db-conventions` / `server/docs/db.md`.
+- Money: prefer `WalletLedgerEntry` + `OrderSettlement`; do not add new credits to `FinancialLedger` or settings wallet balances.

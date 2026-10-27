@@ -2,13 +2,9 @@
 set -euo pipefail
 input=$(cat || true)
 
-OWNER_USERS="${LANI_OWNER_USERS:-rand}"
-is_owner=0
-if [[ "${LANI_OWNER:-0}" == "1" ]]; then is_owner=1; fi
-IFS=',' read -r -a owners <<< "$OWNER_USERS"
-for o in "${owners[@]}"; do
-  [[ "${USER:-}" == "$o" ]] && is_owner=1
-done
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../../scripts/area-allowlist.sh
+source "$ROOT/scripts/area-allowlist.sh"
 
 allow() { printf '{"permission":"allow"}\n'; exit 0; }
 deny() {
@@ -16,7 +12,7 @@ deny() {
   exit 0
 }
 
-if [[ "$is_owner" -eq 1 && "${LANI_WORKER:-0}" != "1" ]]; then
+if area_is_owner_session; then
   allow
 fi
 
