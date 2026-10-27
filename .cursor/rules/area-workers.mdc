@@ -21,6 +21,10 @@ Canonical roster: [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). Host/pat
 | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` |
 | `area/design` | `packages/lani_design/**` |
 
+## Meta / agent-ops (no area claim)
+
+`.cursor/rules|skills|agents`, `docs/RAND_AGENT_PLAYBOOK.md`, `docs/agent/**`, and host workflow docs may be edited without an area claim. Do not mix with unrelated app/server code unless that area is claimed. See `docs/AREA_WORKERS.md`.
+
 ## Do not
 
 - Create or push long-lived `cursor/*` branches for normal work.

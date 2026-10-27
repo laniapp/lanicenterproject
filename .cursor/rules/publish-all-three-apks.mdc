@@ -1,11 +1,13 @@
 ---
-description: Publish only the Flutter app(s) this session edited
+description: Publish only the Flutter app(s) edited — only when user explicitly asks
 alwaysApply: true
 ---
 
 # Publish edited APKs only
 
-After Flutter/UI changes, rebuild and publish **only the app(s) you edited** — not all three by default.
+**Only when the user explicitly asks to build or publish in this message.** Subordinate to `no-auto-flutter-builds`. Builds run on **randa-mac** (main developer laptop), not Windows/Raman.
+
+After an explicit ask, rebuild and publish **only the app(s) you edited** — not all three by default.
 
 | Edited path | Publish |
 |-------------|---------|
@@ -37,9 +39,8 @@ cd lanicenter_admin && flutter build apk --release && ./scripts/publish-apk.sh
 
 ## Rules
 
-- Do this automatically for each edited app — do not wait for the user to ask.
 - Do **not** rebuild untouched apps.
-- If several apps were edited in the same session, publish each of those (still skip untouched ones).
+- If several apps were edited and the user asked to publish, publish each of those (still skip untouched ones).
 - Do not use web-server as a substitute for shipping APKs.
 - Server-only edits with no Flutter/design changes do not require APK rebuilds.
-- Do not run release builds unless publishing is required by this rule (or the user asks).
+- Do not invent Raman/Windows rsync; Linux receives artifacts via the operator’s normal deploy when needed.

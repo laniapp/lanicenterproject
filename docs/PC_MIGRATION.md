@@ -1,6 +1,8 @@
 # Lani Center — PC migration + chat handoff (2026-09-01)
 
-This file captures the work from the recent Cursor chat so you can continue on **Windows PC**, while **Linux** only runs the API and holds release storage.
+> **ARCHIVE — Windows PC / Raman retired.** Active hosts: **randa-mac** (main developer laptop) + **Linux** (server). Follow [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md) and [`RAND_AGENT_PLAYBOOK.md`](RAND_AGENT_PLAYBOOK.md).
+
+This file captures historical Windows PC handoff notes. Do not treat Raman / `D:\lanicenterproject` as required for normal work.
 
 ---
 

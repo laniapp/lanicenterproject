@@ -1,0 +1,36 @@
+---
+description: Every job must be complete — no loops, residue, or unverified Fixed
+alwaysApply: true
+---
+
+# Job definition of done
+
+Full checklist: [`docs/RAND_AGENT_PLAYBOOK.md`](../../docs/RAND_AGENT_PLAYBOOK.md) (Definition of Done). Do not declare done until this gate passes for **this task’s scope**.
+
+## Never stuck in a loop
+
+- Max **2** identical failures without new evidence; then new hypothesis or report the blocker.
+- Do not wait→retry→wait without observing a new state.
+- Anti-loop ≠ abandon — finish via a better approach or honest block.
+
+## Never unfinished / never residue
+
+- Claimed outcomes met (or listed open with reason). No stubs, no “TODO later” from this job.
+- Remove temps, `.bak`, debug prints, dead commented code, unused imports/assets you added.
+- No duplicate old+new paths left live; migrate or delete.
+- No new N+1 / redundant work you introduced; match Lani patterns (`lani_design`, tenant rules).
+
+## Always verify
+
+Run the verify step for the job type (UI: those bug IDs; Dart: analyze/lints on touch; API: tenant-safe; rules pack: Grep contradictions; publish: only if asked and build succeeds).
+
+## Before final reply
+
+```text
+[ ] Scope complete for requested IDs
+[ ] No retry thrash (or blocker reported)
+[ ] Residue removed
+[ ] Verify step done
+[ ] Commit + push + SESSION_BRIEF when meaningful edits
+[ ] Honest open list OR nothing left
+```

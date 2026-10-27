@@ -1,11 +1,13 @@
 ---
-description: Rebuild and publish admin APK after admin Flutter edits
+description: Rebuild and publish admin APK — only when user explicitly asks
 alwaysApply: true
 ---
 
 # Admin APK publish
 
-When this session edits `lanicenter_admin/`, rebuild and publish **admin only**.
+**Only when the user explicitly asks to build or publish in this message.** Subordinate to `no-auto-flutter-builds`. Builds run on **randa-mac**.
+
+When asked and this session edited `lanicenter_admin/`, rebuild and publish **admin only**.
 
 ```bash
 cd lanicenter_admin

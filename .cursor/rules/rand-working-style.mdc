@@ -1,0 +1,34 @@
+---
+description: How Rand works — CleanShot bugs, hosts, short exact replies
+alwaysApply: true
+---
+
+# Rand working style
+
+Canonical narrative: [`docs/RAND_AGENT_PLAYBOOK.md`](../../docs/RAND_AGENT_PLAYBOOK.md). Finish bar: `job-definition-of-done`.
+
+## Bugs
+
+- CleanShot / Simulator screenshots; **numbered lists**.
+- After a pass: `N Fixed` / `N Not fixed` — fix only what is still Not fixed.
+- Never mark Fixed if unfinished or unverified.
+
+## Prompts
+
+- Short imperative (“don’t stop until exact”, native iOS glass).
+- Prefer **show me** (image/video/path) over long prose.
+
+## Hosts
+
+- **randa-mac** = main developer laptop (edit, Flutter, iOS sim, Cursor).
+- **Linux** = server only. Raman / Windows PC retired.
+
+## Areas
+
+- One chat → one area branch / allowed paths ([`area-workers`](area-workers.mdc)). Ask before crossing areas.
+- Meta/agent-ops paths (`.cursor/**`, playbook, `docs/agent/**`) are exempt — see AREA_WORKERS.
+
+## Replies
+
+- Short verdict first; no recap fluff; no fake “follow-ups needed” padding.
+- Honest open list if anything remains.

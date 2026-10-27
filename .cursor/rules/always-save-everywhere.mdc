@@ -1,28 +1,30 @@
 ---
-description: Always commit, push, and sync every change everywhere — never leave work only local
+description: Always commit and push meaningful edits — never leave work only local
 alwaysApply: true
 ---
 
 # Always save everywhere (mandatory)
 
-After any meaningful edit session — **do not wait for the user to ask**. Persist and propagate automatically.
+This project overrides personal “ask before commit” for Lani Center. After any meaningful edit session — **do not wait for the user to ask**. Persist automatically.
 
 ## Required end-of-turn checklist
 
 When you changed source, config, docs, scripts, design, or app assets:
 
-1. **Commit** all related files (no secrets: `.env`, `*.jks`, `key.properties`, credentials).
-2. **Push** to GitHub `origin` on the current branch (usually `main`).
-3. **Sync Raman** `D:\lanicenterproject` to the same commit (`fetch` + `reset --hard origin/<branch>` with a temporary token if needed; restore clean remote URL after).
-4. **Verify** Linux tree is clean and matches remote tip (`git status -sb`, `git rev-parse HEAD` == `origin/...`).
-5. If a Flutter app was edited this session, follow **publish-*-apk** / **publish-all-three-apks** (buyer/supplier/admin) and keep site/seller/staff release APKs current when those rules apply.
+1. **Commit** all related files (no secrets: `.env`, `*.jks`, `key.properties`, credentials; no huge generated `build/` trees).
+2. **Push** to GitHub `origin` on the current branch.
+3. **Verify** this workspace: `git status -sb` clean (or only expected leftovers) and `HEAD` matches `origin/<branch>`. Do not claim Linux filesystem state from a Mac session.
+4. If push fails: retry once; report the blocker and the commit SHA that is safe locally.
+5. If session state changed: update [`docs/agent/SESSION_BRIEF.md`](../../docs/agent/SESSION_BRIEF.md).
+
+Release builds / `scripts/publish-*.sh` only when the user explicitly asks — see `no-auto-flutter-builds`.
 
 ## Standing order
 
-- Treat “save / commit / push / sync / everywhere / newest” as **always on** for this repo.
+- Treat “save / commit / push / everywhere / newest” as **always on** for this repo.
 - Do **not** leave polished work uncommitted on disk.
-- Do **not** stop at a local commit — GitHub + Raman must catch up in the same turn when network allows.
-- If push or Raman sync fails, retry once; report the blocker and the commit SHA that is safe locally.
+- Do **not** stop at a local commit — GitHub must catch up in the same turn when network allows.
+- Do **not** sync retired Windows PC / Raman hosts.
 
 ## Commit style
 

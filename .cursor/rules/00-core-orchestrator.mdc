@@ -7,3 +7,4 @@ alwaysApply: true
 - Preserve multi-vendor tenant isolation and existing marketplace state logic.
 - Use surgical context: minimal atomic diffs, targeted line-range reads, and zero conversational fluff.
 - Delegate to subagents in `.cursor/agents/`: codebase-scout (search), principal-architect (Grok 4.7 design), precision-builder (Composer 2.5 code), root-cause-debugger (Grok 4.7 fixes), staff-code-reviewer (Grok 4.7 audit).
+- Follow `token-quality-pacing`, `job-definition-of-done`, `rand-working-style`, `always-save-everywhere`, and `dev-hosts-mac-linux`.

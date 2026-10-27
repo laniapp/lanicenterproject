@@ -18,7 +18,17 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 
 **Status values:** `free` · `claimed` · `blocked` · `review`
 
-**Owner:** real name, Slack handle, or chat label (e.g. `Mac-Buyer-Agent`, `Raman-PC`).
+**Owner:** real name, Slack handle, or chat label (e.g. `randa-mac`, `Mac-Buyer-Agent`).
+
+## Meta / agent-ops paths (no area claim required)
+
+These may be edited from **randa-mac** on the current branch without claiming a roster row:
+
+- `.cursor/rules/**`, `.cursor/skills/**`, `.cursor/agents/**`
+- `docs/RAND_AGENT_PLAYBOOK.md`, `docs/agent/**`
+- Host workflow docs touched for agent ops (`DEV_HOSTS_WORKFLOW.md`, this file)
+
+Do **not** mix those edits with unrelated `lanicenter/**` / `server/**` / other app trees in the same turn unless that area is claimed and in scope.
 
 ## How you assign work
 

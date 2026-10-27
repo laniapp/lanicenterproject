@@ -1,0 +1,25 @@
+---
+description: Host split — randa-mac is main developer laptop; Linux is server only
+alwaysApply: true
+---
+
+# Dev hosts (Mac + Linux)
+
+Canonical: [`docs/DEV_HOSTS_WORKFLOW.md`](../../docs/DEV_HOSTS_WORKFLOW.md), [`docs/RAND_AGENT_PLAYBOOK.md`](../../docs/RAND_AGENT_PLAYBOOK.md), [`server/STORAGE.md`](../../server/STORAGE.md).
+
+## randa-mac (main developer laptop)
+
+- Primary edit + Cursor workspace; source of truth for day-to-day work.
+- Flutter apps, iOS Simulator / Xcode, shared packages.
+- Commit and push from here.
+
+## Linux (server)
+
+- Run / maintain **`server/`** (API, Prisma, tunnel).
+- Release storage under **`server/public/{site,seller,staff}/releases/`**.
+- Do **not** treat Linux as the Flutter day-to-day laptop.
+- Do **not** recreate large app `build/` trees unless the user explicitly asks.
+
+## Retired
+
+- Windows PC / **Raman** (`raman@…`, `D:\lanicenterproject`) — do not sync, require, or document as active. Archive only: `docs/PC_MIGRATION.md`.

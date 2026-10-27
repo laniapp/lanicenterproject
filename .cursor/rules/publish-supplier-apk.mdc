@@ -1,11 +1,13 @@
 ---
-description: Rebuild and publish supplier APK after supplier Flutter edits
+description: Rebuild and publish supplier APK — only when user explicitly asks
 alwaysApply: true
 ---
 
 # Supplier APK publish
 
-When this session edits `lanicenter_supplier/`, rebuild and publish **supplier only**.
+**Only when the user explicitly asks to build or publish in this message.** Subordinate to `no-auto-flutter-builds`. Builds run on **randa-mac**.
+
+When asked and this session edited `lanicenter_supplier/`, rebuild and publish **supplier only**.
 
 ```bash
 cd lanicenter_supplier

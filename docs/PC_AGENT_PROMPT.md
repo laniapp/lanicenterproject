@@ -1,4 +1,8 @@
-# Paste this entire block as the first message on the Windows PC Cursor chat
+# ARCHIVE — Windows PC / Raman agent prompt (retired)
+
+> **Do not use for new chats.** Active SoT: [`RAND_AGENT_PLAYBOOK.md`](RAND_AGENT_PLAYBOOK.md), [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md), [`agent/SESSION_BRIEF.md`](agent/SESSION_BRIEF.md). Hosts: **randa-mac** (main laptop) + **Linux** (server).
+
+Historical prompt below (Windows PC build machine):
 
 You are continuing Lani Center on the **Windows PC** build/dev machine. Read these first if present:
 - `docs/PC_MIGRATION.md`
@@ -7,7 +11,7 @@ You are continuing Lani Center on the **Windows PC** build/dev machine. Read the
 - `server/docs/db.md`
 - `packages/lani_design/DESIGN_PACK.md`
 - `.cursor/skills/lani-design-pack/SKILL.md`
-- `.cursor/rules/` (especially `dev-hosts-pc-linux.mdc`, `forui-ocean-design.mdc`, `db-conventions.mdc`, publish APK rules)
+- `.cursor/rules/` (especially `dev-hosts-mac-linux.mdc`, `forui-ocean-design.mdc`, `db-conventions.mdc`, publish APK rules)
 
 ## Repo / hosts
 
