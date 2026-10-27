@@ -1,0 +1,18 @@
+# Path owners for Lani Center area isolation.
+# Replace @OWNER_GITHUB_USERNAME with the repo admin GitHub login (owner account).
+# CODEOWNERS only enforces when branch protection "Require review from Code Owners" is on.
+
+* @OWNER_GITHUB_USERNAME
+
+/server/ @OWNER_GITHUB_USERNAME
+/lanicenter/ @OWNER_GITHUB_USERNAME
+/lanicenter_supplier/ @OWNER_GITHUB_USERNAME
+/lanicenter_admin/ @OWNER_GITHUB_USERNAME
+/lanicenter_pos/ @OWNER_GITHUB_USERNAME
+/packages/lani_pos/ @OWNER_GITHUB_USERNAME
+/packages/lani_design/ @OWNER_GITHUB_USERNAME
+/lanicenter_support/ @OWNER_GITHUB_USERNAME
+/.cursor/ @OWNER_GITHUB_USERNAME
+/docs/AREA_WORKERS.md @OWNER_GITHUB_USERNAME
+/docs/OWNER_MEMBER_CONTROL.md @OWNER_GITHUB_USERNAME
+/docs/WORKER_ACCOUNT_LOCKDOWN.md @OWNER_GITHUB_USERNAME

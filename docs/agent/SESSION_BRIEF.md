@@ -2,7 +2,7 @@
 
 - Host: randa-mac (main developer laptop)
 - Branch: area/buyer
-- Area: meta (Cursor rules / agent-ops) on buyer checkout
-- Last push: dda2b88 — Cursor rule pack (Mac+Linux hosts, DoD, pacing, Raman retired)
-- Open: none
-- Do not: Raman/Windows sync; auto APK; cross-area app edits without claim
+- Area: meta (owner) — hard area isolation + support roster
+- Last push: (pending) area isolation pack; `area/support` on origin; test member `rand.bahadinpsn@gmail.com` claimed on support
+- Open: owner must invite Cursor Team + set CODEOWNERS `@OWNER_GITHUB_USERNAME`; install hooks on worker clones
+- Do not: Raman sync; auto APK; workers writing `.cursor` / other areas

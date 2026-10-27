@@ -43,14 +43,17 @@
     "allow_instructions": [
       "Allow flutter run/build for the assigned Lani app on the local iOS Simulator or Android emulator.",
       "Allow read-only git status/diff/log and push to the claimed area/* branch.",
-      "Allow edits only under the paths listed for the worker's area in docs/AREA_WORKERS.md."
+      "Allow edits only under the paths listed for the worker's area in docs/AREA_WORKERS.md and scripts/area-allowlist.sh.",
+      "Allow checkout only of the claimed area/* branch."
     ],
     "block_instructions": [
       "Block any command that leaves the lanicenterproject repo or touches /Users other than the worker home.",
       "Block force-push, rewriting main, deleting remotes, or changing git remotes.",
       "Block reading or editing .env, *.jks, key.properties, PFX, SSH keys, or other secrets.",
       "Block deploying or restarting production server unless the roster assigns area/server to this worker.",
-      "Block opening or cloning unrelated repositories."
+      "Block opening or cloning unrelated repositories.",
+      "Block checkout of main or any area/* other than LANI_AREA.",
+      "Block writes to .cursor/**, docs/AREA_WORKERS.md, and other areas' trees."
     ]
   }
 }

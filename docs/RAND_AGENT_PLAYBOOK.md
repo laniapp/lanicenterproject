@@ -40,9 +40,10 @@ GitHub is the sync bus: Mac commits and pushes; Linux pulls/deploys when operato
 
 ## 6. Area lock + meta paths
 
-- One chat → one area branch and its allowed paths ([`AREA_WORKERS.md`](AREA_WORKERS.md)).
+- One chat → one area branch and its allowed paths ([`AREA_WORKERS.md`](AREA_WORKERS.md)). Areas: server, buyer, supplier, admin, pos, design, **support** (`lanicenter_support/**`).
 - Ask before editing another area’s app/server trees.
-- **Meta / agent-ops exception:** `.cursor/rules/**`, `.cursor/skills/**`, `.cursor/agents/**`, this playbook, `docs/agent/**`, and host workflow docs may be edited from randa-mac without an area claim. Do not mix those edits with unrelated app/server code in the same turn unless that area is claimed.
+- Hard gates: hooks + `scripts/git-area-path-guard.sh` + [`OWNER_MEMBER_CONTROL.md`](OWNER_MEMBER_CONTROL.md).
+- **Meta / agent-ops — owner only:** `.cursor/**`, roster, owner/worker lockdown docs. Workers must not write them.
 
 ## 7. Bug protocol
 

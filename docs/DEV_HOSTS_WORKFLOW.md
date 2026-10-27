@@ -27,8 +27,9 @@ Canonical agent guide: [`RAND_AGENT_PLAYBOOK.md`](RAND_AGENT_PLAYBOOK.md).
 | `area/admin` | `lanicenter_admin/**` | Mac |
 | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | Mac |
 | `area/design` | `packages/lani_design/**` | Mac (merge before app areas if shared) |
+| `area/support` | `lanicenter_support/**` | Mac |
 
-**Meta / agent-ops:** `.cursor/**` and agent docs may be edited without an area claim — see [`AREA_WORKERS.md`](AREA_WORKERS.md).
+**Meta / agent-ops:** `.cursor/**` and control docs are **owner-only** — see [`AREA_WORKERS.md`](AREA_WORKERS.md) and [`OWNER_MEMBER_CONTROL.md`](OWNER_MEMBER_CONTROL.md).
 
 **Who works on what:** edit the roster in [`AREA_WORKERS.md`](AREA_WORKERS.md). Run `./scripts/area-workers.sh` to print branches + claims. Do not keep long-lived `cursor/*` branches.
 

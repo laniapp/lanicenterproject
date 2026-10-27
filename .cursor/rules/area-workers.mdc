@@ -4,7 +4,7 @@ alwaysApply: true
 ---
 # Area workers (path + branch lock)
 
-Canonical roster: [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). Host/path map: [`docs/DEV_HOSTS_WORKFLOW.md`](../../docs/DEV_HOSTS_WORKFLOW.md).
+Canonical roster: [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). Host/path map: [`docs/DEV_HOSTS_WORKFLOW.md`](../../docs/DEV_HOSTS_WORKFLOW.md). Owner control: [`docs/OWNER_MEMBER_CONTROL.md`](../../docs/OWNER_MEMBER_CONTROL.md). Path SoT: [`scripts/area-allowlist.sh`](../../scripts/area-allowlist.sh).
 
 ## Before editing
 
@@ -20,10 +20,11 @@ Canonical roster: [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). Host/pat
 | `area/admin` | `lanicenter_admin/**` |
 | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` |
 | `area/design` | `packages/lani_design/**` |
+| `area/support` | `lanicenter_support/**` |
 
-## Meta / agent-ops (no area claim)
+## Meta / agent-ops — owner only
 
-`.cursor/rules|skills|agents`, `docs/RAND_AGENT_PLAYBOOK.md`, `docs/agent/**`, and host workflow docs may be edited without an area claim. Do not mix with unrelated app/server code unless that area is claimed. See `docs/AREA_WORKERS.md`.
+`.cursor/**`, `docs/AREA_WORKERS.md`, `docs/OWNER_MEMBER_CONTROL.md`, `docs/WORKER_ACCOUNT_LOCKDOWN.md`, and related lockdown docs are **owner-only** writes. Workers must not modify them (hooks + git guard enforce).
 
 ## Do not
 
@@ -31,6 +32,7 @@ Canonical roster: [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). Host/pat
 - Touch another area’s paths while this chat is on a different area branch.
 - Mix API + Flutter + publish + Simulator in one chat when another owner is claimed on those paths.
 - Force-push `main`.
+- Workers: checkout `main` or another `area/*` than the claimed one.
 
 ## Claiming
 
