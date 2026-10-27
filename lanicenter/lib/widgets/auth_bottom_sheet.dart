@@ -138,10 +138,13 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   void _setLoginMode(int index) {
     if (_busy) return;
     final i = index.clamp(0, 1);
+    // Always refresh bool + clear errors even when the PageView is mid-animate;
+    // otherwise the segment looks selected but a second tap is a no-op.
     _syncLoginModeFromPage(i);
     void go() {
       if (!_loginModePages.hasClients) return;
-      if ((_loginModePages.page ?? 0).round() == i) return;
+      final current = (_loginModePages.page ?? 0).round();
+      if (current == i) return;
       if (LaniMotion.reduced(context)) {
         _loginModePages.jumpToPage(i);
         return;

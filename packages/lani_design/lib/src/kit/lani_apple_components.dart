@@ -406,6 +406,17 @@ class LaniAppleSegmented extends StatelessWidget {
     final count = labels.length;
     final page = pageController;
 
+    // Never host Fresnel/UiKitView glass inside this control. A moving glass
+    // thumb PlatformView ignores Flutter Stack order and steals the next tap
+    // (auth "password ↔ WhatsApp/Telegram" segment died after one press).
+    final optical = LaniAppleGlass.useOpticalGlass;
+    final thumbFill = optical
+        ? Colors.white.withValues(alpha: 0.88)
+        : LaniOcean.surface;
+    final trackFill = optical
+        ? Colors.white.withValues(alpha: 0.40)
+        : LaniBrandTokens.primary.withValues(alpha: 0.08);
+
     Widget buildTrack(double pageValue, {required bool dragging}) {
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -423,18 +434,20 @@ class LaniAppleSegmented extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: cellW,
-                child: LaniAppleGlass.paneAllowed(context)
-                    ? LaniAppleGlassPane(
-                        borderRadius: BorderRadius.circular(9),
-                        child: const SizedBox.expand(),
-                      )
-                    : DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: LaniOcean.surface,
-                          borderRadius: BorderRadius.circular(9),
-                          boxShadow: LaniSurfaces.elevationSoft,
-                        ),
-                      ),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: thumbFill,
+                      borderRadius: BorderRadius.circular(9),
+                      border: optical
+                          ? Border.all(
+                              color: Colors.white.withValues(alpha: 0.7),
+                            )
+                          : null,
+                      boxShadow: LaniSurfaces.elevationSoft,
+                    ),
+                  ),
+                ),
               ),
               Row(
                 children: [
@@ -443,7 +456,10 @@ class LaniAppleSegmented extends StatelessWidget {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
-                          if (i == selectedIndex) return;
+                          // Compare to live page thumb, not a stale prop — the
+                          // password/phone segment's selectedIndex lagged the
+                          // PageController and blocked the return tap.
+                          if (i == active) return;
                           HapticFeedback.selectionClick();
                           onChanged(i);
                         },
@@ -497,31 +513,18 @@ class LaniAppleSegmented extends StatelessWidget {
       ),
     );
     final radius = BorderRadius.circular(12);
-    final Widget chrome;
-    if (LaniAppleGlass.paneAllowed(context)) {
-      chrome = LaniAppleGlassPane(borderRadius: radius, child: track);
-    } else if (LaniAppleGlass.useOpticalGlass) {
-      // Nested in a glass sheet — translucent track still reads as liquid glass.
-      chrome = DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.45),
-          borderRadius: radius,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.55)),
-        ),
-        child: track,
-      );
-    } else {
-      chrome = DecoratedBox(
-        decoration: BoxDecoration(
-          color: LaniBrandTokens.primary.withValues(alpha: 0.08),
-          borderRadius: radius,
-        ),
-        child: track,
-      );
-    }
     return Directionality(
       textDirection: TextDirection.ltr,
-      child: chrome,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: trackFill,
+          borderRadius: radius,
+          border: optical
+              ? Border.all(color: Colors.white.withValues(alpha: 0.55))
+              : null,
+        ),
+        child: track,
+      ),
     );
   }
 }
