@@ -248,7 +248,9 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
                             horizontal: 16,
                             vertical: 14,
                           ),
-                          decoration: LaniSurfaces.panel(),
+                          decoration: LaniSurfaces.panel().copyWith(
+                            color: LaniSurfaces.fillOf(context),
+                          ),
                           child: Row(
                             children: [
                               Icon(

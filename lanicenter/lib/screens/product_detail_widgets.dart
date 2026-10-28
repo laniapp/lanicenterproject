@@ -99,7 +99,9 @@ class _SellerRow extends ConsumerWidget {
         context.push('/supplier/$sellerId');
       },
       child: DecoratedBox(
-        decoration: LaniSurfaces.panel(),
+        decoration: LaniSurfaces.panel().copyWith(
+          color: LaniSurfaces.fillOf(context),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(

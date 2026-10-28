@@ -397,7 +397,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                             horizontal: 8,
                                             vertical: 5,
                                           ),
-                                          decoration: LaniSurfaces.panel(),
+                                          decoration: LaniSurfaces.panel().copyWith(
+                                            color: LaniSurfaces.fillOf(context),
+                                          ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
@@ -638,7 +640,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                         _openVariations(product);
                                       },
                                       child: DecoratedBox(
-                                        decoration: LaniSurfaces.panel(),
+                                        decoration: LaniSurfaces.panel().copyWith(
+                                          color: LaniSurfaces.fillOf(context),
+                                        ),
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 14,
