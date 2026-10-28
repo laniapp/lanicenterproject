@@ -1,6 +1,6 @@
 # Lani Design Pack (v2 / 3.0.0)
 
-**Visual SoT:** [Figma Lani Design System](https://www.figma.com/design/WFrwLxfL9iIOJw94cRCrX1).  
+**Visual SoT:** [Lani New Design Replace](https://www.figma.com/design/vlhOGD46CUaDuyAWTWLXSK/Lani-New-Design-Replace).  
 **Code SoT:** `package:lani_design` **3.0.0**. See [`DESIGN_V2.md`](DESIGN_V2.md) for the full contract.
 
 Use this pack for **every** Lani surface: buyer, supplier, admin, POS, support, Flutter, and web chrome.
@@ -8,7 +8,7 @@ Use this pack for **every** Lani surface: buyer, supplier, admin, POS, support, 
 | Item | Path |
 |------|------|
 | Flutter package | [`packages/lani_design`](.) · version **3.0.0** |
-| Figma library | [Lani Design System](https://www.figma.com/design/WFrwLxfL9iIOJw94cRCrX1) |
+| Figma library | [Lani New Design Replace](https://www.figma.com/design/vlhOGD46CUaDuyAWTWLXSK/Lani-New-Design-Replace) |
 | Tokens (DTCG) | [`design/tokens.ocean.json`](design/tokens.ocean.json) |
 | Web CSS | [`web/lani-ocean.css`](web/lani-ocean.css) |
 | Platform policy | `LaniPlatformChrome` |

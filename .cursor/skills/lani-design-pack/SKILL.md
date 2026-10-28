@@ -8,7 +8,7 @@ description: >-
 
 # Lani Design Pack v2 (required)
 
-**Visual SoT:** Figma [Lani Design System](https://www.figma.com/design/WFrwLxfL9iIOJw94cRCrX1)  
+**Visual SoT:** Figma [Lani New Design Replace](https://www.figma.com/design/vlhOGD46CUaDuyAWTWLXSK/Lani-New-Design-Replace)  
 **Code SoT:** [`packages/lani_design`](../../../packages/lani_design) **3.0.0**  
 **Contract:** [`DESIGN_V2.md`](../../../packages/lani_design/DESIGN_V2.md) · [`DESIGN_PACK.md`](../../../packages/lani_design/DESIGN_PACK.md)
 

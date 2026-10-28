@@ -1,7 +1,7 @@
 # Lani Design v2 — contract (3.0.0)
 
 **Version:** `packages/lani_design` **3.0.0**  
-**Visual SoT:** [Figma Lani Design System](https://www.figma.com/design/WFrwLxfL9iIOJw94cRCrX1)  
+**Visual SoT:** [Lani New Design Replace](https://www.figma.com/design/vlhOGD46CUaDuyAWTWLXSK/Lani-New-Design-Replace)  
 **Code SoT:** this package (tokens + kit). Apps compose only.
 
 ## Surfaces that must pin 3.0.0
