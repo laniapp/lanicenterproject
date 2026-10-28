@@ -138,7 +138,8 @@ struct GlassTabBarRoot: View {
     .frame(minHeight: 64)
     .laniChromeGlass(shape: .capsule, interactive: true)
     .padding(.horizontal, 16)
-    .padding(.bottom, 10)
+    .padding(.bottom, 4)
+    .padding(.top, 2)
     .environment(\.layoutDirection, model.rtl ? .rightToLeft : .leftToRight)
   }
 

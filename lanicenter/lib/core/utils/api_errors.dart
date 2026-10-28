@@ -12,6 +12,7 @@ class ApiErrors {
     'err_otp_invalid': 'Invalid or expired code.',
     'err_phone_taken': 'Phone already registered.',
     'err_phone_registered': 'Phone already registered.',
+    'err_phone_not_registered': 'This phone is not registered. Create an account.',
     'err_email_registered': 'Email already registered.',
     'err_invalid_credentials': 'Invalid credentials',
     'err_google_login_disabled': 'Google Sign-In is not available.',

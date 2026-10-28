@@ -45,7 +45,7 @@ class NativeGlassTabBar extends StatelessWidget {
 
   /// Space reserved for the SwiftUI glass dock + home indicator.
   static double reservedHeight(BuildContext context) =>
-      barHeight + systemBottomInset(context) + 10;
+      barHeight + systemBottomInset(context) + 4;
 
   static double contentBottomPadding(BuildContext context) =>
       reservedHeight(context) + 8;
@@ -180,6 +180,6 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
     // Spacer only — SwiftUI glass overlay draws the real dock.
-    return SizedBox(height: NativeGlassTabBar.barHeight + bottom + 10);
+    return SizedBox(height: NativeGlassTabBar.barHeight + bottom + 4);
   }
 }

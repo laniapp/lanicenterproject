@@ -9,7 +9,8 @@ enum GlassTabBarOverlay {
   private static var model = GlassTabBarModel(from: nil)
   private static var onSelect: ((Int) -> Void)?
   private static var overlayWindow: PassThroughWindow?
-  private static let dockBandHeight: CGFloat = 110
+  /// Dock band — keep tight so home-indicator + capsule sit low (not mid-air).
+  private static let dockBandHeight: CGFloat = 92
 
   static func show(
     args: Any?,

@@ -345,7 +345,30 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
       }
     });
 
-    final tabBar = _locked
+    // Top route path (product/search/…) — not only the shell child path.
+    final topPath = GoRouter.of(context).state.uri.path;
+    final dockSuppressed = ref.watch(shellDockSuppressedProvider);
+    final showDock = !_locked &&
+        !dockSuppressed &&
+        shellPathShowsDock(topPath);
+
+    // Native UIWindow glass dock must hide off tab roots (covers PDP / sheets).
+    ref.listen<bool>(
+      shellDockSuppressedProvider,
+      (prev, next) {
+        if (next) {
+          unawaited(LiquidGlassChannel.hideTabBarOverlay());
+        }
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!showDock) {
+        unawaited(LiquidGlassChannel.hideTabBarOverlay());
+      }
+    });
+
+    final tabBar = !showDock
         ? null
         : NativeGlassTabBar(
             selectedIndex: index,
@@ -432,7 +455,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
 
     // Stack: body clipped between status bar + dock; nav floats on top.
     final Widget shell;
-    if (!_locked && tabBar != null) {
+    if (showDock && tabBar != null) {
       final media = MediaQuery.of(context);
       final scrollTop = ref.watch(scrollToTopChromeProvider);
       final showScrollTop = scrollTop?.visible == true;

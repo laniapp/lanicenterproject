@@ -27,21 +27,30 @@ Future<bool> showAuthBottomSheet(
     await LiquidGlassChannel.preferGlassSheetChrome();
   }
   if (!context.mounted) return false;
-  final result = await showLaniSheet<bool>(
-    context: context,
-    useSafeArea: true,
-    useRootNavigator: true,
-    framed: true,
-    title: null,
-    expandBody: true,
-    // Tall max left a white void above the system nav (Honor).
-    mainAxisMaxRatio: 0.78,
-    builder: (_) => AuthBottomSheet(reason: reason),
-  );
-  if (result == true && context.mounted) {
-    await PendingNavigation.goIfPending(context);
+  // Hide shell dock (native overlay covers Google / Continue).
+  final container = ProviderScope.containerOf(context);
+  container.read(shellDockSuppressedProvider.notifier).state = true;
+  await LiquidGlassChannel.hideTabBarOverlay();
+  try {
+    if (!context.mounted) return false;
+    final result = await showLaniSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      useRootNavigator: true,
+      framed: true,
+      title: null,
+      expandBody: true,
+      // Tall max left a white void above the system nav (Honor).
+      mainAxisMaxRatio: 0.78,
+      builder: (_) => AuthBottomSheet(reason: reason),
+    );
+    if (result == true && context.mounted) {
+      await PendingNavigation.goIfPending(context);
+    }
+    return result == true;
+  } finally {
+    container.read(shellDockSuppressedProvider.notifier).state = false;
   }
-  return result == true;
 }
 
 /// Auth sheet sized for real phones (keyboard + register form).
@@ -173,6 +182,13 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     showLaniToast(context, title: msg);
   }
 
+  /// Surface API/auth failures as alerts (toasts), never raw error keys inline.
+  void _alertError(String? msg) {
+    final m = (msg ?? '').trim();
+    if (m.isEmpty) return;
+    showLaniErrorToast(context, m);
+  }
+
   void _selectTab(int idx) {
     if (_tabIndex == idx || _switchingTabs) return;
     _switchingTabs = true;
@@ -230,9 +246,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
           _loginError = null;
         });
       } else {
-        setState(() {
-          _loginError = ref.read(authProvider).error ?? s.tr('login_failed');
-        });
+        _alertError(ref.read(authProvider).error ?? s.tr('login_failed'));
       }
       return;
     }
@@ -251,9 +265,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       setState(() => _loginOtpSent = true);
       _toast(s.tr('otp_sent'));
     } else {
-      setState(() {
-        _loginError = ref.read(authProvider).error ?? s.tr('login_failed');
-      });
+      _alertError(ref.read(authProvider).error ?? s.tr('login_failed'));
     }
   }
 
@@ -293,9 +305,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
         _loginError = null;
       });
     } else {
-      setState(() {
-        _loginError = ref.read(authProvider).error ?? s.tr('login_failed');
-      });
+      _alertError(ref.read(authProvider).error ?? s.tr('login_failed'));
     }
   }
 
@@ -317,9 +327,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       TextInput.finishAutofillContext(shouldSave: true);
       Navigator.of(context).pop(true);
     } else {
-      setState(() {
-        _loginError = ref.read(authProvider).error ?? s.tr('login_failed');
-      });
+      _alertError(ref.read(authProvider).error ?? s.tr('login_failed'));
     }
   }
 
@@ -344,13 +352,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     } else {
       final err = ref.read(authProvider).error;
       if (err != null && err.isNotEmpty) {
-        setState(() {
-          if (_tabIndex == 0) {
-            _loginError = err;
-          } else {
-            _registerError = err;
-          }
-        });
+        _alertError(err);
       }
     }
   }
@@ -484,12 +486,10 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _registerError = ref.read(authServiceProvider).messageFromError(
+      _alertError(ref.read(authServiceProvider).messageFromError(
               e,
               s.valueOrNull,
-            );
-      });
+            ));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -523,10 +523,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     if (ok) {
       Navigator.of(context).pop(true);
     } else {
-      setState(() {
-        _registerError =
-            ref.read(authProvider).error ?? s.tr('register_failed');
-      });
+      _alertError(ref.read(authProvider).error ?? s.tr('register_failed'));
     }
   }
 
