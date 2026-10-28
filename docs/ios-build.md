@@ -24,12 +24,13 @@ flutter run -d <device-id> --profile
 
 | Target | Command | Notes |
 |--------|---------|-------|
-| **Physical iPhone** | `cd lanicenter && flutter run --profile` (or `--release`) | Personal Team OK; prefer profile for day-to-day device QA |
-| **iOS Simulator** | `cd lanicenter && flutter run` | Flutter only allows **debug** on Simulator (not a Lani limit). |
-| **macOS desktop** | `cd lanicenter && flutter build macos --release && open build/macos/Build/Products/Release/lanicenter.app` | Local AOT. Use `flutter config --enable-macos-arm64-only` if Xcode crashes on dual-arch. |
+| **Profile (no phone)** | `cd lanicenter && ./scripts/run-profile.sh` | **macOS `--profile`** — AOT, phone-free. Prefer this when you have no iPhone. |
+| **Physical iPhone** | `cd lanicenter && flutter run --profile` (or `--release`) | Personal Team OK; home-screen icon works |
+| **iOS Simulator** | `cd lanicenter && flutter run` | **Debug only** — Flutter’s AOT pipeline rejects profile/release for simulators (upstream; not fixable in-app). |
+| **macOS release** | `cd lanicenter && flutter build macos --release && open build/macos/Build/Products/Release/lanicenter.app` | Local AOT. Use `flutter config --enable-macos-arm64-only` if Xcode crashes on dual-arch. |
 | **Release archive** | `cd lanicenter && flutter build ios --release` | Local Xcode/IPA path — no GitHub. |
 
-Helper: `lanicenter/scripts/run-ios-release.sh` (uses a connected iPhone for `--release`, else Simulator debug).
+Helpers: `lanicenter/scripts/run-profile.sh` (macOS profile), `lanicenter/scripts/run-ios-release.sh` (iPhone `--release`, else Simulator debug).
 
 ## Bundle IDs
 
