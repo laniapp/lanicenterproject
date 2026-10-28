@@ -1,14 +1,16 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_scan_result.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
-Future<IdScanResult?> showIdScanReviewSheet(
+Future<IdCardPhotos?> showIdCardReviewSheet(
   BuildContext context,
-  IdScanResult initial,
+  IdCardPhotos photos,
 ) {
-  return showModalBottomSheet<IdScanResult>(
+  return showModalBottomSheet<IdCardPhotos>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -16,69 +18,19 @@ Future<IdScanResult?> showIdScanReviewSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (ctx) => _IdScanReviewBody(initial: initial),
+    builder: (ctx) => _IdCardReviewBody(photos: photos),
   );
 }
 
-class _IdScanReviewBody extends ConsumerStatefulWidget {
-  const _IdScanReviewBody({required this.initial});
+class _IdCardReviewBody extends ConsumerWidget {
+  const _IdCardReviewBody({required this.photos});
 
-  final IdScanResult initial;
-
-  @override
-  ConsumerState<_IdScanReviewBody> createState() => _IdScanReviewBodyState();
-}
-
-class _IdScanReviewBodyState extends ConsumerState<_IdScanReviewBody> {
-  late final TextEditingController _name;
-  late final TextEditingController _idNumber;
-  late final TextEditingController _dob;
-  late final TextEditingController _expiry;
-  late final TextEditingController _nationality;
+  final IdCardPhotos photos;
 
   @override
-  void initState() {
-    super.initState();
-    final i = widget.initial;
-    _name = TextEditingController(text: i.preferredName);
-    _idNumber = TextEditingController(text: i.idNumber);
-    _dob = TextEditingController(text: i.dateOfBirth);
-    _expiry = TextEditingController(text: i.expiryDate);
-    _nationality = TextEditingController(text: i.nationality);
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _idNumber.dispose();
-    _dob.dispose();
-    _expiry.dispose();
-    _nationality.dispose();
-    super.dispose();
-  }
-
-  String _docKey(IdDocumentType t) {
-    return switch (t) {
-      IdDocumentType.nationalId => 'id_scan_type_national',
-      IdDocumentType.passport => 'id_scan_type_passport',
-      IdDocumentType.residenceCard => 'id_scan_type_residence',
-      IdDocumentType.driverLicense => 'id_scan_type_driver',
-      IdDocumentType.unknown => 'id_scan_type_unknown',
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
-    final img = widget.initial.imageBytes;
-    final conf = widget.initial.confidence;
-    final mrzOk = widget.initial.mrzValid;
-    final tone = mrzOk || conf >= 70
-        ? LaniTone.success
-        : conf >= 40
-            ? LaniTone.warning
-            : LaniTone.danger;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottom),
@@ -114,61 +66,17 @@ class _IdScanReviewBodyState extends ConsumerState<_IdScanReviewBody> {
                 height: 1.35,
               ),
             ),
-            const SizedBox(height: 12),
-            LaniStatusBadge(
-              label: mrzOk
-                  ? strings.tr('id_scan_quality_mrz_ok')
-                  : conf >= 40
-                      ? strings.tr('id_scan_quality_visual')
-                      : strings.tr('id_scan_quality_low'),
-              tone: tone,
+            const SizedBox(height: 16),
+            _SidePreview(
+              label: strings.tr('id_scan_side_front'),
+              bytes: photos.frontBytes,
             ),
             const SizedBox(height: 12),
-            if (img != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: AspectRatio(
-                  aspectRatio: 85.6 / 54,
-                  child: Image.memory(img, fit: BoxFit.cover),
-                ),
-              ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: LaniFilterChip(
-                label: strings.tr(_docKey(widget.initial.documentType)),
-                selected: true,
-                onSelected: (_) {},
-              ),
+            _SidePreview(
+              label: strings.tr('id_scan_side_back'),
+              bytes: photos.backBytes,
             ),
-            const SizedBox(height: 14),
-            LaniTextField(
-              controller: _name,
-              label: strings.tr('name'),
-            ),
-            const LaniFieldGap(),
-            LaniTextField(
-              controller: _idNumber,
-              label: strings.tr('id_scan_id_number'),
-            ),
-            const LaniFieldGap(),
-            LaniTextField(
-              controller: _dob,
-              label: strings.tr('id_scan_dob'),
-              keyboardType: TextInputType.datetime,
-            ),
-            const LaniFieldGap(),
-            LaniTextField(
-              controller: _expiry,
-              label: strings.tr('id_scan_expiry'),
-              keyboardType: TextInputType.datetime,
-            ),
-            const LaniFieldGap(),
-            LaniTextField(
-              controller: _nationality,
-              label: strings.tr('id_scan_nationality'),
-            ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(
@@ -180,18 +88,8 @@ class _IdScanReviewBodyState extends ConsumerState<_IdScanReviewBody> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: LaniPrimaryButton(
-                    label: strings.tr('id_scan_use'),
-                    onPress: () {
-                      Navigator.of(context).pop(
-                        widget.initial.copyWith(
-                          fullName: _name.text.trim(),
-                          idNumber: _idNumber.text.trim(),
-                          dateOfBirth: _dob.text.trim(),
-                          expiryDate: _expiry.text.trim(),
-                          nationality: _nationality.text.trim(),
-                        ),
-                      );
-                    },
+                    label: strings.tr('id_scan_save_photos'),
+                    onPress: () => Navigator.of(context).pop(photos),
                   ),
                 ),
               ],
@@ -199,6 +97,38 @@ class _IdScanReviewBodyState extends ConsumerState<_IdScanReviewBody> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SidePreview extends StatelessWidget {
+  const _SidePreview({required this.label, required this.bytes});
+
+  final String label;
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+            color: LaniColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: AspectRatio(
+            aspectRatio: 85.6 / 54,
+            child: Image.memory(bytes, fit: BoxFit.cover),
+          ),
+        ),
+      ],
     );
   }
 }

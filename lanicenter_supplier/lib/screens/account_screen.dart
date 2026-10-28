@@ -160,6 +160,31 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
     await _save();
   }
 
+  /// Capture cropped front + back ID photos → supplier settings (for admin review).
+  Future<void> _captureSupplierIdCards() async {
+    final strings = ref.read(stringsProvider);
+    final photos = await openIdCardScanner(context);
+    if (photos == null || !mounted || !photos.isComplete) return;
+    setState(() => _busy = true);
+    try {
+      final frontUrl =
+          'data:image/jpeg;base64,${base64Encode(photos.frontBytes)}';
+      final backUrl =
+          'data:image/jpeg;base64,${base64Encode(photos.backBytes)}';
+      await ref.read(sellerApiProvider).updateSettings({
+        'idCardFront': frontUrl,
+        'idCardBack': backUrl,
+      });
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('id_scan_saved'));
+      }
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _changePassword() async {
     final strings = ref.read(stringsProvider);
     final currentCtrl = TextEditingController();
@@ -668,25 +693,7 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
             const LaniFieldGap(),
             LaniOutlineButton(
               label: strings.tr('id_scan_cta'),
-              onPress: _busy
-                  ? null
-                  : () async {
-                      final nav = context;
-                      final scanned = await openIdCardScanner(nav);
-                      if (scanned == null || !mounted) return;
-                      setState(() {
-                        if (scanned.preferredName.isNotEmpty) {
-                          _name.text = scanned.preferredName;
-                        }
-                      });
-                      if (!mounted) return;
-                      if (scanned.idNumber.isNotEmpty) {
-                        ApiErrors.showMessage(
-                          this.context,
-                          '${ref.read(stringsProvider).tr('id_scan_id_number')}: ${scanned.idNumber}',
-                        );
-                      }
-                    },
+              onPress: _busy ? null : _captureSupplierIdCards,
             ),
             const LaniFieldGap(),
             LaniTextField(

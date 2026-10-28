@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,17 +10,19 @@ import 'package:lanicenter_supplier/features/id_scan/id_scan_review_sheet.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_scan_service.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
-/// ISO ID-1 card aspect (85.60 × 53.98 mm).
 const _kIdAspect = 85.60 / 53.98;
+const _kFrameFrac = 0.86;
 
-/// Full-screen professional ID capture → OCR → confirm → [IdScanResult].
-Future<IdScanResult?> openIdCardScanner(BuildContext context) {
-  return laniNavigatorPush<IdScanResult>(
+/// Capture cropped front + back ID card photos (no field OCR).
+Future<IdCardPhotos?> openIdCardScanner(BuildContext context) {
+  return laniNavigatorPush<IdCardPhotos>(
     context,
     fullscreenDialog: true,
     page: const IdCardScannerScreen(),
   );
 }
+
+enum _CaptureSide { front, back }
 
 class IdCardScannerScreen extends ConsumerStatefulWidget {
   const IdCardScannerScreen({super.key});
@@ -39,6 +39,8 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
   bool _busy = false;
   bool _torch = false;
   String? _error;
+  _CaptureSide _side = _CaptureSide.front;
+  Uint8List? _frontBytes;
   final _service = IdScanService();
 
   @override
@@ -52,7 +54,6 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _camera?.dispose();
-    _service.dispose();
     super.dispose();
   }
 
@@ -105,7 +106,7 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
         _camera = controller;
         _ready = true;
       });
-    } catch (e) {
+    } catch (_) {
       setState(() => _error = 'id_scan_camera_error');
     }
   }
@@ -127,15 +128,14 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
     setState(() => _busy = true);
     try {
       HapticFeedback.mediumImpact();
-      // Re-focus on the card window before shutter for sharper OCR.
       try {
         await cam.setFocusPoint(const Offset(0.5, 0.45));
         await cam.setExposurePoint(const Offset(0.5, 0.45));
-        await Future<void>.delayed(const Duration(milliseconds: 220));
+        await Future<void>.delayed(const Duration(milliseconds: 180));
       } catch (_) {}
       final shot = await cam.takePicture();
       await _processPath(shot.path);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ApiErrors.showMessage(context, strings.tr('id_scan_capture_failed'));
       }
@@ -156,7 +156,7 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
       );
       if (file == null) return;
       await _processPath(file.path);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ApiErrors.showMessage(context, strings.tr('id_scan_capture_failed'));
       }
@@ -167,27 +167,41 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
 
   Future<void> _processPath(String path) async {
     final strings = ref.read(stringsProvider);
-    IdScanResult result;
-    if (idScanOcrSupported) {
-      result = await _service.recognizeFile(
-        path,
-        frameWidthFraction: 0.86,
-      );
-    } else {
-      final bytes = await File(path).readAsBytes();
-      result = IdScanResult(
-        imageBytes: bytes,
-        qualityNotes: const ['id_scan_quality_low'],
-      );
+    final cropped = await _service.cropCardFile(
+      path,
+      frameWidthFraction: _kFrameFrac,
+    );
+    if (!mounted) return;
+    if (cropped.isEmpty) {
+      ApiErrors.showMessage(context, strings.tr('id_scan_capture_failed'));
+      return;
     }
 
-    if (!mounted) return;
-    if (!result.hasUsableIdentity) {
-      ApiErrors.showMessage(context, strings.tr('id_scan_quality_retry'));
+    if (_side == _CaptureSide.front) {
+      setState(() {
+        _frontBytes = cropped;
+        _side = _CaptureSide.back;
+      });
+      HapticFeedback.selectionClick();
+      return;
     }
-    final confirmed = await showIdScanReviewSheet(context, result);
+
+    final front = _frontBytes;
+    if (front == null || front.isEmpty) {
+      setState(() => _side = _CaptureSide.front);
+      return;
+    }
+
+    final photos = IdCardPhotos(frontBytes: front, backBytes: cropped);
+    final confirmed = await showIdCardReviewSheet(context, photos);
     if (confirmed != null && mounted) {
       Navigator.of(context).pop(confirmed);
+    } else if (mounted) {
+      // Retake from front.
+      setState(() {
+        _frontBytes = null;
+        _side = _CaptureSide.front;
+      });
     }
   }
 
@@ -195,6 +209,13 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final cam = _camera;
+    final isFront = _side == _CaptureSide.front;
+    final title = isFront
+        ? strings.tr('id_scan_title_front')
+        : strings.tr('id_scan_title_back');
+    final hint = isFront
+        ? strings.tr('id_scan_hint_front')
+        : strings.tr('id_scan_hint_back');
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -230,7 +251,7 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
                       ),
                       Expanded(
                         child: Text(
-                          strings.tr('id_scan_title'),
+                          title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
@@ -249,11 +270,29 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
                     ],
                   ),
                 ),
+                const SizedBox(height: 8),
+                _StepPills(
+                  side: _side,
+                  frontLabel: strings.tr('id_scan_side_front'),
+                  backLabel: strings.tr('id_scan_side_back'),
+                ),
+                if (_frontBytes != null && !isFront)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: 88,
+                        height: 56,
+                        child: Image.memory(_frontBytes!, fit: BoxFit.cover),
+                      ),
+                    ),
+                  ),
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: Text(
-                    strings.tr('id_scan_hint'),
+                    hint,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Colors.white,
@@ -295,13 +334,25 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
                                   ),
                                 )
                               : const Icon(
-                                  Icons.document_scanner_outlined,
+                                  Icons.camera_alt_outlined,
                                   color: Colors.white,
                                   size: 32,
                                 ),
                         ),
                       ),
-                      const SizedBox(width: 64),
+                      if (!isFront)
+                        _RoundAction(
+                          icon: Icons.undo,
+                          label: strings.tr('id_scan_retake_front'),
+                          onTap: _busy
+                              ? null
+                              : () => setState(() {
+                                    _frontBytes = null;
+                                    _side = _CaptureSide.front;
+                                  }),
+                        )
+                      else
+                        const SizedBox(width: 64),
                     ],
                   ),
                 ),
@@ -310,6 +361,53 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StepPills extends StatelessWidget {
+  const _StepPills({
+    required this.side,
+    required this.frontLabel,
+    required this.backLabel,
+  });
+
+  final _CaptureSide side;
+  final String frontLabel;
+  final String backLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget pill(String label, bool active) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: active ? LaniColors.primary : Colors.white12,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(
+            color: active ? LaniColors.primary : Colors.white24,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 12,
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        pill(frontLabel, side == _CaptureSide.front),
+        const SizedBox(width: 8),
+        const Icon(Icons.arrow_forward, color: Colors.white54, size: 16),
+        const SizedBox(width: 8),
+        pill(backLabel, side == _CaptureSide.back),
+      ],
     );
   }
 }
@@ -325,8 +423,6 @@ class _CameraPreviewCover extends StatelessWidget {
       return const ColoredBox(color: Colors.black);
     }
     final size = MediaQuery.sizeOf(context);
-    // CameraValue.aspectRatio is preview height/width (portrait-friendly).
-    // Scale up so the preview *covers* the screen (no black bars in the fence).
     var scale = size.aspectRatio * controller.value.aspectRatio;
     if (scale < 1) scale = 1 / scale;
 
@@ -350,7 +446,7 @@ class _IdFrameOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final w = constraints.maxWidth * 0.86;
+        final w = constraints.maxWidth * _kFrameFrac;
         final h = w / _kIdAspect;
         final left = (constraints.maxWidth - w) / 2;
         final top = (constraints.maxHeight - h) / 2 - 24;
@@ -371,7 +467,7 @@ class _FramePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dim = Paint()..color = Colors.black.withValues(alpha: 0.55);
+    final dim = Paint()..color = Colors.black.withValues(alpha: 0.58);
     final path = Path()
       ..addRect(Offset.zero & size)
       ..addRRect(
@@ -396,16 +492,12 @@ class _FramePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     const len = 28.0;
     final r = frame;
-    // TL
     canvas.drawLine(r.topLeft + const Offset(0, len), r.topLeft, corner);
     canvas.drawLine(r.topLeft + const Offset(len, 0), r.topLeft, corner);
-    // TR
     canvas.drawLine(r.topRight + const Offset(0, len), r.topRight, corner);
     canvas.drawLine(r.topRight + const Offset(-len, 0), r.topRight, corner);
-    // BL
     canvas.drawLine(r.bottomLeft + const Offset(0, -len), r.bottomLeft, corner);
     canvas.drawLine(r.bottomLeft + const Offset(len, 0), r.bottomLeft, corner);
-    // BR
     canvas.drawLine(
         r.bottomRight + const Offset(0, -len), r.bottomRight, corner);
     canvas.drawLine(
@@ -436,7 +528,7 @@ class _RoundAction extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(40),
         child: SizedBox(
-          width: 64,
+          width: 72,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -455,6 +547,7 @@ class _RoundAction extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white70, fontSize: 11),
               ),
             ],
