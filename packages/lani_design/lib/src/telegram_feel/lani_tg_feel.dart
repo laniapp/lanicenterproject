@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:lani_design/src/glass/lani_apple_glass.dart';
-import 'package:lani_design/src/glass/lani_apple_materials.dart';
 import 'package:lani_design/src/glass/lani_glass.dart';
 import 'package:lani_design/src/kit/lani_apple_components.dart';
 import 'package:lani_design/src/kit/lani_directional_icons.dart';
@@ -214,7 +213,7 @@ class _LaniSheetSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: LaniAppleMaterials.secondaryGrouped,
+        color: LaniSurfaces.fillOf(context),
         borderRadius: LaniGlass.sheetBorderRadius,
         boxShadow: LaniSurfaces.elevationSoft,
       ),
@@ -234,7 +233,10 @@ Widget _laniGroupedSurface(BuildContext context, {required Widget child}) {
   if (LaniAppleGlass.paneAllowed(context)) {
     return LaniAppleGlassPane(borderRadius: radius, child: clipped);
   }
-  return DecoratedBox(decoration: LaniSurfaces.card(), child: clipped);
+  return DecoratedBox(
+    decoration: LaniSurfaces.card(color: LaniSurfaces.raisedOf(context)),
+    child: clipped,
+  );
 }
 
 /// Dense settings/profile cell — Telegram profile cell density.

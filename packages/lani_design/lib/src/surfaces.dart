@@ -26,6 +26,18 @@ abstract final class LaniSurfaces {
   /// Soft M3 elevation — alias of [elevationSoft] for uniform kit lifts.
   static const List<BoxShadow> elevation = elevationSoft;
 
+  /// Page/sheet fill for the current brightness.
+  static Color fillOf(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? LaniOcean.darkSurface : LaniOcean.surface;
+  }
+
+  /// Raised card fill. One step above [fillOf] in dark mode.
+  static Color raisedOf(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? LaniOcean.darkSurface2 : LaniOcean.surface;
+  }
+
   /// Opaque content cards (product tiles, list sections) — borderless.
   static BoxDecoration card({
     bool selected = false,

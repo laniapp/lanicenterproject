@@ -662,7 +662,7 @@ class LaniStatCard extends StatelessWidget {
     );
 
     final card = DecoratedBox(
-      decoration: LaniSurfaces.card(),
+      decoration: LaniSurfaces.card(color: LaniSurfaces.fillOf(context)),
       child: onTap == null
           ? content
           : LaniSpringTap(onTap: onTap, child: content),
@@ -1215,7 +1215,10 @@ class _LaniFieldChrome extends StatelessWidget {
         ),
       );
     }
-    final fill = enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = !enabled
+        ? (dark ? LaniOcean.darkFieldFillDisabled : LaniOcean.fieldFillDisabled)
+        : (dark ? LaniOcean.darkFieldFill : LaniOcean.fieldFill);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fill,
@@ -1278,7 +1281,7 @@ class LaniQuickAction extends StatelessWidget {
     return LaniTapScale(
       onTap: onTap,
       child: Material(
-        color: LaniOcean.canvas,
+        color: LaniSurfaces.fillOf(context),
         borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
         child: Container(
           constraints: const BoxConstraints(minHeight: 36),

@@ -8,7 +8,7 @@
 - Pages: Foundations / Color, Components, Buyer + Supplier phones (photos, icon dock, bag sheet with stepper, spring prototypes)
 - Still off the canvas: slider, dialog, stepper, empty state
 - Forgejo `origin` may be down — track `github-backup/area/design`
-- Buyer chrome is solid on iOS and Android (Liquid Glass off). Dark bars use `darkCanvas`, not the light canvas.
+- Buyer chrome is solid on iOS and Android. Dark mode sheets, fields, and bars use the dark surfaces (no light canvas).
 - Database: Postgres on the Linux host is up; `https://api.lanicenter.com` storefront returns 200 with the app JSON headers.
 - Buyer edits commit on `area/buyer`. This branch keeps the design-pack bar fix.
 - Next: app migrations on their area branches; certify kill-list
