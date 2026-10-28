@@ -72,6 +72,13 @@ class _IdScanReviewBodyState extends ConsumerState<_IdScanReviewBody> {
     final strings = ref.watch(stringsProvider);
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     final img = widget.initial.imageBytes;
+    final conf = widget.initial.confidence;
+    final mrzOk = widget.initial.mrzValid;
+    final tone = mrzOk || conf >= 70
+        ? LaniTone.success
+        : conf >= 40
+            ? LaniTone.warning
+            : LaniTone.danger;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottom),
@@ -107,7 +114,16 @@ class _IdScanReviewBodyState extends ConsumerState<_IdScanReviewBody> {
                 height: 1.35,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            LaniStatusBadge(
+              label: mrzOk
+                  ? strings.tr('id_scan_quality_mrz_ok')
+                  : conf >= 40
+                      ? strings.tr('id_scan_quality_visual')
+                      : strings.tr('id_scan_quality_low'),
+              tone: tone,
+            ),
+            const SizedBox(height: 12),
             if (img != null)
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),

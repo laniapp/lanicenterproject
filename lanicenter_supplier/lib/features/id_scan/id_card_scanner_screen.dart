@@ -86,7 +86,7 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
       );
       final controller = CameraController(
         back,
-        ResolutionPreset.veryHigh,
+        ResolutionPreset.max,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
@@ -95,7 +95,12 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
         await controller.dispose();
         return;
       }
-      await controller.setFocusMode(FocusMode.auto);
+      try {
+        await controller.setFocusMode(FocusMode.auto);
+        await controller.setExposureMode(ExposureMode.auto);
+        await controller.setFocusPoint(const Offset(0.5, 0.45));
+        await controller.setExposurePoint(const Offset(0.5, 0.45));
+      } catch (_) {}
       setState(() {
         _camera = controller;
         _ready = true;
@@ -122,6 +127,12 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
     setState(() => _busy = true);
     try {
       HapticFeedback.mediumImpact();
+      // Re-focus on the card window before shutter for sharper OCR.
+      try {
+        await cam.setFocusPoint(const Offset(0.5, 0.45));
+        await cam.setExposurePoint(const Offset(0.5, 0.45));
+        await Future<void>.delayed(const Duration(milliseconds: 220));
+      } catch (_) {}
       final shot = await cam.takePicture();
       await _processPath(shot.path);
     } catch (e) {
@@ -155,15 +166,25 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
   }
 
   Future<void> _processPath(String path) async {
+    final strings = ref.read(stringsProvider);
     IdScanResult result;
     if (idScanOcrSupported) {
-      result = await _service.recognizeFile(path);
+      result = await _service.recognizeFile(
+        path,
+        frameWidthFraction: 0.86,
+      );
     } else {
       final bytes = await File(path).readAsBytes();
-      result = IdScanResult(imageBytes: bytes);
+      result = IdScanResult(
+        imageBytes: bytes,
+        qualityNotes: const ['id_scan_quality_low'],
+      );
     }
 
     if (!mounted) return;
+    if (!result.hasUsableIdentity) {
+      ApiErrors.showMessage(context, strings.tr('id_scan_quality_retry'));
+    }
     final confirmed = await showIdScanReviewSheet(context, result);
     if (confirmed != null && mounted) {
       Navigator.of(context).pop(confirmed);

@@ -936,7 +936,7 @@
   "wholesale_moq": "الجملة من الكمية",
   "wholesale_moq_hint": "من هذه الكمية فأكثر يدفع الزبون سعر الجملة بدل التجزئة",
   "id_scan_title": "مسح بطاقة الهوية",
-  "id_scan_hint": "ضع البطاقة داخل الإطار. تجنب الوهج. ثبّت الهاتف.",
+  "id_scan_hint": "املأ الإطار الأبيض بالبطاقة. يُفضّل خطوط MRZ أسفل جواز السفر.",
   "id_scan_cta": "مسح الهوية لتعبئة الحساب",
   "id_scan_gallery": "المعرض",
   "id_scan_review_title": "تأكيد بيانات الهوية",
@@ -954,5 +954,10 @@
   "id_scan_type_unknown": "وثيقة هوية",
   "id_scan_no_camera": "لا توجد كاميرا على هذا الجهاز.",
   "id_scan_camera_error": "تعذر فتح الكاميرا. تحقق من الأذونات.",
-  "id_scan_capture_failed": "فشل الالتقاط. حاول مرة أخرى."
+  "id_scan_capture_failed": "فشل الالتقاط. حاول مرة أخرى.",
+  "id_scan_quality_mrz_ok": "تم التحقق من MRZ — ثقة عالية",
+  "id_scan_quality_visual": "قراءة بصرية — تحقق من كل حقل",
+  "id_scan_quality_low": "ثقة منخفضة — أعد التصوير بإضاءة أوضح",
+  "id_scan_quality_empty": "لم يُكتشف نص",
+  "id_scan_quality_retry": "تعذر قراءة البطاقة بوضوح. صحّح الحقول أو أعد التصوير."
 }

@@ -936,7 +936,7 @@
   "wholesale_moq": "Wholesale from qty",
   "wholesale_moq_hint": "At this quantity or more, customer pays wholesale price instead of retail",
   "id_scan_title": "Scan ID card",
-  "id_scan_hint": "Align the ID inside the frame. Avoid glare. Hold steady.",
+  "id_scan_hint": "Fill the white frame with the ID. Prefer the passport MRZ lines at the bottom.",
   "id_scan_cta": "Scan ID to fill account",
   "id_scan_gallery": "Gallery",
   "id_scan_review_title": "Confirm ID details",
@@ -954,5 +954,10 @@
   "id_scan_type_unknown": "ID document",
   "id_scan_no_camera": "No camera available on this device.",
   "id_scan_camera_error": "Could not open the camera. Check permissions.",
-  "id_scan_capture_failed": "Capture failed. Try again."
+  "id_scan_capture_failed": "Capture failed. Try again.",
+  "id_scan_quality_mrz_ok": "MRZ verified — high confidence",
+  "id_scan_quality_visual": "Visual read — please verify every field",
+  "id_scan_quality_low": "Low confidence — retake with sharper light",
+  "id_scan_quality_empty": "No text detected",
+  "id_scan_quality_retry": "Could not read the card clearly. Fix fields or retake."
 }
