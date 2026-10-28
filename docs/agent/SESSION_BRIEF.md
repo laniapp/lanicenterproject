@@ -8,7 +8,8 @@
 - Pages: Foundations / Color, Components, Buyer + Supplier phones (photos, icon dock, bag sheet with stepper, spring prototypes)
 - Still off the canvas: slider, dialog, stepper, empty state
 - Forgejo `origin` may be down — track `github-backup/area/design`
-- Running: buyer debug on Lani_iPhone_18_Pro and on BKQ N49 (`192.168.1.193:46759`, flavor `direct`)
-- Local, uncommitted on `area/design` (buyer paths): floating dock, search pill, and debug builds no longer require `key.properties` (release tasks still do)
-- Next: commit the buyer shell on `area/buyer`; app migrations on their area branches; certify kill-list
+- Buyer chrome is solid on iOS and Android (Liquid Glass off). Dark bars use `darkCanvas`, not the light canvas.
+- Database: Postgres on the Linux host is up; `https://api.lanicenter.com` storefront returns 200 with the app JSON headers.
+- Buyer edits commit on `area/buyer`. This branch keeps the design-pack bar fix.
+- Next: app migrations on their area branches; certify kill-list
 - Roles: Shankar owner / Rand worker
