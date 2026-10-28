@@ -67,13 +67,23 @@ Future<void> main() async {
       }
       // Prefer continuous high-Hz rendering where the panel allows (ProMotion / 90–120).
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      // Initial chrome; MaterialApp AnnotatedRegion / LaniColors.overlayOf
+      // keep this in sync after first frame with system brightness.
+      final dark =
+          WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+              Brightness.dark;
       SystemChrome.setSystemUIOverlayStyle(
-        const SystemUiOverlayStyle(
+        SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          systemNavigationBarColor: LaniOcean.canvas,
-          systemNavigationBarDividerColor: LaniOcean.canvas,
-          systemNavigationBarIconBrightness: Brightness.dark,
+          statusBarIconBrightness:
+              dark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor:
+              dark ? LaniOcean.darkCanvas : LaniOcean.canvas,
+          systemNavigationBarDividerColor:
+              dark ? LaniOcean.darkCanvas : LaniOcean.canvas,
+          systemNavigationBarIconBrightness:
+              dark ? Brightness.light : Brightness.dark,
           systemNavigationBarContrastEnforced: false,
         ),
       );
@@ -163,6 +173,11 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
       fontFamily: uiFont.packageFamily,
       fontFamilyFallback: uiFont.fallbackFamilies(),
     );
+    final darkTheme = AppTheme.darkFor(
+      rtl: lang.isRtl,
+      fontFamily: uiFont.packageFamily,
+      fontFamilyFallback: uiFont.fallbackFamilies(),
+    );
     if (!_loggedOpen) {
       _loggedOpen = true;
       unawaited(Telemetry.instance.logEvent('app_open'));
@@ -206,6 +221,8 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
       loading: () => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: theme,
+        darkTheme: darkTheme,
+        themeMode: ThemeMode.system,
         locale: const Locale('en'),
         supportedLocales: const [Locale('ckb'), Locale('ar'), Locale('en')],
         localizationsDelegates: <LocalizationsDelegate<dynamic>>[
@@ -216,12 +233,16 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => DesktopWindowScope(
-          child: BuyerDesktopChrome(
-            title: 'Lani Center',
-            child: LaniAppShell(
-              fontFamily: uiFont.packageFamily,
-              child: child ?? const SizedBox.shrink(),
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: LaniColors.overlayOf(context),
+          child: DesktopWindowScope(
+            child: BuyerDesktopChrome(
+              title: 'Lani Center',
+              child: LaniAppShell(
+                brightness: Theme.of(context).brightness,
+                fontFamily: uiFont.packageFamily,
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
@@ -230,6 +251,8 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
       error: (err, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: theme,
+        darkTheme: darkTheme,
+        themeMode: ThemeMode.system,
         locale: const Locale('en'),
         supportedLocales: const [Locale('ckb'), Locale('ar'), Locale('en')],
         localizationsDelegates: <LocalizationsDelegate<dynamic>>[
@@ -240,12 +263,16 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => DesktopWindowScope(
-          child: BuyerDesktopChrome(
-            title: 'Lani Center',
-            child: LaniAppShell(
-              fontFamily: uiFont.packageFamily,
-              child: child ?? const SizedBox.shrink(),
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: LaniColors.overlayOf(context),
+          child: DesktopWindowScope(
+            child: BuyerDesktopChrome(
+              title: 'Lani Center',
+              child: LaniAppShell(
+                brightness: Theme.of(context).brightness,
+                fontFamily: uiFont.packageFamily,
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
@@ -294,11 +321,13 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
             );
           }
 
+          final brightness = Theme.of(host).brightness;
           final appTitle = strings.t('app_name');
           Widget body = MediaQuery(
             data: floored,
             child: LaniAppShell(
               brand: LaniAppBrand.buyer,
+              brightness: brightness,
               fontFamily: uiFont.packageFamily,
               child: Directionality(
                 textDirection: lang.direction,
@@ -311,15 +340,20 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           if (LaniLiquidGlassGate.useRealAppleGlass) {
             body = FresnelScope(
               path: GlassRenderPath.auto,
-              theme: FresnelThemeData.light(),
+              theme: brightness == Brightness.dark
+                  ? FresnelThemeData.dark()
+                  : FresnelThemeData.light(),
               child: body,
             );
           }
-          return DesktopWindowScope(
-            child: BuyerDesktopChrome(
-              title: appTitle == 'app_name' ? 'Lani Center' : appTitle,
-              subtitle: 'Buyer',
-              child: body,
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: LaniColors.overlayOf(host),
+            child: DesktopWindowScope(
+              child: BuyerDesktopChrome(
+                title: appTitle == 'app_name' ? 'Lani Center' : appTitle,
+                subtitle: 'Buyer',
+                child: body,
+              ),
             ),
           );
         }
@@ -338,6 +372,8 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: theme,
+            darkTheme: darkTheme,
+            themeMode: ThemeMode.system,
             scrollBehavior: const LaniBuyerScrollBehavior(),
             locale: _materialLocale,
             supportedLocales: supported,
@@ -351,6 +387,8 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: theme,
+            darkTheme: darkTheme,
+            themeMode: ThemeMode.system,
             scrollBehavior: const LaniBuyerScrollBehavior(),
             locale: _materialLocale,
             supportedLocales: supported,
@@ -366,6 +404,8 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           title: strings.t('app_name'),
           debugShowCheckedModeBanner: false,
           theme: theme,
+          darkTheme: darkTheme,
+          themeMode: ThemeMode.system,
           scrollBehavior: const LaniBuyerScrollBehavior(),
           locale: _materialLocale,
           supportedLocales: supported,

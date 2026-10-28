@@ -126,7 +126,7 @@ class _LiveSearchTypewriter extends StatefulWidget {
 }
 
 class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final Ticker _ticker;
   Duration _last = Duration.zero;
   double _accumMs = 0;
@@ -152,7 +152,17 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick)..start();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (!_ticker.isActive) _ticker.start();
+    } else {
+      _ticker.stop();
+    }
   }
 
   @override
@@ -169,6 +179,7 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     super.dispose();
   }

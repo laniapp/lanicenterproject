@@ -21,6 +21,7 @@ class ProductCard extends ConsumerWidget {
     this.onAddToCart,
     this.displayName,
     this.enableHero = true,
+    this.enableEnterAnim = true,
     this.showOutOfStockBadge = true,
     this.compact = false,
   });
@@ -30,6 +31,7 @@ class ProductCard extends ConsumerWidget {
   final VoidCallback? onAddToCart;
   final String? displayName;
   final bool enableHero;
+  final bool enableEnterAnim;
   final bool showOutOfStockBadge;
   final bool compact;
 
@@ -39,7 +41,6 @@ class ProductCard extends ConsumerWidget {
     final lang = ref.watch(localeProvider);
     final name = displayName ?? product.localizedName(lang);
     final range = product.priceRange;
-    final wished = ref.watch(wishlistProvider).contains(product.id);
     final showNew = product.sponsored && product.discountPercent <= 0;
     final compareAt = product.compareAtPrice;
     final showStrike =
@@ -102,24 +103,7 @@ class ProductCard extends ConsumerWidget {
           textDirection: Directionality.of(context),
           top: 6,
           end: 6,
-          child: LaniLiquidPress(
-            onTap: () async {
-              await ref.read(wishlistProvider.notifier).toggle(product.id);
-            },
-            child: DecoratedBox(
-              decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme),
-              child: Padding(
-                padding: EdgeInsets.all(compact ? 5 : 7),
-                child: Icon(
-                  FLucideIcons.heart,
-                  size: compact ? 13 : 16,
-                  color: wished
-                      ? Theme.of(context).colorScheme.error
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
+          child: _WishlistHeart(productId: product.id, compact: compact),
         ),
       ],
     );
@@ -219,14 +203,17 @@ class ProductCard extends ConsumerWidget {
       ),
     );
 
+    final tappable = LaniTapScale(onTap: onTap, child: chrome);
     return Semantics(
       button: true,
       label: name,
-      child: LaniFadeRise(
-        duration: LaniMotion.normal,
-        offset: 0.018,
-        child: LaniTapScale(onTap: onTap, child: chrome),
-      ),
+      child: enableEnterAnim
+          ? LaniFadeRise(
+              duration: LaniMotion.normal,
+              offset: 0.018,
+              child: tappable,
+            )
+          : tappable,
     );
   }
 
@@ -241,7 +228,7 @@ class ProductCard extends ConsumerWidget {
     // Soft brand well — not a "broken image" glyph (API demo SKUs often
     // ship with image:null; a slash-camera reads as a client bug).
     final placeholder = ColoredBox(
-      color: LaniOcean.canvas,
+      color: LaniColors.background,
       child: Center(
         child: Icon(
           FLucideIcons.shoppingBag,
@@ -259,8 +246,8 @@ class ProductCard extends ConsumerWidget {
             height: double.infinity,
             memCacheWidth: memW,
             maxWidthDiskCache: memW * 2,
-            fadeInDuration: const Duration(milliseconds: 520),
-            fadeOutDuration: const Duration(milliseconds: 180),
+            fadeInDuration: const Duration(milliseconds: 180),
+            fadeOutDuration: const Duration(milliseconds: 120),
             fadeInCurve: Curves.easeOutCubic,
             placeholder: (_, _) => const ShimmerBox(height: double.infinity),
             errorWidget: (_, _, _) => placeholder,
@@ -268,6 +255,37 @@ class ProductCard extends ConsumerWidget {
         : placeholder;
     if (!enableHero) return image;
     return LaniHero(tag: laniProductHeroTag(product.id), child: image);
+  }
+}
+
+class _WishlistHeart extends ConsumerWidget {
+  const _WishlistHeart({required this.productId, required this.compact});
+
+  final String productId;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wished = ref.watch(
+      wishlistProvider.select((ids) => ids.contains(productId)),
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return LaniLiquidPress(
+      onTap: () async {
+        await ref.read(wishlistProvider.notifier).toggle(productId);
+      },
+      child: DecoratedBox(
+        decoration: LaniSurfaces.chipM3(scheme),
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 5 : 7),
+          child: Icon(
+            FLucideIcons.heart,
+            size: compact ? 13 : 16,
+            color: wished ? scheme.error : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
   }
 }
 

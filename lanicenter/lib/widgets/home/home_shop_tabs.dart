@@ -5,8 +5,8 @@ import 'package:lanicenter/models/home_shop_tab.dart';
 
 export 'package:lanicenter/models/home_shop_tab.dart';
 
-/// iBazzar-style market-kind filter pills (Items / Gift / Digital / Games).
-/// [LaniFilterChip] already hosts Apple glass when the gate allows — do not wrap.
+/// Market-kind filter pills (Items / Gift / Digital / Games).
+/// Solid M3 chips — Fresnel glass reserved for dock/search (home FPS).
 class HomeMarketTabs extends StatelessWidget {
   const HomeMarketTabs({
     super.key,
@@ -35,6 +35,7 @@ class HomeMarketTabs extends StatelessWidget {
       (HomeMarketTab.digitalCards, digitalCardsLabel, FLucideIcons.creditCard),
       (HomeMarketTab.games, gamesLabel, FLucideIcons.gamepad2),
     ];
+    final scheme = Theme.of(context).colorScheme;
 
     return SizedBox(
       height: 44,
@@ -47,15 +48,44 @@ class HomeMarketTabs extends StatelessWidget {
         itemBuilder: (context, i) {
           final tab = tabs[i];
           final selected = value == tab.$1;
+          final bg = selected
+              ? scheme.secondaryContainer
+              : scheme.surfaceContainerHighest;
+          final fg = selected
+              ? scheme.onSecondaryContainer
+              : scheme.onSurfaceVariant;
           return Center(
-            child: LaniFilterChip(
-              label: tab.$2,
-              selected: selected,
-              avatar: Icon(tab.$3, size: 15),
-              onSelected: (_) {
+            child: LaniTapScale(
+              onTap: () {
                 if (selected) return;
                 onChanged(tab.$1);
               },
+              child: AnimatedContainer(
+                duration: LaniMotion.fast,
+                curve: LaniCurves.easeOutQuint,
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(tab.$3, size: 15, color: fg),
+                    const SizedBox(width: 6),
+                    Text(
+                      tab.$2,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontSize: 12.5,
+                        fontWeight:
+                            selected ? FontWeight.w800 : FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           );
         },

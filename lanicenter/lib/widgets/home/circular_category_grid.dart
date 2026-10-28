@@ -294,23 +294,17 @@ class _CircleCat extends StatelessWidget {
         child: Icon(icon, color: color, size: compact ? 24 : 27),
       ),
     );
-    final well = LaniAppleGlass.paneAllowed(context)
-        ? LaniAppleGlassPane(
-            circle: true,
-            interactive: true,
-            tint: color,
-            child: glyph,
-          )
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color.alphaBlend(
-                color.withValues(alpha: 0.10),
-                Theme.of(context).colorScheme.secondaryContainer,
-              ),
-            ),
-            child: glyph,
-          );
+    // Solid M3 wells on home — keep Fresnel glass for dock/search only (FPS).
+    final well = DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color.alphaBlend(
+          color.withValues(alpha: 0.10),
+          Theme.of(context).colorScheme.secondaryContainer,
+        ),
+      ),
+      child: glyph,
+    );
     return LaniLiquidPress(
       onTap: onTap,
       child: Column(

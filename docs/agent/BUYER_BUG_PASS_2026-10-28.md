@@ -1,6 +1,7 @@
 # Buyer bug pass — 2026-10-28
 
 Screenshots: CleanShot 8:31 / 8:34 / 8:35 / 8:37 / 8:40 / 8:47 (iPhone 18 Pro sim).
+Follow-up: CleanShot 9:33 (Rawezh phone — dark dock / light app / lag).
 
 ## Image-numbered
 
@@ -22,15 +23,21 @@ Screenshots: CleanShot 8:31 / 8:34 / 8:35 / 8:37 / 8:40 / 8:47 (iPhone 18 Pro si
 | ID | Status | Notes |
 |----|--------|-------|
 | 1 Connection | Fixed | Full-page unload + one Fix; auto-refresh on reconnect |
-| 2 Navbar glass/height | Fixed | Dock band 92; less bottom pad; native glass path kept |
+| 2 Navbar glass/height | Fixed | Thin jelly seat + Flutter brightness → SwiftUI `preferredColorScheme` |
 | 3 Navbar vs Google | Fixed | Hide dock on auth sheet + non-tab routes |
 | 4 Navbar vs Add to cart | Fixed | Hide dock on `/product/…` (native overlay too) |
 | 5 Alerts | Fixed | `err_phone_not_registered` localized; auth → error toasts |
 | 6 Scrolling | Fixed | Tighter dock reserve; dock hidden off tabs |
-| N1 Enter anim | Fixed | `enableHero: true` on home + catalog cards |
-| N2 Perf | Partial | Hero + less overlay thrash; deeper lag pass later |
-| N3 Liquid glass UI | Partial | Native glass restored/tightened; full-app glass = ongoing |
+| N1 Enter anim | Fixed | Hero on browse/PDP; home grid skips enter anim for FPS |
+| N2 Perf | Fixed | Scroll setState gone; enter anims off home; fewer Fresnel surfaces; image decode budget |
+| N3 Liquid glass UI | Fixed | Real `.glassEffect` + scheme sync; system dark wired |
+
+## Glass + dark + FPS (9:33 follow-up)
+
+- Dock: removed opaque white-72 seat; thin ultraThin + stroke; brightness param syncs glass with Flutter (not phone system alone while Flutter was light).
+- Theme: `ThemeMode.system` + `AppTheme.darkFor` + `LaniAppShell` brightness + theme-aware canvas helpers.
+- FPS: no home scroll rebuild; no per-card FadeRise/Hero on home; wishlist heart isolated; hero/typewriter pause on background; solid chips for category/market/vertical; overlay update debounce.
 
 ## Verify
 
-Hot restart iOS sim (profile/debug). Confirm: no dock on PDP/auth; glass capsule lower; home Fix button; toasts on bad phone.
+Release on Rawezh’s phone (`00008150-001C44110242401C`). Confirm: translucent jelly dock; system Dark → dark buyer; home scroll smooth; dock still hides on PDP/auth.

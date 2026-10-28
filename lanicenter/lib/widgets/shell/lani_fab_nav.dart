@@ -176,7 +176,7 @@ class LaniFabNav extends StatelessWidget {
     final bottom = LaniFabNav.systemBottomInset(context);
     final scheme = Theme.of(context).colorScheme;
     // Canvas (not stark white surface) — soft Lani page chrome.
-    final barColor = LaniOcean.canvas;
+    final barColor = LaniColors.canvasOf(context);
     // m3.material.io NavigationBar — secondaryContainer selected pill.
     final pill = accentColor == LaniOcean.primary
         ? scheme.secondaryContainer
@@ -198,14 +198,7 @@ class LaniFabNav extends StatelessWidget {
     final dockH = barHeight + bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        systemNavigationBarColor: barColor,
-        systemNavigationBarDividerColor: barColor,
-        systemNavigationBarIconBrightness: Brightness.dark,
-        systemNavigationBarContrastEnforced: false,
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
+      value: LaniColors.overlayOf(context),
       child: NavigationBarTheme(
         data: NavigationBarTheme.of(context).copyWith(
           indicatorColor: pill,

@@ -4,9 +4,8 @@ import SwiftUI
 /// Real Apple Liquid Glass — Xcode 26+ / iOS 26+ (`LANI_LIQUID_GLASS_SDK`).
 @available(iOS 26.0, *)
 enum LiquidGlassViews {
-  /// Glass over Flutter Metal / white Profile canvas often samples nothing
-  /// (invisible dock). Always seat an opaque-enough material under
-  /// `.glassEffect` so chrome stays visible on every tab.
+  /// Thin seat under `.glassEffect` so the capsule stays readable on flat
+  /// Profile canvas without killing the jelly translucency.
   @ViewBuilder
   private static func seated<V: View, S: InsettableShape>(
     _ view: V,
@@ -17,9 +16,10 @@ enum LiquidGlassViews {
     let base = view
       .background {
         ZStack {
-          // Guaranteed silhouette on flat white Profile / sheets.
-          shape.fill(Color.white.opacity(0.72))
-          shape.fill(.regularMaterial)
+          // Near-clear silhouette — enough for empty Metal/white, not opaque.
+          shape.fill(Color.primary.opacity(0.06))
+          shape.fill(.ultraThinMaterial.opacity(0.55))
+          shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
       }
     Group {
@@ -35,7 +35,7 @@ enum LiquidGlassViews {
         base.glassEffect(.regular, in: shape)
       }
     }
-    .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
+    .shadow(color: Color.black.opacity(0.10), radius: 16, y: 5)
   }
 
   static func applyTab<V: View>(_ view: V) -> some View {
@@ -112,29 +112,33 @@ extension View {
     case .capsule:
       background {
         ZStack {
-          Capsule().fill(Color.white.opacity(0.72))
-          Capsule().fill(.regularMaterial)
+          Capsule().fill(Color.primary.opacity(0.06))
+          Capsule().fill(.ultraThinMaterial.opacity(0.7))
+          Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
       }
-      .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
+      .shadow(color: Color.black.opacity(0.10), radius: 16, y: 5)
     case .circle:
       background {
         ZStack {
-          Circle().fill(Color.white.opacity(0.72))
-          Circle().fill(.regularMaterial)
+          Circle().fill(Color.primary.opacity(0.06))
+          Circle().fill(.ultraThinMaterial.opacity(0.7))
+          Circle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
       }
-      .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
+      .shadow(color: Color.black.opacity(0.10), radius: 16, y: 5)
     case .rounded(let r):
       background {
         ZStack {
           RoundedRectangle(cornerRadius: r, style: .continuous)
-            .fill(Color.white.opacity(0.72))
+            .fill(Color.primary.opacity(0.06))
           RoundedRectangle(cornerRadius: r, style: .continuous)
-            .fill(.regularMaterial)
+            .fill(.ultraThinMaterial.opacity(0.7))
+          RoundedRectangle(cornerRadius: r, style: .continuous)
+            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
         }
       }
-      .shadow(color: Color.black.opacity(0.12), radius: 18, y: 6)
+      .shadow(color: Color.black.opacity(0.10), radius: 16, y: 5)
     }
   }
 }

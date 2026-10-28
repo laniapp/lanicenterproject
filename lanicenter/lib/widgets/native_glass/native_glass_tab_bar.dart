@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -114,6 +115,9 @@ class _SwiftUiGlassTabBarOverlay extends StatefulWidget {
 }
 
 class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> {
+  Brightness? _syncedBrightness;
+  Timer? _updateDebounce;
+
   List<String> get _labelList {
     final l = widget.labels;
     if (widget.classified) {
@@ -137,14 +141,20 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
         (c.b * 255).round();
   }
 
-  Map<String, Object?> _params(BuildContext context) => {
-        'selectedIndex': widget.selectedIndex,
-        'labels': _labelList,
-        'badges': _badges,
-        'accent': _accentArgb,
-        'rtl': Directionality.of(context) == TextDirection.rtl,
-        'classified': widget.classified,
-      };
+  Map<String, Object?> _params(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return {
+      'selectedIndex': widget.selectedIndex,
+      'labels': _labelList,
+      'badges': _badges,
+      'accent': _accentArgb,
+      'rtl': Directionality.of(context) == TextDirection.rtl,
+      'classified': widget.classified,
+      // Sync SwiftUI glass materials with Flutter (not phone system alone).
+      'brightness': brightness == Brightness.dark ? 'dark' : 'light',
+      'dark': brightness == Brightness.dark,
+    };
+  }
 
   @override
   void initState() {
@@ -155,8 +165,27 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _syncedBrightness = Theme.of(context).brightness;
       LiquidGlassChannel.showTabBarOverlay(_params(context));
     });
+  }
+
+  void _scheduleOverlayUpdate() {
+    _updateDebounce?.cancel();
+    _updateDebounce = Timer(const Duration(milliseconds: 80), () {
+      if (!mounted) return;
+      LiquidGlassChannel.updateTabBarOverlay(_params(context));
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final b = Theme.of(context).brightness;
+    if (_syncedBrightness != null && _syncedBrightness != b) {
+      _syncedBrightness = b;
+      _scheduleOverlayUpdate();
+    }
   }
 
   @override
@@ -166,11 +195,12 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
       HapticFeedback.selectionClick();
       widget.onSelect(i);
     });
-    LiquidGlassChannel.updateTabBarOverlay(_params(context));
+    _scheduleOverlayUpdate();
   }
 
   @override
   void dispose() {
+    _updateDebounce?.cancel();
     LiquidGlassChannel.hideTabBarOverlay();
     LiquidGlassChannel.bindTabSelectHandler(null);
     super.dispose();

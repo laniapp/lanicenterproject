@@ -74,6 +74,8 @@ struct GlassTabBarModel {
   var accentArgb: UInt32
   var rtl: Bool
   var classified: Bool
+  /// Matches Flutter Material brightness so glass isn't system-dark over a light canvas.
+  var dark: Bool
 
   init(from args: Any?) {
     let map = args as? [String: Any] ?? [:]
@@ -88,6 +90,11 @@ struct GlassTabBarModel {
     }
     rtl = (map["rtl"] as? NSNumber)?.boolValue ?? false
     classified = (map["classified"] as? NSNumber)?.boolValue ?? false
+    if let s = map["brightness"] as? String {
+      dark = s == "dark"
+    } else {
+      dark = (map["dark"] as? NSNumber)?.boolValue ?? false
+    }
   }
 
   var accent: Color {
@@ -141,6 +148,7 @@ struct GlassTabBarRoot: View {
     .padding(.bottom, 4)
     .padding(.top, 2)
     .environment(\.layoutDirection, model.rtl ? .rightToLeft : .leftToRight)
+    .preferredColorScheme(model.dark ? .dark : .light)
   }
 
   private func tabButton(index: Int) -> some View {

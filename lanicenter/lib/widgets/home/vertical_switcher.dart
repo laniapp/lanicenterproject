@@ -116,23 +116,7 @@ class _VerticalChip extends StatelessWidget {
         color: ink,
       ),
     );
-    if (LaniAppleGlass.paneAllowed(context)) {
-      return LaniTapScale(
-        onTap: onTap,
-        child: LaniAppleGlassPane(
-          borderRadius: LaniAppleGlass.capsule,
-          tint: selected ? accent : null,
-          interactive: true,
-          child: SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Center(child: labelText),
-            ),
-          ),
-        ),
-      );
-    }
+    // Solid chips on home scroll chrome — glass reserved for dock/search.
     return LaniTapScale(
       onTap: onTap,
       child: AnimatedContainer(

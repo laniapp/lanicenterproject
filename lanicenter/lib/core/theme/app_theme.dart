@@ -2,6 +2,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lani_design/lani_design.dart';
 
 export 'package:lani_design/lani_design.dart';
@@ -32,6 +33,48 @@ class LaniColors {
   static const Color slate = LaniOcean.slate;
   static const Color slateLine = LaniOcean.slateLine;
   static const Color fieldFill = LaniOcean.fieldFill;
+
+  /// Theme-aware page canvas (light Ocean / dark Ocean).
+  static Color canvasOf(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Theme.of(context).brightness == Brightness.dark
+        ? (scheme.surface)
+        : LaniOcean.canvas;
+  }
+
+  static Color surfaceOf(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Theme.of(context).brightness == Brightness.dark
+        ? scheme.surfaceContainerLowest
+        : LaniOcean.surface;
+  }
+
+  static Color inkOf(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurface;
+
+  static Color mutedOf(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
+
+  static Color lineOf(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? LaniOcean.darkLine : LaniOcean.line;
+  }
+
+  /// Status / nav bar overlay matching current Material brightness.
+  static SystemUiOverlayStyle overlayOf(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final canvas = canvasOf(context);
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: canvas,
+      systemNavigationBarDividerColor: canvas,
+      systemNavigationBarIconBrightness:
+          dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    );
+  }
 }
 
 class AppTheme {
@@ -62,12 +105,24 @@ class AppTheme {
     String? fontFamily,
     List<String>? fontFamilyFallback,
   }) {
-    return _iosCupertinoTransitions(
+    final base = _iosCupertinoTransitions(
       laniMaterial3Theme(
         dark: true,
         fontFamily: fontFamily,
         fontFamilyFallback: fontFamilyFallback,
       ),
+    );
+    final scheme = base.colorScheme.copyWith(
+      surface: LaniOcean.darkCanvas,
+      surfaceContainerLowest: LaniOcean.darkSurface,
+      surfaceContainerLow: LaniOcean.darkSurface,
+      outlineVariant: LaniOcean.darkLine,
+    );
+    return base.copyWith(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: LaniOcean.darkCanvas,
+      canvasColor: LaniOcean.darkCanvas,
+      cardColor: LaniOcean.darkSurface,
     );
   }
 
