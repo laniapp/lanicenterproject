@@ -4,7 +4,7 @@
 - **Primary git:** Forgejo `origin` — `git@lanicenter-git:lani/lanicenterproject.git` ([docs/FORGEJO.md](../FORGEJO.md))
 - **GitHub:** `github-backup` only (PRIVATE cold copy) — never public
 - UI: `http://100.109.172.92:3040/` · SSH port `3042` · org `lani` · admin `lanicenter`
-- Mac: pull `origin` (not copy). Last owner push: branch `owner/forgejo-sync-orders`, SHA `ac4798b1d3533523ff86cdce809c5edc391af5f1` (`ac4798b`)
+- Mac: pull `origin` (not copy). Last owner push: branch `owner/forgejo-sync-orders`, SHA `20b3773bd0d09f49d9aaa94e26108338b12232fe` (`20b3773`)
 - Standing orders: [.cursor/rules/forgejo-sync-one-area.mdc](../../.cursor/rules/forgejo-sync-one-area.mdc) — Forgejo first, then github-backup; one area per person
 - Roster: `area/design` claimed by `randa-mac` (Lani Design v2 3.0.0); `area/support` by `rand.bahadinpsn@gmail.com` — leave both alone
 - `main` protected on Forgejo (no direct / force push); local pre-push guard still installed
