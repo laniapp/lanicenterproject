@@ -38,20 +38,24 @@ You cannot complete the invite from the agent — only from the owner dashboard.
 1. Invite their GitHub user (same email if possible) to `lanicenter/lanicenterproject` with **Write**, not Admin.
 2. Do **not** add them to other private repos.
 3. [`CODEOWNERS`](../CODEOWNERS) owner is **`@lanicenter`** (repo admin user).
-4. Protect `main` (GitHub → Settings → Branches) when the plan allows:
-   - Require pull request
-   - Require review from Code Owners (needs **GitHub Pro** or public repo for private repos — free private often returns 403)
-   - Block force pushes
-   - Until Pro: enforce via PR habit + roster + hooks/pre-commit (still required)
+4. Protect `main` **without GitHub Pro** (this private repo cannot enable Rulesets/branch protection — API 403):
+   - Run `./scripts/install-main-push-guard.sh` on every clone (blocks force / non-merge pushes to `main` locally)
+   - Workflow `main-push-audit` fails the check if `main` tip is not a merge commit (visibility)
+   - Habit: always PR `area/*` → `main` (as in PR #1 / #2)
+   - Paid upgrade later: turn on Settings → Branches → protect `main` if you want server-enforced rules
 
 ## Ops compatibility checklist (owner)
 
-- [ ] Cursor Team invite `rand.bahadinpsn@gmail.com` (Member, Auto-review)
-- [ ] GitHub Write invite for that person (this repo only)
-- [ ] Worker Mac: `LANI_WORKER=1`, `LANI_AREA=support` (or assigned area), `./scripts/install-area-git-hooks.sh`
-- [ ] Protect `main` when GitHub plan allows (see above)
-- [ ] Personal Team device: phone online → `flutter run -d <id> --profile` once (see [`ios-build.md`](ios-build.md))
-- [ ] Do **not** re-add Associated Domains until paid Apple Developer
+- [x] Cursor Team invite — **skipped** (not used)
+- [ ] GitHub **Write** invite (optional): Settings → Collaborators → add their GitHub user with **Write** so they can push `area/*` branches. Skip if they only use your Mac owner account.
+- [x] Area path git hook: `./scripts/install-area-git-hooks.sh` (owner Mac safe; workers also need `LANI_WORKER=1`)
+- [x] Free `main` guard (no GitHub Pro): `./scripts/install-main-push-guard.sh` + workflow [`main-push-audit.yml`](../.github/workflows/main-push-audit.yml) (private repos cannot use Rulesets/branch protection without Pro)
+- [ ] Personal Team device: phone online → `flutter run -d <id> --profile` (see [`ios-build.md`](ios-build.md))
+- [x] Do **not** re-add Associated Domains until paid Apple Developer
+
+### What “GitHub Write invite” means
+
+Giving another person permission to **push code** to `lanicenter/lanicenterproject` on GitHub. Not Cursor. Only needed if they have their own GitHub login and will push from another machine.
 
 ## C. Assign work (roster)
 

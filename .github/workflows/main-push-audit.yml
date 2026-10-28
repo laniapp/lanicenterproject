@@ -1,0 +1,23 @@
+# Free visibility when GitHub Pro branch protection is unavailable on private repos.
+# Does not block pushes by itself; shows a failing check if main tip is not a merge commit.
+name: main-push-audit
+on:
+  push:
+    branches: [main]
+jobs:
+  prefer-merge-commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require merge commit tip (ops habit)
+        run: |
+          set -euo pipefail
+          parents=$(git rev-list --parents -n 1 HEAD | awk '{print NF-1}')
+          echo "Tip parents: $parents"
+          if [ "$parents" -lt 2 ]; then
+            echo "::error::main tip is not a merge commit. Prefer PR area/* → main (free substitute for branch protection)."
+            exit 1
+          fi
+          echo "OK: merge commit tip."
