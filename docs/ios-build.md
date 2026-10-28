@@ -2,11 +2,29 @@
 
 You are on a Mac with Xcode — **build and run locally**. GitHub Actions / Sideloadly are only fallbacks when there is no Mac.
 
+## Personal Team (current — no paid Apple Developer yet)
+
+Buyer signing uses **Personal Team** `J788G4YFDV` (Rand Bahadin) with Automatic signing.
+
+| Constraint | Behavior |
+|------------|----------|
+| Associated Domains / Universal Links | **Not allowed** on Personal Team — kept **out** of [`lanicenter/ios/Runner/Runner.entitlements`](../lanicenter/ios/Runner/Runner.entitlements) |
+| Device install | Unlock phone, trust Mac, Team selected in Xcode |
+| Home-screen launch | Use **`--profile`** or **`--release`** — debug builds only launch from Flutter tooling / Xcode |
+| Restore Universal Links | After purchasing Apple Developer Program, re-add `applinks:lanicenter.com` (and www/app) to entitlements |
+
+```bash
+# Preferred on a connected physical iPhone (home-screen OK):
+cd lanicenter
+flutter devices   # note the device id
+flutter run -d <device-id> --profile
+```
+
 ## Fastest local run (this Mac)
 
 | Target | Command | Notes |
 |--------|---------|-------|
-| **Physical iPhone** | `cd lanicenter && flutter run --release` | True ship speed (AOT). Plug in + trust the phone. |
+| **Physical iPhone** | `cd lanicenter && flutter run --profile` (or `--release`) | Personal Team OK; prefer profile for day-to-day device QA |
 | **iOS Simulator** | `cd lanicenter && flutter run` | Flutter only allows **debug** on Simulator (not a Lani limit). |
 | **macOS desktop** | `cd lanicenter && flutter build macos --release && open build/macos/Build/Products/Release/lanicenter.app` | Local AOT. Use `flutter config --enable-macos-arm64-only` if Xcode crashes on dual-arch. |
 | **Release archive** | `cd lanicenter && flutter build ios --release` | Local Xcode/IPA path — no GitHub. |

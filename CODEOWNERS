@@ -1,18 +1,18 @@
 # Path owners for Lani Center area isolation.
-# Replace @OWNER_GITHUB_USERNAME with the repo admin GitHub login (owner account).
-# CODEOWNERS only enforces when branch protection "Require review from Code Owners" is on.
+# Owner GitHub user: @lanicenter
+# CODEOWNERS review rules need GitHub Pro (or public repo) for private branch protection.
 
-* @OWNER_GITHUB_USERNAME
+* @lanicenter
 
-/server/ @OWNER_GITHUB_USERNAME
-/lanicenter/ @OWNER_GITHUB_USERNAME
-/lanicenter_supplier/ @OWNER_GITHUB_USERNAME
-/lanicenter_admin/ @OWNER_GITHUB_USERNAME
-/lanicenter_pos/ @OWNER_GITHUB_USERNAME
-/packages/lani_pos/ @OWNER_GITHUB_USERNAME
-/packages/lani_design/ @OWNER_GITHUB_USERNAME
-/lanicenter_support/ @OWNER_GITHUB_USERNAME
-/.cursor/ @OWNER_GITHUB_USERNAME
-/docs/AREA_WORKERS.md @OWNER_GITHUB_USERNAME
-/docs/OWNER_MEMBER_CONTROL.md @OWNER_GITHUB_USERNAME
-/docs/WORKER_ACCOUNT_LOCKDOWN.md @OWNER_GITHUB_USERNAME
+/server/ @lanicenter
+/lanicenter/ @lanicenter
+/lanicenter_supplier/ @lanicenter
+/lanicenter_admin/ @lanicenter
+/lanicenter_pos/ @lanicenter
+/packages/lani_pos/ @lanicenter
+/packages/lani_design/ @lanicenter
+/lanicenter_support/ @lanicenter
+/.cursor/ @lanicenter
+/docs/AREA_WORKERS.md @lanicenter
+/docs/OWNER_MEMBER_CONTROL.md @lanicenter
+/docs/WORKER_ACCOUNT_LOCKDOWN.md @lanicenter

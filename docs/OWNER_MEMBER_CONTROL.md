@@ -37,11 +37,21 @@ You cannot complete the invite from the agent — only from the owner dashboard.
 
 1. Invite their GitHub user (same email if possible) to `lanicenter/lanicenterproject` with **Write**, not Admin.
 2. Do **not** add them to other private repos.
-3. Edit root [`CODEOWNERS`](../CODEOWNERS): replace `@OWNER_GITHUB_USERNAME` with **your** GitHub login.
-4. GitHub → Settings → Branches → protect `main`:
+3. [`CODEOWNERS`](../CODEOWNERS) owner is **`@lanicenter`** (repo admin user).
+4. Protect `main` (GitHub → Settings → Branches) when the plan allows:
    - Require pull request
-   - Require review from Code Owners (when available on your plan)
+   - Require review from Code Owners (needs **GitHub Pro** or public repo for private repos — free private often returns 403)
    - Block force pushes
+   - Until Pro: enforce via PR habit + roster + hooks/pre-commit (still required)
+
+## Ops compatibility checklist (owner)
+
+- [ ] Cursor Team invite `rand.bahadinpsn@gmail.com` (Member, Auto-review)
+- [ ] GitHub Write invite for that person (this repo only)
+- [ ] Worker Mac: `LANI_WORKER=1`, `LANI_AREA=support` (or assigned area), `./scripts/install-area-git-hooks.sh`
+- [ ] Protect `main` when GitHub plan allows (see above)
+- [ ] Personal Team device: phone online → `flutter run -d <id> --profile` once (see [`ios-build.md`](ios-build.md))
+- [ ] Do **not** re-add Associated Domains until paid Apple Developer
 
 ## C. Assign work (roster)
 

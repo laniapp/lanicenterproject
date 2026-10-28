@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -92,19 +92,19 @@
 		A1B2C3D40E000013AABBCC03 /* GlassEffectViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassEffectViews.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000014AABBCC04 /* GlassSpikeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSpikeView.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000015AABBCC05 /* GlassTabBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassTabBarView.swift; sourceTree = "<group>"; };
-		A1B2C3D40E000031AABBCC01 /* LaniOcean.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniOcean.swift; sourceTree = "<group>"; };
-		A1B2C3D40E000032AABBCC02 /* LaniGlassCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniGlassCompat.swift; sourceTree = "<group>"; };
-		A1B2C3D40E000033AABBCC03 /* LaniSwiftUIStorefrontRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIStorefrontRoot.swift; sourceTree = "<group>"; };
-		A1B2C3D40E000034AABBCC04 /* LaniSwiftUIScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIScreens.swift; sourceTree = "<group>"; };
-		A1B2C3D40E000035AABBCC05 /* LaniSwiftUIComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIComponents.swift; sourceTree = "<group>"; };
-		A1B2C3D40E0000F3AABBCC01 /* NRT-Reg.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "NRT-Reg.ttf"; path = Fonts/NRT-Reg.ttf; sourceTree = "<group>"; };
-		A1B2C3D40E0000F4AABBCC02 /* Peshang.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Peshang.ttf"; path = Fonts/Peshang.ttf; sourceTree = "<group>"; };
 		A1B2C3D40E000016AABBCC06 /* GlassIconButtonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassIconButtonView.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000017AABBCC07 /* GlassSheetHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSheetHost.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000018AABBCC08 /* GlassChromePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassChromePlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40E000019AABBCC09 /* GlassSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSearchView.swift; sourceTree = "<group>"; };
 		A1B2C3D40E00001AAABBCC0A /* GlassPaneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassPaneView.swift; sourceTree = "<group>"; };
 		A1B2C3D40E00001BAABBCC0B /* GlassTabBarOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassTabBarOverlay.swift; sourceTree = "<group>"; };
+		A1B2C3D40E000031AABBCC01 /* LaniOcean.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniOcean.swift; sourceTree = "<group>"; };
+		A1B2C3D40E000032AABBCC02 /* LaniGlassCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniGlassCompat.swift; sourceTree = "<group>"; };
+		A1B2C3D40E000033AABBCC03 /* LaniSwiftUIStorefrontRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIStorefrontRoot.swift; sourceTree = "<group>"; };
+		A1B2C3D40E000034AABBCC04 /* LaniSwiftUIScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIScreens.swift; sourceTree = "<group>"; };
+		A1B2C3D40E000035AABBCC05 /* LaniSwiftUIComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniSwiftUIComponents.swift; sourceTree = "<group>"; };
+		A1B2C3D40E0000F3AABBCC01 /* NRT-Reg.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "NRT-Reg.ttf"; path = "Fonts/NRT-Reg.ttf"; sourceTree = "<group>"; };
+		A1B2C3D40E0000F4AABBCC02 /* Peshang.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Peshang.ttf; path = Fonts/Peshang.ttf; sourceTree = "<group>"; };
 		B7E4C1A12F0D4E8B00C0FF01 /* Profile.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Profile.xcconfig; path = Flutter/Profile.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -156,7 +156,6 @@
 				9539976A736E4191B61020FC /* Pods-RunnerTests.release.xcconfig */,
 				8B2AD5141187571D61C1A46F /* Pods-RunnerTests.profile.xcconfig */,
 			);
-			name = Pods;
 			path = Pods;
 			sourceTree = "<group>";
 		};
@@ -214,18 +213,6 @@
 			path = Runner;
 			sourceTree = "<group>";
 		};
-		A1B2C3D40E000030AABBCC20 /* LaniSwiftUITest */ = {
-			isa = PBXGroup;
-			children = (
-				A1B2C3D40E000031AABBCC01 /* LaniOcean.swift */,
-				A1B2C3D40E000032AABBCC02 /* LaniGlassCompat.swift */,
-				A1B2C3D40E000033AABBCC03 /* LaniSwiftUIStorefrontRoot.swift */,
-				A1B2C3D40E000034AABBCC04 /* LaniSwiftUIScreens.swift */,
-				A1B2C3D40E000035AABBCC05 /* LaniSwiftUIComponents.swift */,
-			);
-			path = LaniSwiftUITest;
-			sourceTree = "<group>";
-		};
 		A1B2C3D40E000020AABBCC20 /* LaniGlassChrome */ = {
 			isa = PBXGroup;
 			children = (
@@ -242,6 +229,18 @@
 				A1B2C3D40E00001BAABBCC0B /* GlassTabBarOverlay.swift */,
 			);
 			path = LaniGlassChrome;
+			sourceTree = "<group>";
+		};
+		A1B2C3D40E000030AABBCC20 /* LaniSwiftUITest */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D40E000031AABBCC01 /* LaniOcean.swift */,
+				A1B2C3D40E000032AABBCC02 /* LaniGlassCompat.swift */,
+				A1B2C3D40E000033AABBCC03 /* LaniSwiftUIStorefrontRoot.swift */,
+				A1B2C3D40E000034AABBCC04 /* LaniSwiftUIScreens.swift */,
+				A1B2C3D40E000035AABBCC05 /* LaniSwiftUIComponents.swift */,
+			);
+			path = LaniSwiftUITest;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -299,7 +298,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1510;
+				LastUpgradeCheck = 2710;
 				ORGANIZATIONNAME = "";
 				TargetAttributes = {
 					331C8080294A63A400263BE5 = {
@@ -558,6 +557,7 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_STRICT_PROTOTYPES = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
@@ -580,6 +580,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
@@ -594,8 +595,10 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = J788G4YFDV;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -618,6 +621,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = UNSIGNED00;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.lanicenter.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -637,6 +641,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = UNSIGNED00;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.lanicenter.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -654,6 +659,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = UNSIGNED00;
 				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.lanicenter.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -686,6 +692,7 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_STRICT_PROTOTYPES = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
@@ -715,6 +722,7 @@
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -743,6 +751,7 @@
 				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
 				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
 				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
 				CLANG_WARN_STRICT_PROTOTYPES = YES;
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
@@ -765,6 +774,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -781,8 +791,10 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = J788G4YFDV;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -805,8 +817,10 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = J788G4YFDV;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
