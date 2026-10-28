@@ -956,6 +956,7 @@
   "id_scan_camera_error": "تعذر فتح الكاميرا. تحقق من الأذونات.",
   "id_scan_capture_failed": "فشل الالتقاط. حاول مرة أخرى.",
   "id_scan_quality_mrz_ok": "تم التحقق من MRZ — ثقة عالية",
+  "id_scan_quality_mrz_partial": "قراءة MRZ بتحقق جزئي — راجع الحقول",
   "id_scan_quality_visual": "قراءة بصرية — تحقق من كل حقل",
   "id_scan_quality_low": "ثقة منخفضة — أعد التصوير بإضاءة أوضح",
   "id_scan_quality_empty": "لم يُكتشف نص",

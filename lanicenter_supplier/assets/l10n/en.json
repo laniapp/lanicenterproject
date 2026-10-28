@@ -956,6 +956,7 @@
   "id_scan_camera_error": "Could not open the camera. Check permissions.",
   "id_scan_capture_failed": "Capture failed. Try again.",
   "id_scan_quality_mrz_ok": "MRZ verified — high confidence",
+  "id_scan_quality_mrz_partial": "MRZ read with soft checks — verify carefully",
   "id_scan_quality_visual": "Visual read — please verify every field",
   "id_scan_quality_low": "Low confidence — retake with sharper light",
   "id_scan_quality_empty": "No text detected",

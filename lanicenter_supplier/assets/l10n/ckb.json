@@ -956,6 +956,7 @@
   "id_scan_camera_error": "نەتوانرا کامێرا بکرێتەوە. مۆڵەتەکان بپشکنە.",
   "id_scan_capture_failed": "گرتن سەرکەوتوو نەبوو. دووبارە هەوڵبدە.",
   "id_scan_quality_mrz_ok": "MRZ پشتڕاستکرایەوە — متمانەی بەرز",
+  "id_scan_quality_mrz_partial": "MRZ بە پشکنینی نەرم خوێندرایەوە — بە وریایی پشکنە",
   "id_scan_quality_visual": "خوێندنەوەی بینراو — هەموو خانەکان بپشکنە",
   "id_scan_quality_low": "متمانەی نزم — بە ڕووناکی باشتر دووبارە وێنەبگرە",
   "id_scan_quality_empty": "هیچ دەقێک نەدۆزرایەوە",
