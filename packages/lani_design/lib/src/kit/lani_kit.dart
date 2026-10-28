@@ -1215,21 +1215,11 @@ class _LaniFieldChrome extends StatelessWidget {
         ),
       );
     }
-    // Nested in a glass sheet (or optical unavailable): translucent inset so
-    // fields still read as liquid glass, not flat gray capsules.
-    final Color fill;
-    if (LaniAppleGlass.useOpticalGlass && enabled) {
-      fill = Colors.white.withValues(alpha: 0.55);
-    } else {
-      fill = enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled;
-    }
+    final fill = enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fill,
         borderRadius: radius,
-        border: LaniAppleGlass.useOpticalGlass
-            ? Border.all(color: Colors.white.withValues(alpha: 0.65))
-            : null,
         boxShadow: LaniSurfaces.elevationSoft,
       ),
       child: Material(

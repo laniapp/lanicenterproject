@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forui/forui.dart';
-import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/glass/lani_apple_materials.dart';
 import 'package:lani_design/src/kit/lani_directional_icons.dart';
 import 'package:lani_design/src/motion/lani_liquid_press.dart';
@@ -406,16 +405,10 @@ class LaniAppleSegmented extends StatelessWidget {
     final count = labels.length;
     final page = pageController;
 
-    // Never host Fresnel/UiKitView glass inside this control. A moving glass
-    // thumb PlatformView ignores Flutter Stack order and steals the next tap
-    // (auth "password ↔ WhatsApp/Telegram" segment died after one press).
-    final optical = LaniAppleGlass.useOpticalGlass;
-    final thumbFill = optical
-        ? Colors.white.withValues(alpha: 0.88)
-        : LaniOcean.surface;
-    final trackFill = optical
-        ? Colors.white.withValues(alpha: 0.40)
-        : LaniBrandTokens.primary.withValues(alpha: 0.08);
+    // Solid thumb only — never Fresnel/PlatformView inside a moving segment
+    // (nested optical glass stole taps on auth password ↔ phone).
+    final thumbFill = LaniOcean.surface;
+    final trackFill = LaniBrandTokens.primary.withValues(alpha: 0.08);
 
     Widget buildTrack(double pageValue, {required bool dragging}) {
       return LayoutBuilder(
@@ -439,11 +432,6 @@ class LaniAppleSegmented extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: thumbFill,
                       borderRadius: BorderRadius.circular(9),
-                      border: optical
-                          ? Border.all(
-                              color: Colors.white.withValues(alpha: 0.7),
-                            )
-                          : null,
                       boxShadow: LaniSurfaces.elevationSoft,
                     ),
                   ),
@@ -519,9 +507,6 @@ class LaniAppleSegmented extends StatelessWidget {
         decoration: BoxDecoration(
           color: trackFill,
           borderRadius: radius,
-          border: optical
-              ? Border.all(color: Colors.white.withValues(alpha: 0.55))
-              : null,
         ),
         child: track,
       ),

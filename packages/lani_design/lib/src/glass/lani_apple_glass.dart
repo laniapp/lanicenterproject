@@ -1,91 +1,42 @@
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:fresnel/fresnel.dart';
-import 'package:lani_design/src/glass/lani_impeller_glass_gate.dart';
 import 'package:lani_design/src/surfaces.dart';
 import 'package:lani_design/src/tokens.dart';
 
-/// Optical tokens for **real** Apple Liquid Glass (iOS 26+ only).
+/// Pack glass policy (v2): always solid Lani / M3.
 ///
-/// Android never gets optical glass — use solid Lani / M3 surfaces.
+/// Real Apple Liquid Glass lives in app SwiftUI hosts only
+/// (`NativeGlassTabBar` / `NativeGlassPane` / overlay) — never Fresnel panes.
 abstract final class LaniAppleGlass {
   LaniAppleGlass._();
 
-  /// True only when real Apple Liquid Glass is available (iOS 26+).
-  /// Prefer SwiftUI hosts (`NativeGlass*`) over Fresnel for production chrome.
-  static bool get useOpticalGlass {
-    if (kIsWeb) return false;
-    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
-    if (LaniImpellerGlassGate.nativeGlassOverride == true) return true;
-    return Fresnel.capabilities.hasNativeGlass;
-  }
+  /// Always false — pack widgets never paint Fresnel/optical glass.
+  static bool get useOpticalGlass => false;
 
-  /// A new pane is allowed only outside an existing pane.
-  /// Prefer app `NativeGlassPane` (SwiftUI). Fresnel nesting still forbidden.
-  static bool paneAllowed(BuildContext context) =>
-      useOpticalGlass && !LaniOpticalGlassScope.isInside(context);
+  /// Always false — pack panes stay solid; apps use NativeGlass*.
+  static bool paneAllowed(BuildContext context) => false;
 
   static Color fill(BuildContext context) {
-    if (!useOpticalGlass) return LaniOcean.surface;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return dark
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.white.withValues(alpha: 0.34);
+    return dark ? LaniOcean.darkSurface : LaniOcean.surface;
   }
 
   static Color fillTinted(BuildContext context, Color tint) {
-    if (!useOpticalGlass) return LaniOcean.surface;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Color.alphaBlend(
-      tint.withValues(alpha: dark ? 0.20 : 0.16),
+      tint.withValues(alpha: dark ? 0.22 : 0.14),
       fill(context),
     );
   }
 
-  /// Gaussian sigma under the refraction shader / lens.
-  static double blur(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return 0;
-    if (!useOpticalGlass) return 0;
-    // Matched to fresnel_shader’s hardware blur band for “slab” thickness.
-    return 28;
-  }
+  /// Pack blur is always off (no milky Impeller / Fresnel fake).
+  static double blur(BuildContext context) => 0;
 
-  /// Blur + mild contrast (lens body). Edge refraction lives in fresnel’s frag
-  /// shader when using [GlassSurface]; this filter supports local panes.
-  static ImageFilter lensFilter(BuildContext context) {
-    final sigma = blur(context);
-    final blurFilter = ImageFilter.blur(
-      sigmaX: sigma,
-      sigmaY: sigma,
-      tileMode: TileMode.clamp,
-    );
-    const matrix = ColorFilter.matrix(<double>[
-      1.06,
-      0.00,
-      0.00,
-      0,
-      4,
-      0.00,
-      1.06,
-      0.00,
-      0,
-      4,
-      0.00,
-      0.00,
-      1.08,
-      0,
-      6,
-      0,
-      0,
-      0,
-      1,
-      0,
-    ]);
-    return ImageFilter.compose(outer: blurFilter, inner: matrix);
-  }
+  /// Identity filter — kept for call-site compile compatibility.
+  static ImageFilter lensFilter(BuildContext context) =>
+      ImageFilter.blur(sigmaX: 0, sigmaY: 0);
 
   static BorderRadius get capsule => BorderRadius.circular(999);
   static BorderRadius get dock => BorderRadius.circular(34);
@@ -93,9 +44,7 @@ abstract final class LaniAppleGlass {
   static const List<BoxShadow> floatShadow = LaniSurfaces.elevationSoft;
 }
 
-/// Marks a subtree that already hosts a [LaniAppleGlassPane].
-///
-/// Descendants must stay solid — fresnel throws if a [GlassSurface] is nested.
+/// Legacy scope marker (no longer wraps optical panes). Kept for API compat.
 class LaniOpticalGlassScope extends InheritedWidget {
   const LaniOpticalGlassScope({super.key, required super.child});
 
@@ -109,8 +58,7 @@ class LaniOpticalGlassScope extends InheritedWidget {
   bool updateShouldNotify(LaniOpticalGlassScope oldWidget) => false;
 }
 
-/// Multi-layer panel. On iOS 26+ prefers fresnel [GlassSurface] (real Apple
-/// material). On Android / older iOS → solid Lani (never fake Impeller glass).
+/// Solid Lani panel (v2). Real iOS Liquid Glass = app SwiftUI hosts only.
 class LaniAppleGlassPane extends StatelessWidget {
   const LaniAppleGlassPane({
     super.key,
@@ -128,49 +76,12 @@ class LaniAppleGlassPane extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final bool interactive;
 
-  /// Use [GlassShape.circle] (SwiftUI category / icon wells).
+  /// Circle wells (category / icon).
   final bool circle;
 
   @override
   Widget build(BuildContext context) {
     final radius = borderRadius ?? LaniAppleGlass.dock;
-    final optical = LaniAppleGlass.useOpticalGlass;
-
-    // Prefer fresnel GlassSurface — real Apple material on iOS 26+.
-    if (optical) {
-      final r = radius.topLeft.x;
-      // Capsule for pills. Circle for icon wells. Else rounded rect cards.
-      final GlassShape shape = circle
-          ? GlassShape.circle
-          : (r >= 100 ? GlassShape.capsule : GlassShape.rounded(r));
-      var glass = Glass.regular;
-      if (tint != null) {
-        glass = glass.tinted(tint!.withValues(alpha: 0.20));
-      }
-      if (interactive) glass = glass.interactive();
-
-      return LaniOpticalGlassScope(
-        child: RepaintBoundary(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: circle ? null : radius,
-              shape: circle ? BoxShape.circle : BoxShape.rectangle,
-              boxShadow: LaniAppleGlass.floatShadow,
-            ),
-            child: GlassSurface(
-              glass: glass,
-              shape: shape,
-              child: padding == null
-                  ? child
-                  : Padding(padding: padding!, child: child),
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Solid chrome — no fake milky blur when optical glass is unavailable.
-    // Soft fill + shadow only (no rim stroke) — matches LaniSurfaces contract.
     final fill = tint == null
         ? LaniAppleGlass.fill(context)
         : LaniAppleGlass.fillTinted(context, tint!);
