@@ -228,7 +228,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                         end: Alignment.bottomCenter,
                                         colors: [
                                           LaniOcean.ink.withValues(alpha: 0),
-                                          LaniColors.background.withValues(
+                                          LaniColors.canvasOf(context).withValues(
                                             alpha: 0.88,
                                           ),
                                         ],

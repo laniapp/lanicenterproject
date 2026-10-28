@@ -29,22 +29,15 @@ import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/buyer_desktop_chrome.dart';
 import 'package:lanicenter/widgets/lani_system_back.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
-import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
-import 'package:lanicenter/core/io_compat.dart';
 
 Future<void> main() async {
   await runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
-      // Platform chrome:
-      // - Android: Material 3 + Lani Ocean only (no glass packages).
-      // - iOS 26+: SwiftUI Liquid Glass via UiKitView (Runner probe below).
+      // Same solid Lani chrome on iOS and Android.
       await Fresnel.ensureInitialized();
-      if (!kIsWeb && Platform.isIOS) {
-        final native = await LiquidGlassChannel.isLiquidGlassAvailable();
-        LaniImpellerGlassGate.nativeGlassOverride =
-            native || Fresnel.capabilities.hasNativeGlass;
-      }
+      // Same solid chrome on iOS and Android. Do not turn the glass probe on.
+      LaniImpellerGlassGate.nativeGlassOverride = false;
       // Image decode budget — release gets a larger cache for smooth grids.
       // Debug stays smaller so hot-reload machines do not thrash RAM.
       if (kReleaseMode) {

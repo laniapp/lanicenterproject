@@ -65,7 +65,7 @@ class ProductCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(
                 compact ? LaniSpace.radiusXs : LaniSpace.radiusSm,
               ),
-              child: _buildImage(),
+              child: _buildImage(context),
             ),
           ),
         ),
@@ -233,7 +233,7 @@ class ProductCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildImage() {
+  Widget _buildImage(BuildContext context) {
     final raw = (product.image ?? '').trim().isNotEmpty
         ? product.image
         : (product.images.isNotEmpty ? product.images.first : null);
@@ -244,7 +244,7 @@ class ProductCard extends ConsumerWidget {
     // Soft brand well — not a "broken image" glyph (API demo SKUs often
     // ship with image:null; a slash-camera reads as a client bug).
     final placeholder = ColoredBox(
-      color: LaniColors.background,
+      color: LaniColors.canvasOf(context),
       child: Center(
         child: Icon(
           FLucideIcons.shoppingBag,

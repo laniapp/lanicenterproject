@@ -1,32 +1,15 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart';
-import 'package:fresnel/fresnel.dart';
-import 'package:lani_design/lani_design.dart';
-
-/// Buyer chrome gate — real Apple Liquid Glass on **iOS 26+ only**.
-///
-/// - iOS 26+: SwiftUI UiKitView chrome (`NativeGlass*`).
-/// - Android: always false → Material 3 / [LaniFabNav] (see `docs/ANDROID_M3.md`).
+/// Buyer chrome is the same solid Lani dock and panes on iOS and Android.
+/// SwiftUI Liquid Glass and Fresnel stay off.
 abstract final class LaniLiquidGlassGate {
-  static bool get useRealAppleGlass => LaniImpellerGlassGate.useRealAppleGlass;
+  static bool get useRealAppleGlass => false;
 
-  /// Always false — Android cannot host Apple Liquid Glass.
-  @Deprecated('No Android Liquid Glass — use solid Material 3 / Lani')
+  /// Always false — buyer chrome is solid on every platform.
+  @Deprecated('No Liquid Glass — use solid Lani chrome')
   static bool get androidExactRecreationReady => false;
 
-  static bool get useGlassChrome => LaniImpellerGlassGate.useGlassChrome;
+  static bool get useGlassChrome => false;
 
-  static String get debugLabel => LaniImpellerGlassGate.debugLabel;
+  static String get debugLabel => 'solid-lani';
 
-  /// Fresnel optical panes may be available on iOS 26+ (not used on Android).
-  static bool get fresnelReady {
-    if (kIsWeb) return false;
-    try {
-      if (!Platform.isIOS) return false;
-    } catch (_) {
-      return false;
-    }
-    return Fresnel.capabilities.hasNativeGlass;
-  }
+  static bool get fresnelReady => false;
 }

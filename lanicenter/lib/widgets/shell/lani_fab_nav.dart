@@ -1,4 +1,4 @@
-// File: lib/widgets/shell/lani_fab_nav.dart — Material 3 NavigationBar + Lani.
+// File: lib/widgets/shell/lani_fab_nav.dart — floating Lani dock (shared iOS + Android).
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,7 +8,7 @@ import 'package:lanicenter/core/theme/app_theme.dart';
 typedef LaniBottomNav = LaniFabNav;
 typedef LaniBottomNavLabels = LaniFabNavLabels;
 
-/// Material 3 [NavigationBar] with Lani Ocean colors + system safe inset.
+/// Floating dock shared by iOS and Android. Selected tab sits in a soft brand well.
 class LaniFabNav extends StatelessWidget {
   const LaniFabNav({
     super.key,
@@ -36,7 +36,7 @@ class LaniFabNav extends StatelessWidget {
   static const double minTopInset = 24;
   /// Only used when the device reports no gesture inset.
   static const double minBottomInset = 0;
-  static const double dockGap = 0;
+  static const double dockGap = 12;
 
   /// System chrome insets for the dock. Uses [viewPadding] only — never
   /// [MediaQueryData.padding], which grows with the keyboard and would inflate
@@ -71,16 +71,12 @@ class LaniFabNav extends StatelessWidget {
     );
   }
 
-  /// Cap OEM-inflated gesture insets (Honor was painting a second nav-tall band).
-  static const double maxBottomInset = 12;
+  /// Cap OEM-inflated gesture insets. 34pt fits the iOS home indicator.
+  static const double maxBottomInset = 34;
 
   static double systemBottomInset(BuildContext context) {
     final raw = viewInsetsOf(context).bottom;
-    // iOS home indicator is real safe area. The 12px cap is only for OEMs
-    // that report a second nav-tall inset (Honor).
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      return raw + breath;
-    }
+    // Same cap on iOS and Android. Home indicator fits; OEM double-insets do not.
     return raw.clamp(0.0, maxBottomInset) + breath;
   }
 
@@ -100,171 +96,138 @@ class LaniFabNav extends StatelessWidget {
 
   static const double sideInset = 0;
 
-  List<NavigationDestination> _destinations(BuildContext context) {
+  List<_DockItem> _items() {
     final l = labels;
-    Widget icon(IconData data, {int badge = 0}) {
-      final child = Icon(data);
-      if (badge <= 0) return child;
-      return LaniCountBadge(
-        count: badge,
-        child: child,
-      );
-    }
-
     if (classified) {
       return [
-        NavigationDestination(
-          icon: icon(FLucideIcons.house),
-          selectedIcon: icon(FLucideIcons.house),
-          label: l.home,
-        ),
-        NavigationDestination(
-          icon: icon(FLucideIcons.play),
-          selectedIcon: icon(FLucideIcons.play),
-          label: l.videos,
-        ),
-        NavigationDestination(
-          icon: icon(FLucideIcons.plus),
-          selectedIcon: icon(FLucideIcons.plus),
-          label: l.sell,
-        ),
-        NavigationDestination(
-          icon: icon(FLucideIcons.heart, badge: wishlistCount),
-          selectedIcon: icon(FLucideIcons.heart, badge: wishlistCount),
-          label: l.wishlist,
-        ),
-        NavigationDestination(
-          icon: icon(FLucideIcons.user),
-          selectedIcon: icon(FLucideIcons.user),
-          label: l.profile,
-        ),
+        _DockItem(FLucideIcons.house, l.home),
+        _DockItem(FLucideIcons.play, l.videos),
+        _DockItem(FLucideIcons.plus, l.sell),
+        _DockItem(FLucideIcons.heart, l.wishlist, badge: wishlistCount),
+        _DockItem(FLucideIcons.user, l.profile),
       ];
     }
     return [
-      NavigationDestination(
-        icon: icon(FLucideIcons.house),
-        selectedIcon: icon(FLucideIcons.house),
-        label: l.home,
-      ),
-      NavigationDestination(
-        icon: icon(FLucideIcons.layoutGrid),
-        selectedIcon: icon(FLucideIcons.layoutDashboard),
-        label: l.categories,
-      ),
-      NavigationDestination(
-        icon: icon(FLucideIcons.badgePercent),
-        selectedIcon: icon(FLucideIcons.badgePercent),
-        label: l.deals,
-      ),
-      NavigationDestination(
-        icon: icon(FLucideIcons.shoppingCart, badge: cartCount),
-        selectedIcon: icon(FLucideIcons.shoppingBag, badge: cartCount),
-        label: l.cart,
-      ),
-      NavigationDestination(
-        icon: icon(FLucideIcons.user),
-        selectedIcon: icon(FLucideIcons.userRound),
-        label: l.profile,
-      ),
+      _DockItem(FLucideIcons.house, l.home),
+      _DockItem(FLucideIcons.layoutGrid, l.categories),
+      _DockItem(FLucideIcons.badgePercent, l.deals),
+      _DockItem(FLucideIcons.shoppingBag, l.cart, badge: cartCount),
+      _DockItem(FLucideIcons.userRound, l.profile),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final destinations = _destinations(context);
-    final index = selectedIndex.clamp(0, destinations.length - 1);
+    final items = _items();
+    final index = selectedIndex.clamp(0, items.length - 1);
     final bottom = LaniFabNav.systemBottomInset(context);
     final scheme = Theme.of(context).colorScheme;
-    // Canvas (not stark white surface) — soft Lani page chrome.
-    final barColor = LaniColors.canvasOf(context);
-    // m3.material.io NavigationBar — secondaryContainer selected pill.
-    final pill = accentColor == LaniOcean.primary
-        ? scheme.secondaryContainer
-        : Color.alphaBlend(
-            accentColor.withValues(alpha: 0.18),
-            barColor,
-          );
-    final onPill = accentColor == LaniOcean.primary
-        ? scheme.onSecondaryContainer
-        : accentColor;
-    final mq = MediaQuery.of(context);
-    // Kill every bottom inset channel — NavigationBar's internal SafeArea was
-    // stacking on our Padding and painting a ~nav-tall white void (Honor).
-    final bareMedia = mq.copyWith(
-      padding: EdgeInsets.zero,
-      viewPadding: EdgeInsets.zero,
-      viewInsets: EdgeInsets.zero,
-    );
-    final dockH = barHeight + bottom;
+    final gap = bottom > 0 ? 8.0 : 12.0;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: LaniColors.overlayOf(context),
-      child: NavigationBarTheme(
-        data: NavigationBarTheme.of(context).copyWith(
-          indicatorColor: pill,
-          indicatorShape: const StadiumBorder(),
-          backgroundColor: barColor,
-          height: barHeight,
-          iconTheme: WidgetStateProperty.resolveWith((states) {
-            final selected = states.contains(WidgetState.selected);
-            return IconThemeData(
-              color: selected ? onPill : scheme.onSurfaceVariant,
-              size: 24,
-            );
-          }),
-          labelTextStyle: WidgetStateProperty.resolveWith((states) {
-            final selected = states.contains(WidgetState.selected);
-            return TextStyle(
-              color: selected ? onPill : scheme.onSurfaceVariant,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              fontSize: 12,
-            );
-          }),
-        ),
-        child: Material(
-          color: barColor,
-          elevation: 0,
-          shadowColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 0, 14, bottom + gap),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(34),
+            boxShadow: LaniSurfaces.elevationSoft,
+          ),
           child: SizedBox(
-            height: dockH,
-            width: double.infinity,
-            child: MediaQuery(
-              data: bareMedia,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+            height: barHeight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
                 children: [
-                  SizedBox(
-                    height: barHeight,
-                    child: NavigationBar(
-                      selectedIndex: index,
-                      destinations: destinations,
-                      onDestinationSelected: (i) {
-                        // Shell owns the iOS click so native glass does not
-                        // double-fire. Android keeps the selection click here.
-                        if (kIsWeb ||
-                            defaultTargetPlatform != TargetPlatform.iOS) {
-                          HapticFeedback.selectionClick();
-                        }
-                        onSelect(i);
-                      },
-                      backgroundColor: barColor,
-                      surfaceTintColor: Colors.transparent,
-                      elevation: 0,
-                      height: barHeight,
-                      labelBehavior:
-                          NavigationDestinationLabelBehavior.alwaysShow,
-                    ),
-                  ),
-                  if (bottom > 0)
-                    SizedBox(
-                      height: bottom,
-                      width: double.infinity,
-                      child: ColoredBox(color: barColor),
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _DockTab(
+                        item: items[i],
+                        selected: i == index,
+                        accent: accentColor,
+                        muted: scheme.onSurfaceVariant,
+                        onTap: () {
+                          if (kIsWeb ||
+                              defaultTargetPlatform != TargetPlatform.iOS) {
+                            HapticFeedback.selectionClick();
+                          }
+                          onSelect(i);
+                        },
+                      ),
                     ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DockItem {
+  const _DockItem(this.icon, this.label, {this.badge = 0});
+
+  final IconData icon;
+  final String label;
+  final int badge;
+}
+
+class _DockTab extends StatelessWidget {
+  const _DockTab({
+    required this.item,
+    required this.selected,
+    required this.accent,
+    required this.muted,
+    required this.onTap,
+  });
+
+  final _DockItem item;
+  final bool selected;
+  final Color accent;
+  final Color muted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? accent : muted;
+    final icon = Icon(item.icon, size: 22, color: color);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.badge > 0 ? '${item.label}, ${item.badge}' : item.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: LaniMotion.pressRelease,
+          curve: LaniMotion.emphasized,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.14) : Colors.transparent,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (item.badge > 0)
+                LaniCountBadge(count: item.badge, child: icon)
+              else
+                icon,
+              const SizedBox(height: 2),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ],
           ),
         ),
       ),

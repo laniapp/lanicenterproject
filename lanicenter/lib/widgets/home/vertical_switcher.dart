@@ -98,15 +98,20 @@ class _VerticalChip extends StatelessWidget {
   Widget build(BuildContext context) {
     // Soft-fill chips only — never solid accent slabs (old rainbow iBazzar look).
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final isOcean = accent == LaniOcean.primary;
+    final resting = dark ? scheme.surfaceContainerHigh : soft;
     final fill = selected
         ? (isOcean
               ? scheme.secondaryContainer
-              : Color.alphaBlend(accent.withValues(alpha: 0.20), soft))
-        : soft;
+              : Color.alphaBlend(
+                  accent.withValues(alpha: dark ? 0.28 : 0.20),
+                  resting,
+                ))
+        : resting;
     final ink = selected
-        ? (isOcean ? scheme.onSecondaryContainer : accent)
-        : accent;
+        ? (isOcean ? scheme.onSecondaryContainer : (dark ? scheme.onSurface : accent))
+        : (dark ? scheme.onSurface : accent);
     final labelText = Text(
       label,
       maxLines: 1,

@@ -18,17 +18,28 @@ class ShimmerBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Shimmer.fromColors(
-      baseColor: scheme.surfaceContainerHighest,
-      highlightColor: scheme.surfaceContainerLowest,
-      child: Container(
-        height: height,
-        width: width,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(radius),
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = width ??
+            (constraints.maxWidth.isFinite ? constraints.maxWidth : 120.0);
+        final h = height.isFinite
+            ? height
+            : (constraints.maxHeight.isFinite ? constraints.maxHeight : 16.0);
+        return Shimmer.fromColors(
+          baseColor: scheme.surfaceContainerHighest,
+          highlightColor: scheme.surfaceContainerLowest,
+          child: SizedBox(
+            height: h,
+            width: w,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(radius),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

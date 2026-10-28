@@ -313,8 +313,13 @@ class _SearchFieldChrome extends StatelessWidget {
         child: child,
       );
     }
+    final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: LaniSurfaces.searchFieldM3(Theme.of(context).colorScheme),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: LaniSurfaces.elevationSoft,
+      ),
       child: child,
     );
   }

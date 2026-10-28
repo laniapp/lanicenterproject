@@ -14,7 +14,7 @@ class StatusBarBlur extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.viewPaddingOf(context).top;
     if (top <= 0) return const SizedBox.shrink();
-    final color = tint ?? LaniOcean.canvas;
+    final color = tint ?? LaniColors.canvasOf(context);
     return Positioned(
       top: 0,
       left: 0,

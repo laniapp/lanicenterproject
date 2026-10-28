@@ -1,18 +1,12 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
-import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 
-/// Shell bottom nav.
-///
-/// - **iOS 26+:** SwiftUI Liquid Glass capsule overlay above Flutter.
-/// - **Android / older iOS:** Material 3 [LaniFabNav].
+/// Shell bottom nav. Same floating dock on iOS and Android.
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,
@@ -54,14 +48,10 @@ class NativeGlassTabBar extends StatelessWidget {
   static double dockTopFromBottom(BuildContext context) =>
       reservedHeight(context);
 
+  /// v2 dock is Flutter on every platform. The SwiftUI glass overlay stays off.
   bool get _useNativeSwiftUi {
-    if (forceFlutterFallback || kIsWeb) return false;
-    try {
-      if (!Platform.isIOS) return false;
-    } catch (_) {
-      return false;
-    }
-    return LaniLiquidGlassGate.useRealAppleGlass;
+    if (forceFlutterFallback) return false;
+    return false;
   }
 
   @override
