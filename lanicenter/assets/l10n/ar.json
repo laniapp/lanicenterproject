@@ -189,6 +189,8 @@
   "err_payment_unavailable": "طريقة الدفع هذه غير متاحة.",
   "err_phone_registered": "رقم الهاتف مسجّل مسبقاً.",
   "err_phone_taken": "رقم الهاتف مسجل بالفعل",
+  "err_product_not_found": "المنتج غير موجود.",
+  "err_product_not_found_org": "المنتج غير موجود لمؤسستك.",
   "err_promo_already_active": "توجد ترقية نشطة من هذا النوع بالفعل.",
   "err_promo_slot_full": "مساحة الترويج هذه ممتلئة حالياً.",
   "err_purchase_expired": "انتهت صلاحية جلسة الدفع هذه. يرجى بدء معاملة جديدة.",

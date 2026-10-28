@@ -189,6 +189,8 @@
   "err_payment_unavailable": "ئەم شێوازی پارەدانە بەردەست نییە.",
   "err_phone_registered": "ژمارەی مۆبایل پێشتر تۆمارکراوە.",
   "err_phone_taken": "ئەم ژمارەی مۆبایلە پێشتر تۆمارکراوە",
+  "err_product_not_found": "بەرهەم نەدۆزرایەوە.",
+  "err_product_not_found_org": "بەرهەم بۆ ڕێکخراوەکەت نەدۆزرایەوە.",
   "err_promo_already_active": "ڕیکلامێکی چالاک لەم جۆرە پێشتر بوونی هەیە.",
   "err_promo_slot_full": "ئەم شوێنەی ڕیکلام پڕە.",
   "err_purchase_expired": "ماوەی ئەم پارەدانە بەسەرچووە. تکایە لە نوێوە داواکاری پێشکەش بکە.",

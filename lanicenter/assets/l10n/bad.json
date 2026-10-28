@@ -189,6 +189,8 @@
   "err_payment_unavailable": "ئەڤ شێوازی پارەدانە بەردەست نینە.",
   "err_phone_registered": "ژمارەی مۆبایل پێشتر تۆمارکراوە.",
   "err_phone_taken": "ئەڤ ژمارەی مۆبایژ پێشتر تۆمارکراوە",
+  "err_product_not_found": "بەرهەم نەدۆزرایەوە.",
+  "err_product_not_found_org": "بەرهەم بۆ ڕێکخراوەکەت نەدۆزرایەوە.",
   "err_promo_already_active": "ڕیکلامێکی چالاک ژ ڤی جۆرە پێشتر بوونی هەیە.",
   "err_promo_slot_full": "ئەڤ شوێنەی ڕیکلام پڕە.",
   "err_purchase_expired": "ماوەی ئەڤ پارەدانە بەسەرچووە. هیڤی دکەم ژ نوێوە داخوازی پێشکەش بکە.",
