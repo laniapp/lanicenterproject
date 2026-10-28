@@ -53,16 +53,20 @@ class NativeGlassPane extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _IosNativeGlassPane(
-            shape: shape,
-            cornerRadius: cornerRadius,
-            symbol: symbol,
-            tint: tint,
-            interactive: interactive,
-            onTap: onTap,
+          // Native glass is hit-through unless it owns an SF Symbol button.
+          IgnorePointer(
+            ignoring: symbol == null,
+            child: _IosNativeGlassPane(
+              shape: shape,
+              cornerRadius: cornerRadius,
+              symbol: symbol,
+              tint: tint,
+              interactive: interactive,
+              onTap: onTap,
+            ),
           ),
-          // Flutter child paints above the native glass well.
-          if (symbol == null) IgnorePointer(child: child),
+          // Flutter content (labels, hearts, images) receives taps above glass.
+          if (symbol == null) child,
         ],
       ),
     );

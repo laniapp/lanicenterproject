@@ -99,19 +99,6 @@ private struct GlassSheetList: View {
       }
     }
     .navigationViewStyle(.stack)
-    .background { sheetBackground }
-  }
-
-  @ViewBuilder
-  private var sheetBackground: some View {
-    #if LANI_LIQUID_GLASS_SDK
-    if #available(iOS 26.0, *) {
-      LiquidGlassViews.applySheet(Color.clear)
-    } else {
-      Color.clear
-    }
-    #else
-    Color.clear
-    #endif
+    .laniChromeGlass(shape: .rounded(28), interactive: false)
   }
 }

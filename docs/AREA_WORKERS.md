@@ -12,7 +12,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | Area | Branch | Allowed paths | Owner | Status | Current task | Updated |
 |------|--------|---------------|-------|--------|--------------|---------|
 | Server / API | `area/server` | `server/**` | _unassigned_ | free | — | 2026-10-26 |
-| Buyer app | `area/buyer` | `lanicenter/**` | randa-mac | claimed | Glass + system dark + FPS | 2026-10-28 |
+| Buyer app | `area/buyer` | `lanicenter/**` | randa-mac | claimed | Pure SwiftUI jelly glass all chrome | 2026-10-28 |
 | Supplier app | `area/supplier` | `lanicenter_supplier/**` | _unassigned_ | free | — | 2026-10-26 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | _unassigned_ | free | — | 2026-10-26 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |

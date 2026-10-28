@@ -98,19 +98,29 @@ private struct GlassPaneRoot: View {
   let onTap: () -> Void
 
   var body: some View {
-    Button(action: onTap) {
-      ZStack {
-        if let symbol = model.symbol, !symbol.isEmpty {
-          Image(systemName: symbol)
-            .font(.system(size: 22, weight: .semibold))
-            .foregroundStyle(model.tint ?? LaniGlassTokens.oceanSwift)
-        }
+    let glyph = ZStack {
+      if let symbol = model.symbol, !symbol.isEmpty {
+        Image(systemName: symbol)
+          .font(.system(size: 22, weight: .semibold))
+          .foregroundStyle(model.tint ?? LaniGlassTokens.oceanSwift)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
-    .laniChromeGlass(shape: chromeShape, interactive: model.interactive)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .contentShape(Rectangle())
+    .laniChromeGlass(
+      shape: chromeShape,
+      interactive: model.interactive,
+      tint: model.tint
+    )
+
+    // Interactive panes with a symbol handle taps natively; glass-only shells
+    // stay hit-through so Flutter children (heart, add) keep receiving touches.
+    if model.interactive, let symbol = model.symbol, !symbol.isEmpty {
+      Button(action: onTap) { glyph }
+        .buttonStyle(.plain)
+    } else {
+      glyph.allowsHitTesting(false)
+    }
   }
 
   private var chromeShape: LaniChromeGlassShape {

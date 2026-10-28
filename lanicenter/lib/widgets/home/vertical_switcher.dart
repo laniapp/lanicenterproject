@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/models/app_vertical.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_pane.dart';
 
 /// iBazzar-style four top vertical chips.
 class VerticalSwitcher extends ConsumerWidget {
@@ -116,21 +118,35 @@ class _VerticalChip extends StatelessWidget {
         color: ink,
       ),
     );
-    // Solid chips on home scroll chrome — glass reserved for dock/search.
+    final content = SizedBox(
+      height: 40,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Center(child: labelText),
+      ),
+    );
     return LaniTapScale(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: LaniMotion.fast,
-        curve: LaniCurves.easeOutQuint,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: fill,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: labelText,
-      ),
+      child: LaniLiquidGlassGate.useRealAppleGlass
+          ? NativeGlassPane(
+              shape: NativeGlassPaneShape.capsule,
+              interactive: true,
+              tint: selected ? accent : null,
+              height: 40,
+              child: content,
+            )
+          : AnimatedContainer(
+              duration: LaniMotion.fast,
+              curve: LaniCurves.easeOutQuint,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: fill,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: labelText,
+            ),
     );
   }
 }

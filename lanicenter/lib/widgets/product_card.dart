@@ -9,6 +9,8 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_pane.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 
@@ -191,7 +193,8 @@ class ProductCard extends ConsumerWidget {
             ],
           );
     final scheme = Theme.of(context).colorScheme;
-    final Widget chrome = DecoratedBox(
+    final corner = compact ? LaniSpace.radiusSm : LaniSpace.radiusMd;
+    final Widget solidChrome = DecoratedBox(
       decoration: LaniSurfaces.cardM3(scheme),
       child: ClipRRect(
         borderRadius: radius,
@@ -202,6 +205,19 @@ class ProductCard extends ConsumerWidget {
         ),
       ),
     );
+    // iOS 26+: real SwiftUI Liquid Glass card shell (UiKitView).
+    final Widget chrome = LaniLiquidGlassGate.useRealAppleGlass
+        ? NativeGlassPane(
+            shape: NativeGlassPaneShape.rounded,
+            cornerRadius: corner,
+            interactive: true,
+            child: ClipRRect(
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: column,
+            ),
+          )
+        : solidChrome;
 
     final tappable = LaniTapScale(onTap: onTap, child: chrome);
     return Semantics(

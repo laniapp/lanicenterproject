@@ -2,11 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/models/home_shop_tab.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_pane.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
 export 'package:lanicenter/models/home_shop_tab.dart';
 
-/// Market-kind filter pills (Items / Gift / Digital / Games).
-/// Solid M3 chips — Fresnel glass reserved for dock/search (home FPS).
+/// Market-kind filter pills — SwiftUI Liquid Glass capsule on iOS 26+.
 class HomeMarketTabs extends StatelessWidget {
   const HomeMarketTabs({
     super.key,
@@ -36,6 +37,7 @@ class HomeMarketTabs extends StatelessWidget {
       (HomeMarketTab.games, gamesLabel, FLucideIcons.gamepad2),
     ];
     final scheme = Theme.of(context).colorScheme;
+    final glass = LaniLiquidGlassGate.useRealAppleGlass;
 
     return SizedBox(
       height: 44,
@@ -48,44 +50,56 @@ class HomeMarketTabs extends StatelessWidget {
         itemBuilder: (context, i) {
           final tab = tabs[i];
           final selected = value == tab.$1;
-          final bg = selected
-              ? scheme.secondaryContainer
-              : scheme.surfaceContainerHighest;
           final fg = selected
-              ? scheme.onSecondaryContainer
+              ? scheme.primary
               : scheme.onSurfaceVariant;
+          final label = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(tab.$3, size: 15, color: fg),
+              const SizedBox(width: 6),
+              Text(
+                tab.$2,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: fg,
+                ),
+              ),
+            ],
+          );
+          final pill = Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: label,
+          );
           return Center(
             child: LaniTapScale(
               onTap: () {
                 if (selected) return;
                 onChanged(tab.$1);
               },
-              child: AnimatedContainer(
-                duration: LaniMotion.fast,
-                curve: LaniCurves.easeOutQuint,
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(tab.$3, size: 15, color: fg),
-                    const SizedBox(width: 6),
-                    Text(
-                      tab.$2,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontSize: 12.5,
-                        fontWeight:
-                            selected ? FontWeight.w800 : FontWeight.w600,
-                        color: fg,
+              child: glass
+                  ? NativeGlassPane(
+                      shape: NativeGlassPaneShape.capsule,
+                      interactive: true,
+                      tint: selected ? scheme.primary : null,
+                      height: 36,
+                      child: pill,
+                    )
+                  : AnimatedContainer(
+                      duration: LaniMotion.fast,
+                      curve: LaniCurves.easeOutQuint,
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? scheme.secondaryContainer
+                            : scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(999),
                       ),
+                      alignment: Alignment.center,
+                      child: label,
                     ),
-                  ],
-                ),
-              ),
             ),
           );
         },
