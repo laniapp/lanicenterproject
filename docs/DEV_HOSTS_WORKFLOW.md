@@ -50,7 +50,9 @@ Canonical agent guide: [`RAND_AGENT_PLAYBOOK.md`](RAND_AGENT_PLAYBOOK.md).
 
 ## Mac (main laptop — buyer / iOS / Flutter)
 
-### Sync latest from GitHub
+### Sync latest from Forgejo (primary — private Tailscale)
+
+See [`FORGEJO.md`](FORGEJO.md). `origin` = Forgejo; `github-backup` = private GitHub cold copy.
 
 ```bash
 cd ~/Projects/lanicenterproject \
@@ -61,13 +63,14 @@ git reset --hard origin/area/buyer
 git log -1 --oneline
 ```
 
-Fresh clone:
+Fresh clone (Tailscale required):
 
 ```bash
 mkdir -p ~/Projects && cd ~/Projects
-git clone https://github.com/lanicenter/lanicenterproject.git
+git clone git@lanicenter-git:lani/lanicenterproject.git
 cd lanicenterproject
 git checkout area/buyer
+# optional: git remote add github-backup https://github.com/lanicenter/lanicenterproject.git
 ```
 
 ### Cursor on Mac

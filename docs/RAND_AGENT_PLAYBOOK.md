@@ -19,7 +19,7 @@ Agents and operators working in this monorepo. Prefer this playbook + `SESSION_B
 
 **Retired:** Windows PC / **Raman** (`raman@…`, `D:\lanicenterproject`). Do not sync or require. Archive: [`PC_MIGRATION.md`](PC_MIGRATION.md), [`PC_AGENT_PROMPT.md`](PC_AGENT_PROMPT.md).
 
-GitHub is the sync bus: Mac commits and pushes; Linux pulls/deploys when operators update the server.
+**Forgejo** (private, Tailscale-only on Linux) is the sync bus: Mac commits and pushes to `origin` → Forgejo. GitHub (`github-backup`) is a private cold backup only — never public. See [`FORGEJO.md`](FORGEJO.md).
 
 ## 3. How Rand reports bugs
 
