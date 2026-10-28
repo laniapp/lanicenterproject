@@ -38,24 +38,21 @@ You cannot complete the invite from the agent — only from the owner dashboard.
 1. Invite their GitHub user (same email if possible) to `lanicenter/lanicenterproject` with **Write**, not Admin.
 2. Do **not** add them to other private repos.
 3. [`CODEOWNERS`](../CODEOWNERS) owner is **`@lanicenter`** (repo admin user).
-4. Protect `main` **without GitHub Pro** (this private repo cannot enable Rulesets/branch protection — API 403):
-   - Run `./scripts/install-main-push-guard.sh` on every clone (blocks force / non-merge pushes to `main` locally)
-   - Workflow `main-push-audit` fails the check if `main` tip is not a merge commit (visibility)
-   - Habit: always PR `area/*` → `main` (as in PR #1 / #2)
-   - Paid upgrade later: turn on Settings → Branches → protect `main` if you want server-enforced rules
+4. Protect `main` on **Forgejo** (server-enforced): no direct push, no force-push, MR-only. See [`FORGEJO.md`](FORGEJO.md).
+   - Also run `./scripts/install-main-push-guard.sh` on every Mac clone (local second layer)
+   - Habit: always PR/MR `area/*` → `main`
+   - GitHub stays a **private** cold backup (`github-backup`) — never make public; no Pro required for day-to-day
 
 ## Ops compatibility checklist (owner)
 
 - [x] Cursor Team invite — **skipped** (not used)
-- [ ] GitHub **Write** invite (optional): Settings → Collaborators → add their GitHub user with **Write** so they can push `area/*` branches. Skip if they only use your Mac owner account.
+- [x] Private Forgejo on Linux (Tailscale-only) + Mac `origin` cutover — [`FORGEJO.md`](FORGEJO.md)
+- [ ] Forgejo **worker accounts** (optional): create users on Forgejo, not GitHub Write, if teammates push from other machines
 - [x] Area path git hook: `./scripts/install-area-git-hooks.sh` (owner Mac safe; workers also need `LANI_WORKER=1`)
-- [x] Free `main` guard (no GitHub Pro): `./scripts/install-main-push-guard.sh` + workflow [`main-push-audit.yml`](../.github/workflows/main-push-audit.yml) (private repos cannot use Rulesets/branch protection without Pro)
-- [ ] Personal Team device: phone online → `flutter run -d <id> --profile` (see [`ios-build.md`](ios-build.md))
+- [x] Local `main` guard: `./scripts/install-main-push-guard.sh` (+ Forgejo branch protection on `main`)
+- [x] Profile without phone: `lanicenter/scripts/run-profile.sh` (macOS) — see [`ios-build.md`](ios-build.md)
 - [x] Do **not** re-add Associated Domains until paid Apple Developer
-
-### What “GitHub Write invite” means
-
-Giving another person permission to **push code** to `lanicenter/lanicenterproject` on GitHub. Not Cursor. Only needed if they have their own GitHub login and will push from another machine.
+- [x] Never `gh repo edit --visibility public`
 
 ## C. Assign work (roster)
 

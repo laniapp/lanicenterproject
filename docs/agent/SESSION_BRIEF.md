@@ -1,9 +1,9 @@
 # Session brief (rolling)
 
 - Host: randa-mac (main developer laptop)
-- Tip: see `main` + all `area/*`
-- Free main guard: `scripts/install-main-push-guard.sh` + `.github/workflows/main-push-audit.yml`
-- CODEOWNERS: `@lanicenter`; Personal Team iOS (no Associated Domains)
-- Device run: **no Rawezh phone**. Profile = `lanicenter/scripts/run-profile.sh` (macOS). iOS Simulator = debug only (Flutter AOT blocks sim profile)
-- Skip: Cursor Team invite; GitHub Write optional
-- Do not: Raman; auto APK; Associated Domains until paid Apple; workers writing `.cursor`
+- **Primary git:** private Forgejo on Linux Tailscale — `origin` → `git@lanicenter-git:lani/lanicenterproject.git` ([`docs/FORGEJO.md`](../FORGEJO.md))
+- **GitHub:** `github-backup` only (PRIVATE cold freeze) — never public
+- UI: `http://100.109.172.92:3040/` · SSH port `3042` · org `lani` · admin `lanicenter`
+- `main` protected on Forgejo (no direct / force push); local pre-push guard still installed
+- Device run: no Rawezh phone; profile = `lanicenter/scripts/run-profile.sh` (macOS); iOS Simulator = debug only
+- Do not: Raman; auto APK; Associated Domains until paid Apple; workers writing `.cursor`; public git URLs
