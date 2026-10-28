@@ -15,18 +15,16 @@ abstract final class LaniAppleGlass {
   LaniAppleGlass._();
 
   /// True only when real Apple Liquid Glass is available (iOS 26+).
+  /// Prefer SwiftUI hosts (`NativeGlass*`) over Fresnel for production chrome.
   static bool get useOpticalGlass {
     if (kIsWeb) return false;
-    if (defaultTargetPlatform == TargetPlatform.iOS) {
-      // Prefer Runner override (native SwiftUI glass) then Fresnel.
-      if (LaniImpellerGlassGate.nativeGlassOverride == true) return true;
-      return Fresnel.capabilities.hasNativeGlass;
-    }
-    return false;
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+    if (LaniImpellerGlassGate.nativeGlassOverride == true) return true;
+    return Fresnel.capabilities.hasNativeGlass;
   }
 
   /// A new pane is allowed only outside an existing pane.
-  /// Fresnel rejects nested [GlassSurface] (glass cannot sample glass).
+  /// Prefer app `NativeGlassPane` (SwiftUI). Fresnel nesting still forbidden.
   static bool paneAllowed(BuildContext context) =>
       useOpticalGlass && !LaniOpticalGlassScope.isInside(context);
 

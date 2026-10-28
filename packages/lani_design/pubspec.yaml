@@ -1,7 +1,9 @@
 name: lani_design
-description: Lani Center design system — Ocean blue (#2563EB) + Forui (shadcn-style) for buyer, supplier, and admin
+description: >-
+  Lani Design v2 — Figma SoT; Ocean/supplier/staff/POS/support brands;
+  iOS Liquid Glass + Android M3; Forui kit for all Lani apps.
 publish_to: 'none'
-version: 2.6.0
+version: 3.0.0
 
 environment:
   sdk: ^3.12.0

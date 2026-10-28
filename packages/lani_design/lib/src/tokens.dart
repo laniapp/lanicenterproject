@@ -53,7 +53,31 @@ abstract final class LaniOcean {
 
   static const Color darkCanvas = Color(0xFF0B1220);
   static const Color darkSurface = Color(0xFF111827);
+  static const Color darkSurface2 = Color(0xFF1A2332);
   static const Color darkLine = Color(0xFF1F2937);
+  static const Color darkLineStrong = Color(0xFF374151);
+  static const Color darkInk = Color(0xFFF8FAFC);
+  static const Color darkInk2 = Color(0xFFE2E8F0);
+  static const Color darkMuted = Color(0xFF94A3B8);
+  static const Color darkMutedSoft = Color(0xFF64748B);
+  static const Color darkFieldFill = Color(0xFF1F2937);
+  static const Color darkFieldFillDisabled = Color(0xB31F2937);
+  static const Color darkShimmer = Color(0xFF243044);
+  static const Color darkPrimarySoft = Color(0xFF1E3A5F);
+  static const Color darkPrimarySoft2 = Color(0xFF172554);
+}
+
+/// Support desk brand — slate blue (distinct from buyer Ocean / staff rose).
+abstract final class LaniSupport {
+  static const Color primary = Color(0xFF0369A1);
+  static const Color primaryDeep = Color(0xFF0284C7);
+  static const Color primaryPressed = Color(0xFF075985);
+  static const Color primarySoft = Color(0xFFF0F9FF);
+  static const Color primarySoft2 = Color(0xFFE0F2FE);
+  static const Color onPrimary = Color(0xFFFFFFFF);
+  static const Color accent = Color(0xFF38BDF8);
+  static const Color darkPrimary = Color(0xFF7DD3FC);
+  static const Color railActive = Color(0xFF0C4A6E);
 }
 
 /// Supplier app brand — emerald/teal green (matches launcher `#0F766E`).
@@ -114,7 +138,7 @@ abstract final class LaniStorefront {
 }
 
 /// Which Lani Flutter app is running — drives Forui primary + tone helpers.
-enum LaniAppBrand { buyer, supplier, staff, pos }
+enum LaniAppBrand { buyer, supplier, staff, pos, support }
 
 /// Resolved brand-primary tokens for the active app.
 abstract final class LaniBrandTokens {
@@ -129,6 +153,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.primary,
         LaniAppBrand.staff => LaniStaff.primary,
         LaniAppBrand.pos => LaniPos.primary,
+        LaniAppBrand.support => LaniSupport.primary,
       };
 
   static Color get primaryDeep => switch (_app) {
@@ -136,6 +161,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.primaryDeep,
         LaniAppBrand.staff => LaniStaff.primaryDeep,
         LaniAppBrand.pos => LaniPos.primaryDeep,
+        LaniAppBrand.support => LaniSupport.primaryDeep,
       };
 
   static Color get primarySoft => switch (_app) {
@@ -143,6 +169,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.primarySoft,
         LaniAppBrand.staff => LaniStaff.primarySoft,
         LaniAppBrand.pos => LaniPos.primarySoft,
+        LaniAppBrand.support => LaniSupport.primarySoft,
       };
 
   static Color get primarySoft2 => switch (_app) {
@@ -150,6 +177,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.primarySoft2,
         LaniAppBrand.staff => LaniStaff.primarySoft2,
         LaniAppBrand.pos => LaniPos.primarySoft2,
+        LaniAppBrand.support => LaniSupport.primarySoft2,
       };
 
   static Color get accent => switch (_app) {
@@ -157,6 +185,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.accent,
         LaniAppBrand.staff => LaniStaff.accent,
         LaniAppBrand.pos => LaniPos.accent,
+        LaniAppBrand.support => LaniSupport.accent,
       };
 
   static Color get darkPrimary => switch (_app) {
@@ -164,6 +193,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.darkPrimary,
         LaniAppBrand.staff => LaniStaff.darkPrimary,
         LaniAppBrand.pos => LaniPos.darkPrimary,
+        LaniAppBrand.support => LaniSupport.darkPrimary,
       };
 
   static Color get darkSecondaryFg => switch (_app) {
@@ -171,6 +201,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.primarySoft2,
         LaniAppBrand.staff => LaniStaff.primarySoft2,
         LaniAppBrand.pos => LaniPos.primarySoft2,
+        LaniAppBrand.support => LaniSupport.primarySoft2,
       };
 
   static Color get darkSecondaryBg => switch (_app) {
@@ -178,6 +209,7 @@ abstract final class LaniBrandTokens {
         LaniAppBrand.supplier => LaniSupplier.railActive,
         LaniAppBrand.staff => LaniStaff.railActive,
         LaniAppBrand.pos => LaniPos.railActive,
+        LaniAppBrand.support => LaniSupport.railActive,
       };
 }
 
@@ -221,7 +253,11 @@ abstract final class LaniFather {
 
   static const Color darkCanvas = LaniOcean.darkCanvas;
   static const Color darkSurface = LaniOcean.darkSurface;
+  static const Color darkSurface2 = LaniOcean.darkSurface2;
   static const Color darkLine = LaniOcean.darkLine;
+  static const Color darkInk = LaniOcean.darkInk;
+  static const Color darkMuted = LaniOcean.darkMuted;
+  static const Color darkFieldFill = LaniOcean.darkFieldFill;
 
   static const Color background = canvas;
   static const Color text = ink;

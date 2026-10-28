@@ -12,11 +12,11 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | Area | Branch | Allowed paths | Owner | Status | Current task | Updated |
 |------|--------|---------------|-------|--------|--------------|---------|
 | Server / API | `area/server` | `server/**` | _unassigned_ | free | — | 2026-10-26 |
-| Buyer app | `area/buyer` | `lanicenter/**` | randa-mac | claimed | Pure SwiftUI jelly glass all chrome | 2026-10-28 |
+| Buyer app | `area/buyer` | `lanicenter/**` | _unassigned_ | free | — | 2026-10-28 |
 | Supplier app | `area/supplier` | `lanicenter_supplier/**` | _unassigned_ | free | — | 2026-10-26 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | _unassigned_ | free | — | 2026-10-26 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
-| Design pack | `area/design` | `packages/lani_design/**` | _unassigned_ | free | — | 2026-10-26 |
+| Design pack | `area/design` | `packages/lani_design/**` | randa-mac | claimed | Lani Design v2 3.0.0 freeze | 2026-10-28 |
 | Support desk | `area/support` | `lanicenter_support/**` | `rand.bahadinpsn@gmail.com` | claimed | Test worker lockdown | 2026-10-27 |
 
 **Status values:** `free` · `claimed` · `blocked` · `review`

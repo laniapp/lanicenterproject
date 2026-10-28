@@ -43,6 +43,7 @@ FThemeData laniForuiTheme({
     LaniAppBrand.supplier => 'Supplier',
     LaniAppBrand.staff => 'Rose',
     LaniAppBrand.pos => 'POS',
+    LaniAppBrand.support => 'Support',
   };
 
   return FThemeData(
