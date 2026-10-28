@@ -1,0 +1,42 @@
+---
+description: Forgejo-first dual push, session pull, and one-person-per-area lock
+alwaysApply: true
+---
+
+# Forgejo sync + one area (standing orders)
+
+Overrides any “push only to GitHub” habit. Owners and workers both follow this.
+
+## 1. Forgejo is the live sync bus
+
+After every meaningful change, in the **same turn**:
+
+1. **Commit** (no secrets, no `build/` trees; never `git config` user.name/email).
+2. **Push** the current branch to **`origin` (Forgejo on the Linux homeserver) first**.
+3. **Then** push the **same branch** to **`github-backup`** so the Mac can fetch a cold copy.
+4. If `origin` push fails: retry once, leave the local SHA, and report **Forgejo** as the blocker. Do **not** stop at a local commit. Do **not** stop at `github-backup` only.
+5. **Never** force-push `main` / `master`.
+
+## 2. Other computers pull Forgejo — no copy / no second-Mac sync
+
+- At the **start of every session**, and **before any edit**: `git fetch origin` and fast-forward the current branch (`git pull --ff-only`). Also `git fetch github-backup`. If the working tree is dirty, **stop and show it**. Do **not** `reset --hard`.
+- **randa-mac** and the Linux homeserver stay aligned only when **both pull `origin`**. After you push, tell the Mac agent in [`docs/agent/SESSION_BRIEF.md`](../../docs/agent/SESSION_BRIEF.md) the **branch** and **SHA** you just pushed.
+- Cursor rules live in the repo (`.cursor/rules`, `skills`, `agents`, `hooks`). Pushing those files to Forgejo is how rules update on the other computer. **Do not** paste rules into personal Cursor settings / AlwaysApply overrides.
+
+## 3. One section, one person
+
+- Before any edit, read [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). If that area’s **Status** is `claimed` by anyone other than you, **stop**. Do not edit those paths. Do not “just quickly” touch them.
+- To take a **free** area: set **Owner** (e.g. `Shankar Mardan`), **Status** `claimed`, task, and date; **commit that roster row in the same turn before code edits**.
+- Areas do not overlap:
+
+| Branch | Paths |
+|--------|--------|
+| `area/server` | `server/**` |
+| `area/buyer` | `lanicenter/**` |
+| `area/supplier` | `lanicenter_supplier/**` |
+| `area/admin` | `lanicenter_admin/**` |
+| `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` |
+| `area/design` | `packages/lani_design/**` |
+| `area/support` | `lanicenter_support/**` |
+
+- **Owner-only** (not a worker area): `.cursor/**`, `docs/AREA_WORKERS.md`, `docs/OWNER_MEMBER_CONTROL.md`, `docs/WORKER_ACCOUNT_LOCKDOWN.md`, `docs/worker-account/**`. Workers must not edit them.

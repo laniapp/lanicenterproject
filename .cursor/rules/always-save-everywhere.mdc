@@ -1,5 +1,5 @@
 ---
-description: Always commit and push meaningful edits — never leave work only local
+description: Always commit and push meaningful edits — Forgejo first, then github-backup
 alwaysApply: true
 ---
 
@@ -7,15 +7,18 @@ alwaysApply: true
 
 This project overrides personal “ask before commit” for Lani Center. After any meaningful edit session — **do not wait for the user to ask**. Persist automatically.
 
+**Push order is mandatory:** `origin` = Forgejo (homeserver) **first**, then `github-backup`. See [`forgejo-sync-one-area.mdc`](forgejo-sync-one-area.mdc).
+
 ## Required end-of-turn checklist
 
 When you changed source, config, docs, scripts, design, or app assets:
 
 1. **Commit** all related files (no secrets: `.env`, `*.jks`, `key.properties`, credentials; no huge generated `build/` trees).
-2. **Push** to GitHub `origin` on the current branch.
-3. **Verify** this workspace: `git status -sb` clean (or only expected leftovers) and `HEAD` matches `origin/<branch>`. Do not claim Linux filesystem state from a Mac session.
-4. If push fails: retry once; report the blocker and the commit SHA that is safe locally.
-5. If session state changed: update [`docs/agent/SESSION_BRIEF.md`](../../docs/agent/SESSION_BRIEF.md).
+2. **Push** the current branch to **`origin` (Forgejo)** first.
+3. **Push** the same branch to **`github-backup`** (private GitHub cold copy) so the Mac can fetch it.
+4. **Verify** this workspace: `git status -sb` clean (or only expected leftovers) and `HEAD` matches `origin/<branch>`. Do not claim Linux filesystem state from a Mac session.
+5. If `origin` push fails: retry once; report Forgejo as the blocker and the commit SHA that is safe locally. Do not stop at a local commit. Do not stop at `github-backup` only.
+6. Update [`docs/agent/SESSION_BRIEF.md`](../../docs/agent/SESSION_BRIEF.md) with the **branch** and **SHA** just pushed (Mac agent reads this).
 
 Release builds / `scripts/publish-*.sh` only when the user explicitly asks — see `no-auto-flutter-builds`.
 
@@ -23,8 +26,9 @@ Release builds / `scripts/publish-*.sh` only when the user explicitly asks — s
 
 - Treat “save / commit / push / everywhere / newest” as **always on** for this repo.
 - Do **not** leave polished work uncommitted on disk.
-- Do **not** stop at a local commit — GitHub must catch up in the same turn when network allows.
+- Do **not** stop at a local commit — Forgejo (`origin`) and then `github-backup` must catch up in the same turn when network allows.
 - Do **not** sync retired Windows PC / Raman hosts.
+- **Never** force-push `main` / `master`.
 
 ## Commit style
 
