@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/core/utils/role_labels.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/catalog_extra.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
@@ -663,6 +664,29 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
                   ],
                 ),
               ),
+            ),
+            const LaniFieldGap(),
+            LaniOutlineButton(
+              label: strings.tr('id_scan_cta'),
+              onPress: _busy
+                  ? null
+                  : () async {
+                      final nav = context;
+                      final scanned = await openIdCardScanner(nav);
+                      if (scanned == null || !mounted) return;
+                      setState(() {
+                        if (scanned.preferredName.isNotEmpty) {
+                          _name.text = scanned.preferredName;
+                        }
+                      });
+                      if (!mounted) return;
+                      if (scanned.idNumber.isNotEmpty) {
+                        ApiErrors.showMessage(
+                          this.context,
+                          '${ref.read(stringsProvider).tr('id_scan_id_number')}: ${scanned.idNumber}',
+                        );
+                      }
+                    },
             ),
             const LaniFieldGap(),
             LaniTextField(

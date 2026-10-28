@@ -1,0 +1,448 @@
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/core/utils/api_errors.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_scan_result.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_scan_review_sheet.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_scan_service.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
+
+/// ISO ID-1 card aspect (85.60 × 53.98 mm).
+const _kIdAspect = 85.60 / 53.98;
+
+/// Full-screen professional ID capture → OCR → confirm → [IdScanResult].
+Future<IdScanResult?> openIdCardScanner(BuildContext context) {
+  return laniNavigatorPush<IdScanResult>(
+    context,
+    fullscreenDialog: true,
+    page: const IdCardScannerScreen(),
+  );
+}
+
+class IdCardScannerScreen extends ConsumerStatefulWidget {
+  const IdCardScannerScreen({super.key});
+
+  @override
+  ConsumerState<IdCardScannerScreen> createState() =>
+      _IdCardScannerScreenState();
+}
+
+class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
+    with WidgetsBindingObserver {
+  CameraController? _camera;
+  bool _ready = false;
+  bool _busy = false;
+  bool _torch = false;
+  String? _error;
+  final _service = IdScanService();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initCamera();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _camera?.dispose();
+    _service.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final cam = _camera;
+    if (cam == null || !cam.value.isInitialized) return;
+    if (state == AppLifecycleState.inactive) {
+      cam.dispose();
+      _camera = null;
+      _ready = false;
+    } else if (state == AppLifecycleState.resumed) {
+      _initCamera();
+    }
+  }
+
+  Future<void> _initCamera() async {
+    setState(() {
+      _error = null;
+      _ready = false;
+    });
+    try {
+      final cams = await availableCameras();
+      if (cams.isEmpty) {
+        setState(() => _error = 'id_scan_no_camera');
+        return;
+      }
+      final back = cams.firstWhere(
+        (c) => c.lensDirection == CameraLensDirection.back,
+        orElse: () => cams.first,
+      );
+      final controller = CameraController(
+        back,
+        ResolutionPreset.veryHigh,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.jpeg,
+      );
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      await controller.setFocusMode(FocusMode.auto);
+      setState(() {
+        _camera = controller;
+        _ready = true;
+      });
+    } catch (e) {
+      setState(() => _error = 'id_scan_camera_error');
+    }
+  }
+
+  Future<void> _toggleTorch() async {
+    final cam = _camera;
+    if (cam == null || !cam.value.isInitialized) return;
+    try {
+      _torch = !_torch;
+      await cam.setFlashMode(_torch ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _capture() async {
+    final cam = _camera;
+    final strings = ref.read(stringsProvider);
+    if (_busy || cam == null || !cam.value.isInitialized) return;
+    setState(() => _busy = true);
+    try {
+      HapticFeedback.mediumImpact();
+      final shot = await cam.takePicture();
+      await _processPath(shot.path);
+    } catch (e) {
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('id_scan_capture_failed'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _fromGallery() async {
+    final strings = ref.read(stringsProvider);
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 95,
+        maxWidth: 2400,
+      );
+      if (file == null) return;
+      await _processPath(file.path);
+    } catch (e) {
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('id_scan_capture_failed'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _processPath(String path) async {
+    IdScanResult result;
+    if (idScanOcrSupported) {
+      result = await _service.recognizeFile(path);
+    } else {
+      final bytes = await File(path).readAsBytes();
+      result = IdScanResult(imageBytes: bytes);
+    }
+
+    if (!mounted) return;
+    final confirmed = await showIdScanReviewSheet(context, result);
+    if (confirmed != null && mounted) {
+      Navigator.of(context).pop(confirmed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ref.watch(stringsProvider);
+    final cam = _camera;
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_ready && cam != null)
+            _CameraPreviewCover(controller: cam)
+          else
+            Center(
+              child: _error != null
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        strings.tr(_error!),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    )
+                  : const CircularProgressIndicator(color: Colors.white),
+            ),
+          const _IdFrameOverlay(),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.close, color: Colors.white),
+                      ),
+                      Expanded(
+                        child: Text(
+                          strings.tr('id_scan_title'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 17,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _ready ? _toggleTorch : null,
+                        icon: Icon(
+                          _torch ? Icons.flash_on : Icons.flash_off,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Text(
+                    strings.tr('id_scan_hint'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      height: 1.35,
+                      shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _RoundAction(
+                        icon: Icons.photo_library_outlined,
+                        label: strings.tr('id_scan_gallery'),
+                        onTap: _busy ? null : _fromGallery,
+                      ),
+                      GestureDetector(
+                        onTap: _busy || !_ready ? null : _capture,
+                        child: Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 4),
+                            color: _busy
+                                ? Colors.white24
+                                : LaniColors.primary.withValues(alpha: 0.95),
+                          ),
+                          child: _busy
+                              ? const Padding(
+                                  padding: EdgeInsets.all(20),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.document_scanner_outlined,
+                                  color: Colors.white,
+                                  size: 32,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 64),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CameraPreviewCover extends StatelessWidget {
+  const _CameraPreviewCover({required this.controller});
+
+  final CameraController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final preview = controller.value.previewSize;
+    if (preview == null) {
+      return CameraPreview(controller);
+    }
+    // previewSize is landscape-oriented from camera plugin.
+    final scale = math.max(
+      size.width / preview.height,
+      size.height / preview.width,
+    );
+    return ClipRect(
+      child: Transform.scale(
+        scale: scale,
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: preview.height / preview.width,
+            child: CameraPreview(controller),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IdFrameOverlay extends StatelessWidget {
+  const _IdFrameOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth * 0.86;
+        final h = w / _kIdAspect;
+        final left = (constraints.maxWidth - w) / 2;
+        final top = (constraints.maxHeight - h) / 2 - 24;
+        final frame = Rect.fromLTWH(left, top, w, h);
+        return CustomPaint(
+          size: Size(constraints.maxWidth, constraints.maxHeight),
+          painter: _FramePainter(frame),
+        );
+      },
+    );
+  }
+}
+
+class _FramePainter extends CustomPainter {
+  _FramePainter(this.frame);
+
+  final Rect frame;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dim = Paint()..color = Colors.black.withValues(alpha: 0.55);
+    final path = Path()
+      ..addRect(Offset.zero & size)
+      ..addRRect(
+        RRect.fromRectAndRadius(frame, const Radius.circular(16)),
+      )
+      ..fillType = PathFillType.evenOdd;
+    canvas.drawPath(path, dim);
+
+    final border = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(frame, const Radius.circular(16)),
+      border,
+    );
+
+    final corner = Paint()
+      ..color = LaniColors.primary
+      ..strokeWidth = 4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    const len = 28.0;
+    final r = frame;
+    // TL
+    canvas.drawLine(r.topLeft + const Offset(0, len), r.topLeft, corner);
+    canvas.drawLine(r.topLeft + const Offset(len, 0), r.topLeft, corner);
+    // TR
+    canvas.drawLine(r.topRight + const Offset(0, len), r.topRight, corner);
+    canvas.drawLine(r.topRight + const Offset(-len, 0), r.topRight, corner);
+    // BL
+    canvas.drawLine(r.bottomLeft + const Offset(0, -len), r.bottomLeft, corner);
+    canvas.drawLine(r.bottomLeft + const Offset(len, 0), r.bottomLeft, corner);
+    // BR
+    canvas.drawLine(
+        r.bottomRight + const Offset(0, -len), r.bottomRight, corner);
+    canvas.drawLine(
+        r.bottomRight + const Offset(-len, 0), r.bottomRight, corner);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FramePainter oldDelegate) =>
+      oldDelegate.frame != frame;
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(40),
+        child: SizedBox(
+          width: 64,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Colors.white12,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Icon(icon, color: Colors.white),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/core/utils/role_labels.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/catalog_extra.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
@@ -416,6 +417,25 @@ class StaffScreen extends ConsumerWidget {
       body: (ctx, setLocal) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          LaniOutlineButton(
+            label: strings.tr('id_scan_cta'),
+            onPress: () async {
+              final scanned = await openIdCardScanner(ctx);
+              if (scanned == null || !ctx.mounted) return;
+              setLocal(() {
+                if (scanned.preferredName.isNotEmpty) {
+                  nameCtrl.text = scanned.preferredName;
+                }
+              });
+              if (scanned.idNumber.isNotEmpty && ctx.mounted) {
+                ApiErrors.showMessage(
+                  ctx,
+                  '${strings.tr('id_scan_id_number')}: ${scanned.idNumber}',
+                );
+              }
+            },
+          ),
+          const LaniFieldGap(),
           LaniTextField(
             controller: nameCtrl,
             label: strings.tr('name'),
