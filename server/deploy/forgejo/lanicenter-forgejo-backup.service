@@ -1,0 +1,8 @@
+[Unit]
+Description=Lani Center Forgejo nightly backup
+After=docker.service lanicenter-forgejo.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lanicenter-forgejo-backup
+Nice=10
