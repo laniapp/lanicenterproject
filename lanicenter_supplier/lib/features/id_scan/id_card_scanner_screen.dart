@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -301,24 +300,22 @@ class _CameraPreviewCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final preview = controller.value.previewSize;
-    if (preview == null) {
-      return CameraPreview(controller);
+    if (!controller.value.isInitialized) {
+      return const ColoredBox(color: Colors.black);
     }
-    // previewSize is landscape-oriented from camera plugin.
-    final scale = math.max(
-      size.width / preview.height,
-      size.height / preview.width,
-    );
-    return ClipRect(
-      child: Transform.scale(
-        scale: scale,
-        child: Center(
-          child: AspectRatio(
-            aspectRatio: preview.height / preview.width,
-            child: CameraPreview(controller),
-          ),
+    final size = MediaQuery.sizeOf(context);
+    // CameraValue.aspectRatio is preview height/width (portrait-friendly).
+    // Scale up so the preview *covers* the screen (no black bars in the fence).
+    var scale = size.aspectRatio * controller.value.aspectRatio;
+    if (scale < 1) scale = 1 / scale;
+
+    return ColoredBox(
+      color: Colors.black,
+      child: ClipRect(
+        child: Transform.scale(
+          scale: scale,
+          alignment: Alignment.center,
+          child: Center(child: CameraPreview(controller)),
         ),
       ),
     );
