@@ -1,0 +1,77 @@
+# Private Forgejo — Tailscale / localhost only. Never publish 0.0.0.0.
+# Install: see README.md → /opt/lanicenter/forgejo/
+name: lanicenter-forgejo
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: forgejo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: forgejo
+    volumes:
+      - forgejo-pg:/var/lib/postgresql/data
+    networks:
+      - forgejo_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forgejo -d forgejo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:11
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: db:5432
+      FORGEJO__database__NAME: forgejo
+      FORGEJO__database__USER: forgejo
+      FORGEJO__database__PASSWD: ${POSTGRES_PASSWORD}
+      FORGEJO__server__DOMAIN: ${FORGEJO_DOMAIN:-lanicenter}
+      FORGEJO__server__SSH_DOMAIN: ${FORGEJO_DOMAIN:-lanicenter}
+      FORGEJO__server__ROOT_URL: ${FORGEJO_ROOT_URL:-http://100.109.172.92:3040/}
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__server__SSH_PORT: ${FORGEJO_SSH_PORT:-3042}
+      # Image already runs OpenSSH on :22; Forgejo builtin SSH would collide.
+      FORGEJO__server__START_SSH_SERVER: "false"
+      FORGEJO__server__DISABLE_SSH: "false"
+      # Privacy — nothing public
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+      FORGEJO__service__SHOW_REGISTRATION_BUTTON: "false"
+      FORGEJO__service__ENABLE_NOTIFY_MAIL: "false"
+      FORGEJO__repository__DEFAULT_PRIVATE: "true"
+      FORGEJO__repository__FORCE_PRIVATE: "true"
+      FORGEJO__repository__DEFAULT_PUSH_CREATE_PRIVATE: "true"
+      FORGEJO__other__SHOW_FOOTER_VERSION: "false"
+      FORGEJO__other__ENABLE_FEED: "false"
+      FORGEJO__openid__ENABLE_OPENID_SIGNIN: "false"
+      FORGEJO__openid__ENABLE_OPENID_SIGNUP: "false"
+      # Set true after first `forgejo migrate` (install.sh does this). Fresh empty
+      # volumes can start locked when DB is ready — see install.sh.
+      FORGEJO__security__INSTALL_LOCK: ${FORGEJO_INSTALL_LOCK:-false}
+    volumes:
+      - forgejo-data:/data
+    # Bind ONLY Tailscale IP + loopback — never 0.0.0.0
+    ports:
+      - "${FORGEJO_BIND_IP:-100.109.172.92}:${FORGEJO_HTTP_PORT:-3040}:3000"
+      - "127.0.0.1:${FORGEJO_HTTP_PORT:-3040}:3000"
+      - "${FORGEJO_BIND_IP:-100.109.172.92}:${FORGEJO_SSH_PORT:-3042}:22"
+      - "127.0.0.1:${FORGEJO_SSH_PORT:-3042}:22"
+    networks:
+      - forgejo_internal
+
+networks:
+  forgejo_internal:
+    driver: bridge
+
+volumes:
+  forgejo-data:
+  forgejo-pg:
