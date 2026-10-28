@@ -1,8 +1,8 @@
 # Owner control: invite and operate members
 
-**Owner:** your primary Cursor + Mac login on **randa-mac** (macOS user typically `rand`). Full cross-area access. Do **not** install worker lockdown files into the owner `~/.cursor/`.
+**Owner:** Shankar Mardan on the Linux homeserver (`lanicenter`). Full cross-area access, roster, merges, `.cursor/**`, control docs. Do **not** install worker lockdown files into the owner `~/.cursor/`. `LANI_WORKER` must stay unset on this account. Standing orders: [`SHANKAR_OWNER_AREAS.md`](SHANKAR_OWNER_AREAS.md).
 
-**Test member (this pack):** `rand.bahadinpsn@gmail.com` — **worker**, not owner. Assign one area at a time via the roster.
+**Worker (randa-mac):** Rand Bahadin. Test member email: `rand.bahadinpsn@gmail.com` — **worker**, not owner. Assign one area at a time via the roster. Do not treat the Mac user `rand` as owner.
 
 Related: [`AREA_WORKERS.md`](AREA_WORKERS.md) · [`WORKER_ACCOUNT_LOCKDOWN.md`](WORKER_ACCOUNT_LOCKDOWN.md) · [`scripts/area-allowlist.sh`](../scripts/area-allowlist.sh)
 
