@@ -1,9 +1,9 @@
 # Session brief (rolling)
 
 - Host: randa-mac (main developer laptop)
-- Tip: `4a25d49` on `main` + all `area/*`
+- Tip: `079e2bb` on `main` + all `area/*`
 - Free main guard: local `.git/hooks/pre-push` (`scripts/install-main-push-guard.sh`) + `.github/workflows/main-push-audit.yml` (no GitHub Pro)
 - CODEOWNERS: `@lanicenter`; Personal Team iOS (no Associated Domains)
-- Run verified: `flutter run --profile` on **macOS**; iOS **Simulator debug** OK (Podfile verifier fix). Rawezh phone offline — reconnect for phone `--profile`
-- Skip: Cursor Team invite. GitHub Write = optional collaborator push rights (not required for you as owner)
+- Device run: **macOS `--profile`** + **iOS Simulator debug** (sim has no profile/release). Do **not** use Rawezh’s phone
+- Skip: Cursor Team invite. GitHub Write = optional collaborator push (owner already has full access)
 - Do not: Raman; auto APK; Associated Domains until paid Apple; workers writing `.cursor`
