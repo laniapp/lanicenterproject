@@ -209,6 +209,7 @@ Source of truth in code: `TENANT_SETTING_KEYS` in [`adminController.ts`](../src/
 | Group | Keys |
 |-------|------|
 | Brand / public | `companyName`, `companyNameCkb`, `companyNameAr`, `companyLogo`, `publicBioEn`, `publicBioCkb`, `publicBioAr`, `publicCity`, `publicCover`, `publicWebsite`, `publicCapabilities`, `publicCertifications`, `publicStaffBand`, `publicFacilityM2`, `publicYears` |
+| Supplier KYC images | `idCardFront`, `idCardBack` — cropped ID-1 photos (data URL upload → `brand/id-card-*`). Admin app should show these on a supplier-info window (pending). |
 | Store ops | `sysStorePaused`, `sysSupportPhone`, `sysSupportWhatsapp`, `storeBranches` |
 | Appearance | `sysLang`, `sysTheme`, `sysFontEn`, `sysFontAr`, `sysFontCkb`, `sysFontSize` |
 | FX | `sysExchangeCity`, `sysExchangeCurrency`, `pricesCanonicalIqd` |

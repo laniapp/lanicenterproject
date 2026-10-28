@@ -452,6 +452,9 @@ const TENANT_SETTING_KEYS = [
   'companyNameCkb',
   'companyNameAr',
   'companyLogo',
+  /// Cropped supplier national-ID / passport photos (admin review later).
+  'idCardFront',
+  'idCardBack',
   'publicBioEn',
   'publicBioCkb',
   'publicBioAr',
@@ -3507,7 +3510,7 @@ export class AdminController {
       const origin = `${String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim()}://${String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim()}`;
       const payload = Array.from(byKey.entries()).map(([key, row]) => {
         let value = row.value;
-        if (key === 'companyLogo' && value) {
+        if ((key === 'companyLogo' || key === 'idCardFront' || key === 'idCardBack') && value) {
           value = signMediaAbsoluteUrl(String(value), origin) || value;
         }
         return {
@@ -3586,6 +3589,30 @@ export class AdminController {
           // Keep existing path / signed URL → normalize to uploads path when possible.
           const uploadPath = normalizeUploadPath(raw);
           data.companyLogo = uploadPath || raw.slice(0, 500);
+        }
+      }
+
+      // Supplier ID card photos (front / back) for staff admin review.
+      for (const side of ['idCardFront', 'idCardBack'] as const) {
+        if (!Object.prototype.hasOwnProperty.call(data, side) || !sellerId) continue;
+        const raw = String(data[side] || '').trim();
+        if (!raw) {
+          data[side] = '';
+          continue;
+        }
+        if (raw.startsWith('data:image/')) {
+          const stem = side === 'idCardFront' ? 'id-card-front' : 'id-card-back';
+          const saved = await persistUploadedImage(raw, 'brand', stem, sellerId);
+          if (!saved) {
+            return res.status(400).json({
+              error: 'Could not save ID card image.',
+              errorKey: 'err_id_card_save'
+            });
+          }
+          data[side] = saved;
+        } else {
+          const uploadPath = normalizeUploadPath(raw);
+          data[side] = uploadPath || raw.slice(0, 500);
         }
       }
 

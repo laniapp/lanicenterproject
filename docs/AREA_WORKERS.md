@@ -11,7 +11,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 
 | Area | Branch | Allowed paths | Owner | Status | Current task | Updated |
 |------|--------|---------------|-------|--------|--------------|---------|
-| Server / API | `area/server` | `server/**` | _unassigned_ | free | — | 2026-10-26 |
+| Server / API | `area/server` | `server/**` | _unassigned_ | free | — | 2026-10-29 |
 | Buyer app | `area/buyer` | `lanicenter/**` | _unassigned_ | free | — | 2026-10-26 |
 | Supplier app | `area/supplier` | `lanicenter_supplier/**` | _unassigned_ | free | — | 2026-10-26 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | _unassigned_ | free | — | 2026-10-26 |
