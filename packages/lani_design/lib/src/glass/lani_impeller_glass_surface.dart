@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/motion/lani_liquid_press.dart';
 import 'package:lani_design/src/surfaces.dart';
-import 'package:lani_design/src/tokens.dart';
 
 /// Grouped card for profile / settings tiles — solid Ocean surface, no rim.
 ///
@@ -38,7 +37,7 @@ class LaniImpellerGlassSurface extends StatelessWidget {
         height: height,
         padding: padding,
         decoration: LaniSurfaces.card(
-          color: LaniOcean.surface,
+          color: LaniSurfaces.fillOf(context),
         ).copyWith(borderRadius: BorderRadius.circular(borderRadius)),
         child: child,
       );

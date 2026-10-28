@@ -8,7 +8,7 @@
 - Pages: Foundations / Color, Components, Buyer + Supplier phones (photos, icon dock, bag sheet with stepper, spring prototypes)
 - Still off the canvas: slider, dialog, stepper, empty state
 - Forgejo `origin` may be down — track `github-backup/area/design`
-- Buyer chrome is solid. Dark mode sheets, fields, and bars use the dark surfaces.
+- Buyer chrome is solid. Dark mode covers chat, profile cards, login switches, and the status bar.
 - Device: Honor phone only. The iOS simulator was shut down on purpose.
 - Database: Postgres on the Linux host is up; `https://api.lanicenter.com` storefront returns 200 with the app JSON headers.
 - Next: app migrations on their area branches; certify kill-list

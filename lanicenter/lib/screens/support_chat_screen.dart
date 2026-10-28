@@ -648,11 +648,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                     Expanded(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [LaniOcean.canvas, LaniOcean.primarySoft],
-                          ),
+                          color: LaniColors.canvasOf(context),
                         ),
                         child: ListView.builder(
                           controller: _scroll,
@@ -852,7 +848,9 @@ class _Bubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 5),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: mine ? LaniColors.primary : LaniOcean.surface,
+            color: mine
+                ? LaniColors.primary
+                : LaniSurfaces.raisedOf(context),
             borderRadius: BorderRadiusDirectional.only(
               topStart: const Radius.circular(16),
               topEnd: const Radius.circular(16),
@@ -931,7 +929,9 @@ class _Bubble extends StatelessWidget {
                 Text(
                   message.content,
                   style: TextStyle(
-                    color: mine ? LaniOcean.onPrimary : LaniOcean.railBg,
+                    color: mine
+                        ? LaniOcean.onPrimary
+                        : Theme.of(context).colorScheme.onSurface,
                     height: 1.35,
                   ),
                 ),
