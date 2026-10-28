@@ -161,7 +161,7 @@ class CatalogGridSlivers {
                   key: ValueKey<String>(p.id),
                   product: p,
                   displayName: p.localizedName(lang),
-                  enableHero: false,
+                  enableHero: true,
                   onTap: () {
                     trackProductClick(ref, p.id);
                     context.push('/product/${p.id}');

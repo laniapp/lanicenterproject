@@ -17,6 +17,7 @@ import 'package:lanicenter/models/discovery.dart';
 import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/models/product_filter.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/providers/connectivity_provider.dart';
 import 'package:lanicenter/screens/verticals/classified_home_shell.dart';
 import 'package:lanicenter/widgets/home/circular_category_grid.dart';
 import 'package:lanicenter/widgets/home/deals_rail.dart';
@@ -32,6 +33,7 @@ import 'package:lanicenter/widgets/home/vertical_switcher.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/product_card.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
+import 'package:lanicenter/widgets/state_views.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 import 'package:lani_map/lani_map.dart';
 
@@ -115,6 +117,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       duration: LaniMotion.slow,
       curve: LaniCurves.easeOutQuint,
     );
+  }
+
+  Future<void> _fixWholeHome() async {
+    HapticFeedback.selectionClick();
+    ref.invalidate(chromeProvider);
+    ref.invalidate(discoveryProvider);
+    ref.invalidate(categoriesProvider);
+    ref.invalidate(dealsProvider);
+    ref.invalidate(monetizationProvider);
+    await ref.read(catalogFeedProvider.notifier).refresh();
+    await ref.read(cartProvider.notifier).refresh();
   }
 
   @override
@@ -315,6 +328,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cols = Responsive.productColumns(context);
     final discovery = ref.watch(discoveryProvider);
     final catalog = ref.watch(catalogFeedProvider);
+    final chrome = ref.watch(chromeProvider);
+    final online = ref.watch(connectivityOnlineProvider).valueOrNull ?? true;
     final filter = ref.watch(filterProvider);
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(localeProvider);
@@ -325,6 +340,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       s,
       HomeMarketTabX.fromKind(filter.marketKind),
     );
+
+    // Auto-refresh when connectivity returns.
+    ref.listen(connectivityOnlineProvider, (prev, next) {
+      final wasOffline = prev?.valueOrNull == false;
+      final nowOnline = next.valueOrNull == true;
+      if (wasOffline && nowOnline) {
+        unawaited(_fixWholeHome());
+        showLaniToast(context, title: s.tr('retry'));
+      }
+    });
+
+    // Full-page unload: offline or chrome+catalog both failed with empty feed.
+    final pageBroken = !online ||
+        (homeItems.isEmpty &&
+            chrome.hasError &&
+            (catalog.hasError || discovery.hasError));
+    if (pageBroken) {
+      return Scaffold(
+        backgroundColor: LaniOcean.canvas,
+        body: SafeArea(
+          child: AppErrorView(
+            message: !online
+                ? s.tr('err_network')
+                : s.softMin(
+                    'home_page_load_failed',
+                    s.tr('err_generic'),
+                  ),
+            retryLabel: s.tr('retry'),
+            onRetry: () => unawaited(_fixWholeHome()),
+          ),
+        ),
+      );
+    }
 
     // Chrome stays OUTSIDE the scroll view. Putting NativeGlass UiKitViews /
     // Fresnel chips inside a bouncing sliver re-layers them after scroll-down
@@ -547,7 +595,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       key: ValueKey<String>('home-${p.id}'),
                       product: p,
                       displayName: p.localizedName(lang),
-                      enableHero: false,
+                      enableHero: true,
                       onTap: () {
                         trackProductClick(ref, p.id);
                         context.push('/product/${p.id}');
