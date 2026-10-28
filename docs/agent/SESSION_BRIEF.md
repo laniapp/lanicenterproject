@@ -6,4 +6,5 @@
 - UI: `http://100.109.172.92:3040/` · SSH port `3042` · org `lani` · admin `lanicenter`
 - `main` protected on Forgejo (no direct / force push); local pre-push guard still installed
 - Device run: no Rawezh phone; profile = `lanicenter/scripts/run-profile.sh` (macOS); iOS Simulator = debug only
+- Buyer bug pass: [`BUYER_BUG_PASS_2026-10-28.md`](BUYER_BUG_PASS_2026-10-28.md) (images 1–6 + N1–N3)
 - Do not: Raman; auto APK; Associated Domains until paid Apple; workers writing `.cursor`; public git URLs
