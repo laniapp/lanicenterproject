@@ -13,7 +13,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 |------|--------|---------------|-------|--------|--------------|---------|
 | Server / API | `area/server` | `server/**` | _unassigned_ | free | — | 2026-10-26 |
 | Buyer app | `area/buyer` | `lanicenter/**` | _unassigned_ | free | — | 2026-10-26 |
-| Supplier app | `area/supplier` | `lanicenter_supplier/**` | _unassigned_ | free | — | 2026-10-26 |
+| Supplier app | `area/supplier` | `lanicenter_supplier/**` | `Shankar Mardan` | claimed | Supplier app work | 2026-10-29 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | _unassigned_ | free | — | 2026-10-26 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
 | Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Lani Design v2 3.0.0 | 2026-10-29 |
