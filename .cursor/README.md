@@ -9,7 +9,8 @@ Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/R
 | File | Role |
 |------|------|
 | `00-core-orchestrator.mdc` | Production bar + subagent router |
-| `always-save-everywhere.mdc` | Commit + push after meaningful edits (overrides ask-before-commit) |
+| `always-save-everywhere.mdc` | Commit + push after meaningful edits (Forgejo `origin` first, then `github-backup`) |
+| `forgejo-sync-one-area.mdc` | Forgejo sync bus, session pull, one person per area |
 | `dev-hosts-mac-linux.mdc` | Mac vs Linux host split |
 | `area-workers.mdc` | Area branch + path lock (incl. support); meta = owner only |
 | `token-quality-pacing.mdc` | Quality + month pacing + anti-loop |
