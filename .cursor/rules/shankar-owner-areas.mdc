@@ -1,0 +1,41 @@
+---
+description: Shankar Mardan owner standing orders — one area per chat, Linux homeserver
+alwaysApply: true
+---
+
+# Shankar owner areas (standing orders)
+
+**Owner:** Shankar Mardan — this Linux homeserver (`lanicenter`). Full access to roster, merges, `.cursor/**`, control docs.  
+**Worker:** Rand Bahadin on **randa-mac** only. No second Mac. `LANI_WORKER` must be **unset** on this owner account. Do not install worker lockdown into the owner user.  
+Full chat-starter blocks: [`docs/SHANKAR_OWNER_AREAS.md`](../../docs/SHANKAR_OWNER_AREAS.md). Sync law: [`forgejo-sync-one-area.mdc`](forgejo-sync-one-area.mdc).
+
+## Before every chat and every edit
+
+1. `git fetch origin && git pull --ff-only` on the branch you will use. Also `git fetch github-backup`. If the tree is dirty, **stop and show it**. No `reset --hard`.
+2. Read [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). **One area, one person.** If Status is `claimed` by anyone else, do not edit that area.
+3. Claim a free row first: Owner = `Shankar Mardan`, Status = `claimed`, task, date. **Commit roster → push `origin` → push `github-backup` before any code.**
+4. **One chat = one branch.** Do not mix server + Flutter + design + publish.
+5. After every change: commit → push `origin` (Forgejo) → push `github-backup` → update [`docs/agent/SESSION_BRIEF.md`](../../docs/agent/SESSION_BRIEF.md) with branch + SHA. Never force-push `main`. Never stop at a local commit.
+6. `main` is integration only. Work on `area/*`, MR → `main`. After merge, fast-forward idle area branches from `origin/main` and push each to `origin` and `github-backup`.
+7. Cursor rules live in `.cursor/` and arrive by Forgejo pull. Do not paste into personal settings.
+8. Leave claimed rows alone: `area/design` = `randa-mac` (Lani Design v2); `area/support` = `rand.bahadinpsn@gmail.com`. Flutter / iOS Simulator stay on Rand’s Mac. This host does not run iOS. Do not sync retired Windows/Raman.
+
+## Area map (edit only these paths)
+
+| Branch | Paths | Notes |
+|--------|--------|--------|
+| `area/server` | `server/**` | Default on this homeserver. API/Prisma/tunnel/Forgejo. Read `server/docs/db.md`, `02-backend-prisma-api`, `03-security-and-auth` before money/auth. Tenant = `Seller.id`. Settings `seller:{sellerId}:{shortKey}`. Money = `WalletLedgerEntry` + `OrderSettlement`. No `deletedAt`. No new `FinancialLedger` credits. No Flutter / no `flutter build`. |
+| `area/buyer` | `lanicenter/**` | Ocean `#2563EB`. `lani_design` kit only. Claim if free. No iOS sim from Linux. |
+| `area/supplier` | `lanicenter_supplier/**` | Emerald `#0F766E`. |
+| `area/admin` | `lanicenter_admin/**` | Rose `#E11D48`. |
+| `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | Indigo `#4F46E5`. Both trees; not server/buyer. |
+| `area/design` | `packages/lani_design/**` | **Claimed by randa-mac — do not open until free.** Pack 3.0.0. Figma SoT. Solid panes; no Fresnel in pack. |
+| `area/support` | `lanicenter_support/**` | **Claimed by rand.bahadinpsn@gmail.com — do not open until free.** Brand `#0369A1`. |
+
+## Owner meta (separate chat, not an area)
+
+May edit: `.cursor/**`, `docs/AREA_WORKERS.md`, `docs/OWNER_MEMBER_CONTROL.md`, `docs/WORKER_ACCOUNT_LOCKDOWN.md`, `docs/DEV_HOSTS_WORKFLOW.md`, `docs/agent/SESSION_BRIEF.md`, `docs/SHANKAR_OWNER_AREAS.md`. Workers must not. Push Forgejo the same turn.
+
+## End of every chat
+
+Report: **branch**, **SHA on `origin`**, whether other areas were left untouched. If Forgejo push failed, say so — do not claim other computers are updated.

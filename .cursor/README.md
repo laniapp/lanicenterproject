@@ -1,8 +1,8 @@
 # Lani Center — `.cursor/` agent OS
 
-Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/RAND_AGENT_PLAYBOOK.md`](../docs/RAND_AGENT_PLAYBOOK.md). Rolling state: [`docs/agent/SESSION_BRIEF.md`](../docs/agent/SESSION_BRIEF.md). Owner/members: [`docs/OWNER_MEMBER_CONTROL.md`](../docs/OWNER_MEMBER_CONTROL.md). Areas: [`docs/AREA_WORKERS.md`](../docs/AREA_WORKERS.md). Path SoT: [`scripts/area-allowlist.sh`](../scripts/area-allowlist.sh).
+Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/RAND_AGENT_PLAYBOOK.md`](../docs/RAND_AGENT_PLAYBOOK.md). Owner areas: [`docs/SHANKAR_OWNER_AREAS.md`](../docs/SHANKAR_OWNER_AREAS.md). Rolling state: [`docs/agent/SESSION_BRIEF.md`](../docs/agent/SESSION_BRIEF.md). Owner/members: [`docs/OWNER_MEMBER_CONTROL.md`](../docs/OWNER_MEMBER_CONTROL.md). Areas: [`docs/AREA_WORKERS.md`](../docs/AREA_WORKERS.md). Path SoT: [`scripts/area-allowlist.sh`](../scripts/area-allowlist.sh).
 
-**Hosts:** randa-mac (main developer laptop) + Linux (server). Raman/Windows PC retired.
+**Hosts:** Linux homeserver `lanicenter` (owner Shankar Mardan) + randa-mac (worker Rand Bahadin). Raman/Windows PC retired.
 
 ## AlwaysApply rules (`rules/`)
 
@@ -11,6 +11,7 @@ Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/R
 | `00-core-orchestrator.mdc` | Production bar + subagent router |
 | `always-save-everywhere.mdc` | Commit + push after meaningful edits (Forgejo `origin` first, then `github-backup`) |
 | `forgejo-sync-one-area.mdc` | Forgejo sync bus, session pull, one person per area |
+| `shankar-owner-areas.mdc` | Owner Shankar: one chat/one area, claim/roster, chat starters |
 | `dev-hosts-mac-linux.mdc` | Mac vs Linux host split |
 | `area-workers.mdc` | Area branch + path lock (incl. support); meta = owner only |
 | `token-quality-pacing.mdc` | Quality + month pacing + anti-loop |
