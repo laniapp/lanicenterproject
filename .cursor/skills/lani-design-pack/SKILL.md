@@ -16,7 +16,7 @@ description: >-
 - Creating or editing any Lani Center UI (Flutter or web)
 - Scaffolding a new Lani app
 - Restyling buttons, fields, selects, switches, chips, cards, sheets, empty states
-- Touching `lanicenter/`, `lanicenter_supplier/`, `lanicenter_admin/`, `server/public/site/`, seller/staff CSS
+- Touching `lanicenter/`, `lanicenter_supplier/`, `lanicenter_admin/`, `lanicenter_pos/`, `server/public/site/`, seller/staff CSS, or support desk branding CSS under `lanicenter_support/`
 
 ## Hard rules
 
@@ -59,3 +59,7 @@ Copy wiring from [`packages/lani_design/templates/flutter_app_bootstrap.md`](../
 - Forest `#0F3D2E` or gold `#C4A35A` as brand
 - Debug-looking empty circles / unstyled selects
 - Per-app duplicate design systems
+
+## Ops
+
+Respect area path lock when editing apps. Pass `job-definition-of-done` before claiming UI chrome done. Index: `.cursor/README.md`.

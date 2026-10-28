@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forui/forui.dart';
+import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/glass/lani_apple_materials.dart';
 import 'package:lani_design/src/kit/lani_directional_icons.dart';
 import 'package:lani_design/src/motion/lani_liquid_press.dart';
@@ -405,6 +406,17 @@ class LaniAppleSegmented extends StatelessWidget {
     final count = labels.length;
     final page = pageController;
 
+    // Never host Fresnel/UiKitView glass inside this control. A moving glass
+    // thumb PlatformView ignores Flutter Stack order and steals the next tap
+    // (auth "password ↔ WhatsApp/Telegram" segment died after one press).
+    final optical = LaniAppleGlass.useOpticalGlass;
+    final thumbFill = optical
+        ? Colors.white.withValues(alpha: 0.88)
+        : LaniOcean.surface;
+    final trackFill = optical
+        ? Colors.white.withValues(alpha: 0.40)
+        : LaniBrandTokens.primary.withValues(alpha: 0.08);
+
     Widget buildTrack(double pageValue, {required bool dragging}) {
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -422,11 +434,18 @@ class LaniAppleSegmented extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: cellW,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: LaniOcean.surface,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: LaniSurfaces.elevationSoft,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: thumbFill,
+                      borderRadius: BorderRadius.circular(9),
+                      border: optical
+                          ? Border.all(
+                              color: Colors.white.withValues(alpha: 0.7),
+                            )
+                          : null,
+                      boxShadow: LaniSurfaces.elevationSoft,
+                    ),
                   ),
                 ),
               ),
@@ -437,7 +456,10 @@ class LaniAppleSegmented extends StatelessWidget {
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
-                          if (i == selectedIndex) return;
+                          // Compare to live page thumb, not a stale prop — the
+                          // password/phone segment's selectedIndex lagged the
+                          // PageController and blocked the return tap.
+                          if (i == active) return;
                           HapticFeedback.selectionClick();
                           onChanged(i);
                         },
@@ -471,33 +493,37 @@ class LaniAppleSegmented extends StatelessWidget {
     }
 
     // Force LTR geometry so both auth sliders match PageView indices.
+    final track = SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: page == null
+            ? buildTrack(selectedIndex.toDouble(), dragging: false)
+            : AnimatedBuilder(
+                animation: page,
+                builder: (context, _) {
+                  final has = page.hasClients;
+                  final p = has
+                      ? (page.page ?? page.initialPage.toDouble())
+                      : selectedIndex.toDouble();
+                  final dragging = has && (p - p.round()).abs() > 0.001;
+                  return buildTrack(p, dragging: dragging);
+                },
+              ),
+      ),
+    );
+    final radius = BorderRadius.circular(12);
     return Directionality(
       textDirection: TextDirection.ltr,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: LaniBrandTokens.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          color: trackFill,
+          borderRadius: radius,
+          border: optical
+              ? Border.all(color: Colors.white.withValues(alpha: 0.55))
+              : null,
         ),
-        child: SizedBox(
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: page == null
-                ? buildTrack(selectedIndex.toDouble(), dragging: false)
-                : AnimatedBuilder(
-                    animation: page,
-                    builder: (context, _) {
-                      final has = page.hasClients;
-                      final p = has
-                          ? (page.page ?? page.initialPage.toDouble())
-                          : selectedIndex.toDouble();
-                      // Mid-drag → snap thumb to offset; settled → ease.
-                      final dragging = has && (p - p.round()).abs() > 0.001;
-                      return buildTrack(p, dragging: dragging);
-                    },
-                  ),
-          ),
-        ),
+        child: track,
       ),
     );
   }

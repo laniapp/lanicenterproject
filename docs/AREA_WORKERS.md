@@ -3,7 +3,9 @@
 Owner control board for Lani Center. Edit this file to assign people or AI chats to an area. **One owner per area at a time** (or mark `shared` only when you explicitly allow parallel writers).
 
 Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).  
-**Lock down a second Mac/Cursor account** (job-only): [`WORKER_ACCOUNT_LOCKDOWN.md`](WORKER_ACCOUNT_LOCKDOWN.md).
+**Owner operates members:** [`OWNER_MEMBER_CONTROL.md`](OWNER_MEMBER_CONTROL.md).  
+**Lock down a worker Mac/Cursor account:** [`WORKER_ACCOUNT_LOCKDOWN.md`](WORKER_ACCOUNT_LOCKDOWN.md).  
+**Path allowlist SoT:** [`scripts/area-allowlist.sh`](../scripts/area-allowlist.sh).
 
 ## Roster (edit me)
 
@@ -15,26 +17,39 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | Admin app | `area/admin` | `lanicenter_admin/**` | _unassigned_ | free | — | 2026-10-26 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
 | Design pack | `area/design` | `packages/lani_design/**` | _unassigned_ | free | — | 2026-10-26 |
+| Support desk | `area/support` | `lanicenter_support/**` | `rand.bahadinpsn@gmail.com` | claimed | Test worker lockdown | 2026-10-27 |
 
 **Status values:** `free` · `claimed` · `blocked` · `review`
 
-**Owner:** real name, Slack handle, or chat label (e.g. `Mac-Buyer-Agent`, `Raman-PC`).
+**Owner column:** real name, Slack handle, chat label, or member email (e.g. `randa-mac`, `rand.bahadinpsn@gmail.com`).
+
+## Meta / agent-ops — owner only
+
+These paths are **owner-only** (not a worker area claim):
+
+- `.cursor/rules/**`, `.cursor/skills/**`, `.cursor/agents/**`, `.cursor/hooks/**`
+- `docs/AREA_WORKERS.md`, `docs/OWNER_MEMBER_CONTROL.md`, `docs/WORKER_ACCOUNT_LOCKDOWN.md`, `docs/worker-account/**`
+- Host workflow docs when changing agent-ops policy
+
+Workers must not write these trees (hooks + `scripts/git-area-path-guard.sh`).
 
 ## How you assign work
 
 1. Pick a free row (or free someone first).
 2. Set **Owner**, **Status** → `claimed`, and a short **Current task**.
-3. Tell that worker (human or Cursor chat) to open the matching branch and stay inside **Allowed paths**.
+3. Tell that worker to open the matching branch, set `LANI_WORKER=1` + `LANI_AREA=<name>`, and stay inside **Allowed paths**.
 4. When the slice is done: PR `area/*` → `main`, then set Owner back to `_unassigned_`, Status `free`, task `—`.
 
 ### Starter prompt for a worker chat
 
 ```text
-You are assigned to <AREA> only.
+You are a Lani WORKER (not owner).
 Branch: area/<name>
+LANI_WORKER=1
+LANI_AREA=<name>
 Edit only: <allowed paths>
-Do not touch other apps, server, or design unless this roster says you own that area.
-Read docs/AREA_WORKERS.md and docs/DEV_HOSTS_WORKFLOW.md before editing.
+Do not touch other apps, server, design, .cursor, or roster docs.
+Read docs/AREA_WORKERS.md, docs/OWNER_MEMBER_CONTROL.md, docs/WORKER_ACCOUNT_LOCKDOWN.md.
 Task: <one sentence>
 ```
 
@@ -46,6 +61,7 @@ Task: <one sentence>
 4. `main` is integration only — merge via PR, never force-push.
 5. After merging to `main`, refresh idle area branches:  
    `git checkout area/X && git merge origin/main && git push`.
+6. Workers cannot checkout `main` or another `area/*` than their claim (enforced by hooks when `LANI_WORKER=1`).
 
 ## Quick commands
 
@@ -53,10 +69,13 @@ Task: <one sentence>
 # See remote branches (should be main + area/* only)
 git ls-remote --heads origin
 
-# Claim locally (example: buyer on Mac)
+# Claim locally (example: support worker)
 git fetch origin
-git checkout area/buyer
+git checkout area/support
 git merge origin/main   # or reset --hard when intentionally aligning
+
+# Install commit path guard
+./scripts/install-area-git-hooks.sh
 
 # List roster from CLI
 ./scripts/area-workers.sh
@@ -67,4 +86,4 @@ git merge origin/main   # or reset --hard when intentionally aligning
 | Keep | Delete / avoid |
 |------|----------------|
 | `main` | Old agent spam: `cursor/*` |
-| `area/server` `area/buyer` `area/supplier` `area/admin` `area/pos` `area/design` | Random feature branches that never PR |
+| `area/server` `area/buyer` `area/supplier` `area/admin` `area/pos` `area/design` `area/support` | Random feature branches that never PR |

@@ -225,21 +225,32 @@ class _LaniSheetSurface extends StatelessWidget {
         child: child,
       );
     }
-    const bleed = 40.0;
-    return LaniOpticalGlassScope(
+    // Glass seat only on the sheet background. Do NOT wrap [child] in
+    // [LaniOpticalGlassScope] — that blocked field/segment panes inside auth
+    // + filter sheets (everything fell back to flat gray fills).
+    return ClipRRect(
+      borderRadius: LaniGlass.sheetBorderRadius,
+      clipBehavior: Clip.antiAlias,
       child: Stack(
-        clipBehavior: Clip.none,
+        fit: StackFit.passthrough,
         children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: -bleed,
-            child: const LaniAppleGlassPane(
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(LaniGlass.sheetRadius),
+          const Positioned.fill(
+            child: LaniOpticalGlassScope(
+              child: LaniAppleGlassPane(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(LaniGlass.sheetRadius),
+                ),
+                child: SizedBox.expand(),
               ),
-              child: SizedBox.expand(),
+            ),
+          ),
+          // Soft white veil so nested glass panes have something to sample
+          // and form chrome stays readable over Metal.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ColoredBox(
+                color: Colors.white.withValues(alpha: 0.42),
+              ),
             ),
           ),
           child,

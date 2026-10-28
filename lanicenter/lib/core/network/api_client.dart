@@ -98,10 +98,21 @@ class ApiClient {
           }
 
           // Transient network / 5xx — retry a few times (Appetize cold start).
+          // 429: fewer retries + longer backoff so we do not stampede the gateway.
           final attempt =
               (error.requestOptions.extra['lani_retry'] as int?) ?? 0;
-          if (attempt < 3 && _isTransientDioError(error) && !isAuthCall) {
-            final waitMs = 400 * (attempt + 1);
+          final maxAttempts = status == 429 ? 2 : 3;
+          if (attempt < maxAttempts &&
+              _isTransientDioError(error) &&
+              !isAuthCall) {
+            var waitMs = status == 429
+                ? 1200 * (attempt + 1)
+                : 400 * (attempt + 1);
+            final ra = error.response?.headers.value('retry-after');
+            final raSec = int.tryParse(ra ?? '');
+            if (status == 429 && raSec != null && raSec > 0) {
+              waitMs = (raSec * 1000).clamp(800, 8000);
+            }
             await Future<void>.delayed(Duration(milliseconds: waitMs));
             try {
               final opts = error.requestOptions;

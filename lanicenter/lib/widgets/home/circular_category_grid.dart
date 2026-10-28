@@ -199,20 +199,49 @@ class PopularCategoryScroller extends ConsumerWidget {
                   },
                   child: Column(
                     children: [
-                      Container(
+                      SizedBox(
                         width: 64,
                         height: 64,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: color.withValues(alpha: 0.1),
-                          boxShadow: LaniSurfaces.elevationSoft,
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: (img != null && img.isNotEmpty)
-                            ? AppNetworkImage(url: img, fit: BoxFit.cover)
-                            : ColoredBox(
-                                color: color.withValues(alpha: 0.1),
-                                child: Icon(icon, color: color, size: 28),
+                        child: LaniAppleGlass.paneAllowed(context)
+                            ? LaniAppleGlassPane(
+                                circle: true,
+                                interactive: true,
+                                tint: color,
+                                child: ClipOval(
+                                  child: (img != null && img.isNotEmpty)
+                                      ? AppNetworkImage(
+                                          url: img,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : Center(
+                                          child: Icon(
+                                            icon,
+                                            color: color,
+                                            size: 28,
+                                          ),
+                                        ),
+                                ),
+                              )
+                            : DecoratedBox(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: color.withValues(alpha: 0.1),
+                                  boxShadow: LaniSurfaces.elevationSoft,
+                                ),
+                                child: ClipOval(
+                                  child: (img != null && img.isNotEmpty)
+                                      ? AppNetworkImage(
+                                          url: img,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : Center(
+                                          child: Icon(
+                                            icon,
+                                            color: color,
+                                            size: 28,
+                                          ),
+                                        ),
+                                ),
                               ),
                       ),
                       const SizedBox(height: 6),
@@ -258,14 +287,21 @@ class _CircleCat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = compact ? 54.0 : 60.0;
-    return LaniLiquidPress(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: size,
-            height: size,
+    final glyph = SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Icon(icon, color: color, size: compact ? 24 : 27),
+      ),
+    );
+    final well = LaniAppleGlass.paneAllowed(context)
+        ? LaniAppleGlassPane(
+            circle: true,
+            interactive: true,
+            tint: color,
+            child: glyph,
+          )
+        : DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: Color.alphaBlend(
@@ -273,13 +309,14 @@ class _CircleCat extends StatelessWidget {
                 Theme.of(context).colorScheme.secondaryContainer,
               ),
             ),
-            alignment: Alignment.center,
-            child: Icon(
-              icon,
-              color: color,
-              size: compact ? 24 : 27,
-            ),
-          ),
+            child: glyph,
+          );
+    return LaniLiquidPress(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          well,
           SizedBox(height: compact ? 4 : 6),
           Text(
             label,

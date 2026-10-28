@@ -1,16 +1,17 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 
 /// Shell bottom nav.
 ///
-/// - **iOS 26+ real Apple glass:** UiKitView → Runner `GlassTabBar` (`.glassEffect`).
-/// - **Android / older iOS:** solid [LaniFabNav] (Material 3 / Lani design).
+/// - **iOS 26+:** SwiftUI Liquid Glass capsule overlay above Flutter.
+/// - **Android / older iOS:** Material 3 [LaniFabNav].
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,
@@ -33,8 +34,8 @@ class NativeGlassTabBar extends StatelessWidget {
   final bool classified;
   final bool forceFlutterFallback;
 
-  static const double barHeight = LaniFabNav.barHeight;
-  static const double sideInset = LaniFabNav.sideInset;
+  static const double barHeight = 64;
+  static const double sideInset = 16;
 
   static double systemBottomInset(BuildContext context) =>
       LaniFabNav.systemBottomInset(context);
@@ -42,16 +43,17 @@ class NativeGlassTabBar extends StatelessWidget {
   static double statusTopInset(BuildContext context) =>
       LaniFabNav.statusTopInset(context);
 
+  /// Space reserved for the SwiftUI glass dock + home indicator.
   static double reservedHeight(BuildContext context) =>
-      LaniFabNav.reservedHeight(context);
+      barHeight + systemBottomInset(context) + 10;
 
   static double contentBottomPadding(BuildContext context) =>
-      LaniFabNav.contentBottomPadding(context);
+      reservedHeight(context) + 8;
 
   static double dockTopFromBottom(BuildContext context) =>
-      LaniFabNav.dockTopFromBottom(context);
+      reservedHeight(context);
 
-  bool get _useIosNativeGlass {
+  bool get _useNativeSwiftUi {
     if (forceFlutterFallback || kIsWeb) return false;
     try {
       if (!Platform.isIOS) return false;
@@ -63,8 +65,8 @@ class NativeGlassTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_useIosNativeGlass) {
-      return _IosNativeGlassTabBar(
+    if (_useNativeSwiftUi) {
+      return _SwiftUiGlassTabBarOverlay(
         selectedIndex: selectedIndex,
         cartCount: cartCount,
         wishlistCount: wishlistCount,
@@ -86,8 +88,9 @@ class NativeGlassTabBar extends StatelessWidget {
   }
 }
 
-class _IosNativeGlassTabBar extends StatefulWidget {
-  const _IosNativeGlassTabBar({
+/// Transparent layout spacer; real glass paints in a native overlay.
+class _SwiftUiGlassTabBarOverlay extends StatefulWidget {
+  const _SwiftUiGlassTabBarOverlay({
     required this.selectedIndex,
     required this.cartCount,
     required this.wishlistCount,
@@ -106,12 +109,11 @@ class _IosNativeGlassTabBar extends StatefulWidget {
   final bool classified;
 
   @override
-  State<_IosNativeGlassTabBar> createState() => _IosNativeGlassTabBarState();
+  State<_SwiftUiGlassTabBarOverlay> createState() =>
+      _SwiftUiGlassTabBarOverlayState();
 }
 
-class _IosNativeGlassTabBarState extends State<_IosNativeGlassTabBar> {
-  MethodChannel? _channel;
-
+class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> {
   List<String> get _labelList {
     final l = widget.labels;
     if (widget.classified) {
@@ -129,68 +131,55 @@ class _IosNativeGlassTabBarState extends State<_IosNativeGlassTabBar> {
 
   int get _accentArgb {
     final c = widget.accentColor;
-    return c.toARGB32();
+    return ((c.a * 255).round() << 24) |
+        ((c.r * 255).round() << 16) |
+        ((c.g * 255).round() << 8) |
+        (c.b * 255).round();
   }
 
-  Map<String, Object?> get _creationParams => {
+  Map<String, Object?> _params(BuildContext context) => {
         'selectedIndex': widget.selectedIndex,
         'labels': _labelList,
         'badges': _badges,
         'accent': _accentArgb,
+        'rtl': Directionality.of(context) == TextDirection.rtl,
+        'classified': widget.classified,
       };
 
   @override
-  void didUpdateWidget(covariant _IosNativeGlassTabBar oldWidget) {
+  void initState() {
+    super.initState();
+    LiquidGlassChannel.bindTabSelectHandler((i) {
+      HapticFeedback.selectionClick();
+      widget.onSelect(i);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      LiquidGlassChannel.showTabBarOverlay(_params(context));
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _SwiftUiGlassTabBarOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final ch = _channel;
-    if (ch == null) return;
-    if (oldWidget.selectedIndex != widget.selectedIndex ||
-        oldWidget.cartCount != widget.cartCount ||
-        oldWidget.wishlistCount != widget.wishlistCount ||
-        oldWidget.accentColor != widget.accentColor ||
-        oldWidget.classified != widget.classified) {
-      ch.invokeMethod<void>('update', _creationParams);
-    }
+    LiquidGlassChannel.bindTabSelectHandler((i) {
+      HapticFeedback.selectionClick();
+      widget.onSelect(i);
+    });
+    LiquidGlassChannel.updateTabBarOverlay(_params(context));
+  }
+
+  @override
+  void dispose() {
+    LiquidGlassChannel.hideTabBarOverlay();
+    LiquidGlassChannel.bindTabSelectHandler(null);
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final bottom = NativeGlassTabBar.systemBottomInset(context);
-    // Keep the glass row at bar height. The home-indicator inset sits under
-    // it so the UiKitView is not stretched across the safe area.
-    final glass = SizedBox(
-      height: NativeGlassTabBar.barHeight,
-      child: UiKitView(
-        viewType: 'com.lanicenter.app/glass_tab_bar',
-        creationParams: _creationParams,
-        creationParamsCodec: const StandardMessageCodec(),
-        onPlatformViewCreated: (id) {
-          _channel = MethodChannel('com.lanicenter.app/liquid_glass_tab_$id');
-          _channel!.setMethodCallHandler((call) async {
-            if (call.method == 'onSelect') {
-              final args = call.arguments;
-              int? index;
-              if (args is Map) {
-                final v = args['index'];
-                if (v is int) index = v;
-                if (v is num) index = v.toInt();
-              }
-              if (index != null) widget.onSelect(index);
-            }
-          });
-        },
-      ),
-    );
-    return SizedBox(
-      height: NativeGlassTabBar.barHeight + bottom,
-      width: double.infinity,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          glass,
-          if (bottom > 0) SizedBox(height: bottom, width: double.infinity),
-        ],
-      ),
-    );
+    // Spacer only — SwiftUI glass overlay draws the real dock.
+    return SizedBox(height: NativeGlassTabBar.barHeight + bottom + 10);
   }
 }

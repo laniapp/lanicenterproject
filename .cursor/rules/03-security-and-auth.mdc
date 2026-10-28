@@ -4,6 +4,7 @@ globs: ["**/auth/**", "**/security/**", "**/middleware/**", "**/permissions/**",
 alwaysApply: false
 ---
 # Lani Center Security Guardrails
-- Zero hardcoded secrets; read strictly from validated environment variables.
-- Verify user tokens, buyer/vendor/admin roles, and `vendorId` ownership server-side on every protected route.
-- Cryptographically verify regional payment gateway webhook signatures against raw request bodies before updating orders.
+- Zero hardcoded secrets; read from validated environment variables only.
+- Verify tokens and buyer / seller-staff / platform-operator roles server-side; never mix auth tables.
+- Enforce `sellerId` (tenant) ownership on every protected mutation.
+- Cryptographically verify payment webhook signatures against raw bodies before updating orders.

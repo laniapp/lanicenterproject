@@ -1,9 +1,11 @@
 ---
-description: Lani Center Flutter mobile buyer/supplier app architecture and iOS Liquid Glass UI standards
+description: Lani Center Flutter app architecture and UI standards
 globs: ["**/*.dart", "pubspec.yaml", "lib/**"]
 alwaysApply: false
 ---
 # Lani Center Flutter Frontend Standards
-- Maintain iOS Liquid Glass / minimal marketplace UI aesthetics.
-- Strictly type all models, API response payloads from Supabase/Express, and Riverpod/Bloc state providers.
-- Handle all 4 UI states gracefully: Loading (shimmer/skeletons), Empty (helpful views), Error (retry action), and Success (responsive layouts).
+- Apps: buyer `lanicenter/`, supplier, admin, pos; design via `packages/lani_design`. Support desk UI is `lanicenter_support/` (not Flutter).
+- Chrome: Lani Design Pack / Ocean only — see `forui-ocean-design` and skill `lani-design-pack`.
+- Strictly type models, Express/Prisma API payloads, and Riverpod/Bloc state.
+- Handle Loading / Empty / Error / Success UI states.
+- Respect area path lock (`area-workers`); iOS glass work stays on randa-mac.

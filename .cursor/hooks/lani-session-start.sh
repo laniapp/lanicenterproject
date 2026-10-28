@@ -2,22 +2,30 @@
 set -euo pipefail
 cat >/dev/null || true
 
-OWNER_USERS="${LANI_OWNER_USERS:-rand}"
-is_owner=0
-if [[ "${LANI_OWNER:-0}" == "1" ]]; then
-  is_owner=1
-fi
-IFS=',' read -r -a owners <<< "$OWNER_USERS"
-for o in "${owners[@]}"; do
-  if [[ "${USER:-}" == "$o" ]]; then
-    is_owner=1
-  fi
-done
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../../scripts/area-allowlist.sh
+source "$ROOT/scripts/area-allowlist.sh" 2>/dev/null || true
 
-if [[ "$is_owner" -eq 1 && "${LANI_WORKER:-0}" != "1" ]]; then
-  printf '{"additional_context":"Lani owner session: full access. Prefer area/* branches and docs/AREA_WORKERS.md when delegating."}\n'
+if area_is_owner_session 2>/dev/null; then
+  printf '%s\n' '{"additional_context":"Lani OWNER session: full cross-area access. Assign work in docs/AREA_WORKERS.md; operate members via docs/OWNER_MEMBER_CONTROL.md. Prefer area/* branches when editing product code."}'
   exit 0
 fi
 
-AREA="${LANI_AREA:-unset}"
-printf '{"additional_context":"LANI WORKER MODE active (USER=%s). Area=%s. Read docs/AREA_WORKERS.md and docs/WORKER_ACCOUNT_LOCKDOWN.md. Stay on area/%s; edit only that area paths. No other repos, no secrets, no force-push main, no production server deploy unless roster assigns area/server. Run buyer UI with flutter run on the iOS Simulator."}\n' "${USER:-}" "$AREA" "$AREA"
+AREA="${LANI_AREA:-}"
+if [[ -z "$AREA" || "$AREA" == "unset" ]]; then
+  AREA="$(area_resolve_active 2>/dev/null || echo unset)"
+fi
+
+PREFIXES=""
+if [[ "$AREA" != "unset" ]] && area_prefixes_for "$AREA" >/dev/null 2>&1; then
+  PREFIXES="$(area_prefixes_for "$AREA" | tr '\n' ' ')"
+fi
+
+python3 -c 'import json,sys
+area,prefs=sys.argv[1],sys.argv[2]
+msg=("LANI WORKER MODE. Area=%s. Write ONLY: %s. "
+     "Branch must be area/%s (or topic off it). "
+     "Read docs/AREA_WORKERS.md, docs/WORKER_ACCOUNT_LOCKDOWN.md, docs/OWNER_MEMBER_CONTROL.md. "
+     "No other areas, no .cursor/ writes, no secrets, no force-push main, no checkout main.") % (area, prefs or "(set LANI_AREA)", area)
+print(json.dumps({"additional_context": msg}))
+' "$AREA" "$PREFIXES"

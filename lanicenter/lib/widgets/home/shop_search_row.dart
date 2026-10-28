@@ -8,6 +8,8 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_icon_button.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_search.dart';
 
 /// Search field + notification bell with live typewriter placeholder.
 class ShopSearchRow extends ConsumerWidget {
@@ -49,33 +51,38 @@ class ShopSearchRow extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: LaniLiquidPress(
-              onTap: () {
-                context.push('/search');
-              },
-              child: _SearchFieldChrome(
-                child: SizedBox(
-                  height: 48,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    // Icon at Row start → right in RTL, left in LTR.
-                    child: Row(
-                      children: [
-                        Icon(
-                          FLucideIcons.search,
-                          size: 20,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _LiveSearchTypewriter(
-                            prefix: prefix,
-                            suggestions: unique.isEmpty
-                                ? [s.tr('search_hint_products')]
-                                : unique,
+            child: NativeGlassSearchField(
+              placeholder: unique.isEmpty
+                  ? s.tr('search_hint_products')
+                  : '$prefix${unique.first}',
+              onTap: () => context.push('/search'),
+              fallback: LaniLiquidPress(
+                onTap: () => context.push('/search'),
+                child: _SearchFieldChrome(
+                  child: SizedBox(
+                    height: 48,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          Icon(
+                            FLucideIcons.search,
+                            size: 20,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _LiveSearchTypewriter(
+                              prefix: prefix,
+                              suggestions: unique.isEmpty
+                                  ? [s.tr('search_hint_products')]
+                                  : unique,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -83,21 +90,19 @@ class ShopSearchRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _RoundIcon(
+          NativeGlassIconButton(
             icon: FLucideIcons.bell,
-            tooltip: s.tr('notifications'),
-            onTap: () {
-              context.push('/notifications');
-            },
+            symbol: 'bell.fill',
+            size: 48,
+            onTap: () => context.push('/notifications'),
           ),
           if (showChat) ...[
             const SizedBox(width: 8),
-            _RoundIcon(
+            NativeGlassIconButton(
               icon: FLucideIcons.messageCircle,
-              tooltip: s.softMin('nav_messages', 'Messages'),
-              onTap: () {
-                context.push('/support');
-              },
+              symbol: 'message.fill',
+              size: 48,
+              onTap: () => context.push('/support'),
             ),
           ],
         ],
@@ -282,7 +287,7 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
   }
 }
 
-/// Search pill — Apple glass on iOS 26+, solid Lani search fill otherwise.
+/// Search pill — Fresnel Apple glass → solid Lani (WNM glass is dock-only).
 class _SearchFieldChrome extends StatelessWidget {
   const _SearchFieldChrome({required this.child});
 
@@ -293,56 +298,13 @@ class _SearchFieldChrome extends StatelessWidget {
     if (LaniAppleGlass.paneAllowed(context)) {
       return LaniAppleGlassPane(
         borderRadius: LaniAppleGlass.capsule,
+        interactive: true,
         child: child,
       );
     }
     return DecoratedBox(
       decoration: LaniSurfaces.searchFieldM3(Theme.of(context).colorScheme),
       child: child,
-    );
-  }
-}
-
-class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({
-    required this.icon,
-    required this.onTap,
-    required this.tooltip,
-  });
-
-  final IconData icon;
-  final VoidCallback onTap;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final glyph = SizedBox(
-      width: 48,
-      height: 48,
-      child: Center(child: Icon(icon, size: 20, color: scheme.onSurface)),
-    );
-    // copyWith(borderRadius: null) does not clear the radius — a circle
-    // built that way paints with both and spams the framework assert.
-    final decoration = LaniAppleGlass.paneAllowed(context)
-        ? null
-        : BoxDecoration(
-            shape: BoxShape.circle,
-            color: scheme.surfaceContainerLowest,
-            boxShadow: LaniSurfaces.elevationSoft,
-          );
-    return Tooltip(
-      message: tooltip,
-      child: LaniLiquidPress(
-        onTap: onTap,
-        child: decoration == null
-            ? LaniAppleGlassPane(
-                borderRadius: LaniAppleGlass.capsule,
-                interactive: true,
-                child: glyph,
-              )
-            : DecoratedBox(decoration: decoration, child: glyph),
-      ),
     );
   }
 }

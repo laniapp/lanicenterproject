@@ -15,12 +15,18 @@ import 'package:lanicenter/services/pending_navigation.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/forgot_password_sheet.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
+import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 
 Future<bool> showAuthBottomSheet(
   BuildContext context, {
   required String reason,
 }) async {
-  // Grabber-only frame — sheet body owns brand header + close (title stays null).
+  // iOS 26+: prefer system sheet Liquid Glass chrome; sheet surface is clipped
+  // optical glass (no bleed blobs over Flutter Metal).
+  if (LiquidGlassChannel.isIos) {
+    await LiquidGlassChannel.preferGlassSheetChrome();
+  }
+  if (!context.mounted) return false;
   final result = await showLaniSheet<bool>(
     context: context,
     useSafeArea: true,
@@ -132,10 +138,13 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   void _setLoginMode(int index) {
     if (_busy) return;
     final i = index.clamp(0, 1);
+    // Always refresh bool + clear errors even when the PageView is mid-animate;
+    // otherwise the segment looks selected but a second tap is a no-op.
     _syncLoginModeFromPage(i);
     void go() {
       if (!_loginModePages.hasClients) return;
-      if ((_loginModePages.page ?? 0).round() == i) return;
+      final current = (_loginModePages.page ?? 0).round();
+      if (current == i) return;
       if (LaniMotion.reduced(context)) {
         _loginModePages.jumpToPage(i);
         return;

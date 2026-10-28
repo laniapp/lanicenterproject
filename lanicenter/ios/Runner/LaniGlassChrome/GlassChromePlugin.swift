@@ -7,6 +7,8 @@ enum GlassChromePlugin {
   static let tabViewType = "com.lanicenter.app/glass_tab_bar"
   static let iconViewType = "com.lanicenter.app/glass_icon_button"
   static let spikeViewType = "com.lanicenter.app/glass_spike"
+  static let searchViewType = "com.lanicenter.app/glass_search"
+  static let paneViewType = "com.lanicenter.app/glass_pane"
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let messenger = registrar.messenger()
@@ -40,6 +42,17 @@ enum GlassChromePlugin {
         // should keep system sheet Liquid Glass (iOS 26+) when available.
         GlassSheetHost.preferSystemGlassChrome = true
         result(nil)
+      case "showTabBarOverlay":
+        GlassTabBarOverlay.show(args: call.arguments) { index in
+          channel.invokeMethod("onTabSelect", arguments: ["index": index])
+        }
+        result(nil)
+      case "updateTabBarOverlay":
+        GlassTabBarOverlay.update(args: call.arguments)
+        result(nil)
+      case "hideTabBarOverlay":
+        GlassTabBarOverlay.hide()
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -48,5 +61,7 @@ enum GlassChromePlugin {
     registrar.register(GlassTabBarFactory(messenger: messenger), withId: tabViewType)
     registrar.register(GlassIconButtonFactory(messenger: messenger), withId: iconViewType)
     registrar.register(GlassSpikeFactory(messenger: messenger), withId: spikeViewType)
+    registrar.register(GlassSearchFactory(messenger: messenger), withId: searchViewType)
+    registrar.register(GlassPaneFactory(messenger: messenger), withId: paneViewType)
   }
 }

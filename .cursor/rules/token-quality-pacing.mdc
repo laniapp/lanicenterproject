@@ -1,0 +1,40 @@
+---
+description: High-quality work with month-long token pacing — no waste loops
+alwaysApply: true
+---
+
+# Token + quality pacing
+
+## Quality bar
+
+Production-grade Lani work. No intentional “cheap wrong” first pass on money, auth, tenant isolation, or iOS glass.
+
+## Month pacing
+
+- Prefer **one clear task per chat**; finish completely (see `job-definition-of-done`) → commit/push → stop.
+- Do **not** open parallel explorers on the same paths.
+- Do **not** auto release-build APKs / full `flutter run` rebuild loops unless verifying the claimed bug or the user asked to publish.
+- Load heavy docs (`DESIGN_PACK`, `server/docs/db.md`) **once per session** when touching that domain — not every turn.
+
+## Surgical context
+
+- Prefer Grep / targeted Read / line ranges over whole-monorepo dumps.
+- Short replies; cite paths. No essay padding.
+
+## Anti-loop
+
+- Same failing action **max 2 times** without new evidence.
+- Same hypothesis **max 2 failed verifies** → new hypothesis or clear blocker report.
+
+## Routing
+
+| Signal | Route |
+|--------|-------|
+| Screenshot / numbered bug | `surgical-debug` / root-cause-debugger |
+| New feature (API/schema) | architect-and-build |
+| UI chrome / theme | lani-design-pack skill |
+| Search only | codebase-scout |
+
+## Verify
+
+Verify against the user’s numbered bug IDs before claiming Fixed. See `job-definition-of-done`.

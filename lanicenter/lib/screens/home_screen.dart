@@ -29,6 +29,7 @@ import 'package:lanicenter/widgets/home/sponsored_section.dart';
 import 'package:lanicenter/widgets/home/stores_section.dart';
 import 'package:lanicenter/widgets/home/suppliers_section.dart';
 import 'package:lanicenter/widgets/home/vertical_switcher.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/product_card.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
@@ -325,46 +326,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       HomeMarketTabX.fromKind(filter.marketKind),
     );
 
+    // Chrome stays OUTSIDE the scroll view. Putting NativeGlass UiKitViews /
+    // Fresnel chips inside a bouncing sliver re-layers them after scroll-down
+    // then scroll-up (market tabs paint over search).
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      // Match shell canvas so leftover viewport never reads as a white band.
       backgroundColor: LaniOcean.canvas,
-      // Shell Column already carves status + dock and zeroes page MediaQuery.
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
-        onRefresh: () async {
-          ref.invalidate(discoveryProvider);
-          ref.invalidate(categoriesProvider);
-          ref.invalidate(dealsProvider);
-          await ref.read(catalogFeedProvider.notifier).refresh();
-          await ref.read(cartProvider.notifier).refresh();
-        },
-        child: CustomScrollView(
-          controller: _scroll,
-          physics: (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
-              ? const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                )
-              : const AlwaysScrollableScrollPhysics(
-                  parent: LaniScrollPhysics(),
-                ),
-          slivers: [
-            SliverToBoxAdapter(
-              child: _homeChrome(
-                vertical: vertical,
-                pad: pad,
-                onVertical: (v) =>
-                    ref.read(appVerticalProvider.notifier).setVertical(v),
-                market: HomeMarketTabX.fromKind(filter.marketKind),
-                itemsLabel: s.tr('home_tab_items'),
-                giftCardsLabel: s.tr('home_tab_gift_cards'),
-                digitalCardsLabel: s.tr('home_tab_digital_cards'),
-                gamesLabel: s.tr('home_tab_games'),
-                onMarket: (tab) =>
-                    ref.read(filterProvider.notifier).setHomeMarketTab(tab),
-              ),
-            ),
-
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _homeChrome(
+            vertical: vertical,
+            pad: pad,
+            onVertical: (v) =>
+                ref.read(appVerticalProvider.notifier).setVertical(v),
+            market: HomeMarketTabX.fromKind(filter.marketKind),
+            itemsLabel: s.tr('home_tab_items'),
+            giftCardsLabel: s.tr('home_tab_gift_cards'),
+            digitalCardsLabel: s.tr('home_tab_digital_cards'),
+            gamesLabel: s.tr('home_tab_games'),
+            onMarket: (tab) =>
+                ref.read(filterProvider.notifier).setHomeMarketTab(tab),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: Theme.of(context).colorScheme.primary,
+              onRefresh: () async {
+                ref.invalidate(discoveryProvider);
+                ref.invalidate(categoriesProvider);
+                ref.invalidate(dealsProvider);
+                await ref.read(catalogFeedProvider.notifier).refresh();
+                await ref.read(cartProvider.notifier).refresh();
+              },
+              child: CustomScrollView(
+                controller: _scroll,
+                physics: (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                    ? const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      )
+                    : const AlwaysScrollableScrollPhysics(
+                        parent: LaniScrollPhysics(),
+                      ),
+                slivers: [
             SliverToBoxAdapter(
               child: LaniFadeRise(
                 delay: const Duration(milliseconds: 35),
@@ -614,9 +617,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
 
             // Shell Column owns the dock — only a breath of end padding.
-            const SliverToBoxAdapter(child: SizedBox(height: 8)),
-          ],
-        ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: 8 + NativeGlassTabBar.contentBottomPadding(context),
+              ),
+            ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

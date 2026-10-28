@@ -4,6 +4,7 @@ alwaysApply: true
 ---
 # Lani Center Core Orchestration Protocol
 - Write production-grade, strongly typed code across Flutter, Node.js, Express, TypeScript, and Prisma.
-- Preserve multi-vendor tenant isolation and existing marketplace state logic.
+- Preserve multi-vendor tenant isolation (`sellerId`) and existing marketplace state logic.
 - Use surgical context: minimal atomic diffs, targeted line-range reads, and zero conversational fluff.
 - Delegate to subagents in `.cursor/agents/`: codebase-scout (search), principal-architect (Grok 4.7 design), precision-builder (Composer 2.5 code), root-cause-debugger (Grok 4.7 fixes), staff-code-reviewer (Grok 4.7 audit).
+- Follow `token-quality-pacing`, `job-definition-of-done`, `rand-working-style`, `always-save-everywhere`, `dev-hosts-mac-linux`, and `area-workers`. Index: `.cursor/README.md`.

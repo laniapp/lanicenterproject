@@ -6,6 +6,7 @@ import 'package:lanicenter/models/home_shop_tab.dart';
 export 'package:lanicenter/models/home_shop_tab.dart';
 
 /// iBazzar-style market-kind filter pills (Items / Gift / Digital / Games).
+/// [LaniFilterChip] already hosts Apple glass when the gate allows — do not wrap.
 class HomeMarketTabs extends StatelessWidget {
   const HomeMarketTabs({
     super.key,

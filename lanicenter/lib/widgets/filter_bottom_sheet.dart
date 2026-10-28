@@ -12,7 +12,9 @@ import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/models/product_filter.dart';
 import 'package:lanicenter/providers/app_providers.dart';
-Future<void> showFilterBottomSheet(BuildContext context) {
+import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
+
+Future<void> showFilterBottomSheet(BuildContext context) async {
   // Capture route while we are still under GoRouter — the sheet modal
   // context often cannot resolve [GoRouterState.of].
   String loc = '/browse';
@@ -23,6 +25,10 @@ Future<void> showFilterBottomSheet(BuildContext context) {
       loc = GoRouter.of(context).routeInformationProvider.value.uri.path;
     } catch (_) {}
   }
+  if (LiquidGlassChannel.isIos) {
+    await LiquidGlassChannel.preferGlassSheetChrome();
+  }
+  if (!context.mounted) return;
   return showLaniSheet(
     context: context,
     mainAxisMaxRatio: 0.92,
@@ -319,19 +325,20 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Directionality(
-                    // RangeSlider thumb math is LTR; keep values correct in RTL UI.
-                    textDirection: TextDirection.ltr,
-                    child: LaniRangeSlider(
-                      values: _price,
-                      min: 0,
-                      max: _priceMax,
-                      divisions: 40,
-                      labels: RangeLabels(
-                        Money.display(_price.start, tight: true),
-                        Money.display(_price.end, tight: true),
+                  // Absorb vertical sheet-dismiss gestures so both thumbs stay live.
+                  NotificationListener<ScrollNotification>(
+                    onNotification: (_) => true,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (_) {},
+                        child: _DualPriceSlider(
+                          values: _price,
+                          max: _priceMax,
+                          onChanged: _setPrice,
+                        ),
                       ),
-                      onChanged: (v) => _setPrice(v),
                     ),
                   ),
                   Text(
@@ -643,6 +650,78 @@ class _PriceField extends StatelessWidget {
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       textInputAction: TextInputAction.done,
       onSubmitted: onSubmitted,
+    );
+  }
+}
+
+/// White elevated thumbs on the blue track — both ends stay visible + tappable.
+/// Sheet dismiss is grabber-only so vertical drag never steals the end thumb.
+class _DualPriceSlider extends StatelessWidget {
+  const _DualPriceSlider({
+    required this.values,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final RangeValues values;
+  final double max;
+  final ValueChanged<RangeValues> onChanged;
+
+  static const double _minSpan = 1000;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brand = scheme.primary;
+    return SizedBox(
+      height: 52,
+      child: SliderTheme(
+        data: SliderTheme.of(context).copyWith(
+          trackHeight: 6,
+          activeTrackColor: brand,
+          inactiveTrackColor: scheme.secondaryContainer,
+          thumbColor: Colors.white,
+          overlappingShapeStrokeColor: brand,
+          overlayColor: brand.withValues(alpha: 0.16),
+          rangeThumbShape: const RoundRangeSliderThumbShape(
+            enabledThumbRadius: 13,
+            elevation: 3,
+            pressedElevation: 6,
+          ),
+          overlayShape: const RoundSliderOverlayShape(overlayRadius: 24),
+          rangeTrackShape: const RoundedRectRangeSliderTrackShape(),
+          showValueIndicator: ShowValueIndicator.onDrag,
+          valueIndicatorColor: scheme.inverseSurface,
+          valueIndicatorTextStyle: TextStyle(
+            color: scheme.onInverseSurface,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+          ),
+          padding: EdgeInsets.zero,
+        ),
+        child: RangeSlider(
+          values: values,
+          min: 0,
+          max: max,
+          divisions: 200,
+          labels: RangeLabels(
+            Money.display(values.start, tight: true),
+            Money.display(values.end, tight: true),
+          ),
+          onChanged: (v) {
+            var start = v.start;
+            var end = v.end;
+            if (end - start < _minSpan) {
+              if ((start - values.start).abs() >= (end - values.end).abs()) {
+                start = (end - _minSpan).clamp(0, max);
+              } else {
+                end = (start + _minSpan).clamp(0, max);
+              }
+            }
+            onChanged(RangeValues(start, end));
+          },
+        ),
+      ),
     );
   }
 }

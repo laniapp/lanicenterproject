@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/media_url.dart';
 import 'package:lanicenter/core/utils/network_image_headers.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
@@ -48,14 +49,13 @@ class ProductCard extends ConsumerWidget {
     final canAdd =
         onAddToCart != null && product.inStock && product.isAvailable;
 
-    final glassCard = LaniAppleGlass.paneAllowed(context);
+    // Product tiles stay solid M3/Lani — glass panes are chrome-only and look
+    // inconsistent next to compact rails / sponsored heroes.
     final image = Stack(
       fit: StackFit.expand,
       children: [
         ColoredBox(
-          color: glassCard
-              ? Colors.transparent
-              : Theme.of(context).colorScheme.surfaceContainerLowest,
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
           child: Padding(
             padding: EdgeInsets.all(compact ? 6 : 10),
             child: ClipRRect(
@@ -207,27 +207,17 @@ class ProductCard extends ConsumerWidget {
             ],
           );
     final scheme = Theme.of(context).colorScheme;
-    // iOS 26+: the card is the glass. Android keeps the opaque M3 card.
-    final Widget chrome = glassCard
-        ? LaniAppleGlassPane(
-            borderRadius: radius,
-            child: ClipRRect(
-              borderRadius: radius,
-              clipBehavior: Clip.antiAlias,
-              child: column,
-            ),
-          )
-        : DecoratedBox(
-            decoration: LaniSurfaces.cardM3(scheme),
-            child: ClipRRect(
-              borderRadius: radius,
-              clipBehavior: Clip.antiAlias,
-              child: ColoredBox(
-                color: scheme.surfaceContainerLowest,
-                child: column,
-              ),
-            ),
-          );
+    final Widget chrome = DecoratedBox(
+      decoration: LaniSurfaces.cardM3(scheme),
+      child: ClipRRect(
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: ColoredBox(
+          color: scheme.surfaceContainerLowest,
+          child: column,
+        ),
+      ),
+    );
 
     return Semantics(
       button: true,
@@ -241,11 +231,26 @@ class ProductCard extends ConsumerWidget {
   }
 
   Widget _buildImage() {
-    final src = product.image;
+    final raw = (product.image ?? '').trim().isNotEmpty
+        ? product.image
+        : (product.images.isNotEmpty ? product.images.first : null);
+    final src = resolveMediaUrl(raw);
     final headers = networkImageHeadersFor(src);
     // Decode near display size — product tiles are ~half screen / 2–3 cols.
     final memW = compact ? 220 : 360;
-    final image = src != null
+    // Soft brand well — not a "broken image" glyph (API demo SKUs often
+    // ship with image:null; a slash-camera reads as a client bug).
+    final placeholder = ColoredBox(
+      color: LaniOcean.canvas,
+      child: Center(
+        child: Icon(
+          FLucideIcons.shoppingBag,
+          size: 28,
+          color: LaniOcean.primary.withValues(alpha: 0.28),
+        ),
+      ),
+    );
+    final image = src.isNotEmpty
         ? CachedNetworkImage(
             imageUrl: src,
             httpHeaders: headers.isEmpty ? null : headers,
@@ -258,13 +263,9 @@ class ProductCard extends ConsumerWidget {
             fadeOutDuration: const Duration(milliseconds: 180),
             fadeInCurve: Curves.easeOutCubic,
             placeholder: (_, _) => const ShimmerBox(height: double.infinity),
-            errorWidget: (_, _, _) => Center(
-              child: Icon(FLucideIcons.imageOff, color: LaniColors.textMuted),
-            ),
+            errorWidget: (_, _, _) => placeholder,
           )
-        : Center(
-            child: Icon(FLucideIcons.imageOff, color: LaniColors.textMuted),
-          );
+        : placeholder;
     if (!enableHero) return image;
     return LaniHero(tag: laniProductHeroTag(product.id), child: image);
   }

@@ -446,30 +446,31 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         padding: EdgeInsets.zero,
         viewPadding: EdgeInsets.zero,
       );
-      final columnShell = ColoredBox(
-        color: LaniOcean.canvas,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(height: topInset),
-            Expanded(
-              child: MediaQuery(
-                data: pageMedia,
-                child: body,
-              ),
-            ),
-            SizedBox(height: LaniFabNav.dockGap),
-            tabBar,
-          ],
-        ),
-      );
-      // Scroll-to-top floats above the dock.
+      // Dock: iOS 26+ = SwiftUI Liquid Glass overlay; Android = M3 NavigationBar.
       shell = Stack(
         fit: StackFit.expand,
         children: [
-          columnShell,
-          // Mount only when visible — ghost opacity still painted a white
-          // “tray” strip above the dock on Honor.
+          ColoredBox(
+            color: LaniOcean.canvas,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: topInset),
+                Expanded(
+                  child: MediaQuery(
+                    data: pageMedia,
+                    child: body,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: tabBar,
+          ),
           if (showScrollTop)
             Positioned(
               bottom: scrollTopBottom,

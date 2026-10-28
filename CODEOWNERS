@@ -1,0 +1,18 @@
+# Path owners for Lani Center area isolation.
+# Owner GitHub user: @lanicenter
+# CODEOWNERS review rules need GitHub Pro (or public repo) for private branch protection.
+
+* @lanicenter
+
+/server/ @lanicenter
+/lanicenter/ @lanicenter
+/lanicenter_supplier/ @lanicenter
+/lanicenter_admin/ @lanicenter
+/lanicenter_pos/ @lanicenter
+/packages/lani_pos/ @lanicenter
+/packages/lani_design/ @lanicenter
+/lanicenter_support/ @lanicenter
+/.cursor/ @lanicenter
+/docs/AREA_WORKERS.md @lanicenter
+/docs/OWNER_MEMBER_CONTROL.md @lanicenter
+/docs/WORKER_ACCOUNT_LOCKDOWN.md @lanicenter

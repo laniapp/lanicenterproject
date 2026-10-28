@@ -15,6 +15,7 @@ class Telemetry {
   Dio? _dio;
   bool _busy = false;
   final _queue = <Map<String, dynamic>>[];
+  Timer? _flushTimer;
 
   void attachDio(Dio dio) => _dio = dio;
 
@@ -84,7 +85,16 @@ class Telemetry {
     }
     _queue.add(payload);
     if (_queue.length > 40) _queue.removeAt(0);
-    await _flush();
+    // Debounce flushes — avoid a POST per UI event (hurts scroll + rate limits).
+    _flushTimer?.cancel();
+    final urgent = payload['kind'] == 'crash';
+    if (urgent) {
+      await _flush();
+      return;
+    }
+    _flushTimer = Timer(const Duration(milliseconds: 750), () {
+      unawaited(_flush());
+    });
   }
 
   Future<void> _flush() async {

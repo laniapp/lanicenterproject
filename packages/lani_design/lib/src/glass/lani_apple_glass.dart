@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fresnel/fresnel.dart';
+import 'package:lani_design/src/glass/lani_impeller_glass_gate.dart';
 import 'package:lani_design/src/surfaces.dart';
 import 'package:lani_design/src/tokens.dart';
 
@@ -17,6 +18,8 @@ abstract final class LaniAppleGlass {
   static bool get useOpticalGlass {
     if (kIsWeb) return false;
     if (defaultTargetPlatform == TargetPlatform.iOS) {
+      // Prefer Runner override (native SwiftUI glass) then Fresnel.
+      if (LaniImpellerGlassGate.nativeGlassOverride == true) return true;
       return Fresnel.capabilities.hasNativeGlass;
     }
     return false;
@@ -118,6 +121,7 @@ class LaniAppleGlassPane extends StatelessWidget {
     this.tint,
     this.padding,
     this.interactive = false,
+    this.circle = false,
   });
 
   final Widget child;
@@ -125,6 +129,9 @@ class LaniAppleGlassPane extends StatelessWidget {
   final Color? tint;
   final EdgeInsetsGeometry? padding;
   final bool interactive;
+
+  /// Use [GlassShape.circle] (SwiftUI category / icon wells).
+  final bool circle;
 
   @override
   Widget build(BuildContext context) {
@@ -134,8 +141,10 @@ class LaniAppleGlassPane extends StatelessWidget {
     // Prefer fresnel GlassSurface — real Apple material on iOS 26+.
     if (optical) {
       final r = radius.topLeft.x;
-      // Capsule for pills / circles. A huge rounded() radius is not a capsule.
-      final shape = r >= 100 ? GlassShape.capsule : GlassShape.rounded(r);
+      // Capsule for pills. Circle for icon wells. Else rounded rect cards.
+      final GlassShape shape = circle
+          ? GlassShape.circle
+          : (r >= 100 ? GlassShape.capsule : GlassShape.rounded(r));
       var glass = Glass.regular;
       if (tint != null) {
         glass = glass.tinted(tint!.withValues(alpha: 0.20));
@@ -146,7 +155,8 @@ class LaniAppleGlassPane extends StatelessWidget {
         child: RepaintBoundary(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: radius,
+              borderRadius: circle ? null : radius,
+              shape: circle ? BoxShape.circle : BoxShape.rectangle,
               boxShadow: LaniAppleGlass.floatShadow,
             ),
             child: GlassSurface(
@@ -171,7 +181,8 @@ class LaniAppleGlassPane extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: radius,
+          shape: circle ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: circle ? null : radius,
           boxShadow: LaniSurfaces.elevationSoft,
         ),
         child: padding == null

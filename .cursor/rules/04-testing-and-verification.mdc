@@ -1,8 +1,9 @@
 ---
-description: Lani Center test suites and unit/integration verification
+description: Lani Center test suites and verification aligned with Definition of Done
 globs: ["**/*.test.*", "**/*.spec.*", "**/tests/**", "**/__tests__/**", "**/test/**"]
 alwaysApply: false
 ---
 # Lani Center Testing Standards
-- Test real business logic (cart calculations, multi-vendor split orders, auth guards) rather than mocking everything.
-- Ensure all bug fixes include a regression test.
+- Prefer real business logic tests (cart, multi-vendor splits, auth guards) over hollow mocks.
+- Bug fixes should include a regression check when practical.
+- Before claiming done, run the verify step for the job type in `job-definition-of-done` / playbook DoD (UI IDs, analyze, API tenant safety — not inventing full E2E every turn).

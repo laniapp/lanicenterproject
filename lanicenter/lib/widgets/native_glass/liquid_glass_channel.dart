@@ -10,8 +10,50 @@ abstract final class LiquidGlassChannel {
 
   static bool? _cachedAvailable;
   static bool? _cachedSdk;
+  static ValueChanged<int>? _tabSelectHandler;
+  static bool _tabHandlerBound = false;
 
   static bool get isIos => !kIsWeb && Platform.isIOS;
+
+  /// Native overlay dock → Flutter route changes.
+  static void bindTabSelectHandler(ValueChanged<int>? handler) {
+    _tabSelectHandler = handler;
+    if (_tabHandlerBound || !isIos) return;
+    _tabHandlerBound = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onTabSelect') {
+        final args = call.arguments;
+        int? index;
+        if (args is Map) {
+          final raw = args['index'];
+          if (raw is int) index = raw;
+          if (raw is num) index = raw.toInt();
+        }
+        if (index != null) _tabSelectHandler?.call(index);
+      }
+    });
+  }
+
+  static Future<void> showTabBarOverlay(Map<String, Object?> params) async {
+    if (!isIos) return;
+    try {
+      await _channel.invokeMethod<void>('showTabBarOverlay', params);
+    } catch (_) {}
+  }
+
+  static Future<void> updateTabBarOverlay(Map<String, Object?> params) async {
+    if (!isIos) return;
+    try {
+      await _channel.invokeMethod<void>('updateTabBarOverlay', params);
+    } catch (_) {}
+  }
+
+  static Future<void> hideTabBarOverlay() async {
+    if (!isIos) return;
+    try {
+      await _channel.invokeMethod<void>('hideTabBarOverlay');
+    } catch (_) {}
+  }
 
   /// Real Apple Liquid Glass is available (iOS 26+ and Xcode 26 SDK build).
   static Future<bool> isLiquidGlassAvailable() async {

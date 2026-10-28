@@ -1,16 +1,19 @@
 # Dev hosts + area branches (Lani Center)
 
-How to work across Linux, Mac, and Windows without mixing commits or puppeting the Simulator from a remote agent.
+How to work across **randa-mac** (main developer laptop) and **Linux** (server) without mixing commits or driving the wrong machine.
+
+Canonical agent guide: [`RAND_AGENT_PLAYBOOK.md`](RAND_AGENT_PLAYBOOK.md).
 
 ## Machines
 
 | Machine | Role |
 |---------|------|
+| **Mac** (`randa-mac`) | **Main developer laptop** — Cursor, source, Flutter apps, iOS Simulator / Xcode, commit/push |
 | **Linux** (`lanicenter`) | API, Prisma, DB, Cloudflare tunnel, release *storage* under `server/public/.../releases/` |
-| **Mac** (`randa-mac`) | iOS Simulator / Xcode; buyer UI day-to-day |
-| **Windows PC** (`randa-pc`) | Android/Windows builds and publish into Linux releases |
 
-**Rule:** the agent that edits Flutter for a platform must run on a machine that can build/run that platform. Do not edit buyer iOS on Linux and drive Mac Terminal via Computer Use for the inner loop.
+**Retired:** Windows PC / Raman (`randa-pc`, `D:\lanicenterproject`) — archive only: [`PC_MIGRATION.md`](PC_MIGRATION.md). Do not sync or require for normal work.
+
+**Rule:** the agent that edits Flutter for a platform must run on a machine that can build/run that platform. Do not edit buyer iOS on Linux and puppet the Mac Simulator from a remote Linux agent.
 
 ## Area branches
 
@@ -20,17 +23,20 @@ How to work across Linux, Mac, and Windows without mixing commits or puppeting t
 |--------|-----------|--------------|
 | `area/server` | `server/**` | Linux |
 | `area/buyer` | `lanicenter/**` | Mac |
-| `area/supplier` | `lanicenter_supplier/**` | PC / Mac |
-| `area/admin` | `lanicenter_admin/**` | PC / Mac |
-| `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | PC |
-| `area/design` | `packages/lani_design/**` | whoever is theming; merge before app areas if shared |
+| `area/supplier` | `lanicenter_supplier/**` | Mac |
+| `area/admin` | `lanicenter_admin/**` | Mac |
+| `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | Mac |
+| `area/design` | `packages/lani_design/**` | Mac (merge before app areas if shared) |
+| `area/support` | `lanicenter_support/**` | Mac |
+
+**Meta / agent-ops:** `.cursor/**` and control docs are **owner-only** — see [`AREA_WORKERS.md`](AREA_WORKERS.md) and [`OWNER_MEMBER_CONTROL.md`](OWNER_MEMBER_CONTROL.md).
 
 **Who works on what:** edit the roster in [`AREA_WORKERS.md`](AREA_WORKERS.md). Run `./scripts/area-workers.sh` to print branches + claims. Do not keep long-lived `cursor/*` branches.
 
 ### Rules
 
-1. One AI chat / one person → **one area branch** at a time (must match a claimed row in `AREA_WORKERS.md`).
-2. Do not edit outside that area’s paths on that branch.
+1. One AI chat / one person → **one area branch** at a time (must match a claimed row in `AREA_WORKERS.md`), except meta/agent-ops paths.
+2. Do not edit outside that area’s paths on that branch (app/server code).
 3. When a slice is done: open a PR **area → `main`**, then refresh other area branches from `main` (`git checkout area/X && git merge origin/main` or recreate from `main`).
 4. Optional topic branches later: `area/buyer/fix-glass`.
 5. Never force-push `main`. Prefer small PRs over mega “fix everything” commits.
@@ -42,7 +48,7 @@ How to work across Linux, Mac, and Windows without mixing commits or puppeting t
 - One AI chat owns one branch; new task → new chat → (usually) same area branch or a short topic branch off it.
 - Ban prompts that span API + Flutter + publish + Simulator while another person is mid-work.
 
-## Mac handoff (buyer / iOS)
+## Mac (main laptop — buyer / iOS / Flutter)
 
 ### Sync latest from GitHub
 
@@ -66,7 +72,7 @@ git checkout area/buyer
 
 ### Cursor on Mac
 
-1. **File → Open** the Mac local folder (workspace root = Mac paths). Do **not** use the Linux `remote-machine` workspace for iOS UI.
+1. **File → Open** the Mac local folder (workspace root = Mac paths).
 2. Start a **new chat**. Example first message:
 
    > Workspace is Mac local `area/buyer`. Only edit `lanicenter/**` (ask before `packages/lani_design`). Run on iPhone 18 Pro Simulator. API is on Linux — do not redeploy server unless I ask.
@@ -92,9 +98,9 @@ git merge origin/main   # or reset --hard when intentionally aligning
 
 Do not start `flutter run` for iOS from a Linux agent chat.
 
-## Windows PC (ship)
+## Release builds (randa-mac, explicit ask)
 
-Follow [PC_MIGRATION.md](PC_MIGRATION.md). Build/publish APKs and desktop installers there; copy artifacts into Linux release paths.
+Do **not** auto-build APKs. Only when the user explicitly asks: follow `no-auto-flutter-builds` and the publish-*.mdc rules. Artifacts land under `server/public/.../releases/`. Linux serves those paths; operators deploy artifacts as needed — do not invent Raman/Windows sync.
 
 ## Sync habit
 

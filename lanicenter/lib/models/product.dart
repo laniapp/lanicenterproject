@@ -420,14 +420,34 @@ class Product {
   }
 
   factory Product.fromJson(Map<String, dynamic> json) {
-    final imagesRaw = json['images'];
     final images = <String>[];
-    if (imagesRaw is List) {
-      for (final i in imagesRaw) {
-        if (i != null && i.toString().isNotEmpty) images.add(i.toString());
+    void pushImage(dynamic raw) {
+      final u = _mediaUrlFromJson(raw);
+      if (u != null && u.isNotEmpty && !images.contains(u)) images.add(u);
+    }
+
+    for (final key in const [
+      'images',
+      'media',
+      'photos',
+      'gallery',
+      'imageUrls',
+    ]) {
+      final raw = json[key];
+      if (raw is List) {
+        for (final i in raw) {
+          pushImage(i);
+        }
+      } else {
+        pushImage(raw);
       }
     }
-    final image = json['image']?.toString();
+    final image = _mediaUrlFromJson(json['image']) ??
+        _mediaUrlFromJson(json['thumbnail']) ??
+        _mediaUrlFromJson(json['thumb']) ??
+        _mediaUrlFromJson(json['coverImage']) ??
+        _mediaUrlFromJson(json['primaryImage']) ??
+        _mediaUrlFromJson(json['mainImage']);
     if (image != null && image.isNotEmpty && !images.contains(image)) {
       images.insert(0, image);
     }
@@ -464,6 +484,12 @@ class Product {
         }
       }
     }
+    // SPU gallery empty → lift variant / color thumbnails so cards aren't blank.
+    if (images.isEmpty) {
+      for (final v in variants) {
+        pushImage(v.imageUrl);
+      }
+    }
 
     final colorOptions = <ProductColorOption>[];
     final colorsRaw = json['colorOptions'];
@@ -474,6 +500,11 @@ class Product {
             ProductColorOption.fromJson(Map<String, dynamic>.from(c)),
           );
         }
+      }
+    }
+    if (images.isEmpty) {
+      for (final c in colorOptions) {
+        pushImage(c.imageUrl);
       }
     }
 
@@ -736,6 +767,57 @@ class Product {
     'fulfillmentMode': fulfillmentMode,
     'sourceStore': sourceStore,
   };
+
+  /// Accept string URLs or `{url|src|path|image|imageUrl: ...}` maps from API.
+  static String? _mediaUrlFromJson(dynamic v) {
+    if (v == null) return null;
+    if (v is String) {
+      final s = v.trim();
+      if (s.isEmpty || s == 'null' || s == 'undefined') return null;
+      // Accidental Map.toString() from older clients — recover the url=… bit.
+      if (s.startsWith('{') && s.contains(':')) {
+        final m = RegExp(
+          r'(?:url|src|path|imageUrl|image|href)\s*[:=]\s*([^,}\s]+)',
+          caseSensitive: false,
+        ).firstMatch(s);
+        if (m != null) {
+          final recovered = m.group(1)?.trim().replaceAll(RegExp(r'''["']'''), '');
+          if (recovered != null && recovered.isNotEmpty) return recovered;
+        }
+      }
+      return s;
+    }
+    if (v is Map) {
+      for (final key in const [
+        'url',
+        'src',
+        'path',
+        'image',
+        'imageUrl',
+        'href',
+        'secure_url',
+        'publicUrl',
+        'thumbnail',
+        'thumb',
+        'original',
+      ]) {
+        final raw = v[key];
+        if (raw is String && raw.trim().isNotEmpty) return raw.trim();
+        if (raw is Map) {
+          final nested = _mediaUrlFromJson(raw);
+          if (nested != null) return nested;
+        }
+      }
+    }
+    final s = v.toString().trim();
+    if (s.startsWith('http') ||
+        s.startsWith('/') ||
+        s.startsWith('uploads') ||
+        s.startsWith('media')) {
+      return s;
+    }
+    return null;
+  }
 
   static double _toDouble(dynamic v) {
     if (v is num) return v.toDouble();

@@ -1,8 +1,8 @@
 # Worker account lockdown (Lani Center only)
 
-**Owner account (`rand` / your Cursor login):** full access — do not apply worker lockdown files to it.
+**Owner account (`rand` / your Cursor login on randa-mac):** full access — do not apply worker lockdown files to it. How you invite and operate members: [`OWNER_MEMBER_CONTROL.md`](OWNER_MEMBER_CONTROL.md).
 
-**Worker account:** locked to Lani Center job only, assigned via [`AREA_WORKERS.md`](AREA_WORKERS.md), runs on the shared iOS Simulator when on Mac.
+**Worker account:** locked to Lani Center job only, assigned via [`AREA_WORKERS.md`](AREA_WORKERS.md). Test member email: `rand.bahadinpsn@gmail.com` (worker, not owner).
 
 ## What Cursor can and cannot do
 
@@ -51,7 +51,9 @@ cp docs/worker-account/hooks/*.sh ~/.cursor/hooks/
 chmod +x ~/.cursor/hooks/*.sh
 # Force worker mode for hooks that also exist in the repo:
 echo 'export LANI_WORKER=1' >> ~/.zshrc
-echo 'export LANI_AREA=buyer'   # or server|supplier|admin|pos|design
+echo 'export LANI_AREA=support'   # or buyer|server|supplier|admin|pos|design — must match roster
+# Also install git path guard inside the clone:
+# ./scripts/install-area-git-hooks.sh
 ```
 
 ### 3. GitHub: one repo only

@@ -1154,45 +1154,90 @@ class LaniTextField extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-        DecoratedBox(
-          decoration: BoxDecoration(
-            // Neutral recessed fill — never brand-tinted pink/teal from seed.
-            color: enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled,
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 16 : 999),
-            boxShadow: LaniSurfaces.elevationSoft,
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 16 : 999),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-              child: Row(
-                crossAxisAlignment: maxLines > 1
-                    ? CrossAxisAlignment.start
-                    : CrossAxisAlignment.center,
-                children: [
-                  if (prefix != null) ...[
-                    IconTheme(
-                      data: const IconThemeData(
-                        size: 20,
-                        color: LaniOcean.muted,
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.only(top: maxLines > 1 ? 12 : 0),
-                        child: prefix!,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(child: field),
-                  if (suffix != null) ...[const SizedBox(width: 8), suffix!],
-                ],
-              ),
-            ),
+        _LaniFieldChrome(
+          enabled: enabled,
+          multiline: maxLines > 1,
+          child: Row(
+            crossAxisAlignment: maxLines > 1
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            children: [
+              if (prefix != null) ...[
+                IconTheme(
+                  data: const IconThemeData(
+                    size: 20,
+                    color: LaniOcean.muted,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.only(top: maxLines > 1 ? 12 : 0),
+                    child: prefix!,
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(child: field),
+              if (suffix != null) ...[const SizedBox(width: 8), suffix!],
+            ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// iOS 26+: Liquid Glass field capsule. Android / older iOS: solid Ocean fill.
+class _LaniFieldChrome extends StatelessWidget {
+  const _LaniFieldChrome({
+    required this.child,
+    required this.enabled,
+    required this.multiline,
+  });
+
+  final Widget child;
+  final bool enabled;
+  final bool multiline;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(multiline ? 16 : 999);
+    final padded = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      child: child,
+    );
+    if (LaniAppleGlass.paneAllowed(context) && enabled) {
+      return LaniAppleGlassPane(
+        borderRadius: radius,
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: padded,
+        ),
+      );
+    }
+    // Nested in a glass sheet (or optical unavailable): translucent inset so
+    // fields still read as liquid glass, not flat gray capsules.
+    final Color fill;
+    if (LaniAppleGlass.useOpticalGlass && enabled) {
+      fill = Colors.white.withValues(alpha: 0.55);
+    } else {
+      fill = enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled;
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: radius,
+        border: LaniAppleGlass.useOpticalGlass
+            ? Border.all(color: Colors.white.withValues(alpha: 0.65))
+            : null,
+        boxShadow: LaniSurfaces.elevationSoft,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: padded,
+      ),
     );
   }
 }

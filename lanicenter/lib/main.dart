@@ -29,17 +29,31 @@ import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/buyer_desktop_chrome.dart';
 import 'package:lanicenter/widgets/lani_system_back.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
+import 'package:lanicenter/core/io_compat.dart';
 
 Future<void> main() async {
   await runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
-      // Real Apple Liquid Glass on iOS 26+ only (fresnel / native UiKitView).
-      // Android: solid Lani design — no Impeller "fake liquid glass" wrap.
+      // Platform chrome:
+      // - Android: Material 3 + Lani Ocean only (no glass packages).
+      // - iOS 26+: SwiftUI Liquid Glass via UiKitView (Runner probe below).
       await Fresnel.ensureInitialized();
-      // Image decode budget — enough for smooth grids, not so high it thrashs RAM.
-      PaintingBinding.instance.imageCache.maximumSize = 160;
-      PaintingBinding.instance.imageCache.maximumSizeBytes = 96 << 20; // 96 MB
+      if (!kIsWeb && Platform.isIOS) {
+        final native = await LiquidGlassChannel.isLiquidGlassAvailable();
+        LaniImpellerGlassGate.nativeGlassOverride =
+            native || Fresnel.capabilities.hasNativeGlass;
+      }
+      // Image decode budget — release gets a larger cache for smooth grids.
+      // Debug stays smaller so hot-reload machines do not thrash RAM.
+      if (kReleaseMode) {
+        PaintingBinding.instance.imageCache.maximumSize = 280;
+        PaintingBinding.instance.imageCache.maximumSizeBytes = 160 << 20; // 160 MB
+      } else {
+        PaintingBinding.instance.imageCache.maximumSize = 160;
+        PaintingBinding.instance.imageCache.maximumSizeBytes = 96 << 20; // 96 MB
+      }
       // Clean URLs on lanicenter.com (/product/123 instead of /#/product/123).
       usePathUrlStrategy();
       // Public hosts only. `.env` is gitignored and is not an asset.
@@ -74,9 +88,9 @@ Future<void> main() async {
         print('[Lani] API_BASE=${ApiConstants.baseUrl}');
         // ignore: avoid_print
         print(
-          '[Lani] glass=${LaniLiquidGlassGate.debugLabel} '
+          '[Lani] chrome=${LaniLiquidGlassGate.useRealAppleGlass ? 'ios-swiftui-native' : LaniLiquidGlassGate.debugLabel} '
           'fresnelNative=${Fresnel.capabilities.hasNativeGlass} '
-          'impeller=${Fresnel.capabilities.hasImpeller}',
+          'nativeOverride=${LaniImpellerGlassGate.nativeGlassOverride}',
         );
       }
       unawaited(PushBootstrap.instance.init());
@@ -292,15 +306,12 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
               ),
             ),
           );
-          // iOS 26+: fresnel still hosts native Apple glass for other chrome.
+          // iOS only: Fresnel scope for optional optical panes (not the dock —
+          // dock is SwiftUI UiKitView). Android never enters this branch.
           if (LaniLiquidGlassGate.useRealAppleGlass) {
             body = FresnelScope(
               path: GlassRenderPath.auto,
-              theme: FresnelThemeData.light().copyWith(
-                blurSigma: 18,
-                thickness: 0.75,
-                refraction: 1.5,
-              ),
+              theme: FresnelThemeData.light(),
               child: body,
             );
           }
