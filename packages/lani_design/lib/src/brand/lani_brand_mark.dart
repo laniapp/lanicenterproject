@@ -29,6 +29,7 @@ class LaniBrandMark extends StatelessWidget {
         LaniAppBrand.supplier => LaniSupplier.primary,
         LaniAppBrand.staff => LaniStaff.primary,
         LaniAppBrand.pos => LaniPos.primary,
+        LaniAppBrand.support => LaniSupport.primary,
       };
     }
     return LaniBrandTokens.primary;

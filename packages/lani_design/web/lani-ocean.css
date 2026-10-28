@@ -32,12 +32,25 @@
   --lani-danger: #dc2626;
   --lani-info: #1d4ed8;
 
-  /* Rail / dark */
+  /* Rail / dark (full semantic set — Lani Design v2) */
   --lani-rail-bg: #0f172a;
   --lani-rail-text: #f1f5f9;
   --lani-dark-canvas: #0b1220;
   --lani-dark-surface: #111827;
+  --lani-dark-surface2: #1a2332;
   --lani-dark-line: #1f2937;
+  --lani-dark-line-strong: #374151;
+  --lani-dark-ink: #f8fafc;
+  --lani-dark-ink2: #e2e8f0;
+  --lani-dark-muted: #94a3b8;
+  --lani-dark-field: #1f2937;
+  --lani-dark-primary-soft: #1e3a5f;
+
+  /* Multi-app brands */
+  --lani-supplier-primary: #0f766e;
+  --lani-staff-primary: #e11d48;
+  --lani-pos-primary: #4f46e5;
+  --lani-support-primary: #0369a1;
 
   /* Layout */
   --lani-radius-sm: 8px;
@@ -65,6 +78,24 @@
   --tb-text-primary: var(--lani-ink);
   --tb-text-secondary: var(--lani-muted);
   --tb-border-color: var(--lani-line);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lani-canvas: var(--lani-dark-canvas);
+    --lani-surface: var(--lani-dark-surface);
+    --lani-surface2: var(--lani-dark-surface2);
+    --lani-ink: var(--lani-dark-ink);
+    --lani-ink2: var(--lani-dark-ink2);
+    --lani-muted: var(--lani-dark-muted);
+    --lani-line: var(--lani-dark-line);
+    --lani-line-strong: var(--lani-dark-line-strong);
+    --tb-body-bg: var(--lani-dark-canvas);
+    --tb-card-bg: var(--lani-dark-surface);
+    --tb-text-primary: var(--lani-dark-ink);
+    --tb-text-secondary: var(--lani-dark-muted);
+    --tb-border-color: var(--lani-dark-line);
+  }
 }
 
 /* —— Buttons (buyer kit) —— */

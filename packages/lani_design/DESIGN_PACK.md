@@ -1,17 +1,20 @@
-# Lani Design Pack
+# Lani Design Pack (v2 / 3.0.0)
 
-**Source of truth:** buyer app (`lanicenter/`) visual language, extracted into `package:lani_design`.
+**Visual SoT:** [Lani New Design Replace](https://www.figma.com/design/vlhOGD46CUaDuyAWTWLXSK/Lani-New-Design-Replace).  
+**Code SoT:** `package:lani_design` **3.0.0**. See [`DESIGN_V2.md`](DESIGN_V2.md) for the full contract.
 
-Use this pack for **every** Lani Center surface: buyer, supplier, admin, Flutter, and web chrome.
+Use this pack for **every** Lani surface: buyer, supplier, admin, POS, support, Flutter, and web chrome.
 
 | Item | Path |
 |------|------|
-| Flutter package | [`packages/lani_design`](.) |
-| Figma library | [Lani Design System](https://www.figma.com/design/WFrwLxfL9iIOJw94cRCrX1) (Cover · Color · Space · Type · Kit · Desktop Chrome) |
-| Ocean tokens (DTCG) | [`design/tokens.ocean.json`](design/tokens.ocean.json) |
-| Web CSS variables | [`web/lani-ocean.css`](web/lani-ocean.css) |
-| New Flutter app wiring | [`templates/flutter_app_bootstrap.md`](templates/flutter_app_bootstrap.md) |
-| Cursor agent skill | [`.cursor/skills/lani-design-pack/SKILL.md`](../../.cursor/skills/lani-design-pack/SKILL.md) |
+| Flutter package | [`packages/lani_design`](.) · version **3.0.0** |
+| Figma library | [Lani New Design Replace](https://www.figma.com/design/vlhOGD46CUaDuyAWTWLXSK/Lani-New-Design-Replace) |
+| Tokens (DTCG) | [`design/tokens.ocean.json`](design/tokens.ocean.json) |
+| Web CSS | [`web/lani-ocean.css`](web/lani-ocean.css) |
+| Platform policy | `LaniPlatformChrome` |
+| Kill-list | [`tool/kill_list_chrome.sh`](tool/kill_list_chrome.sh) |
+| Bootstrap | [`templates/flutter_app_bootstrap.md`](templates/flutter_app_bootstrap.md) |
+| Agent skill | [`.cursor/skills/lani-design-pack/SKILL.md`](../../.cursor/skills/lani-design-pack/SKILL.md) |
 
 ---
 
@@ -19,23 +22,19 @@ Use this pack for **every** Lani Center surface: buyer, supplier, admin, Flutter
 
 Shared neutrals + Forui chrome; **primary brand color differs by app**:
 
-| App | Primary | Notes |
-|-----|---------|--------|
-| **Buyer** (`lanicenter`) | `#2563EB` Ocean | Customer L logo |
-| **Supplier** (`lanicenter_supplier`) | `#0F766E` emerald/teal | Seller green (launcher match) |
-| **Staff / admin** (`lanicenter_admin`) | `#E11D48` dynamic rose | Not Ocean, not indigo/purple |
+| App | `LaniAppBrand` | Primary | Notes |
+|-----|----------------|---------|--------|
+| Buyer | `buyer` | `#2563EB` Ocean | Customer L logo |
+| Supplier | `supplier` | `#0F766E` emerald | Seller green |
+| Staff / admin | `staff` | `#E11D48` rose | Not Ocean |
+| POS | `pos` | `#4F46E5` indigo | Cashier (allowed for POS only) |
+| Support | `support` | `#0369A1` slate blue | Support desk |
 
 Each app passes `LaniAppBrand` into `LaniAppShell` + `LaniTheme.ofBrightness(..., brand: ...)`.
 
-| Token | Buyer | Supplier | Admin |
-|-------|-------|----------|-------|
-| Primary deep / press | `#1D4ED8` / `#1E40AF` | `#0D9488` / `#115E59` | `#BE123C` / `#9F1239` |
-| Soft fills | `#EFF6FF` / `#DBEAFE` | `#F0FDFA` / `#CCFBF1` | `#FFF1F2` / `#FFE4E6` |
-| Accent | `#0EA5E9` sky | `#14B8A6` teal | `#FB7185` rose |
+**Semantic (all apps):** danger `#DC2626`, success `#059669`, warn `#D97706`. Full dark semantics on `LaniOcean.dark*`.
 
-**Semantic (all apps):** danger `#DC2626`, success `#059669`, warn `#D97706`. Ink/canvas/surface shared slate neutrals.
-
-**Forbidden as staff primary:** indigo/purple `#4F46E5`. Product logo marks may differ; **UI chrome** uses the app brand above.
+**Platform:** iOS 26+ real Liquid Glass; Android solid M3 — never fake glass.
 
 ---
 

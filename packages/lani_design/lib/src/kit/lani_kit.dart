@@ -662,7 +662,7 @@ class LaniStatCard extends StatelessWidget {
     );
 
     final card = DecoratedBox(
-      decoration: LaniSurfaces.card(),
+      decoration: LaniSurfaces.card(color: LaniSurfaces.fillOf(context)),
       child: onTap == null
           ? content
           : LaniSpringTap(onTap: onTap, child: content),
@@ -1215,21 +1215,14 @@ class _LaniFieldChrome extends StatelessWidget {
         ),
       );
     }
-    // Nested in a glass sheet (or optical unavailable): translucent inset so
-    // fields still read as liquid glass, not flat gray capsules.
-    final Color fill;
-    if (LaniAppleGlass.useOpticalGlass && enabled) {
-      fill = Colors.white.withValues(alpha: 0.55);
-    } else {
-      fill = enabled ? LaniOcean.fieldFill : LaniOcean.fieldFillDisabled;
-    }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = !enabled
+        ? (dark ? LaniOcean.darkFieldFillDisabled : LaniOcean.fieldFillDisabled)
+        : (dark ? LaniOcean.darkFieldFill : LaniOcean.fieldFill);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fill,
         borderRadius: radius,
-        border: LaniAppleGlass.useOpticalGlass
-            ? Border.all(color: Colors.white.withValues(alpha: 0.65))
-            : null,
         boxShadow: LaniSurfaces.elevationSoft,
       ),
       child: Material(
@@ -1288,7 +1281,7 @@ class LaniQuickAction extends StatelessWidget {
     return LaniTapScale(
       onTap: onTap,
       child: Material(
-        color: LaniOcean.canvas,
+        color: LaniSurfaces.fillOf(context),
         borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
         child: Container(
           constraints: const BoxConstraints(minHeight: 36),

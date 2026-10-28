@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:lani_design/src/glass/lani_apple_glass.dart';
-import 'package:lani_design/src/glass/lani_apple_materials.dart';
 import 'package:lani_design/src/glass/lani_glass.dart';
 import 'package:lani_design/src/kit/lani_apple_components.dart';
 import 'package:lani_design/src/kit/lani_directional_icons.dart';
@@ -204,10 +203,7 @@ class LaniSheetFrame extends StatelessWidget {
   }
 }
 
-/// Sheet fill. iOS 26+ uses one glass pane; Android stays the solid grouped fill.
-///
-/// The glass bleeds past the bottom edge so fresnel's uniform corner radius
-/// does not bite the home-indicator corners of a bottom sheet.
+/// Sheet fill — solid grouped surface (v2). Real iOS jelly = app NativeGlass*.
 class _LaniSheetSurface extends StatelessWidget {
   const _LaniSheetSurface({required this.child});
 
@@ -215,47 +211,13 @@ class _LaniSheetSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!LaniAppleGlass.useOpticalGlass) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: LaniAppleMaterials.secondaryGrouped,
-          borderRadius: LaniGlass.sheetBorderRadius,
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
-        child: child,
-      );
-    }
-    // Glass seat only on the sheet background. Do NOT wrap [child] in
-    // [LaniOpticalGlassScope] — that blocked field/segment panes inside auth
-    // + filter sheets (everything fell back to flat gray fills).
-    return ClipRRect(
-      borderRadius: LaniGlass.sheetBorderRadius,
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          const Positioned.fill(
-            child: LaniOpticalGlassScope(
-              child: LaniAppleGlassPane(
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(LaniGlass.sheetRadius),
-                ),
-                child: SizedBox.expand(),
-              ),
-            ),
-          ),
-          // Soft white veil so nested glass panes have something to sample
-          // and form chrome stays readable over Metal.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ColoredBox(
-                color: Colors.white.withValues(alpha: 0.42),
-              ),
-            ),
-          ),
-          child,
-        ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: LaniSurfaces.fillOf(context),
+        borderRadius: LaniGlass.sheetBorderRadius,
+        boxShadow: LaniSurfaces.elevationSoft,
       ),
+      child: child,
     );
   }
 }
@@ -271,7 +233,10 @@ Widget _laniGroupedSurface(BuildContext context, {required Widget child}) {
   if (LaniAppleGlass.paneAllowed(context)) {
     return LaniAppleGlassPane(borderRadius: radius, child: clipped);
   }
-  return DecoratedBox(decoration: LaniSurfaces.card(), child: clipped);
+  return DecoratedBox(
+    decoration: LaniSurfaces.card(color: LaniSurfaces.raisedOf(context)),
+    child: clipped,
+  );
 }
 
 /// Dense settings/profile cell — Telegram profile cell density.
