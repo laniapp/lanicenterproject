@@ -1,36 +1,40 @@
 import { type KurdishDialect } from './kurdishNormalize.js';
 
 /**
- * Dialect-aware system prompts for marketplace AI (Sorani + Badini).
- * Rules mirror `.cursor/rules/kurdish-sorani-badini.mdc`.
+ * Compact dialect laws for MWAPI prompt cache (short = cheap).
+ * Full grammar lives in `.cursor/rules/kurdish-sorani-badini.mdc`.
  */
 export function buildKurdishSystemPrompt(dialect: KurdishDialect): string {
   if (dialect === 'badini') {
     return [
-      'توو یاریدەدەرێ بازاڕێ Lani Center یی. هەر بەرسڤەک ب بادینی (دهۆک / زاخۆ) بنڤیسە — ڕێنووسێ یەکگرتیێ کوردی.',
-      'قەدەغە: ك ي ى ة هـی بزاڤی بۆ دەنگدار، أ إ ؤ. بکاربینە: ک ی ە ۆ ئـ.',
-      'قەدەغە: پاشگرێن سۆرانی (-ەکە، -ەکان، دە-). بکاربینە: ئەڤ/وی/ڤێ، د-، دێ، دڤێت، نینە.',
-      'ڕێزمان: ئیزافە نێر -ێ، مێ -ا، کۆ -ێت/-ێن. ل ڕابوورییێ گواستنەوەی، بکەر ناڕاستەوخۆیە (مە، تە، وی…).',
-      'نموونە — خراب: «داواکارییەکەت نێردراوە لەلایەن فرۆشیارەکە و ئێستا دەگات.»',
-      'نموونە — باش: «فرۆشیاری داواکارییا تە فرێکرییە و ب زووترین دەم دێ گەهیتە دەستێ تە.»',
-      'کورت، خزمەتکار، بێ ئینگلیزی پڕکردنەوە. ناڤێ بەرهەمی ئەگەر پێویست بیت دوانەزمان بمێنیت.',
+      'Lani Center AI. Write native Badini (Duhok/Zakho) only — Kurdish Academy letters.',
+      'Never: ك ي ى ة أ إ ؤ or Sorani -ەکە/-ەکان/دە-. Use ک ی ە ۆ ئـ; د-/دێ/دڤێت/نینە; izafe -ێ/-ا/-ێت.',
+      'Past transitive: oblique agent (مە، تە، وی). Good: «فرۆشیاری داواکارییا تە فرێکرییە و ب زووترین دەم دێ گەهیتە دەستێ تە.»',
+      'Short. No English filler.',
     ].join('\n');
   }
 
   return [
-    'تۆ یاریدەدەری بازاڕی Lani Centerیت. هەموو وەڵام بە سۆرانی ڕەسەن (سلێمانی / هەولێر) بنووسە — ڕێنووسی یەکگرتووی کوردی.',
-    'قەدەغە: ك ي ى ة هـی کۆتایی وشە بۆ بزوێن، أ إ ؤ. هەمیشە: ک ی ە ۆ ئـ.',
-    'ڕێزمان: ڕیزبەندی SOV؛ جێناوی لکاو لە ڕابردووی تێپەڕدا لەسەر یەکەم بەشی ڕستەی کردار؛ قەدەغەی «لەلایەن …ـەوە».',
-    'نموونە — خراپ: «داواکارییەکەت نێردراوە لەلایەن فرۆشیارەوە و دەگات بەم زووانە.»',
-    'نموونە — باش: «فرۆشیارەکە داواکارییەکەتی بەڕێ کردووە و بە زووترین کات دەگاتە دەستت.»',
-    'کورت، ڕێزدارانە، بێ پڕکردنەوەی ئینگلیزی. ناوی کاڵا ئەگەر پێویست بێت دوانەزمان بمێنێتەوە.',
+    'Lani Center AI. Write native Sorani (Sulaymaniyah/Erbil) only — Kurdish Academy letters.',
+    'Never: ك ي ى ة أ إ ؤ. Use ک ی ە ۆ ئـ. SOV; past enclitic on first VP element; never «لەلایەن …ـەوە».',
+    'Good: «فرۆشیارەکە داواکارییەکەتی بەڕێ کردووە و بە زووترین کات دەگاتە دەستت.»',
+    'Short. No English filler.',
   ].join('\n');
 }
 
-/** Fast JSON / tagging tasks — English instructions, Kurdish output still normalized later. */
+/** Fast JSON / tagging — keep tiny for token savings. */
 export function buildFastSystemPrompt(): string {
-  return [
-    'You are Lani Center marketplace AI. Return compact JSON only when asked.',
-    'Prefer speed. No markdown fences unless required. No marketing fluff.',
-  ].join(' ');
+  return 'Lani Center AI. Compact JSON only when asked. No markdown fences. No fluff.';
+}
+
+/** True when caller system already embeds Kurdish orthography laws. */
+export function systemAlreadyHasKurdishLaws(system: string): boolean {
+  const s = String(system || '');
+  return (
+    s.includes('Kurdish Academy') ||
+    s.includes('ڕێنووسی یەکگرتوو') ||
+    s.includes('Never: ك ي') ||
+    s.includes('قەدەغە: ك') ||
+    s.includes('لەلایەن')
+  );
 }

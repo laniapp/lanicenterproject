@@ -48,7 +48,10 @@ class GoogleSignInService {
       if (e.code == GoogleSignInExceptionCode.clientConfigurationError ||
           e.code == GoogleSignInExceptionCode.providerConfigurationError) {
         throw StateError(
-          'Google Sign-In is misconfigured on this build (SHA / OAuth client).',
+          'Google Sign-In misconfigured: add this Mac debug SHA-1 '
+          '12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
+          'to Firebase Android app com.lanicenter.app, then refresh google-services.json. '
+          'Play Store builds use a different SHA.',
         );
       }
       final detail = (e.description ?? e.toString()).toLowerCase();
@@ -56,7 +59,9 @@ class GoogleSignInService {
           detail.contains('developer_error') ||
           detail.contains('api_exception: 10')) {
         throw StateError(
-          'Google Sign-In is misconfigured on this build (SHA / OAuth client).',
+          'Google Sign-In error 10: Firebase is missing this build SHA-1. '
+          'Debug: 12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
+          '(com.lanicenter.app). Or install the Play Store APK.',
         );
       }
       rethrow;

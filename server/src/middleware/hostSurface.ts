@@ -578,8 +578,12 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
     if (path === '/ntfy' || path.startsWith('/ntfy/')) {
       return next();
     }
+    // Health is always visible so phones/ops can verify API reachability.
+    if (req.method === 'GET' && path === '/api/health') {
+      return next();
+    }
     // App / JSON clients only (Flutter sends Accept: application/json + X-Client).
-    // Bare browser/curl probes — including /api/health — see an empty 404.
+    // Bare browser/curl probes see an empty 404.
     if (path.startsWith('/api/') && !isWebhook && !wantsJson && !xClient && !hasAuth) {
       return hideApiSurface(res);
     }

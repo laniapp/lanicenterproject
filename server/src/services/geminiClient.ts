@@ -9,6 +9,7 @@ import {
 import {
   buildFastSystemPrompt,
   buildKurdishSystemPrompt,
+  systemAlreadyHasKurdishLaws,
 } from './kurdishPrompts.js';
 
 /**
@@ -158,13 +159,21 @@ function assertUsableKey(): void {
   }
 }
 
+let _client: OpenAI | null = null;
+let _clientKey = '';
+let _clientBase = '';
+
 function getClient(): OpenAI {
   assertUsableKey();
   const key = apiKey();
+  const base = baseUrl();
+  if (_client && _clientKey === key && _clientBase === base) return _client;
   const anonymous = key === 'dummy' || key === 'anonymous';
-  return new OpenAI({
+  _clientKey = key;
+  _clientBase = base;
+  _client = new OpenAI({
     apiKey: anonymous ? 'unused' : key,
-    baseURL: baseUrl(),
+    baseURL: base,
     fetch: (async (url: any, init?: any) => {
       const headers = new Headers(init?.headers || {});
       if (anonymous) {
@@ -173,6 +182,7 @@ function getClient(): OpenAI {
       return globalThis.fetch(url, { ...init, headers });
     }) as any,
   });
+  return _client;
 }
 
 function extractJsonObject(raw: string): any | null {
@@ -345,18 +355,23 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
 
   const run = async () => {
     let system = opts.system?.trim() || '';
+    let lawsBlock = '';
     if (!system) {
       system =
         taskType === 'fast'
           ? buildFastSystemPrompt()
           : buildKurdishSystemPrompt(dialect);
-    } else if (taskType === 'kurdish') {
-      // Prepend dialect laws so callers keep domain instructions.
-      system = `${buildKurdishSystemPrompt(dialect)}\n${system}`;
+    } else if (taskType === 'kurdish' && !systemAlreadyHasKurdishLaws(system)) {
+      // Separate cached laws block (MWAPI ephemeral) from task system — cheaper.
+      lawsBlock = buildKurdishSystemPrompt(dialect);
     }
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
+    if (lawsBlock) {
+      messages.push(systemContentForCache(lawsBlock));
+    }
     if (system) {
+      // Task system also cached when stable (shopping prompt is repeated).
       messages.push(systemContentForCache(system));
     }
     for (const m of opts.messages) {
@@ -388,7 +403,7 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
             model: models.join(','),
             taskType,
             dialect,
-            normalizedInput: `${system}\n${userBlob}`,
+            normalizedInput: `${lawsBlock}\n${system}\n${userBlob}`,
           })
         : null;
     if (cacheKey) {
@@ -401,11 +416,12 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
 
     for (let mi = 0; mi < models.length; mi++) {
       const model = models[mi]!;
+      const defaultMax = Number(ENV.AI_MAX_TOKENS_DEFAULT || 280) || 280;
       const body: Record<string, unknown> = {
         model,
         messages,
         temperature: opts.temperature ?? 0.2,
-        max_tokens: opts.maxTokens ?? 400,
+        max_tokens: opts.maxTokens ?? defaultMax,
       };
       if (provider && isG4fStyleEndpoint(baseUrl())) {
         body.provider = provider;

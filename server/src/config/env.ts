@@ -197,6 +197,15 @@ export const ENV = {
   AI_PROMPT_CACHE: String(process.env.AI_PROMPT_CACHE ?? '1').trim(),
   AI_RESPONSE_CACHE: String(process.env.AI_RESPONSE_CACHE ?? '1').trim(),
   /**
+   * Cheap mode: shopping chat skips a second dialect-normalize AI call
+   * (uses local lexicon). Set AI_CHAT_DIALECT_NORMALIZE=1 for cloud normalize.
+   */
+  AI_CHAT_DIALECT_NORMALIZE: String(
+    process.env.AI_CHAT_DIALECT_NORMALIZE ?? '0'
+  ).trim(),
+  /** Cap completion tokens unless caller overrides (saves $). */
+  AI_MAX_TOKENS_DEFAULT: String(process.env.AI_MAX_TOKENS_DEFAULT || '280').trim(),
+  /**
    * Live Gemini query-expand on /ai-search. Default OFF — search uses lexicon + BM25
    * + local embeddings + RRF (fast). Set SEARCH_AI_EXPAND=1 only if you want slow expand.
    */
