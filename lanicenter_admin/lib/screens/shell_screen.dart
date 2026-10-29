@@ -89,6 +89,14 @@ class AdminNav {
           sectionKey: marketplace,
         ),
         AdminNavItem(
+          id: 'kyc_review',
+          path: '/kyc-review',
+          icon: FLucideIcons.idCard,
+          labelKey: 'kyc_review_title',
+          sectionKey: marketplace,
+          anyPermission: const ['kyc.review'],
+        ),
+        AdminNavItem(
           id: 'search',
           path: '/search',
           icon: FLucideIcons.search,

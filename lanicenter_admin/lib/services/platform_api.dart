@@ -1193,6 +1193,51 @@ class PlatformApi {
     );
   }
 
+  Future<List<Map<String, dynamic>>> listKycSellers({
+    String status = 'PENDING_REVIEW',
+  }) async {
+    final res = await _api.dio.get(
+      ApiConstants.platformKycSellers,
+      queryParameters: {'status': status},
+    );
+    final data = Map<String, dynamic>.from(res.data as Map);
+    final list = data['items'] as List? ?? [];
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> getKycSeller(String sellerId) async {
+    final res = await _api.dio.get(ApiConstants.platformKycSeller(sellerId));
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<void> approveKycSeller(String sellerId) async {
+    await _api.dio.post(ApiConstants.platformKycApprove(sellerId));
+  }
+
+  Future<void> rejectKycSeller(
+    String sellerId, {
+    required String rejectionReason,
+    List<String> faultyKinds = const [],
+  }) async {
+    await _api.dio.post(
+      ApiConstants.platformKycReject(sellerId),
+      data: {
+        'rejectionReason': rejectionReason,
+        'faultyKinds': faultyKinds,
+      },
+    );
+  }
+
+  Future<void> suspendKycSeller(String sellerId, {String? reason}) async {
+    await _api.dio.post(
+      ApiConstants.platformKycSuspend(sellerId),
+      data: {'reason': reason ?? 'Suspended by platform'},
+    );
+  }
+
   Future<Map<String, dynamic>> getMonetizationSettings() async {
     final res = await _api.dio.get(ApiConstants.platformMonetizationSettings);
     return Map<String, dynamic>.from(res.data as Map);
