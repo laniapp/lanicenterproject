@@ -27,6 +27,48 @@ class SellerKycSnapshot {
       verificationStatus == 'REJECTED' ||
       verificationStatus == 'DRAFT';
 
+  bool get isSuspended => verificationStatus == 'SUSPENDED';
+
+  List<SellerKycDoc> get rejectedDocs =>
+      documents.where((d) => d.status == 'REJECTED').toList();
+
+  Set<String> get uploadedKinds => {
+        for (final d in documents)
+          if (d.status != 'REJECTED' && d.status != 'SUPERSEDED') d.kind,
+      };
+
+  /// First wizard step index (0-based) that still needs work.
+  int firstIncompleteStep({required Set<String> localUploaded}) {
+    final p = profile;
+    final company = (p?.accountType ?? 'INDIVIDUAL') == 'COMPANY';
+    final kinds = localUploaded.isEmpty ? uploadedKinds : localUploaded;
+    final identityOk = (p?.legalFullName.length ?? 0) >= 5 &&
+        (p?.dateOfBirth ?? '').isNotEmpty &&
+        (p?.phoneE164.length ?? 0) >= 10;
+    if (!identityOk) return 0;
+    final docsOk = RegExp(r'^\d{12}$').hasMatch(p?.nationalIdNumber ?? '') &&
+        kinds.contains('NATIONAL_ID_FRONT') &&
+        kinds.contains('NATIONAL_ID_BACK') &&
+        kinds.contains('RESIDENCE_CARD_FRONT') &&
+        kinds.contains('RESIDENCE_CARD_BACK') &&
+        kinds.contains('SELFIE_WITH_ID') &&
+        (p?.governorate ?? '').isNotEmpty &&
+        (p?.city ?? '').isNotEmpty &&
+        (p?.addressDetail ?? '').isNotEmpty;
+    if (!docsOk) return 1;
+    if (company) {
+      final coOk = (p?.tradeName ?? '').isNotEmpty &&
+          (p?.storeAddress ?? '').isNotEmpty &&
+          p?.storeLat != null &&
+          p?.storeLng != null &&
+          (kinds.contains('COMPANY_INCORPORATION') ||
+              kinds.contains('COMMERCIAL_LICENSE'));
+      if (!coOk) return 2;
+      return 3;
+    }
+    return 2; // terms for individual
+  }
+
   factory SellerKycSnapshot.fromJson(Map<String, dynamic> json) {
     final seller = Map<String, dynamic>.from(json['seller'] as Map? ?? {});
     final profileRaw = json['profile'];

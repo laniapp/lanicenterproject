@@ -3,19 +3,29 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_checklist.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_document_capture_screen.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_image_quality.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_models.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_selfie_capture_screen.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_status_hub.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_step_company.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_step_documents.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_step_identity.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_step_terms.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 import 'package:lani_map/lani_map.dart';
 
-const _termsVersion = 'v1.0-2026';
+const _termsVersionFallback = 'v1.0-2026';
 
 class KycOnboardingScreen extends ConsumerStatefulWidget {
   const KycOnboardingScreen({super.key});
@@ -28,6 +38,7 @@ class KycOnboardingScreen extends ConsumerStatefulWidget {
 class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
   int _step = 0;
   bool _busy = false;
+  bool _forceWizard = false; // REJECTED → Fix CTA
 
   String _accountType = 'INDIVIDUAL';
   final _legalName = TextEditingController();
@@ -49,18 +60,18 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
 
   final Set<String> _uploadedKinds = {};
   final Map<String, String> _docRejectReasons = {};
+  final Map<String, Uint8List> _previews = {};
+  final List<({String kind, String dataUrl, bool camera})> _retryQueue = [];
+
   bool _docsOk = false;
   bool _liabilityOk = false;
   bool _hydrated = false;
+  String _termsVersion = _termsVersionFallback;
 
-  Future<({String? deviceId, String? deviceModel, String? osVersion})>
-      _deviceMeta() async {
-    final deviceId = await ref.read(tokenStorageProvider).deviceId();
-    return (
-      deviceId: deviceId,
-      deviceModel: defaultTargetPlatform.name,
-      osVersion: Platform.operatingSystemVersion,
-    );
+  @override
+  void initState() {
+    super.initState();
+    kycLog('kyc_wizard_open');
   }
 
   @override
@@ -79,9 +90,20 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     super.dispose();
   }
 
+  Future<({String? deviceId, String? deviceModel, String? osVersion})>
+      _deviceMeta() async {
+    final deviceId = await ref.read(tokenStorageProvider).deviceId();
+    return (
+      deviceId: deviceId,
+      deviceModel: defaultTargetPlatform.name,
+      osVersion: Platform.operatingSystemVersion,
+    );
+  }
+
   void _hydrate(SellerKycSnapshot snap) {
     if (_hydrated) return;
     _hydrated = true;
+    _termsVersion = snap.currentTermsVersion;
     final p = snap.profile;
     if (p != null) {
       _accountType = p.accountType;
@@ -99,31 +121,50 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       _storeAddress.text = p.storeAddress ?? '';
       _lat = p.storeLat;
       _lng = p.storeLng;
-      _step = (p.onboardingStep - 1).clamp(0, 3);
     }
     for (final d in snap.documents) {
       if (d.status == 'REJECTED') {
-        _docRejectReasons[d.kind] = d.rejectReason ?? snap.rejectionReason ?? '';
+        _docRejectReasons[d.kind] =
+            d.rejectReason ?? snap.rejectionReason ?? '';
         _uploadedKinds.remove(d.kind);
       } else {
         _uploadedKinds.add(d.kind);
       }
     }
     final user = ref.read(authProvider).user;
-    if (_phone.text.isEmpty && (user?.phoneNumber ?? '').isNotEmpty) {
-      _phone.text = user?.phoneNumber ?? '';
+    final staffPhone = user?.phoneNumber ?? '';
+    if (staffPhone.isNotEmpty) {
+      _phone.text = staffPhone;
     }
-    // After reject, jump to identity docs step so staff can re-upload.
-    if (snap.verificationStatus == 'REJECTED') {
-      _step = 1;
-    }
+    _step = snap.firstIncompleteStep(localUploaded: _uploadedKinds);
   }
 
-  int get _maxStep => _accountType == 'COMPANY' ? 3 : 3;
+  bool get _isCompany => _accountType == 'COMPANY';
+  bool get _isLastStep =>
+      (_isCompany && _step == 3) || (!_isCompany && _step == 2);
+
+  List<String> get _missing => kycMissingKeys(
+        accountType: _accountType,
+        legalName: _legalName.text,
+        dob: _dob.text,
+        phone: _phone.text,
+        nationalId: _nationalId.text,
+        uploadedKinds: _uploadedKinds,
+        governorate: _governorate.text,
+        city: _city.text,
+        address: _address.text,
+        tradeName: _tradeName.text,
+        storeAddress: _storeAddress.text,
+        lat: _lat,
+        lng: _lng,
+        docsOk: _docsOk,
+        liabilityOk: _liabilityOk,
+        step: _step,
+        isLastStep: _isLastStep,
+      );
 
   Future<void> _saveProfile({required int onboardingStep}) async {
-    final api = ref.read(sellerApiProvider);
-    await api.upsertSellerKycProfile({
+    await ref.read(sellerApiProvider).upsertSellerKycProfile({
       'accountType': _accountType,
       'onboardingStep': onboardingStep,
       'legalFullName': _legalName.text.trim(),
@@ -136,7 +177,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       'city': _city.text.trim(),
       'district': _district.text.trim(),
       'addressDetail': _address.text.trim(),
-      if (_accountType == 'COMPANY') ...{
+      if (_isCompany) ...{
         'tradeName': _tradeName.text.trim(),
         'storeAddress': _storeAddress.text.trim(),
         'storeLat': _lat,
@@ -145,152 +186,150 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     });
   }
 
-  Future<void> _next() async {
+  Future<void> _uploadBytes(
+    String kind,
+    Uint8List bytes, {
+    required bool cameraCapture,
+    required KycCaptureKind qualityKind,
+  }) async {
     final strings = ref.read(stringsProvider);
-    setState(() => _busy = true);
-    try {
-      if (_step == 0) {
-        if (_legalName.text.trim().length < 5 ||
-            _dob.text.trim().isEmpty ||
-            _phone.text.trim().length < 10) {
-          ApiErrors.showMessage(context, strings.tr('kyc_fill_step1'));
-          return;
-        }
-        await _saveProfile(onboardingStep: 2);
-      } else if (_step == 1) {
-        if (!RegExp(r'^\d{12}$').hasMatch(_nationalId.text.trim()) ||
-            _governorate.text.trim().isEmpty ||
-            _city.text.trim().isEmpty ||
-            _address.text.trim().isEmpty) {
-          ApiErrors.showMessage(context, strings.tr('kyc_fill_step2'));
-          return;
-        }
-        for (final k in const [
-          'NATIONAL_ID_FRONT',
-          'NATIONAL_ID_BACK',
-          'RESIDENCE_CARD_FRONT',
-          'RESIDENCE_CARD_BACK',
-          'SELFIE_WITH_ID',
-        ]) {
-          if (!_uploadedKinds.contains(k)) {
-            ApiErrors.showMessage(context, strings.tr('kyc_docs_required'));
-            return;
-          }
-        }
-        await _saveProfile(onboardingStep: 3);
-      } else if (_step == 2 && _accountType == 'COMPANY') {
-        if (_tradeName.text.trim().isEmpty ||
-            _storeAddress.text.trim().isEmpty ||
-            _lat == null ||
-            _lng == null) {
-          ApiErrors.showMessage(context, strings.tr('kyc_fill_step3'));
-          return;
-        }
-        if (!_uploadedKinds.contains('COMPANY_INCORPORATION') &&
-            !_uploadedKinds.contains('COMMERCIAL_LICENSE')) {
-          ApiErrors.showMessage(context, strings.tr('kyc_company_doc_required'));
-          return;
-        }
-        await _saveProfile(onboardingStep: 4);
-      } else if (_step == (_accountType == 'COMPANY' ? 3 : 2)) {
-        if (!_docsOk || !_liabilityOk) {
-          ApiErrors.showMessage(context, strings.tr('kyc_terms_required'));
-          return;
-        }
-        final locale = ref.read(localeProvider).code;
-        final device = await _deviceMeta();
-        await ref.read(sellerApiProvider).acceptSellerKycTerms(
-              termsVersion: _termsVersion,
-              locale: locale,
-              docsAuthenticOk: true,
-              liabilityOk: true,
-              deviceId: device.deviceId,
-              deviceModel: device.deviceModel,
-              osVersion: device.osVersion,
-            );
-        await ref.read(sellerApiProvider).submitSellerKyc();
-        ref.invalidate(sellerKycProvider);
-        if (mounted) {
-          ApiErrors.showMessage(context, strings.tr('kyc_submitted'));
-          Navigator.of(context).maybePop();
-        }
-        return;
-      }
-
-      setState(() {
-        if (_step == 1 && _accountType != 'COMPANY') {
-          _step = 2; // skip company → terms
-        } else {
-          _step = (_step + 1).clamp(0, _maxStep);
-        }
+    final q = assessKycImage(bytes, kind: qualityKind);
+    if (!q.passed) {
+      kycLog('kyc_capture_fail_quality', extras: {
+        'kind': kind,
+        'fail': q.fail?.name ?? '',
       });
-      ref.invalidate(sellerKycProvider);
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      ApiErrors.showMessage(context, strings.tr(q.messageKey));
+      return;
     }
-  }
-
-  Future<void> _uploadKind(String kind, {required bool cameraOnly}) async {
-    final strings = ref.read(stringsProvider);
+    final dataUrl = 'data:image/jpeg;base64,${base64Encode(bytes)}';
     setState(() => _busy = true);
     try {
-      final picker = ImagePicker();
-      final file = await picker.pickImage(
-        source: cameraOnly ? ImageSource.camera : ImageSource.gallery,
-        imageQuality: 88,
-        maxWidth: 2000,
-        preferredCameraDevice: CameraDevice.rear,
-      );
-      if (file == null) return;
-      final bytes = await File(file.path).readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) {
-        ApiErrors.showMessage(context, strings.tr('kyc_file_too_large'));
-        return;
-      }
-      final dataUrl = 'data:image/jpeg;base64,${base64Encode(bytes)}';
       await ref.read(sellerApiProvider).uploadSellerKycDocument(
             kind: kind,
             dataUrl: dataUrl,
-            cameraCapture: cameraOnly,
+            cameraCapture: cameraCapture,
           );
-      setState(() => _uploadedKinds.add(kind));
+      setState(() {
+        _uploadedKinds.add(kind);
+        _docRejectReasons.remove(kind);
+        _previews[kind] = bytes;
+      });
+      kycLog('kyc_capture_success', extras: {'kind': kind});
       ref.invalidate(sellerKycProvider);
     } catch (e) {
+      _retryQueue.add((kind: kind, dataUrl: dataUrl, camera: cameraCapture));
       if (mounted) ApiErrors.showSnack(context, ref, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _scanNationalIdPair() async {
-    final photos = await openIdCardScanner(context);
-    if (photos == null || !mounted) return;
+  Future<void> _flushRetryQueue() async {
+    if (_retryQueue.isEmpty) return;
+    final pending = List.of(_retryQueue);
+    _retryQueue.clear();
     setState(() => _busy = true);
     try {
-      final front =
-          'data:image/jpeg;base64,${base64Encode(photos.frontBytes)}';
-      final back = 'data:image/jpeg;base64,${base64Encode(photos.backBytes)}';
       final api = ref.read(sellerApiProvider);
-      await api.uploadSellerKycDocument(
-        kind: 'NATIONAL_ID_FRONT',
-        dataUrl: front,
-      );
-      await api.uploadSellerKycDocument(
-        kind: 'NATIONAL_ID_BACK',
-        dataUrl: back,
-      );
-      setState(() {
-        _uploadedKinds.add('NATIONAL_ID_FRONT');
-        _uploadedKinds.add('NATIONAL_ID_BACK');
-      });
+      for (final item in pending) {
+        try {
+          await api.uploadSellerKycDocument(
+            kind: item.kind,
+            dataUrl: item.dataUrl,
+            cameraCapture: item.camera,
+          );
+          setState(() => _uploadedKinds.add(item.kind));
+        } catch (_) {
+          _retryQueue.add(item);
+        }
+      }
       ref.invalidate(sellerKycProvider);
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _pickDob() async {
+    final now = DateTime.now();
+    final initial = DateTime.tryParse(_dob.text) ??
+        DateTime(now.year - 25, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1940),
+      lastDate: DateTime(now.year - 16, now.month, now.day),
+    );
+    if (picked == null) return;
+    setState(() {
+      _dob.text =
+          '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+    });
+  }
+
+  Future<void> _scanNationalId() async {
+    final photos = await openIdCardScanner(context);
+    if (photos == null || !mounted) return;
+    await _uploadBytes(
+      'NATIONAL_ID_FRONT',
+      photos.frontBytes,
+      cameraCapture: true,
+      qualityKind: KycCaptureKind.idCard,
+    );
+    if (!mounted) return;
+    await _uploadBytes(
+      'NATIONAL_ID_BACK',
+      photos.backBytes,
+      cameraCapture: true,
+      qualityKind: KycCaptureKind.idCard,
+    );
+  }
+
+  Future<void> _scanResidence() async {
+    final photos = await openIdCardScanner(
+      context,
+      mode: IdScanCardMode.residence,
+    );
+    if (photos == null || !mounted) return;
+    await _uploadBytes(
+      'RESIDENCE_CARD_FRONT',
+      photos.frontBytes,
+      cameraCapture: true,
+      qualityKind: KycCaptureKind.idCard,
+    );
+    if (!mounted) return;
+    await _uploadBytes(
+      'RESIDENCE_CARD_BACK',
+      photos.backBytes,
+      cameraCapture: true,
+      qualityKind: KycCaptureKind.idCard,
+    );
+  }
+
+  Future<void> _captureSelfie() async {
+    final bytes = await openKycSelfieCapture(context);
+    if (bytes == null || !mounted) return;
+    await _uploadBytes(
+      'SELFIE_WITH_ID',
+      bytes,
+      cameraCapture: true,
+      qualityKind: KycCaptureKind.selfie,
+    );
+  }
+
+  Future<void> _captureCompany(String kind, String titleKey) async {
+    final bytes = await openKycDocumentCapture(
+      context,
+      titleKey: titleKey,
+      kind: kind,
+    );
+    if (bytes == null || !mounted) return;
+    await _uploadBytes(
+      kind,
+      bytes,
+      cameraCapture: true,
+      qualityKind: KycCaptureKind.companyDoc,
+    );
   }
 
   Future<void> _pickStorePin() async {
@@ -318,16 +357,125 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     });
   }
 
+  Future<void> _next() async {
+    final strings = ref.read(stringsProvider);
+    kycLog('kyc_step_view', extras: {'step': _step});
+    setState(() => _busy = true);
+    try {
+      await _flushRetryQueue();
+      if (!mounted) return;
+      if (_step == 0) {
+        if (_legalName.text.trim().length < 5 ||
+            _dob.text.trim().isEmpty ||
+            _phone.text.trim().length < 10) {
+          ApiErrors.showMessage(context, strings.tr('kyc_fill_step1'));
+          return;
+        }
+        await _saveProfile(onboardingStep: 2);
+        if (!mounted) return;
+        setState(() => _step = 1);
+      } else if (_step == 1) {
+        if (!RegExp(r'^\d{12}$').hasMatch(_nationalId.text.trim()) ||
+            _governorate.text.trim().isEmpty ||
+            _city.text.trim().isEmpty ||
+            _address.text.trim().isEmpty) {
+          ApiErrors.showMessage(context, strings.tr('kyc_fill_step2'));
+          return;
+        }
+        for (final k in const [
+          'NATIONAL_ID_FRONT',
+          'NATIONAL_ID_BACK',
+          'RESIDENCE_CARD_FRONT',
+          'RESIDENCE_CARD_BACK',
+          'SELFIE_WITH_ID',
+        ]) {
+          if (!_uploadedKinds.contains(k)) {
+            ApiErrors.showMessage(context, strings.tr('kyc_docs_required'));
+            return;
+          }
+        }
+        await _saveProfile(onboardingStep: _isCompany ? 3 : 4);
+        if (!mounted) return;
+        setState(() => _step = 2);
+      } else if (_step == 2 && _isCompany) {
+        if (_tradeName.text.trim().isEmpty ||
+            _storeAddress.text.trim().isEmpty ||
+            _lat == null ||
+            _lng == null) {
+          ApiErrors.showMessage(context, strings.tr('kyc_fill_step3'));
+          return;
+        }
+        if (!_uploadedKinds.contains('COMPANY_INCORPORATION') &&
+            !_uploadedKinds.contains('COMMERCIAL_LICENSE')) {
+          ApiErrors.showMessage(
+            context,
+            strings.tr('kyc_company_doc_required'),
+          );
+          return;
+        }
+        await _saveProfile(onboardingStep: 4);
+        if (!mounted) return;
+        setState(() => _step = 3);
+      } else if (_isLastStep) {
+        if (!_docsOk || !_liabilityOk) {
+          ApiErrors.showMessage(context, strings.tr('kyc_terms_required'));
+          return;
+        }
+        kycLog('kyc_submit_tap');
+        final locale = ref.read(localeProvider).code;
+        final device = await _deviceMeta();
+        await ref.read(sellerApiProvider).acceptSellerKycTerms(
+              termsVersion: _termsVersion,
+              locale: locale,
+              docsAuthenticOk: true,
+              liabilityOk: true,
+              deviceId: device.deviceId,
+              deviceModel: device.deviceModel,
+              osVersion: device.osVersion,
+            );
+        await ref.read(sellerApiProvider).submitSellerKyc();
+        kycLog('kyc_submit_ok');
+        ref.invalidate(sellerKycProvider);
+        _forceWizard = false;
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr('kyc_submitted'));
+        }
+        return;
+      }
+      HapticFeedback.selectionClick();
+      ref.invalidate(sellerKycProvider);
+    } catch (e) {
+      kycLog('kyc_submit_err', extras: {'error': e.toString()});
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _back() {
+    setState(() {
+      if (_step == 2 && !_isCompany) {
+        _step = 1;
+      } else if (_step > 0) {
+        _step -= 1;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(sellerKycProvider);
     async.whenData(_hydrate);
 
-    final pending = async.maybeWhen(
-      data: (s) => s.isPending,
-      orElse: () => false,
-    );
+    final snap = async.asData?.value;
+    // REJECTED: show hub until Fix; then wizard.
+    final rejectedHub = snap != null &&
+        snap.verificationStatus == 'REJECTED' &&
+        !_forceWizard;
+    final pendingOrSuspended = snap != null &&
+        (snap.isPending || snap.isSuspended) &&
+        !_forceWizard;
 
     return FScaffold(
       header: SellerTopBar(
@@ -335,354 +483,204 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         title: strings.tr('kyc_title'),
       ),
       childPad: true,
-      child: pending
-          ? Center(
-              child: LaniPanel(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LaniStatusBadge(
-                      label: strings.tr('kyc_status_pending'),
-                      tone: LaniTone.warning,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      strings.tr('kyc_pending_body'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: LaniColors.textSecondary,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : ListView(
+      child: async.when(
+        loading: () => const Center(child: FCircularProgress()),
+        error: (e, _) => Center(
+          child: LaniErrorBody(
+            message: ApiErrors.message(e, strings.valueOrNull),
+            retryLabel: strings.tr('retry'),
+            onRetry: () => ref.invalidate(sellerKycProvider),
+          ),
+        ),
+        data: (s) {
+          if (pendingOrSuspended || rejectedHub) {
+            return ListView(
               children: [
-                _StepHeader(step: _step, company: _accountType == 'COMPANY'),
-                const SizedBox(height: 16),
-                if (_step == 0) _buildStep1(strings),
-                if (_step == 1) _buildStep2(strings),
-                if (_step == 2 && _accountType == 'COMPANY')
-                  _buildStep3(strings),
-                if (_step == 2 && _accountType != 'COMPANY')
-                  _buildStep4(strings),
-                if (_step == 3) _buildStep4(strings),
-                const SizedBox(height: 20),
-                LaniPrimaryButton(
-                  label: _isLastStep
-                      ? strings.tr('kyc_submit')
-                      : strings.tr('kyc_next'),
-                  onPress: _busy ? null : _next,
-                ),
-                if (_step > 0) ...[
-                  const SizedBox(height: 10),
-                  LaniOutlineButton(
-                    label: strings.tr('kyc_back'),
-                    onPress: _busy
-                        ? null
-                        : () => setState(() {
-                              if (_step == 2 && _accountType != 'COMPANY') {
-                                _step = 1;
-                              } else {
-                                _step -= 1;
-                              }
-                            }),
+                LaniFadeRise(
+                  child: KycStatusHub(
+                    snap: s,
+                    strings: strings,
+                    onFix: s.verificationStatus == 'REJECTED'
+                        ? () => setState(() {
+                              _forceWizard = true;
+                              _step = s.firstIncompleteStep(
+                                localUploaded: _uploadedKinds,
+                              );
+                            })
+                        : null,
                   ),
-                ],
-                const SizedBox(height: 24),
-              ],
-            ),
-    );
-  }
-
-  bool get _isLastStep =>
-      (_accountType == 'COMPANY' && _step == 3) ||
-      (_accountType != 'COMPANY' && _step == 2);
-
-  Widget _buildStep1(dynamic strings) {
-    return LaniPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(strings.tr('kyc_account_type'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              LaniFilterChip(
-                label: strings.tr('kyc_type_individual'),
-                selected: _accountType == 'INDIVIDUAL',
-                onSelected: (_) => setState(() => _accountType = 'INDIVIDUAL'),
-              ),
-              LaniFilterChip(
-                label: strings.tr('kyc_type_company'),
-                selected: _accountType == 'COMPANY',
-                onSelected: (_) => setState(() => _accountType = 'COMPANY'),
-              ),
-            ],
-          ),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _legalName,
-            label: strings.tr('kyc_legal_name'),
-          ),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _dob,
-            label: strings.tr('kyc_dob'),
-            hint: 'YYYY-MM-DD',
-            keyboardType: TextInputType.datetime,
-          ),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _phone,
-            label: strings.tr('kyc_phone'),
-            keyboardType: TextInputType.phone,
-          ),
-          const LaniFieldGap(),
-          Text(strings.tr('kyc_wallet_rail'),
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final r in const ['FIB', 'FASTPAY', 'ZAINCASH'])
-                LaniFilterChip(
-                  label: r,
-                  selected: _walletRail == r,
-                  onSelected: (_) => setState(() => _walletRail = r),
                 ),
+              ],
+            );
+          }
+          if (s.isApproved && !_forceWizard) {
+            return ListView(
+              children: [
+                KycStatusHub(snap: s, strings: strings),
+              ],
+            );
+          }
+
+          final stepLabels = <String>[
+            strings.tr('kyc_step_identity'),
+            strings.tr('kyc_step_documents'),
+            if (_isCompany) strings.tr('kyc_step_company'),
+            strings.tr('kyc_step_terms'),
+          ];
+
+          return ListView(
+            children: [
+              LaniFadeRise(
+                child: _StepHeader(
+                  step: _step,
+                  labels: stepLabels,
+                ),
+              ),
+              const SizedBox(height: 12),
+              KycChecklist(missingKeys: _missing, strings: strings),
+              if (_missing.isNotEmpty) const SizedBox(height: 12),
+              LaniFadeRise(
+                key: ValueKey('kyc-step-$_step'),
+                child: _stepBody(strings),
+              ),
+              if (_retryQueue.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                LaniOutlineButton(
+                  label: strings.tr('kyc_retry_capture'),
+                  onPress: _busy ? null : _flushRetryQueue,
+                ),
+              ],
+              const SizedBox(height: 20),
+              LaniPrimaryButton(
+                label: _isLastStep
+                    ? strings.tr('kyc_submit')
+                    : strings.tr('kyc_next'),
+                onPress: _busy ? null : _next,
+              ),
+              if (_step > 0) ...[
+                const SizedBox(height: 10),
+                LaniOutlineButton(
+                  label: strings.tr('kyc_back'),
+                  onPress: _busy ? null : _back,
+                ),
+              ],
+              const SizedBox(height: 24),
             ],
-          ),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _walletNumber,
-            label: strings.tr('kyc_wallet_number'),
-            keyboardType: TextInputType.phone,
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildStep2(dynamic strings) {
-    Widget docBtn(String kind, String label, {bool cameraOnly = false}) {
-      final done = _uploadedKinds.contains(kind);
-      final reject = _docRejectReasons[kind];
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LaniOutlineButton(
-              label: done ? '✓ $label' : label,
-              onPress:
-                  _busy ? null : () => _uploadKind(kind, cameraOnly: cameraOnly),
-            ),
-            if ((reject ?? '').isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 4),
-                child: Text(
-                  reject!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                    fontSize: 12,
-                    height: 1.3,
-                  ),
-                ),
-              ),
-          ],
-        ),
+  Widget _stepBody(dynamic strings) {
+    if (_step == 0) {
+      return KycStepIdentity(
+        strings: strings,
+        accountType: _accountType,
+        onAccountType: (v) => setState(() => _accountType = v),
+        legalName: _legalName,
+        dob: _dob,
+        phone: _phone,
+        walletRail: _walletRail,
+        onWalletRail: (v) => setState(() => _walletRail = v),
+        walletNumber: _walletNumber,
+        onPickDob: _pickDob,
       );
     }
-
-    return LaniPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LaniTextField(
-            controller: _nationalId,
-            label: strings.tr('kyc_national_id'),
-            keyboardType: TextInputType.number,
-          ),
-          const LaniFieldGap(),
-          LaniPrimaryButton(
-            label: strings.tr('kyc_scan_national_id'),
-            onPress: _busy ? null : _scanNationalIdPair,
-          ),
-          const SizedBox(height: 8),
-          docBtn('NATIONAL_ID_FRONT', strings.tr('kyc_doc_id_front')),
-          docBtn('NATIONAL_ID_BACK', strings.tr('kyc_doc_id_back')),
-          docBtn('RESIDENCE_CARD_FRONT', strings.tr('kyc_doc_res_front')),
-          docBtn('RESIDENCE_CARD_BACK', strings.tr('kyc_doc_res_back')),
-          docBtn(
-            'SELFIE_WITH_ID',
-            strings.tr('kyc_doc_selfie'),
-            cameraOnly: true,
-          ),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _governorate,
-            label: strings.tr('kyc_governorate'),
-          ),
-          const LaniFieldGap(),
-          LaniTextField(controller: _city, label: strings.tr('kyc_city')),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _district,
-            label: strings.tr('kyc_district'),
-          ),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _address,
-            label: strings.tr('kyc_address'),
-            maxLines: 3,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStep3(dynamic strings) {
-    return LaniPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LaniTextField(
-            controller: _tradeName,
-            label: strings.tr('kyc_trade_name'),
-          ),
-          const LaniFieldGap(),
-          LaniTextField(
-            controller: _storeAddress,
-            label: strings.tr('kyc_store_address'),
-            maxLines: 2,
-          ),
-          const LaniFieldGap(),
-          LaniOutlineButton(
-            label: _lat == null
-                ? strings.tr('kyc_pick_pin')
-                : '${strings.tr('kyc_pin_set')} (${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)})',
-            onPress: _busy ? null : _pickStorePin,
-          ),
-          const LaniFieldGap(),
-          LaniOutlineButton(
-            label: _uploadedKinds.contains('COMPANY_INCORPORATION')
-                ? '✓ ${strings.tr('kyc_doc_incorporation')}'
-                : strings.tr('kyc_doc_incorporation'),
-            onPress: _busy
-                ? null
-                : () => _uploadKind('COMPANY_INCORPORATION', cameraOnly: false),
-          ),
-          const SizedBox(height: 8),
-          LaniOutlineButton(
-            label: _uploadedKinds.contains('COMMERCIAL_LICENSE')
-                ? '✓ ${strings.tr('kyc_doc_license')}'
-                : strings.tr('kyc_doc_license'),
-            onPress: _busy
-                ? null
-                : () => _uploadKind('COMMERCIAL_LICENSE', cameraOnly: false),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStep4(dynamic strings) {
-    return LaniPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            strings.tr('kyc_terms_title'),
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            constraints: const BoxConstraints(maxHeight: 220),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              border: Border.all(color: LaniColors.border),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: SingleChildScrollView(
-              child: Text(
-                strings.tr('kyc_terms_body'),
-                style: TextStyle(
-                  color: LaniColors.textSecondary,
-                  height: 1.45,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CheckboxListTile(
-            value: _docsOk,
-            onChanged: _busy
-                ? null
-                : (v) => setState(() => _docsOk = v ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              strings.tr('kyc_check_docs'),
-              style: const TextStyle(fontSize: 13, height: 1.35),
-            ),
-          ),
-          CheckboxListTile(
-            value: _liabilityOk,
-            onChanged: _busy
-                ? null
-                : (v) => setState(() => _liabilityOk = v ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              strings.tr('kyc_check_liability'),
-              style: const TextStyle(fontSize: 13, height: 1.35),
-            ),
-          ),
-        ],
-      ),
+    if (_step == 1) {
+      return KycStepDocuments(
+        strings: strings,
+        nationalId: _nationalId,
+        governorate: _governorate,
+        city: _city,
+        district: _district,
+        address: _address,
+        uploadedKinds: _uploadedKinds,
+        rejectReasons: _docRejectReasons,
+        previews: _previews,
+        onScanNationalId: _scanNationalId,
+        onScanResidence: _scanResidence,
+        onSelfie: _captureSelfie,
+        busy: _busy,
+      );
+    }
+    if (_step == 2 && _isCompany) {
+      return KycStepCompany(
+        strings: strings,
+        tradeName: _tradeName,
+        storeAddress: _storeAddress,
+        lat: _lat,
+        lng: _lng,
+        uploadedKinds: _uploadedKinds,
+        previews: _previews,
+        onPickPin: _pickStorePin,
+        onCaptureIncorporation: () => _captureCompany(
+          'COMPANY_INCORPORATION',
+          'kyc_doc_incorporation',
+        ),
+        onCaptureLicense: () =>
+            _captureCompany('COMMERCIAL_LICENSE', 'kyc_doc_license'),
+        busy: _busy,
+      );
+    }
+    return KycStepTerms(
+      strings: strings,
+      termsVersion: _termsVersion,
+      docsOk: _docsOk,
+      liabilityOk: _liabilityOk,
+      onDocsOk: (v) => setState(() => _docsOk = v),
+      onLiabilityOk: (v) => setState(() => _liabilityOk = v),
+      busy: _busy,
     );
   }
 }
 
 class _StepHeader extends StatelessWidget {
-  const _StepHeader({required this.step, required this.company});
+  const _StepHeader({required this.step, required this.labels});
   final int step;
-  final bool company;
+  final List<String> labels;
 
   @override
   Widget build(BuildContext context) {
-    final total = company ? 4 : 3;
-    final idx = company ? step + 1 : (step >= 2 ? 3 : step + 1);
-    return Row(
+    final total = labels.length;
+    final idx = (step + 1).clamp(1, total);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 1; i <= total; i++) ...[
-          CircleAvatar(
-            radius: 14,
-            backgroundColor:
-                i <= idx ? LaniColors.primary : LaniColors.border,
-            child: Text(
-              '$i',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+        Row(
+          children: [
+            for (var i = 1; i <= total; i++) ...[
+              CircleAvatar(
+                radius: 14,
+                backgroundColor:
+                    i <= idx ? LaniColors.primary : LaniColors.border,
+                child: Text(
+                  '$i',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
+              if (i < total)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: i < idx ? LaniColors.primary : LaniColors.border,
+                  ),
+                ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          labels[(idx - 1).clamp(0, labels.length - 1)],
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: LaniColors.textSecondary,
           ),
-          if (i < total)
-            Expanded(
-              child: Container(
-                height: 2,
-                color: i < idx ? LaniColors.primary : LaniColors.border,
-              ),
-            ),
-        ],
+        ),
       ],
     );
   }

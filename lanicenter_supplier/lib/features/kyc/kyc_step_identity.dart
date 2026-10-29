@@ -1,0 +1,117 @@
+import 'package:flutter/material.dart';
+import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+
+class KycStepIdentity extends StatelessWidget {
+  const KycStepIdentity({
+    super.key,
+    required this.strings,
+    required this.accountType,
+    required this.onAccountType,
+    required this.legalName,
+    required this.dob,
+    required this.phone,
+    required this.walletRail,
+    required this.onWalletRail,
+    required this.walletNumber,
+    required this.onPickDob,
+  });
+
+  final dynamic strings;
+  final String accountType;
+  final ValueChanged<String> onAccountType;
+  final TextEditingController legalName;
+  final TextEditingController dob;
+  final TextEditingController phone;
+  final String walletRail;
+  final ValueChanged<String> onWalletRail;
+  final TextEditingController walletNumber;
+  final VoidCallback onPickDob;
+
+  @override
+  Widget build(BuildContext context) {
+    return LaniPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LaniPanelHeader(title: strings.tr('kyc_step_identity')),
+          const SizedBox(height: 8),
+          Text(
+            strings.tr('kyc_account_type') as String,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              LaniFilterChip(
+                label: strings.tr('kyc_type_individual'),
+                selected: accountType == 'INDIVIDUAL',
+                onSelected: (_) => onAccountType('INDIVIDUAL'),
+              ),
+              LaniFilterChip(
+                label: strings.tr('kyc_type_company'),
+                selected: accountType == 'COMPANY',
+                onSelected: (_) => onAccountType('COMPANY'),
+              ),
+            ],
+          ),
+          const LaniFieldGap(),
+          LaniTextField(
+            controller: legalName,
+            label: strings.tr('kyc_legal_name'),
+          ),
+          const LaniFieldGap(),
+          InkWell(
+            onTap: onPickDob,
+            borderRadius: BorderRadius.circular(12),
+            child: IgnorePointer(
+              child: LaniTextField(
+                controller: dob,
+                label: strings.tr('kyc_dob'),
+                hint: strings.tr('kyc_dob_pick'),
+              ),
+            ),
+          ),
+          const LaniFieldGap(),
+          LaniTextField(
+            controller: phone,
+            label: strings.tr('kyc_phone'),
+            enabled: false,
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            strings.tr('kyc_phone_locked') as String,
+            style: TextStyle(
+              fontSize: 12,
+              color: LaniColors.textSecondary,
+            ),
+          ),
+          const LaniFieldGap(),
+          Text(
+            strings.tr('kyc_wallet_rail') as String,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final r in const ['FIB', 'FASTPAY', 'ZAINCASH'])
+                LaniFilterChip(
+                  label: r,
+                  selected: walletRail == r,
+                  onSelected: (_) => onWalletRail(r),
+                ),
+            ],
+          ),
+          const LaniFieldGap(),
+          LaniTextField(
+            controller: walletNumber,
+            label: strings.tr('kyc_wallet_number'),
+            keyboardType: TextInputType.phone,
+          ),
+        ],
+      ),
+    );
+  }
+}

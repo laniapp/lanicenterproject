@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/core/utils/role_labels.dart';
-import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/catalog_extra.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
@@ -159,33 +158,6 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
       return;
     }
     await _save();
-  }
-
-  /// Capture cropped front + back ID photos → private KYC documents.
-  Future<void> _captureSupplierIdCards() async {
-    final strings = ref.read(stringsProvider);
-    final photos = await openIdCardScanner(context);
-    if (photos == null || !mounted || !photos.isComplete) return;
-    setState(() => _busy = true);
-    try {
-      final api = ref.read(sellerApiProvider);
-      await api.uploadSellerKycDocument(
-        kind: 'NATIONAL_ID_FRONT',
-        dataUrl: 'data:image/jpeg;base64,${base64Encode(photos.frontBytes)}',
-      );
-      await api.uploadSellerKycDocument(
-        kind: 'NATIONAL_ID_BACK',
-        dataUrl: 'data:image/jpeg;base64,${base64Encode(photos.backBytes)}',
-      );
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('id_scan_saved'));
-        context.push('/kyc');
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _changePassword() async {
@@ -695,8 +667,8 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
             ),
             const LaniFieldGap(),
             LaniOutlineButton(
-              label: strings.tr('id_scan_cta'),
-              onPress: _busy ? null : _captureSupplierIdCards,
+              label: strings.tr('kyc_open_verification'),
+              onPress: _busy ? null : () => context.push('/kyc'),
             ),
             const LaniFieldGap(),
             LaniTextField(

@@ -13,19 +13,26 @@ import 'package:lanicenter_supplier/l10n/app_strings.dart';
 const _kIdAspect = 85.60 / 53.98;
 const _kFrameFrac = 0.86;
 
+enum IdScanCardMode { nationalId, residence }
+
 /// Capture cropped front + back ID card photos (no field OCR).
-Future<IdCardPhotos?> openIdCardScanner(BuildContext context) {
+Future<IdCardPhotos?> openIdCardScanner(
+  BuildContext context, {
+  IdScanCardMode mode = IdScanCardMode.nationalId,
+}) {
   return laniNavigatorPush<IdCardPhotos>(
     context,
     fullscreenDialog: true,
-    page: const IdCardScannerScreen(),
+    page: IdCardScannerScreen(mode: mode),
   );
 }
 
 enum _CaptureSide { front, back }
 
 class IdCardScannerScreen extends ConsumerStatefulWidget {
-  const IdCardScannerScreen({super.key});
+  const IdCardScannerScreen({super.key, this.mode = IdScanCardMode.nationalId});
+
+  final IdScanCardMode mode;
 
   @override
   ConsumerState<IdCardScannerScreen> createState() =>
@@ -210,9 +217,14 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
     final strings = ref.watch(stringsProvider);
     final cam = _camera;
     final isFront = _side == _CaptureSide.front;
-    final title = isFront
-        ? strings.tr('id_scan_title_front')
-        : strings.tr('id_scan_title_back');
+    final residence = widget.mode == IdScanCardMode.residence;
+    final title = residence
+        ? (isFront
+            ? strings.tr('kyc_doc_res_front')
+            : strings.tr('kyc_doc_res_back'))
+        : (isFront
+            ? strings.tr('id_scan_title_front')
+            : strings.tr('id_scan_title_back'));
     final hint = isFront
         ? strings.tr('id_scan_hint_front')
         : strings.tr('id_scan_hint_back');

@@ -7,6 +7,7 @@ import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/theme/layout.dart';
 import 'package:lanicenter_supplier/core/utils/network_image_headers.dart';
 import 'package:lanicenter_supplier/core/utils/role_labels.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/providers/live_alarm_provider.dart';
@@ -94,6 +95,16 @@ class MoreScreen extends ConsumerWidget {
     final name = (user?.name ?? '').trim();
     final email = (user?.email ?? '').trim();
     final role = (user?.role ?? '').trim();
+    final kycSnap = ref.watch(sellerKycProvider).asData?.value;
+    final kycApproved = kycSnap?.isApproved == true;
+    final kycSubtitle = kycApproved
+        ? strings.tr('kyc_verified_badge')
+        : switch (kycSnap?.verificationStatus) {
+            'PENDING_REVIEW' => strings.tr('kyc_status_pending'),
+            'REJECTED' => strings.tr('kyc_status_rejected'),
+            'SUSPENDED' => strings.tr('kyc_status_suspended'),
+            _ => strings.tr('kyc_status_title'),
+          };
 
     final workspace = _withLastNoDivider([
       if (canStaff)
@@ -116,9 +127,18 @@ class MoreScreen extends ConsumerWidget {
           onTap: () => context.push('/settings'),
         ),
       LaniTgCell(
-        leading: _icon(FLucideIcons.idCard),
+        leading: _icon(
+          FLucideIcons.idCard,
+          color: kycApproved ? LaniColors.success : null,
+        ),
         title: strings.tr('kyc_title'),
-        subtitle: strings.tr('kyc_status_title'),
+        subtitle: kycSubtitle,
+        trailing: kycApproved
+            ? LaniStatusBadge(
+                label: strings.tr('kyc_verified_badge'),
+                tone: LaniTone.success,
+              )
+            : null,
         onTap: () => context.push('/kyc'),
       ),
     ]);

@@ -11,7 +11,6 @@ import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/core/utils/network_image_headers.dart';
-import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/catalog_extra.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
@@ -335,31 +334,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  Future<void> _captureSupplierIdCards() async {
-    if (!ensurePhoneVerified(context, ref)) return;
-    final strings = ref.read(stringsProvider);
-    final photos = await openIdCardScanner(context);
-    if (photos == null || !mounted || !photos.isComplete) return;
-    try {
-      final api = ref.read(sellerApiProvider);
-      await api.uploadSellerKycDocument(
-        kind: 'NATIONAL_ID_FRONT',
-        dataUrl:
-            'data:image/jpeg;base64,${base64Encode(photos.frontBytes)}',
-      );
-      await api.uploadSellerKycDocument(
-        kind: 'NATIONAL_ID_BACK',
-        dataUrl: 'data:image/jpeg;base64,${base64Encode(photos.backBytes)}',
-      );
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('id_scan_saved'));
-        context.push('/kyc');
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    }
-  }
-
   Future<String?> _pickOption({
     required String title,
     required List<String> options,
@@ -619,7 +593,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              strings.tr('id_scan_supplier_section'),
+                              strings.tr('kyc_title'),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: LaniColors.text,
@@ -627,7 +601,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              strings.tr('id_scan_supplier_hint'),
+                              strings.tr('kyc_status_body'),
                               style: TextStyle(
                                 color: LaniColors.textSecondary,
                                 fontSize: 12.5,
@@ -635,35 +609,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               ),
                             ),
                             const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _IdCardThumb(
-                                    label: strings.tr('id_scan_side_front'),
-                                    url: _resolveMediaUrl(
-                                      _get(map, 'idCardFront'),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _IdCardThumb(
-                                    label: strings.tr('id_scan_side_back'),
-                                    url: _resolveMediaUrl(
-                                      _get(map, 'idCardBack'),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            LaniOutlineButton(
+                              label: strings.tr('kyc_open_verification'),
+                              expand: false,
+                              onPress: () => context.push('/kyc'),
                             ),
-                            if (canEdit) ...[
-                              const SizedBox(height: 10),
-                              LaniOutlineButton(
-                                label: strings.tr('id_scan_cta'),
-                                expand: false,
-                                onPress: _captureSupplierIdCards,
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -1260,68 +1210,3 @@ class _StoreLogoThumb extends StatelessWidget {
   }
 }
 
-class _IdCardThumb extends StatelessWidget {
-  const _IdCardThumb({required this.label, this.url});
-
-  final String label;
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    final resolved = (url ?? '').trim();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: LaniColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        AspectRatio(
-          aspectRatio: 85.6 / 54,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: resolved.isEmpty
-                ? ColoredBox(
-                    color: LaniColors.primarySoft,
-                    child: Icon(
-                      FLucideIcons.idCard,
-                      color: LaniColors.primary,
-                    ),
-                  )
-                : resolved.startsWith('data:image')
-                    ? Image.memory(
-                        base64Decode(resolved.split(',').last),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => ColoredBox(
-                          color: LaniColors.primarySoft,
-                          child: Icon(
-                            FLucideIcons.idCard,
-                            color: LaniColors.primary,
-                          ),
-                        ),
-                      )
-                    : CachedNetworkImage(
-                        imageUrl: resolved,
-                        httpHeaders: networkImageHeadersFor(resolved),
-                        fit: BoxFit.cover,
-                        placeholder: (_, _) =>
-                            Container(color: LaniColors.primarySoft),
-                        errorWidget: (_, _, _) => ColoredBox(
-                          color: LaniColors.primarySoft,
-                          child: Icon(
-                            FLucideIcons.idCard,
-                            color: LaniColors.primary,
-                          ),
-                        ),
-                      ),
-          ),
-        ),
-      ],
-    );
-  }
-}
