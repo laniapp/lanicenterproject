@@ -1,7 +1,7 @@
 name: lani_map
-description: Shared map widgets for Lani Center (Google Maps SDK — no Map ID / free SKU)
+description: Shared map widgets for Lani Center (flutter_map + OSM / OpenFreeMap — ban-proof)
 publish_to: 'none'
-version: 1.1.0
+version: 2.0.0
 
 environment:
   sdk: ^3.12.0
@@ -9,7 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  google_maps_flutter: ^2.12.3
+  flutter_map: ^8.1.1
+  latlong2: ^0.9.1
+  flutter_map_cache: ^2.0.0+1
+  dio: ^5.8.0+1
+  dio_cache_interceptor: ^4.0.7
+  http_cache_file_store: ^2.0.1
+  path_provider: ^2.1.5
   geocoding: ^3.0.0
   geolocator: ^14.0.1
   permission_handler: ^12.0.0+1

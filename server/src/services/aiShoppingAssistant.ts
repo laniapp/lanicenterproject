@@ -6,6 +6,7 @@ import {
   type UiLocale
 } from './kurdishDialects.js';
 import { geminiNormalizeDialectQuery } from './geminiDialectNormalize.js';
+import { normalizeKurdishText } from './kurdishNormalize.js';
 
 export type AssistantChatTurn = {
   role: 'user' | 'assistant';
@@ -101,6 +102,17 @@ function systemPrompt(locale: UiLocale): string {
     'actions items: {type:"open_search",query}, {type:"open_product",productId}, {type:"open_cart"}, {type:"open_orders"}, {type:"open_support"}, {type:"open_wishlist"}, {type:"open_plus"}.',
     'Do not include markdown fences.'
   ].join('\n');
+}
+
+function assistantTaskDialect(locale: UiLocale): {
+  taskType: 'fast' | 'kurdish';
+  dialect: string;
+} {
+  if (locale === 'ckb') return { taskType: 'kurdish', dialect: 'ckb' };
+  if (locale === 'bad' || locale === 'hac') {
+    return { taskType: 'kurdish', dialect: 'badini' };
+  }
+  return { taskType: 'fast', dialect: 'ckb' };
 }
 
 function parseActions(raw: unknown): AssistantAction[] {
@@ -235,12 +247,15 @@ export async function runShoppingAssistant(opts: {
       ]
         .filter(Boolean)
         .join('\n');
+      const route = assistantTaskDialect(replyLocale);
       payload = await geminiGenerateJson<ModelPayload>({
         system: systemPrompt(replyLocale),
         prompt: `Conversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message.`,
         temperature: 0.35,
         maxTokens: 750,
-        timeoutMs: 28000
+        timeoutMs: 28000,
+        taskType: route.taskType,
+        dialect: route.dialect,
       });
       modelUsed = true;
     } catch (err: any) {
@@ -251,8 +266,12 @@ export async function runShoppingAssistant(opts: {
     payload = fallbackReply(replyLocale, message);
   }
 
-  const reply =
+  const replyRaw =
     String(payload.reply || '').trim() || fallbackReply(replyLocale, message).reply!;
+  const reply =
+    replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac'
+      ? normalizeKurdishText(replyRaw)
+      : replyRaw;
   let searchQuery =
     payload.searchQuery == null
       ? null

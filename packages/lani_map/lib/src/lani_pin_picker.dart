@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:lani_design/lani_design.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'geo_point.dart';
 import 'lani_location.dart';
 import 'map_constants.dart';
+import 'osm_tile_layer.dart';
 import 'reverse_geocode.dart';
 
 /// Result of a pin pick, optionally with reverse-geocode hints.
@@ -24,9 +26,7 @@ class LaniPinPickResult {
   final String? landmark;
 }
 
-/// Full-screen / sheet pin picker: drag map, center pin, confirm.
-///
-/// Uses Google Maps SDK **without** a Map ID (free Maps SDK SKU).
+/// Full-screen / sheet pin picker: drag map, center pin, confirm (OSM).
 class LaniPinPicker extends StatefulWidget {
   const LaniPinPicker({
     super.key,
@@ -43,6 +43,7 @@ class LaniPinPicker extends StatefulWidget {
     this.autoLocate = false,
     this.accentColor,
     this.acceptLanguage,
+    this.userAgentPackageName,
   });
 
   final GeoPoint? initial;
@@ -55,13 +56,11 @@ class LaniPinPicker extends StatefulWidget {
   final String retryLabel;
   final LaniLocationLabels locationLabels;
   final bool reverseGeocode;
-
-  /// If true and [initial] is null, request GPS once when opened.
   final bool autoLocate;
   final Color? accentColor;
   final String? acceptLanguage;
+  final String? userAgentPackageName;
 
-  /// Opens as a modal route and returns [LaniPinPickResult] or null.
   static Future<LaniPinPickResult?> open(
     BuildContext context, {
     GeoPoint? initial,
@@ -77,6 +76,7 @@ class LaniPinPicker extends StatefulWidget {
     bool autoLocate = false,
     Color? accentColor,
     String? acceptLanguage,
+    String? userAgentPackageName,
   }) {
     return Navigator.of(context).push<LaniPinPickResult>(
       MaterialPageRoute(
@@ -95,6 +95,7 @@ class LaniPinPicker extends StatefulWidget {
           autoLocate: autoLocate,
           accentColor: accentColor,
           acceptLanguage: acceptLanguage,
+          userAgentPackageName: userAgentPackageName,
         ),
       ),
     );
@@ -105,15 +106,13 @@ class LaniPinPicker extends StatefulWidget {
 }
 
 class _LaniPinPickerState extends State<LaniPinPicker> {
-  GoogleMapController? _controller;
+  final MapController _controller = MapController();
   late LatLng _center;
   bool _locating = false;
   bool _confirming = false;
   bool _usedGps = false;
   bool _programmaticMove = false;
   double? _accuracyMeters;
-
-  /// Map SDK created + first idle — tiles usually visible.
   bool _mapReady = false;
   bool _mapFailed = false;
   int _mapGeneration = 0;
@@ -123,7 +122,6 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
   bool _geocodeLoading = false;
   ReverseGeocodeResult? _addressPreview;
 
-  /// Pin icon tip sits below visual center — shift up so tip = map center.
   static const double _pinTipOffsetY = -22;
   static const Duration _mapReadyTimeout = Duration(seconds: 12);
 
@@ -132,6 +130,7 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
     super.initState();
     _center = widget.initial?.latLng ?? LaniMapDefaults.centerLatLng;
     _armMapTimeout();
+    unawaited(LaniOsmTiles.warmCache());
     if (widget.autoLocate && widget.initial == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _useMyLocation(silentDenied: true);
@@ -143,7 +142,7 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
   void dispose() {
     _mapTimeout?.cancel();
     _geocodeDebounce?.cancel();
-    _controller?.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -155,25 +154,14 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
     });
   }
 
-  void _onMapCreated(GoogleMapController c) {
-    _controller = c;
-    // Wait for first camera idle before enabling confirm (blank tiles often
-    // mean the SDK never finished the first frame).
-  }
-
-  void _onCameraIdle() {
-    _programmaticMove = false;
+  void _onMapReady() {
     if (!_mapReady && mounted) {
       _mapTimeout?.cancel();
       setState(() {
         _mapReady = true;
         _mapFailed = false;
       });
-    } else if (mounted) {
-      setState(() {});
-    }
-    if (_mapReady && !_mapFailed && widget.reverseGeocode) {
-      _scheduleAddressPreview();
+      if (widget.reverseGeocode) _scheduleAddressPreview();
     }
   }
 
@@ -194,7 +182,7 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
     );
     final hint = await ReverseGeocodeService().reverse(
       point,
-      acceptLanguage: widget.acceptLanguage,
+      acceptLanguage: widget.acceptLanguage ?? 'ckb,ku,ar,en',
     );
     if (!mounted || seq != _geocodeSeq) return;
     setState(() {
@@ -219,8 +207,6 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
   }
 
   void _retryMap() {
-    _controller?.dispose();
-    _controller = null;
     setState(() {
       _mapGeneration++;
       _mapReady = false;
@@ -247,16 +233,14 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
             : (acc != null && acc > 25)
                 ? 17.0
                 : 18.0;
-        final c = _controller;
         setState(() {
           _center = ll;
           _usedGps = true;
           _accuracyMeters = acc;
         });
-        if (c != null) {
-          _programmaticMove = true;
-          await c.animateCamera(CameraUpdate.newLatLngZoom(ll, zoom));
-        }
+        _programmaticMove = true;
+        _controller.move(ll, zoom);
+        _programmaticMove = false;
         return;
       }
 
@@ -298,7 +282,7 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
     } else if (widget.reverseGeocode) {
       final hint = await ReverseGeocodeService().reverse(
         point,
-        acceptLanguage: widget.acceptLanguage,
+        acceptLanguage: widget.acceptLanguage ?? 'ckb,ku,ar,en',
       );
       gov = hint.governorate;
       dist = hint.district;
@@ -313,26 +297,6 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
         landmark: landmark,
       ),
     );
-  }
-
-  Set<Circle> get _accuracyCircles {
-    final accent = widget.accentColor ?? Theme.of(context).colorScheme.primary;
-    if (!_usedGps ||
-        _accuracyMeters == null ||
-        _accuracyMeters! <= 0 ||
-        _accuracyMeters! >= 500) {
-      return {};
-    }
-    return {
-      Circle(
-        circleId: const CircleId('gps_accuracy'),
-        center: _center,
-        radius: _accuracyMeters!,
-        fillColor: accent.withValues(alpha: 0.12),
-        strokeColor: accent.withValues(alpha: 0.45),
-        strokeWidth: 2,
-      ),
-    };
   }
 
   @override
@@ -366,38 +330,58 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
       body: Stack(
         alignment: Alignment.center,
         children: [
-          GoogleMap(
+          FlutterMap(
             key: ValueKey('lani-pin-map-$_mapGeneration'),
-            // Free Maps SDK: never set cloudMapId / mapId.
-            initialCameraPosition: CameraPosition(
-              target: _center,
-              zoom: initialZoom,
+            mapController: _controller,
+            options: MapOptions(
+              initialCenter: _center,
+              initialZoom: initialZoom,
+              minZoom: LaniMapDefaults.minZoom,
+              maxZoom: LaniMapDefaults.maxZoom,
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+              ),
+              onMapReady: _onMapReady,
+              onPositionChanged: (pos, hasGesture) {
+                _center = pos.center;
+                if (hasGesture && !_programmaticMove && _usedGps) {
+                  setState(() {
+                    _usedGps = false;
+                    _accuracyMeters = null;
+                  });
+                }
+              },
+              onMapEvent: (event) {
+                if (event is MapEventMoveEnd || event is MapEventFlingAnimationEnd) {
+                  if (_mapReady && widget.reverseGeocode) {
+                    _scheduleAddressPreview();
+                  }
+                }
+              },
             ),
-            onMapCreated: _onMapCreated,
-            onCameraMove: (pos) {
-              _center = pos.target;
-              if (!_programmaticMove && _usedGps) {
-                setState(() {
-                  _usedGps = false;
-                  _accuracyMeters = null;
-                });
-              }
-            },
-            onCameraIdle: _onCameraIdle,
-            circles: _accuracyCircles,
-            myLocationEnabled: false,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: false,
-            mapToolbarEnabled: false,
-            compassEnabled: false,
-            rotateGesturesEnabled: false,
-            tiltGesturesEnabled: false,
-            buildingsEnabled: true,
-            indoorViewEnabled: false,
-            trafficEnabled: false,
-            liteModeEnabled: false,
+            children: [
+              LaniOsmTiles.layer(
+                userAgentPackageName: widget.userAgentPackageName,
+              ),
+              if (_usedGps &&
+                  _accuracyMeters != null &&
+                  _accuracyMeters! > 0 &&
+                  _accuracyMeters! < 500)
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: _center,
+                      radius: _accuracyMeters!,
+                      useRadiusInMeter: true,
+                      color: accent.withValues(alpha: 0.12),
+                      borderColor: accent.withValues(alpha: 0.45),
+                      borderStrokeWidth: 2,
+                    ),
+                  ],
+                ),
+              LaniOsmTiles.attribution(),
+            ],
           ),
-          // Tip of the pin must sit on the geographic center (not icon midpoint).
           IgnorePointer(
             child: Transform.translate(
               offset: const Offset(0, _pinTipOffsetY),
@@ -409,7 +393,6 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
               ),
             ),
           ),
-          // Small crosshair at exact map center.
           IgnorePointer(
             child: Container(
               width: 10,
