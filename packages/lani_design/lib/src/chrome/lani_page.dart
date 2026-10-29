@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 import 'package:lani_design/src/kit/lani_directional_icons.dart';
 import 'package:lani_design/src/spacing.dart';
@@ -58,9 +58,10 @@ class LaniPage extends StatelessWidget {
       );
     }
 
-    // ColoredBox guarantees canvas even if Forui theme flickers white.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // ColoredBox guarantees canvas even if Forui theme flickers.
     return ColoredBox(
-      color: LaniOcean.canvas,
+      color: dark ? LaniOcean.darkCanvas : LaniOcean.canvas,
       child: FScaffold(
         header: header,
         footer: footer,

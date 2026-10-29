@@ -10,6 +10,8 @@ import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/home/category_tile_palette.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_pane.dart';
 
 /// iBazzar-style circular category grid (single home category surface).
 class CircularCategoryGrid extends ConsumerWidget {
@@ -202,47 +204,24 @@ class PopularCategoryScroller extends ConsumerWidget {
                       SizedBox(
                         width: 64,
                         height: 64,
-                        child: LaniAppleGlass.paneAllowed(context)
-                            ? LaniAppleGlassPane(
-                                circle: true,
-                                interactive: true,
-                                tint: color,
-                                child: ClipOval(
-                                  child: (img != null && img.isNotEmpty)
-                                      ? AppNetworkImage(
-                                          url: img,
-                                          fit: BoxFit.cover,
-                                        )
-                                      : Center(
-                                          child: Icon(
-                                            icon,
-                                            color: color,
-                                            size: 28,
-                                          ),
-                                        ),
-                                ),
-                              )
-                            : DecoratedBox(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: color.withValues(alpha: 0.1),
-                                  boxShadow: LaniSurfaces.elevationSoft,
-                                ),
-                                child: ClipOval(
-                                  child: (img != null && img.isNotEmpty)
-                                      ? AppNetworkImage(
-                                          url: img,
-                                          fit: BoxFit.cover,
-                                        )
-                                      : Center(
-                                          child: Icon(
-                                            icon,
-                                            color: color,
-                                            size: 28,
-                                          ),
-                                        ),
-                                ),
-                              ),
+                        child: _glassCircle(
+                          context: context,
+                          color: color,
+                          child: ClipOval(
+                            child: (img != null && img.isNotEmpty)
+                                ? AppNetworkImage(
+                                    url: img,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Center(
+                                    child: Icon(
+                                      icon,
+                                      color: color,
+                                      size: 28,
+                                    ),
+                                  ),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -267,6 +246,33 @@ class PopularCategoryScroller extends ConsumerWidget {
       ],
     );
   }
+}
+
+Widget _glassCircle({
+  required BuildContext context,
+  required Color color,
+  required Widget child,
+}) {
+  if (LaniLiquidGlassGate.useRealAppleGlass) {
+    return NativeGlassPane(
+      shape: NativeGlassPaneShape.circle,
+      interactive: true,
+      tint: color,
+      width: null,
+      height: null,
+      child: child,
+    );
+  }
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Color.alphaBlend(
+        color.withValues(alpha: 0.10),
+        Theme.of(context).colorScheme.secondaryContainer,
+      ),
+    ),
+    child: child,
+  );
 }
 
 class _CircleCat extends StatelessWidget {
@@ -294,23 +300,7 @@ class _CircleCat extends StatelessWidget {
         child: Icon(icon, color: color, size: compact ? 24 : 27),
       ),
     );
-    final well = LaniAppleGlass.paneAllowed(context)
-        ? LaniAppleGlassPane(
-            circle: true,
-            interactive: true,
-            tint: color,
-            child: glyph,
-          )
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color.alphaBlend(
-                color.withValues(alpha: 0.10),
-                Theme.of(context).colorScheme.secondaryContainer,
-              ),
-            ),
-            child: glyph,
-          );
+    final well = _glassCircle(context: context, color: color, child: glyph);
     return LaniLiquidPress(
       onTap: onTap,
       child: Column(

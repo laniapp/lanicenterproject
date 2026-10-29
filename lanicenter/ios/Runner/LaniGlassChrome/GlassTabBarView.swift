@@ -74,6 +74,8 @@ struct GlassTabBarModel {
   var accentArgb: UInt32
   var rtl: Bool
   var classified: Bool
+  /// Matches Flutter Material brightness so glass isn't system-dark over a light canvas.
+  var dark: Bool
 
   init(from args: Any?) {
     let map = args as? [String: Any] ?? [:]
@@ -88,6 +90,11 @@ struct GlassTabBarModel {
     }
     rtl = (map["rtl"] as? NSNumber)?.boolValue ?? false
     classified = (map["classified"] as? NSNumber)?.boolValue ?? false
+    if let s = map["brightness"] as? String {
+      dark = s == "dark"
+    } else {
+      dark = (map["dark"] as? NSNumber)?.boolValue ?? false
+    }
   }
 
   var accent: Color {
@@ -127,6 +134,31 @@ struct GlassTabBarRoot: View {
     let indices = Array(model.labels.indices)
     let ordered = model.rtl ? Array(indices.reversed()) : indices
 
+    // Pure interactive Liquid Glass capsule — same jelly as system TabView.
+    Group {
+      #if LANI_LIQUID_GLASS_SDK
+      if #available(iOS 26.0, *) {
+        GlassEffectContainer {
+          tabRow(ordered: ordered)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
+      } else {
+        tabRow(ordered: ordered)
+          .laniChromeGlass(shape: .capsule, interactive: true)
+      }
+      #else
+      tabRow(ordered: ordered)
+        .laniChromeGlass(shape: .capsule, interactive: true)
+      #endif
+    }
+    .padding(.horizontal, 16)
+    .padding(.bottom, 4)
+    .padding(.top, 2)
+    .environment(\.layoutDirection, model.rtl ? .rightToLeft : .leftToRight)
+    .preferredColorScheme(model.dark ? .dark : .light)
+  }
+
+  private func tabRow(ordered: [Int]) -> some View {
     HStack(spacing: 0) {
       ForEach(ordered, id: \.self) { index in
         tabButton(index: index)
@@ -136,11 +168,6 @@ struct GlassTabBarRoot: View {
     .padding(.vertical, 10)
     .frame(maxWidth: .infinity)
     .frame(minHeight: 64)
-    .laniChromeGlass(shape: .capsule, interactive: true)
-    .padding(.horizontal, 16)
-    .padding(.bottom, 4)
-    .padding(.top, 2)
-    .environment(\.layoutDirection, model.rtl ? .rightToLeft : .leftToRight)
   }
 
   private func tabButton(index: Int) -> some View {

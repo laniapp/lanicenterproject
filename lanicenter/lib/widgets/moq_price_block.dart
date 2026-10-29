@@ -21,6 +21,7 @@ class MoqPriceBlock extends StatelessWidget {
   final int quantity;
   final AppStrings s;
   final bool compact;
+
   /// When set, tapping a MOQ row jumps quantity to that tier's minQty.
   final ValueChanged<int>? onTierTap;
 
@@ -69,9 +70,11 @@ class MoqPriceBlock extends StatelessWidget {
                   style: TextStyle(
                     fontSize: compact ? 12 : 15,
                     fontWeight: FontWeight.w600,
-                    color: LaniColors.text.withValues(alpha: 0.72),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     decoration: TextDecoration.lineThrough,
-                    decorationColor: LaniColors.text.withValues(alpha: 0.72),
+                    decorationColor: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -123,45 +126,49 @@ class MoqPriceBlock extends StatelessWidget {
                     ? null
                     : () => onTierTap!(t.minQty < 1 ? 1 : t.minQty),
                 child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: active
-                          ? LaniColors.primary.withValues(alpha: 0.10)
-                          : LaniColors.surfaceMuted,
-                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                      boxShadow: LaniSurfaces.elevationSoft,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s.t('moq_from', {
-                              'qty': '${t.minQty}',
-                              'tier': _tierLabel(t.tier),
-                            }),
-                            style: TextStyle(
-                              fontWeight:
-                                  active ? FontWeight.w800 : FontWeight.w600,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                        PriceText(
-                          t.unitPrice,
-                          tight: true,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                            color:
-                                active ? LaniColors.primary : LaniColors.text,
-                          ),
-                        ),
-                      ],
-                    ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
                   ),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.16)
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.t('moq_from', {
+                            'qty': '${t.minQty}',
+                            'tier': _tierLabel(t.tier),
+                          }),
+                          style: TextStyle(
+                            fontWeight: active
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            fontSize: 13,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      PriceText(
+                        t.unitPrice,
+                        tight: true,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: active
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             );
           }),

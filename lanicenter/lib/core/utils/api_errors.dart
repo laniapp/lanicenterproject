@@ -20,6 +20,8 @@ class ApiErrors {
     'err_google_sign_in_cancelled': 'Google sign-in was cancelled.',
     'err_wrong_password': 'Current password is incorrect.',
     'err_out_of_stock': 'Some items are out of stock.',
+    'err_product_not_found': 'Product not found.',
+    'err_product_not_found_org': 'Product not found for your organization.',
     'err_insufficient_stock': 'Not enough stock for this item.',
     'validation_password_strong':
         'Password must be at least 8 characters and include a letter and a digit.',

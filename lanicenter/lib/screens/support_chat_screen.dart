@@ -16,11 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Native in-app live support (Chatwoot via Lani BFF + ActionCable realtime).
 class SupportChatScreen extends ConsumerStatefulWidget {
-  const SupportChatScreen({
-    super.key,
-    this.orderId,
-    this.source,
-  });
+  const SupportChatScreen({super.key, this.orderId, this.source});
 
   final String? orderId;
   final String? source;
@@ -140,7 +136,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     } catch (e) {
       final strings = ref.read(stringsProvider);
       final friendly = strings.tr('support_live_chat_unavailable');
-      _error = (friendly.isNotEmpty &&
+      _error =
+          (friendly.isNotEmpty &&
               friendly != 'support_live_chat_unavailable' &&
               !_looksLikeRawError(friendly))
           ? friendly
@@ -159,7 +156,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       _startPoll(fallbackOnly: false);
       return;
     }
-    final raw = (session.cableUrl ?? SupportChatService.defaultCableUrl()).trim();
+    final raw = (session.cableUrl ?? SupportChatService.defaultCableUrl())
+        .trim();
     final uri = Uri.tryParse(raw);
     if (uri == null) {
       _startPoll(fallbackOnly: false);
@@ -182,9 +180,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         final msg = SupportChatMessage.fromJson(json);
         if (!msg.hasVisual) return;
         _upsertMessage(msg);
-        if (msg.isCsat &&
-            (_session?.csatEnabled ?? false) &&
-            !_csatSubmitted) {
+        if (msg.isCsat && (_session?.csatEnabled ?? false) && !_csatSubmitted) {
           _csatPromptId = msg.id;
           unawaited(_showCsatSheet(msg.id));
         }
@@ -209,9 +205,9 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
             (_session?.csatEnabled ?? false) &&
             !_csatSubmitted) {
           final csat = _messages.cast<SupportChatMessage?>().lastWhere(
-                (m) => m?.isCsat == true,
-                orElse: () => null,
-              );
+            (m) => m?.isCsat == true,
+            orElse: () => null,
+          );
           if (csat != null) {
             _csatPromptId = csat.id;
             unawaited(_showCsatSheet(csat.id));
@@ -266,7 +262,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     try {
       final list = await svc.listMessages(session.authToken);
       if (!mounted) return;
-      final changed = list.length != _messages.length ||
+      final changed =
+          list.length != _messages.length ||
           (list.isNotEmpty &&
               _messages.isNotEmpty &&
               list.last.id != _messages.last.id);
@@ -280,9 +277,9 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       });
       if (changed) _scrollToEnd();
       final csat = list.cast<SupportChatMessage?>().lastWhere(
-            (m) => m?.isCsat == true,
-            orElse: () => null,
-          );
+        (m) => m?.isCsat == true,
+        orElse: () => null,
+      );
       if (csat != null &&
           session.csatEnabled &&
           !_csatSubmitted &&
@@ -541,7 +538,10 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     }
   }
 
-  String _presenceSubtitle(AsyncValue<AppStrings> s, SupportChatSession? session) {
+  String _presenceSubtitle(
+    AsyncValue<AppStrings> s,
+    SupportChatSession? session,
+  ) {
     if (!_linkHealthy) return s.tr('support_connection_lost');
     if (_conversationStatus == 'resolved') return s.tr('support_resolved');
     if (session?.outOfOfficeMessage.trim().isNotEmpty == true) {
@@ -549,9 +549,6 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       return s.tr('support_offline_status');
     }
     if (_cableLive) return s.tr('support_agent_online');
-    if (session?.welcomeTagline.isNotEmpty == true) {
-      return session!.welcomeTagline;
-    }
     return s.tr('support_reply_eta');
   }
 
@@ -577,131 +574,124 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         ),
       ],
       child: _loading
-          ? Center(
-              child: FCircularProgress(),
-            )
+          ? Center(child: FCircularProgress())
           : _error != null && session == null
-              ? _ErrorPane(
-                  message: _error!,
-                  retryLabel: s.tr('retry'),
-                  onRetry: _boot,
-                  secondaryLabel: s.tr('support_chat_help'),
-                  onSecondary: _openHelp,
-                )
-              : Column(
-                  children: [
-                    _HeaderBar(
-                      title: () {
-                        final raw = session?.welcomeTitle.trim() ?? '';
-                        if (raw.isEmpty ||
-                            raw.toLowerCase() == 'lani center support' ||
-                            raw.toLowerCase() == 'chatwoot') {
-                          return s.tr('support_header_fallback');
-                        }
-                        return raw;
-                      }(),
-                      subtitle: _presenceSubtitle(s, session),
-                      online: _linkHealthy &&
-                          _conversationStatus != 'resolved' &&
-                          (session?.outOfOfficeMessage.trim().isEmpty ?? true),
-                    ),
-                    if (!_linkHealthy && session != null)
-                      Material(
-                        color: LaniOcean.warningSoft,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                          child: Row(
-                            children: [
-                              Icon(FLucideIcons.wifiOff,
-                                  size: 18, color: LaniOcean.warningDeep),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  s.tr('support_connection_lost'),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: LaniOcean.warningInk,
-                                  ),
-                                ),
-                              ),
-                              LaniSpringTap(
-                                onTap: () => unawaited(_boot()),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    s.tr('retry'),
-                                    style: TextStyle(
-                                      color: Theme.of(context).colorScheme.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    Expanded(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [LaniOcean.canvas, LaniOcean.primarySoft],
-                          ),
-                        ),
-                        child: ListView.builder(
-                          controller: _scroll,
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                          itemCount: _messages.isEmpty
-                              ? 1
-                              : _messages.length + (_agentTyping ? 1 : 0),
-                          itemBuilder: (context, i) {
-                            if (_messages.isEmpty) {
-                              return _EmptyHint(
-                                title: s.tr('support_header_fallback'),
-                                body: session?.outOfOfficeMessage
-                                            .trim()
-                                            .isNotEmpty ==
-                                        true
-                                    ? s.tr('support_offline_body')
-                                    : (session?.welcomeTagline.isNotEmpty ==
-                                            true
-                                        ? session!.welcomeTagline
-                                        : s.tr('support_welcome_body')),
-                              );
-                            }
-                            if (_agentTyping && i == _messages.length) {
-                              return _TypingIndicator(
-                                label: s.tr('support_agent_typing', {
-                                  'name': _typingAgentName?.trim().isNotEmpty ==
-                                          true
-                                      ? _typingAgentName!
-                                      : s.tr('support_header_fallback'),
-                                }),
-                              );
-                            }
-                            return _Bubble(message: _messages[i]);
-                          },
-                        ),
-                      ),
-                    ),
-                    _Composer(
-                      controller: _composer,
-                      sending: _sending,
-                      enabled: _linkHealthy &&
-                          _conversationStatus != 'resolved',
-                      hint: s.tr('support_message_hint'),
-                      onChanged: _onComposerChanged,
-                      onSend: _send,
-                      onAttach: _pickAndSendImage,
-                    ),
-                  ],
+          ? _ErrorPane(
+              message: _error!,
+              retryLabel: s.tr('retry'),
+              onRetry: _boot,
+              secondaryLabel: s.tr('support_chat_help'),
+              onSecondary: _openHelp,
+            )
+          : Column(
+              children: [
+                _HeaderBar(
+                  title: () {
+                    final raw = session?.welcomeTitle.trim() ?? '';
+                    if (raw.isEmpty ||
+                        raw.toLowerCase() == 'lani center support' ||
+                        raw.toLowerCase() == 'chatwoot') {
+                      return s.tr('support_header_fallback');
+                    }
+                    return raw;
+                  }(),
+                  subtitle: _presenceSubtitle(s, session),
+                  online:
+                      _linkHealthy &&
+                      _conversationStatus != 'resolved' &&
+                      (session?.outOfOfficeMessage.trim().isEmpty ?? true),
                 ),
+                if (!_linkHealthy && session != null)
+                  Material(
+                    color: LaniOcean.warningSoft,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            FLucideIcons.wifiOff,
+                            size: 18,
+                            color: LaniOcean.warningDeep,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.tr('support_connection_lost'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: LaniOcean.warningInk,
+                              ),
+                            ),
+                          ),
+                          LaniSpringTap(
+                            onTap: () => unawaited(_boot()),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              child: Text(
+                                s.tr('retry'),
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: LaniColors.canvasOf(context),
+                    ),
+                    child: ListView.builder(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      itemCount: _messages.isEmpty
+                          ? 1
+                          : _messages.length + (_agentTyping ? 1 : 0),
+                      itemBuilder: (context, i) {
+                        if (_messages.isEmpty) {
+                          return _EmptyHint(
+                            title: s.tr('support_header_fallback'),
+                            body:
+                                session?.outOfOfficeMessage.trim().isNotEmpty ==
+                                    true
+                                ? s.tr('support_offline_body')
+                                : s.tr('support_welcome_body'),
+                          );
+                        }
+                        if (_agentTyping && i == _messages.length) {
+                          return _TypingIndicator(
+                            label: s.tr('support_agent_typing', {
+                              'name':
+                                  _typingAgentName?.trim().isNotEmpty == true
+                                  ? _typingAgentName!
+                                  : s.tr('support_header_fallback'),
+                            }),
+                          );
+                        }
+                        return _Bubble(message: _messages[i]);
+                      },
+                    ),
+                  ),
+                ),
+                _Composer(
+                  controller: _composer,
+                  sending: _sending,
+                  enabled: _linkHealthy && _conversationStatus != 'resolved',
+                  hint: s.tr('support_message_hint'),
+                  onChanged: _onComposerChanged,
+                  onSend: _send,
+                  onAttach: _pickAndSendImage,
+                ),
+              ],
+            ),
     );
   }
 }
@@ -722,8 +712,7 @@ class _HeaderBar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: BoxDecoration(
-        // Page chrome stays on canvas — no white header seam under LaniPage.
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
       ),
       child: Row(
         children: [
@@ -731,9 +720,15 @@ class _HeaderBar extends StatelessWidget {
             width: 40,
             height: 40,
             child: DecoratedBox(
-              decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
               child: Center(
-                child: Icon(FLucideIcons.headset, color: LaniColors.primary),
+                child: Icon(
+                  FLucideIcons.headset,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
           ),
@@ -744,10 +739,7 @@ class _HeaderBar extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                 ),
                 const SizedBox(height: 2),
                 Row(
@@ -756,9 +748,7 @@ class _HeaderBar extends StatelessWidget {
                       width: 7,
                       height: 7,
                       decoration: BoxDecoration(
-                        color: online
-                            ? LaniOcean.online
-                            : LaniOcean.warning,
+                        color: online ? LaniOcean.online : LaniOcean.warning,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -770,7 +760,7 @@ class _HeaderBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          color: LaniOcean.slate,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -792,9 +782,41 @@ class _EmptyHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniEmptyBody(
-      icon: FLucideIcons.messagesSquare,
-      message: '$title\n$body',
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              FLucideIcons.messagesSquare,
+              size: 48,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -830,13 +852,118 @@ class _TypingIndicator extends StatelessWidget {
   }
 }
 
-class _Bubble extends StatelessWidget {
+String _supportDisplayText(String raw, AsyncValue<AppStrings> s) {
+  final t = raw.trim();
+  if (t.isEmpty) return t;
+  final lower = t.toLowerCase();
+  if (lower.contains('welcome to lani')) return s.tr('support_welcome_body');
+  if (lower.contains('give the team a way to reach you')) {
+    return s.tr('support_reach_prompt');
+  }
+  if (lower.contains('get notified by email')) {
+    return s.tr('support_email_notify');
+  }
+  if (lower.contains('we usually reply')) return s.tr('support_reply_eta');
+  return t;
+}
+
+void _openSupportImage(BuildContext context, String url) {
+  final src = url.trim();
+  if (src.isEmpty) return;
+  showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      final scheme = Theme.of(ctx).colorScheme;
+      return Dialog(
+        backgroundColor: scheme.surface,
+        insetPadding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: IconButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                icon: Icon(FLucideIcons.x, color: scheme.onSurface),
+              ),
+            ),
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(12),
+              ),
+              child: CachedNetworkImage(
+                imageUrl: src,
+                width: double.infinity,
+                height: 360,
+                fit: BoxFit.contain,
+                placeholder: (_, _) => ColoredBox(
+                  color: scheme.surfaceContainerHighest,
+                  child: const SizedBox(height: 360),
+                ),
+                errorWidget: (_, _, _) => ColoredBox(
+                  color: scheme.surfaceContainerHighest,
+                  child: SizedBox(
+                    height: 360,
+                    child: Icon(FLucideIcons.image, color: scheme.onSurface),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _SupportLineText extends StatelessWidget {
+  const _SupportLineText({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  static final _rtl = RegExp(
+    r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = text.split(RegExp(r'\r?\n'));
+    if (lines.length <= 1) {
+      final rtl = _rtl.hasMatch(text);
+      return Text(
+        text,
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        style: style,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final line in lines)
+          if (line.trim().isNotEmpty)
+            Text(
+              line,
+              textDirection: _rtl.hasMatch(line)
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
+              textAlign: _rtl.hasMatch(line) ? TextAlign.right : TextAlign.left,
+              style: style,
+            ),
+      ],
+    );
+  }
+}
+
+class _Bubble extends ConsumerWidget {
   const _Bubble({required this.message});
   final SupportChatMessage message;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     final mine = message.isFromBuyer;
+    final body = _supportDisplayText(message.content, s);
     return LaniPopIn(
       duration: LaniMotion.fast,
       beginScale: 0.92,
@@ -852,7 +979,7 @@ class _Bubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 5),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: mine ? LaniColors.primary : LaniOcean.surface,
+            color: mine ? LaniColors.primary : LaniSurfaces.raisedOf(context),
             borderRadius: BorderRadiusDirectional.only(
               topStart: const Radius.circular(16),
               topEnd: const Radius.circular(16),
@@ -862,8 +989,9 @@ class _Bubble extends StatelessWidget {
             boxShadow: LaniSurfaces.elevationSoft,
           ),
           child: Column(
-            crossAxisAlignment:
-                mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            crossAxisAlignment: mine
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             children: [
               if (!mine && (message.senderName?.isNotEmpty ?? false))
                 Padding(
@@ -881,12 +1009,42 @@ class _Bubble extends StatelessWidget {
                 if (att.isImage)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: CachedNetworkImage(
-                        imageUrl: att.thumbUrl ?? att.dataUrl,
-                        width: 180,
-                        fit: BoxFit.cover,
+                    child: LaniSpringTap(
+                      onTap: () => _openSupportImage(
+                        context,
+                        att.dataUrl.isNotEmpty
+                            ? att.dataUrl
+                            : (att.thumbUrl ?? ''),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: CachedNetworkImage(
+                          imageUrl: att.thumbUrl ?? att.dataUrl,
+                          width: 180,
+                          height: 140,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) => ColoredBox(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
+                            child: const SizedBox(width: 180, height: 140),
+                          ),
+                          errorWidget: (_, _, _) => ColoredBox(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
+                            child: SizedBox(
+                              width: 180,
+                              height: 140,
+                              child: Icon(
+                                FLucideIcons.image,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   )
@@ -897,8 +1055,10 @@ class _Bubble extends StatelessWidget {
                       onTap: () async {
                         final u = Uri.tryParse(att.dataUrl);
                         if (u != null && await canLaunchUrl(u)) {
-                          await launchUrl(u,
-                              mode: LaunchMode.externalApplication);
+                          await launchUrl(
+                            u,
+                            mode: LaunchMode.externalApplication,
+                          );
                         }
                       },
                       child: Row(
@@ -927,11 +1087,13 @@ class _Bubble extends StatelessWidget {
                     ),
                   ),
               ],
-              if (message.content.trim().isNotEmpty)
-                Text(
-                  message.content,
+              if (body.trim().isNotEmpty)
+                _SupportLineText(
+                  text: body,
                   style: TextStyle(
-                    color: mine ? LaniOcean.onPrimary : LaniOcean.railBg,
+                    color: mine
+                        ? LaniOcean.onPrimary
+                        : Theme.of(context).colorScheme.onSurface,
                     height: 1.35,
                   ),
                 ),
@@ -967,8 +1129,7 @@ class _Composer extends StatelessWidget {
     final canSend = enabled && !sending;
     return DecoratedBox(
       decoration: BoxDecoration(
-        // Match shell dock / page canvas — soft fieldFill lives on the input.
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
       ),
       child: SafeArea(
         top: false,
@@ -985,8 +1146,8 @@ class _Composer extends StatelessWidget {
                   child: Icon(
                     FLucideIcons.image,
                     color: canSend
-                        ? LaniColors.primary
-                        : LaniColors.textMuted,
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -1039,8 +1200,7 @@ class _ErrorPane extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(FLucideIcons.headset,
-                  size: 48, color: LaniColors.primary),
+              Icon(FLucideIcons.headset, size: 48, color: LaniColors.primary),
               const SizedBox(height: 12),
               Text(
                 message,
@@ -1051,16 +1211,10 @@ class _ErrorPane extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              LaniPrimaryButton(
-                label: retryLabel,
-                onPress: onRetry,
-              ),
+              LaniPrimaryButton(label: retryLabel, onPress: onRetry),
               if (secondaryLabel != null && onSecondary != null) ...[
                 const SizedBox(height: 12),
-                LaniOutlineButton(
-                  label: secondaryLabel!,
-                  onPress: onSecondary,
-                ),
+                LaniOutlineButton(label: secondaryLabel!, onPress: onSecondary),
               ],
             ],
           ),

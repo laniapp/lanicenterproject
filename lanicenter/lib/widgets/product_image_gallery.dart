@@ -54,10 +54,8 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
       PageRouteBuilder(
         opaque: false,
         barrierColor: LaniOcean.ink.withValues(alpha: 0.87),
-        pageBuilder: (_, _, _) => _ZoomViewer(
-          images: widget.images,
-          initialIndex: index,
-        ),
+        pageBuilder: (_, _, _) =>
+            _ZoomViewer(images: widget.images, initialIndex: index),
       ),
     );
   }
@@ -86,8 +84,7 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                   child: LaniSpringTap(
                     onTap: () => Navigator.pop(context),
                     child: CircleAvatar(
-                      backgroundColor:
-                          LaniOcean.ink.withValues(alpha: 0.54),
+                      backgroundColor: LaniOcean.ink.withValues(alpha: 0.54),
                       child: Icon(
                         FLucideIcons.x,
                         color: Theme.of(context).colorScheme.onPrimary,
@@ -105,8 +102,7 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
 
   @override
   Widget build(BuildContext context) {
-    final rawImages =
-        widget.images.where((u) => u.trim().isNotEmpty).toList();
+    final rawImages = widget.images.where((u) => u.trim().isNotEmpty).toList();
     final images = rawImages.isEmpty ? [''] : rawImages;
     // Keep the video slide even if decode fails so PDP counter/smoke can still reach it.
     final hasVideo = (widget.videoUrl ?? '').trim().isNotEmpty;
@@ -131,9 +127,17 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
     Widget imageSlide(int imageIndex) {
       final url = images[imageIndex];
       return url.isEmpty
-          ? Container(
+          ? ColoredBox(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Icon(FLucideIcons.sofa, size: 64),
+              child: Center(
+                child: Icon(
+                  FLucideIcons.shoppingBag,
+                  size: 48,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+              ),
             )
           : GestureDetector(
               onTap: () => _openZoom(imageIndex),
@@ -290,7 +294,9 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                             width: on ? 18 : (isVideo ? 10 : 7),
                             height: 7,
                             decoration: BoxDecoration(
-                              color: on ? LaniColors.primary : LaniOcean.onPrimary.withValues(alpha: 0.7),
+                              color: on
+                                  ? LaniColors.primary
+                                  : LaniOcean.onPrimary.withValues(alpha: 0.7),
                               borderRadius: BorderRadius.circular(99),
                             ),
                           ),
@@ -318,8 +324,9 @@ class _ZoomViewer extends StatefulWidget {
 }
 
 class _ZoomViewerState extends State<_ZoomViewer> {
-  late final PageController _ctrl =
-      PageController(initialPage: widget.initialIndex);
+  late final PageController _ctrl = PageController(
+    initialPage: widget.initialIndex,
+  );
   late int _page = widget.initialIndex;
 
   @override
@@ -332,7 +339,7 @@ class _ZoomViewerState extends State<_ZoomViewer> {
   Widget build(BuildContext context) {
     final total = widget.images.length;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: const Color(0xFF0B1220),
       body: SafeArea(
         child: Stack(
           children: [
@@ -343,7 +350,13 @@ class _ZoomViewerState extends State<_ZoomViewer> {
               itemBuilder: (_, i) {
                 final url = widget.images[i];
                 if (url.isEmpty) {
-                  return Center(child: Icon(FLucideIcons.imageOff));
+                  return Center(
+                    child: Icon(
+                      FLucideIcons.shoppingBag,
+                      size: 48,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  );
                 }
                 return InteractiveViewer(
                   minScale: 1,

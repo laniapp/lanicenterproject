@@ -231,17 +231,31 @@ class _HeroCarousel extends StatefulWidget {
   State<_HeroCarousel> createState() => _HeroCarouselState();
 }
 
-class _HeroCarouselState extends State<_HeroCarousel> {
+class _HeroCarouselState extends State<_HeroCarousel>
+    with WidgetsBindingObserver {
   static const _height = 118.0;
   late final PageController _controller;
   int _index = 0;
   Timer? _timer;
+  bool _appPaused = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = PageController();
     _armTimer();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appPaused = state != AppLifecycleState.resumed;
+    if (_appPaused) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _armTimer();
+    }
   }
 
   @override
@@ -255,9 +269,9 @@ class _HeroCarouselState extends State<_HeroCarousel> {
 
   void _armTimer() {
     _timer?.cancel();
-    if (widget.banners.length < 2) return;
+    if (_appPaused || widget.banners.length < 2) return;
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || !_controller.hasClients) return;
+      if (!mounted || !_controller.hasClients || _appPaused) return;
       final next = (_index + 1) % widget.banners.length;
       _controller.animateToPage(
         next,
@@ -269,6 +283,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _controller.dispose();
     super.dispose();
@@ -390,6 +405,8 @@ class _HeroSlide extends ConsumerWidget {
                 imageUrl: imageUrl,
                 httpHeaders: imageHeaders.isEmpty ? null : imageHeaders,
                 fit: BoxFit.cover,
+                memCacheWidth: 800,
+                fadeInDuration: const Duration(milliseconds: 180),
                 errorWidget: (_, _, _) => Container(
                   color: LaniColors.primary.withValues(alpha: 0.85),
                 ),

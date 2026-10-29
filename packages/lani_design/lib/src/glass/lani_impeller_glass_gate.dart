@@ -3,19 +3,16 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:fresnel/fresnel.dart';
 
-/// Liquid Glass policy for Lani Flutter chrome.
+/// Liquid Glass capability probe (apps only — pack panes stay solid).
 ///
-/// - **iOS 26+:** real Apple `glassEffect` (fresnel / native UiKitView).
-/// - **Android:** **no** Liquid Glass — Apple’s material does not exist there.
-///   Use solid Lani / Material 3 surfaces instead (see docs).
+/// - **iOS 26+:** real Apple glass via app SwiftUI / UiKitView hosts.
+/// - **Android:** solid Lani / M3 — never Fresnel panes in the pack.
 /// - **Never** milky BackdropFilter / Impeller fakes as “Liquid Glass”.
 abstract final class LaniImpellerGlassGate {
   /// Set from buyer `main` after probing the Runner glass channel.
-  /// Lets native SwiftUI chrome (tab / icons / sheets) turn on even if Fresnel
-  /// reports late or false on a fresh Simulator boot.
   static bool? nativeGlassOverride;
 
-  /// True when the OS hosts real Apple Liquid Glass (iOS 26+).
+  /// True when the OS can host real Apple Liquid Glass (iOS 26+).
   static bool get useRealAppleGlass {
     if (kIsWeb) return false;
     try {

@@ -73,9 +73,10 @@ abstract final class LaniGlass {
   static double dockBlurSigma(BuildContext context) => 0;
 
   static Color tintBarForPlatform(BuildContext context, [double? alpha]) {
-    // Solid Ocean canvas — matches scaffold + nav (no white↔grey seams).
-    // Blur is disabled on Android; translucent white was reading as a white bar.
-    return LaniOcean.canvas;
+    // Solid canvas matching the current brightness — light bars were leaking
+    // into dark mode on both platforms.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? LaniOcean.darkCanvas : LaniOcean.canvas;
   }
 
   static Color tintLight([double alpha = 0.70]) =>
@@ -88,7 +89,10 @@ abstract final class LaniGlass {
 
   static Color tintSheet([double alpha = 0.86]) => LaniOcean.surface;
 
-  static Color tintDock(BuildContext context) => LaniOcean.canvas;
+  static Color tintDock(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? LaniOcean.darkSurface : LaniOcean.canvas;
+  }
 
   static BorderRadius get sheetBorderRadius => const BorderRadius.vertical(
         top: Radius.circular(sheetRadius),
@@ -133,7 +137,8 @@ class LaniGlassSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = borderRadius ?? LaniGlass.radiusAll(LaniGlass.radiusMd);
     // Product policy: solid Lani surface only — never BackdropFilter frost.
-    final fill = tint ?? LaniOcean.surface;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = tint ?? (dark ? LaniOcean.darkSurface : LaniOcean.surface);
 
     final body = DecoratedBox(
       decoration: BoxDecoration(

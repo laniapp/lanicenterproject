@@ -333,16 +333,23 @@ class Product {
     final inheritTiers = variant.priceTiers.isNotEmpty
         ? variant.priceTiers
         : priceTiers;
-    final retail = inheritTiers.isNotEmpty
-        ? inheritTiers.first.unitPrice
-        : (variant.retailPrice > 0 ? variant.retailPrice : price);
+    var retail = 0.0;
+    for (final t in inheritTiers) {
+      if (t.unitPrice > 0) {
+        retail = t.unitPrice;
+        break;
+      }
+    }
+    if (retail <= 0 && variant.retailPrice > 0) retail = variant.retailPrice;
+    if (retail <= 0) retail = price;
     // Resolve a per-variant thumbnail: variant → matching colorOption → SPU.
     // Prevents every color falling back to the same SPU gallery image.
     String? colorOptionImage;
     if (variant.color.trim().isNotEmpty) {
       final key = variant.color.trim().toLowerCase();
       for (final c in colorOptions) {
-        final matches = c.nameEn.toLowerCase() == key ||
+        final matches =
+            c.nameEn.toLowerCase() == key ||
             c.slug == key ||
             c.nameCkb.toLowerCase() == key ||
             c.nameAr.toLowerCase() == key;
@@ -442,7 +449,8 @@ class Product {
         pushImage(raw);
       }
     }
-    final image = _mediaUrlFromJson(json['image']) ??
+    final image =
+        _mediaUrlFromJson(json['image']) ??
         _mediaUrlFromJson(json['thumbnail']) ??
         _mediaUrlFromJson(json['thumb']) ??
         _mediaUrlFromJson(json['coverImage']) ??
@@ -533,7 +541,9 @@ class Product {
     );
 
     final rawId = json['id']?.toString() ?? '';
-    final skuFromJson = ProductVariant.canonicalizeSku(json['sku']?.toString() ?? '');
+    final skuFromJson = ProductVariant.canonicalizeSku(
+      json['sku']?.toString() ?? '',
+    );
     final skuFromId = ProductVariant.canonicalizeSku(rawId);
     final publicId = skuFromJson.isNotEmpty
         ? skuFromJson
@@ -781,7 +791,10 @@ class Product {
           caseSensitive: false,
         ).firstMatch(s);
         if (m != null) {
-          final recovered = m.group(1)?.trim().replaceAll(RegExp(r'''["']'''), '');
+          final recovered = m
+              .group(1)
+              ?.trim()
+              .replaceAll(RegExp(r'''["']'''), '');
           if (recovered != null && recovered.isNotEmpty) return recovered;
         }
       }

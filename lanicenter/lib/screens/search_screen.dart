@@ -124,13 +124,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         showLaniErrorToast(context, s.tr('image_search_fail'));
         return;
       }
-      unawaited(Telemetry.instance.logEvent('image_search', {
-        'count': products.length,
-      }));
+      unawaited(
+        Telemetry.instance.logEvent('image_search', {'count': products.length}),
+      );
       if (!mounted) return;
       // Drive the normal search grid (stable ProductCards) — avoid broken overlay lists.
       _ctrl.clear();
-      ref.read(filterProvider.notifier).setAiResult(
+      ref
+          .read(filterProvider.notifier)
+          .setAiResult(
             query: s.tr('image_search'),
             ids: products.map((p) => p.id).toList(growable: false),
           );
@@ -207,11 +209,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           .read(catalogServiceProvider)
           .aiSearch(q, cancelToken: token);
       if (!mounted || gen != _gen || token.isCancelled) return;
-      ref.read(filterProvider.notifier).setAiResult(
-            query: q,
-            ids: result.productIds,
-            related: false,
-          );
+      ref
+          .read(filterProvider.notifier)
+          .setAiResult(query: q, ids: result.productIds, related: false);
       setState(() {
         _mode = result.mode;
         _rewritten = result.rewrittenQuery;
@@ -323,7 +323,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         !searching && _ctrl.text.trim().length < 2 && !_aiSearching;
     final resultTotal = catalog.valueOrNull?.total ?? 0;
     final showResultsChrome = !showIdle && !_aiSearching;
-    final allCatSelected = filter.categoryId == null &&
+    final allCatSelected =
+        filter.categoryId == null &&
         (filter.category == null || filter.category!.trim().isEmpty);
     final cartCount = ref.watch(cartProvider).valueOrNull?.itemCount ?? 0;
 
@@ -395,6 +396,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               ),
             ),
+            if (showIdle)
+              Padding(
+                padding: EdgeInsets.fromLTRB(pad, 0, pad, 8),
+                child: Text(
+                  s.tr('search_page_hint'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 13.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             if (!showIdle && topCats.isNotEmpty)
               SizedBox(
                 // Extra height so Kurdish chip glyphs are not clipped.
@@ -422,7 +436,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         padding: const EdgeInsetsDirectional.only(end: 8),
                         child: LaniFilterChip(
                           label: c.localizedName(lang),
-                          selected: filter.categoryId == c.id ||
+                          selected:
+                              filter.categoryId == c.id ||
                               (filter.categoryId == null &&
                                   (filter.category == c.name ||
                                       filter.category == c.nameEn ||
@@ -433,10 +448,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             final name = c.localizedName(lang);
                             ref
                                 .read(filterProvider.notifier)
-                                .setCategorySelection(
-                                  name: name,
-                                  id: c.id,
-                                );
+                                .setCategorySelection(name: name, id: c.id);
                             context.push(
                               Uri(
                                 path: '/browse',
@@ -463,7 +475,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         horizontal: 10,
                         vertical: 4,
                       ),
-                      decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme, selected: true),
+                      decoration: LaniSurfaces.chipM3(
+                        Theme.of(context).colorScheme,
+                        selected: true,
+                      ),
                       child: Text(
                         _modeLabel(s),
                         style: TextStyle(
@@ -484,7 +499,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -499,9 +516,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        s.tr('search_result_count', {
-                          'count': '$resultTotal',
-                        }),
+                        s.tr('search_result_count', {'count': '$resultTotal'}),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -555,8 +570,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   final scrollKey = showIdle
                       ? 'idle'
                       : _aiSearching
-                          ? 'ai'
-                          : 'results';
+                      ? 'ai'
+                      : 'results';
                   return laniSwitchChild(
                     switchKey: scrollKey,
                     duration: LaniMotion.normal,
@@ -595,7 +610,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                         child: Icon(
                                           FLucideIcons.trash2,
                                           size: 18,
-                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ),
@@ -614,7 +631,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 children: [
                                   for (var i = 0; i < _recent.length; i++)
                                     LaniPopIn(
-                                      delay: Duration(milliseconds: 30 + i * 40),
+                                      delay: Duration(
+                                        milliseconds: 30 + i * 40,
+                                      ),
                                       duration: LaniMotion.fast,
                                       beginScale: 0.88,
                                       offset: 0.04,
@@ -727,4 +746,3 @@ class _SearchField extends StatelessWidget {
     );
   }
 }
-

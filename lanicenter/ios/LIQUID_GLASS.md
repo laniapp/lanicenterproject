@@ -41,7 +41,7 @@ CI: `.github/workflows/ios-liquid-glass.yml` (prefers Xcode 26; frost fallback i
 |-------|------|
 | Gate | `lib/widgets/native_glass/lani_liquid_glass_gate.dart` → `useRealAppleGlass` |
 | Channel / availability | `lib/widgets/native_glass/liquid_glass_channel.dart` |
-| Tab bar | `NativeGlassTabBar` → system `UITabBar` overlay on iOS 26+ (not custom glassEffect); Android `LaniFabNav` (M3) |
+| Tab bar | `NativeGlassTabBar` → SwiftUI `GlassEffectContainer` + `.glassEffect(.regular.interactive(), in: .capsule)` overlay (jelly pill); Android `LaniFabNav` (M3) |
 | Search | `NativeGlassSearchField` → `glass_search` |
 | Icon buttons | `NativeGlassIconButton` → `glass_icon_button` when `symbol` set |
 | Panes | `NativeGlassPane` → `glass_pane` |

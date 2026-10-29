@@ -12,6 +12,7 @@ import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/models/product_filter.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 
 Future<void> showFilterBottomSheet(BuildContext context) async {
@@ -25,7 +26,7 @@ Future<void> showFilterBottomSheet(BuildContext context) async {
       loc = GoRouter.of(context).routeInformationProvider.value.uri.path;
     } catch (_) {}
   }
-  if (LiquidGlassChannel.isIos) {
+  if (LaniLiquidGlassGate.useRealAppleGlass && LiquidGlassChannel.isIos) {
     await LiquidGlassChannel.preferGlassSheetChrome();
   }
   if (!context.mounted) return;

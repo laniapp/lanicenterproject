@@ -26,17 +26,25 @@ class ClassifiedHomeShell extends ConsumerWidget {
     final title = switch (vertical) {
       AppVertical.cars => s.softMin('vertical_cars', 'ئۆتۆمبێل'),
       AppVertical.realEstate => s.softMin('vertical_real_estate', 'خانووبەرە'),
-      AppVertical.marketplace =>
-        s.softMin('vertical_marketplace', 'مارکێت پڵەیس'),
+      AppVertical.marketplace => s.softMin(
+        'vertical_marketplace',
+        'مارکێت پڵەیس',
+      ),
       AppVertical.shop => s.softMin('vertical_shop', 'لانی'),
     };
     final banner = switch (vertical) {
-      AppVertical.cars =>
-        s.softMin('vertical_cars_banner', 'دەست بکە بە فرۆشتن'),
-      AppVertical.realEstate =>
-        s.softMin('vertical_re_banner', 'ئێستا موڵکەکەت بفرۆشە'),
-      AppVertical.marketplace =>
-        s.softMin('vertical_mkt_banner', 'باشترین ئۆفەرەکان'),
+      AppVertical.cars => s.softMin(
+        'vertical_cars_banner',
+        'دەست بکە بە فرۆشتن',
+      ),
+      AppVertical.realEstate => s.softMin(
+        'vertical_re_banner',
+        'ئێستا موڵکەکەت بفرۆشە',
+      ),
+      AppVertical.marketplace => s.softMin(
+        'vertical_mkt_banner',
+        'باشترین ئۆفەرەکان',
+      ),
       AppVertical.shop => '',
     };
     return ColoredBox(
@@ -55,10 +63,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
             ),
           ),
           SliverToBoxAdapter(
-            child: ShopSearchRow(
-              padding: pad,
-              showChat: true,
-            ),
+            child: ShopSearchRow(padding: pad, showChat: true),
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -69,9 +74,9 @@ class ClassifiedHomeShell extends ConsumerWidget {
                   await showSupplierApplySheet(context);
                 },
                 child: DecoratedBox(
-                  decoration: LaniSurfaces.primary(color: accent).copyWith(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                  decoration: LaniSurfaces.primary(
+                    color: accent,
+                  ).copyWith(borderRadius: BorderRadius.circular(18)),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 22, 16, 22),
                     child: Row(
@@ -83,7 +88,9 @@ class ClassifiedHomeShell extends ConsumerWidget {
                               Text(
                                 title,
                                 style: TextStyle(
-                                  color: Theme.of(context).colorScheme.onPrimary,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
                                   fontWeight: FontWeight.w900,
                                   fontSize: 18,
                                 ),
@@ -92,8 +99,9 @@ class ClassifiedHomeShell extends ConsumerWidget {
                               Text(
                                 banner,
                                 style: TextStyle(
-                                  color: LaniOcean.onPrimary
-                                      .withValues(alpha: 0.95),
+                                  color: LaniOcean.onPrimary.withValues(
+                                    alpha: 0.95,
+                                  ),
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5,
                                 ),
@@ -103,7 +111,9 @@ class ClassifiedHomeShell extends ConsumerWidget {
                               IgnorePointer(
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: Theme.of(context).colorScheme.onPrimary,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimary,
                                     borderRadius: BorderRadius.circular(
                                       LaniSpace.radiusSm,
                                     ),
@@ -167,9 +177,10 @@ class ClassifiedHomeShell extends ConsumerWidget {
                   'ئەم بەشە بەم زووانە بە تەواوی چالاک دەبێت — ئێستا دەتوانیت کاتالۆگی لانی بگەڕێیت.',
                 ),
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 13,
-                  height: 1.35,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: 14,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -179,17 +190,19 @@ class ClassifiedHomeShell extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(pad, 4, pad, 24),
               child: LaniDialogActions(
                 secondaryLabel: s.tr('browse_products'),
-                primaryLabel:
-                    s.softMin('vertical_back_shop', 'گەڕانەوە بۆ بازاڕ'),
+                primaryLabel: s.softMin(
+                  'vertical_back_shop',
+                  'گەڕانەوە بۆ بازاڕ',
+                ),
                 onSecondary: () {
                   HapticFeedback.selectionClick();
                   context.push('/browse');
                 },
                 onPrimary: () {
                   HapticFeedback.selectionClick();
-                  ref.read(appVerticalProvider.notifier).setVertical(
-                        AppVertical.shop,
-                      );
+                  ref
+                      .read(appVerticalProvider.notifier)
+                      .setVertical(AppVertical.shop);
                   context.go('/');
                 },
               ),

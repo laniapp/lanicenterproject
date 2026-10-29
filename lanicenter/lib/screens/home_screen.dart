@@ -66,7 +66,10 @@ Widget _homeChrome({
   // Solid canvas behind the controls. Search, vertical chips, and market
   // tabs each host their own pane on iOS 26+. One wrapping pane would nest
   // glass (fresnel forbids that) and hide the controls under an opaque fill.
-  return ColoredBox(color: LaniOcean.canvas, child: column);
+  return Builder(
+    builder: (context) =>
+        ColoredBox(color: LaniColors.canvasOf(context), child: column),
+  );
 }
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -105,7 +108,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onScroll() {
     final show = _scroll.hasClients && _scroll.offset > 480;
     if (show == _showScrollTop || !mounted) return;
-    setState(() => _showScrollTop = show);
+    // Do not setState — only chrome provider needs the flag; rebuilding
+    // the whole home tree on every 480px cross caused scroll jank.
+    _showScrollTop = show;
     _publishScrollTop(show);
   }
 
@@ -358,7 +363,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             (catalog.hasError || discovery.hasError));
     if (pageBroken) {
       return Scaffold(
-        backgroundColor: LaniOcean.canvas,
+        backgroundColor: LaniColors.canvasOf(context),
         body: SafeArea(
           child: AppErrorView(
             message: !online
@@ -379,7 +384,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // then scroll-up (market tabs paint over search).
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: LaniColors.canvasOf(context),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -595,7 +600,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       key: ValueKey<String>('home-${p.id}'),
                       product: p,
                       displayName: p.localizedName(lang),
-                      enableHero: true,
+                      enableHero: false,
+                      enableEnterAnim: false,
                       onTap: () {
                         trackProductClick(ref, p.id);
                         context.push('/product/${p.id}');

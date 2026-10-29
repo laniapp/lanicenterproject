@@ -39,7 +39,7 @@ class CategoriesScreen extends ConsumerWidget {
             MockupPageHeader(
               title: s.tr('nav_categories'),
               showBrand: false,
-              padding: EdgeInsets.fromLTRB(pad, 12, pad, 8),
+              padding: EdgeInsets.fromLTRB(pad, 16, pad, 8),
               trailing: LaniBarIcon(
                 tooltip: s.tr('search'),
                 icon: FLucideIcons.search,
@@ -53,10 +53,8 @@ class CategoriesScreen extends ConsumerWidget {
                   padding: EdgeInsets.all(pad),
                   itemCount: 6,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (_, _) => const ShimmerBox(
-                    height: 72,
-                    radius: LaniSpace.radiusMd,
-                  ),
+                  itemBuilder: (_, _) =>
+                      const ShimmerBox(height: 72, radius: LaniSpace.radiusMd),
                 ),
                 error: (_, _) => Center(
                   child: Column(
@@ -73,8 +71,9 @@ class CategoriesScreen extends ConsumerWidget {
                 ),
                 data: (list) {
                   final tops = list.where((c) => !c.isCatchAll).toList();
-                  final shown =
-                      tops.isNotEmpty ? tops : flattenLeafCategories(list);
+                  final shown = tops.isNotEmpty
+                      ? tops
+                      : flattenLeafCategories(list);
                   if (shown.isEmpty) {
                     return EmptyState(
                       message: s.tr('no_products_match'),
@@ -97,8 +96,9 @@ class CategoriesScreen extends ConsumerWidget {
                       LaniStorefront.cars,
                     ),
                   ];
-                  final dockPad =
-                      NativeGlassTabBar.contentBottomPadding(context);
+                  final dockPad = NativeGlassTabBar.contentBottomPadding(
+                    context,
+                  );
                   return ListView.separated(
                     padding: EdgeInsets.fromLTRB(pad, 12, pad, dockPad),
                     itemCount: verticals.length + shown.length,
@@ -129,8 +129,8 @@ class CategoriesScreen extends ConsumerWidget {
                         id: c.id,
                       );
                       final label = c.localizedName(lang);
-                      final color = LaniCategoryTilePalette.colors[
-                          i % LaniCategoryTilePalette.colors.length];
+                      final color = LaniCategoryTilePalette
+                          .colors[i % LaniCategoryTilePalette.colors.length];
                       return _CategoryListRow(
                         index: i,
                         label: label,
@@ -185,7 +185,9 @@ class _CategoryListRow extends StatelessWidget {
       child: LaniTapScale(
         onTap: onTap,
         child: DecoratedBox(
-          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
+          decoration: LaniSurfaces.card(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+          ),
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
             child: Row(
