@@ -509,5 +509,7 @@
   "validation_password_match": "كلمتا المرور غير متطابقتين",
   "verified": "موثّق",
   "verify": "تحقق",
-  "whatsapp": "WhatsApp"
+  "whatsapp": "WhatsApp",
+  "kyc_review_title": "تحقق البائعين",
+  "kyc_review_empty": "لا بائعين في هذا الفلتر."
 }

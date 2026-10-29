@@ -113,6 +113,15 @@ class ApiConstants {
 
   static const String platformSupplierApplications =
       '/api/platform/supplier-applications';
+  static const String platformKycSellers = '/api/platform/kyc/sellers';
+  static String platformKycSeller(String id) => '/api/platform/kyc/sellers/$id';
+  static String platformKycApprove(String id) =>
+      '/api/platform/kyc/sellers/$id/approve';
+  static String platformKycReject(String id) =>
+      '/api/platform/kyc/sellers/$id/reject';
+  static String platformKycSuspend(String id) =>
+      '/api/platform/kyc/sellers/$id/suspend';
+
   static String platformSupplierApplication(String id) =>
       '/api/platform/supplier-applications/$id';
 

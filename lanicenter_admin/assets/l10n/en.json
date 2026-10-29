@@ -509,5 +509,7 @@
   "validation_password_match": "Passwords do not match",
   "verified": "Verified",
   "verify": "Verify",
-  "whatsapp": "WhatsApp"
+  "whatsapp": "WhatsApp",
+  "kyc_review_title": "Seller KYC",
+  "kyc_review_empty": "No sellers in this filter."
 }

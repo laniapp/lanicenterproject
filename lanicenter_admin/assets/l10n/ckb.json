@@ -509,5 +509,7 @@
   "validation_password_match": "وشە نهێنییەکان یەک ناگرنەوە",
   "verified": "پشتڕاستکراو",
   "verify": "پشتڕاستکردنەوە",
-  "whatsapp": "WhatsApp"
+  "whatsapp": "WhatsApp",
+  "kyc_review_title": "پشتڕاستکردنەوەی فرۆشیار",
+  "kyc_review_empty": "هیچ فرۆشیارێک لەم فلتەرەدا نییە."
 }

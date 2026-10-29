@@ -272,6 +272,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         onTap: () => context.go('/supplier-applications'),
                       ),
                       AttentionTileData(
+                        label: strings.tr('kyc_review_title'),
+                        count: 0,
+                        icon: FLucideIcons.idCard,
+                        onTap: () => context.go('/kyc-review'),
+                      ),
+                      AttentionTileData(
                         label: strings.tr('settlements'),
                         count: _asInt(
                           queuesAsync.valueOrNull?['releasableSettlements'],
