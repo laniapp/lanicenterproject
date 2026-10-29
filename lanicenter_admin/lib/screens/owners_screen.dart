@@ -198,6 +198,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
       'orders.write',
       'catalog.read',
       'catalog.write',
+      'kyc.review',
     ];
     final selected = {...o.permissions};
     final ok = await showAppFormSheetSave(

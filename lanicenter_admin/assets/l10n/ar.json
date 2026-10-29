@@ -511,5 +511,20 @@
   "verify": "تحقق",
   "whatsapp": "WhatsApp",
   "kyc_review_title": "تحقق البائعين",
-  "kyc_review_empty": "لا بائعين في هذا الفلتر."
+  "kyc_review_empty": "لا بائعين في هذا الفلتر.",
+  "kyc_approve": "قبول",
+  "kyc_reject": "رفض",
+  "kyc_suspend": "إيقاف",
+  "kyc_reject_title": "رفض التحقق",
+  "kyc_suspend_title": "إيقاف البائع",
+  "kyc_reject_reason": "سبب الرفض",
+  "kyc_suspend_reason": "السبب",
+  "kyc_faulty_docs": "مستندات معيبة",
+  "kyc_approved_toast": "تم قبول التحقق",
+  "kyc_rejected_toast": "تم رفض التحقق",
+  "kyc_suspended_toast": "تم إيقاف البائع",
+  "kyc_documents": "المستندات",
+  "kyc_legal": "موافقات قانونية",
+  "kyc_forensic": "سجل الأدلة",
+  "kyc_open_media": "فتح الرابط الموقّع"
 }

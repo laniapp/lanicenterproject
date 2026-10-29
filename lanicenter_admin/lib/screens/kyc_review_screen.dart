@@ -189,11 +189,12 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
   }
 
   Future<void> _approve() async {
+    final strings = ref.read(stringsProvider);
     setState(() => _busy = true);
     try {
       await ref.read(platformApiProvider).approveKycSeller(widget.sellerId);
       if (mounted) {
-        ApiErrors.showMessage(context, 'Approved');
+        ApiErrors.showMessage(context, strings.tr('kyc_approved_toast'));
         Navigator.of(context).pop();
       }
     } catch (e) {
@@ -204,16 +205,60 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
   }
 
   Future<void> _reject() async {
+    final strings = ref.read(stringsProvider);
     final reason = TextEditingController();
+    final docs = (_data?['documents'] as List? ?? [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    final kinds = <String>{
+      for (final d in docs) '${d['kind']}'.trim(),
+    }..removeWhere((k) => k.isEmpty);
+    final selected = <String>{};
+
     final ok = await showAppFormSheetSave(
       context: context,
-      title: const Text('Reject KYC'),
-      cancelLabel: 'Cancel',
-      saveLabel: 'Reject',
-      body: (ctx, _) => LaniTextField(
-        controller: reason,
-        label: 'Rejection reason',
-        maxLines: 3,
+      title: Text(strings.tr('kyc_reject_title')),
+      cancelLabel: strings.tr('cancel'),
+      saveLabel: strings.tr('kyc_reject'),
+      body: (ctx, setLocal) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LaniTextField(
+            controller: reason,
+            label: strings.tr('kyc_reject_reason'),
+            maxLines: 3,
+          ),
+          if (kinds.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              strings.tr('kyc_faulty_docs'),
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final k in kinds)
+                  LaniFilterChip(
+                    label: k,
+                    selected: selected.contains(k),
+                    onSelected: (on) {
+                      setLocal(() {
+                        if (on) {
+                          selected.add(k);
+                        } else {
+                          selected.remove(k);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
     if (ok != true) return;
@@ -222,9 +267,10 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       await ref.read(platformApiProvider).rejectKycSeller(
             widget.sellerId,
             rejectionReason: reason.text.trim(),
+            faultyKinds: selected.toList(),
           );
       if (mounted) {
-        ApiErrors.showMessage(context, 'Rejected');
+        ApiErrors.showMessage(context, strings.tr('kyc_rejected_toast'));
         Navigator.of(context).pop();
       }
     } catch (e) {
@@ -235,15 +281,16 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
   }
 
   Future<void> _suspend() async {
+    final strings = ref.read(stringsProvider);
     final reason = TextEditingController(text: 'Suspended by platform');
     final ok = await showAppFormSheetSave(
       context: context,
-      title: const Text('Suspend seller'),
-      cancelLabel: 'Cancel',
-      saveLabel: 'Suspend',
+      title: Text(strings.tr('kyc_suspend_title')),
+      cancelLabel: strings.tr('cancel'),
+      saveLabel: strings.tr('kyc_suspend'),
       body: (ctx, _) => LaniTextField(
         controller: reason,
-        label: 'Reason',
+        label: strings.tr('kyc_suspend_reason'),
         maxLines: 2,
       ),
     );
@@ -255,7 +302,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             reason: reason.text.trim(),
           );
       if (mounted) {
-        ApiErrors.showMessage(context, 'Suspended');
+        ApiErrors.showMessage(context, strings.tr('kyc_suspended_toast'));
         Navigator.of(context).pop();
       }
     } catch (e) {
@@ -267,6 +314,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(stringsProvider);
     final data = _data;
     final seller = data == null
         ? null
@@ -280,10 +328,25 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
+    final legal = data == null
+        ? const <Map<String, dynamic>>[]
+        : (data['legalAcceptances'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+    final forensic = data == null
+        ? const <Map<String, dynamic>>[]
+        : (data['forensicEvents'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(profile?['legalFullName']?.toString() ?? 'KYC review'),
+        title: Text(
+          profile?['legalFullName']?.toString() ??
+              strings.tr('kyc_review_title'),
+        ),
       ),
       body: _busy && data == null
           ? const Center(child: CircularProgressIndicator())
@@ -325,7 +388,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Documents',
+                          strings.tr('kyc_documents'),
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
@@ -350,10 +413,12 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                                     onTap: () => launchUrl(
                                       Uri.parse('${d['signedUrl']}'),
                                     ),
-                                    child: const ColoredBox(
-                                      color: Color(0x11000000),
+                                    child: ColoredBox(
+                                      color: const Color(0x11000000),
                                       child: Center(
-                                        child: Text('Open signed URL'),
+                                        child: Text(
+                                          strings.tr('kyc_open_media'),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -362,18 +427,76 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             ),
                           const SizedBox(height: 14),
                         ],
+                        if (legal.isNotEmpty) ...[
+                          Text(
+                            strings.tr('kyc_legal'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          LaniPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final row in legal.take(5))
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(
+                                      '${row['termsVersion']} · ${row['locale']} · ${row['acceptedAt']} · IP ${row['ipAddress']}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (forensic.isNotEmpty) ...[
+                          Text(
+                            strings.tr('kyc_forensic'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          LaniPanel(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final row in forensic.take(12))
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(
+                                      '${row['createdAt']} · ${row['action']} · ${row['ipAddress'] ?? ''}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         LaniPrimaryButton(
-                          label: 'Approve',
+                          label: strings.tr('kyc_approve'),
                           onPress: _busy ? null : _approve,
                         ),
                         const SizedBox(height: 8),
                         LaniOutlineButton(
-                          label: 'Reject…',
+                          label: strings.tr('kyc_reject'),
                           onPress: _busy ? null : _reject,
                         ),
                         const SizedBox(height: 8),
                         LaniOutlineButton(
-                          label: 'Suspend…',
+                          label: strings.tr('kyc_suspend'),
                           onPress: _busy ? null : _suspend,
                         ),
                         const SizedBox(height: 24),

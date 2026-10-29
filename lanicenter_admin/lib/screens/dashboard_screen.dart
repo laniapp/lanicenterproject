@@ -273,7 +273,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                       AttentionTileData(
                         label: strings.tr('kyc_review_title'),
-                        count: 0,
+                        count: _asInt(queuesAsync.valueOrNull?['pendingKyc']),
                         icon: FLucideIcons.idCard,
                         onTap: () => context.go('/kyc-review'),
                       ),
