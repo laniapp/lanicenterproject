@@ -146,6 +146,12 @@ class ApiConstants {
   static const String sellerReviews = '/api/seller-reviews';
   static const String auditLogs = '/api/audit-logs';
 
+  static const String sellerKyc = '/api/seller/kyc';
+  static const String sellerKycProfile = '/api/seller/kyc/profile';
+  static const String sellerKycDocuments = '/api/seller/kyc/documents';
+  static const String sellerKycTerms = '/api/seller/kyc/terms';
+  static const String sellerKycSubmit = '/api/seller/kyc/submit';
+
   static const String sellerPromotionsCatalog = '/api/seller/promotions/catalog';
   static const String sellerPromotions = '/api/seller/promotions';
   static const String sellerPromotionsQuote = '/api/seller/promotions/quote';

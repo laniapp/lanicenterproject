@@ -461,6 +461,63 @@ class SellerApi {
     await _api.dio.post(ApiConstants.settings, data: body);
   }
 
+  Future<Map<String, dynamic>> getSellerKyc() async {
+    final res = await _api.dio.get(ApiConstants.sellerKyc);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> upsertSellerKycProfile(
+    Map<String, dynamic> body,
+  ) async {
+    final res = await _api.dio.put(ApiConstants.sellerKycProfile, data: body);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> uploadSellerKycDocument({
+    required String kind,
+    required String dataUrl,
+    bool cameraCapture = false,
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.sellerKycDocuments,
+      data: {
+        'kind': kind,
+        'image': dataUrl,
+        'cameraCapture': cameraCapture,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> acceptSellerKycTerms({
+    required String termsVersion,
+    required String locale,
+    required bool docsAuthenticOk,
+    required bool liabilityOk,
+    String? deviceId,
+    String? deviceModel,
+    String? osVersion,
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.sellerKycTerms,
+      data: {
+        'termsVersion': termsVersion,
+        'locale': locale,
+        'docsAuthenticOk': docsAuthenticOk,
+        'liabilityOk': liabilityOk,
+        if (deviceId != null) 'deviceId': deviceId,
+        if (deviceModel != null) 'deviceModel': deviceModel,
+        if (osVersion != null) 'osVersion': osVersion,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> submitSellerKyc() async {
+    final res = await _api.dio.post(ApiConstants.sellerKycSubmit);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
   Future<ExchangeRateInfo> exchangeRate() async {
     final res = await _api.dio.get(ApiConstants.exchangeRate);
     return ExchangeRateInfo.fromJson(Map<String, dynamic>.from(res.data as Map));

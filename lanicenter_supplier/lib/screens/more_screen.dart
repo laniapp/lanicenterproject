@@ -115,6 +115,12 @@ class MoreScreen extends ConsumerWidget {
           subtitle: strings.tr('store_logo_hint'),
           onTap: () => context.push('/settings'),
         ),
+      LaniTgCell(
+        leading: _icon(FLucideIcons.idCard),
+        title: strings.tr('kyc_title'),
+        subtitle: strings.tr('kyc_status_title'),
+        onTap: () => context.push('/kyc'),
+      ),
     ]);
 
     final advanced = _withLastNoDivider([

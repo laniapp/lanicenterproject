@@ -31,6 +31,8 @@ import 'package:lanicenter_supplier/widgets/product_items_editor.dart';
 import 'package:lanicenter_supplier/widgets/product_video_player.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 import 'package:lanicenter_supplier/widgets/video_clip_trimmer.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_status_panel.dart';
 import 'package:share_plus/share_plus.dart';
 
 final productsProvider = FutureProvider.autoDispose<ProductsPage>((ref) {
@@ -680,12 +682,38 @@ class ProductsScreen extends ConsumerWidget {
     }
   }
 
+  Future<bool> _ensureKycAllowsPublish(BuildContext context, WidgetRef ref) async {
+    try {
+      final snap = await ref.read(sellerKycProvider.future);
+      if (snap.canPublishProducts) return true;
+      if (!context.mounted) return false;
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: LaniColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (_) => const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 28),
+          child: KycStatusPanel(),
+        ),
+      );
+      return false;
+    } catch (_) {
+      return true; // fail open if KYC endpoint unavailable on old servers
+    }
+  }
+
   Future<void> _openEditor(
     BuildContext context,
     WidgetRef ref, {
     ProductItem? product,
-  }) =>
-      openProductEditor(context, ref, product: product);
+  }) async {
+    // New products require APPROVED KYC; edits of existing still need it (server gate).
+    final ok = await _ensureKycAllowsPublish(context, ref);
+    if (!ok || !context.mounted) return;
+    await openProductEditor(context, ref, product: product);
+  }
 
   Future<void> _quickPrice(
     BuildContext context,

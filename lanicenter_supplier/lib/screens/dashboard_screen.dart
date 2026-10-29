@@ -14,6 +14,7 @@ import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/providers/live_alarm_provider.dart';
 import 'package:lanicenter_supplier/screens/orders_screen.dart';
 import 'package:lanicenter_supplier/screens/products_screen.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_status_panel.dart';
 import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 
@@ -196,6 +197,8 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 8),
+                const KycStatusPanel(),
                 const SizedBox(height: 8),
                 LaniFadeRise(
                   delay: const Duration(milliseconds: 50),
