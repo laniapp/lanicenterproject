@@ -87,9 +87,7 @@ class _SellerRow extends ConsumerWidget {
     final data = async.valueOrNull;
     final raw = (data?['supplier'] as Map?) ?? const {};
     final storeName = '${raw['name'] ?? ''}'.trim();
-    final logo = storefrontMediaUrl(
-      (raw['logo'] ?? raw['image'])?.toString(),
-    );
+    final logo = storefrontMediaUrl((raw['logo'] ?? raw['image'])?.toString());
     final hasLogo = logo.isNotEmpty;
     final displayName = storeName.isNotEmpty ? storeName : viewLabel;
 
@@ -99,7 +97,9 @@ class _SellerRow extends ConsumerWidget {
         context.push('/supplier/$sellerId');
       },
       child: DecoratedBox(
-        decoration: LaniSurfaces.panel(),
+        decoration: LaniSurfaces.panel().copyWith(
+          color: LaniSurfaces.fillOf(context),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
@@ -243,6 +243,7 @@ class _BottomBuyBar extends StatelessWidget {
     this.single = false,
     this.singleLabel,
     this.onSingle,
+    this.unavailableLabel,
   });
 
   final bool canBuy;
@@ -257,9 +258,27 @@ class _BottomBuyBar extends StatelessWidget {
   final bool single;
   final String? singleLabel;
   final VoidCallback? onSingle;
+  final String? unavailableLabel;
 
   @override
   Widget build(BuildContext context) {
+    if (!canBuy) {
+      final scheme = Theme.of(context).colorScheme;
+      return SizedBox(
+        width: double.infinity,
+        child: LaniFrostBuyBar(
+          child: Text(
+            unavailableLabel ?? addLabel,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+            ),
+          ),
+        ),
+      );
+    }
     final cta = single
         ? LaniPrimaryButton(
             label: singleLabel ?? buyLabel,
@@ -300,10 +319,7 @@ class _SpecRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
+            child: Text(value, style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -406,7 +422,10 @@ class _InquirySheetState extends State<_InquirySheet> {
             const SizedBox(height: 8),
             Text(
               _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: 13,
+              ),
             ),
           ],
           const SizedBox(height: 12),
@@ -532,45 +551,49 @@ class _OrderProtectionCard extends ConsumerWidget {
         }
         body = _humanizePaymentCopy(body, s);
         return DecoratedBox(
-          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
+          decoration: LaniSurfaces.card(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+          ),
           child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                FLucideIcons.shieldCheck,
-                color: Theme.of(context).colorScheme.primary,
-                size: 22,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    if (body.isNotEmpty) ...[
-                      const SizedBox(height: 4),
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  FLucideIcons.shieldCheck,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        body,
+                        title,
                         style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.35,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
                         ),
                       ),
+                      if (body.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          body,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.35,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           ),
         );
       },
@@ -592,25 +615,22 @@ class _BnplStrip extends ConsumerWidget {
 
 /// Fixed tap target inside the PDP glass action pill (liquid spring press).
 class _PdpGlassAction extends StatelessWidget {
-  const _PdpGlassAction({
-    required this.icon,
-    required this.onTap,
-    this.color = LaniOcean.railBg,
-  });
+  const _PdpGlassAction({required this.icon, required this.onTap, this.color});
 
   final IconData icon;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final ink = color ?? Theme.of(context).colorScheme.onSurface;
     return LaniLiquidPress(
       pressedScale: 0.88,
       onTap: onTap,
       child: SizedBox(
         width: 42,
         height: 42,
-        child: Icon(icon, size: 20, color: color),
+        child: Icon(icon, size: 20, color: ink),
       ),
     );
   }

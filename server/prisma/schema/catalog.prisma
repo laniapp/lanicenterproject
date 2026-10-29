@@ -25,6 +25,9 @@ model Product {
   /// Shared MOQ price list for all SKUs: [{ "moq": 1, "price": 15000 }, ...] max 5. Empty entries ignored.
   priceTiers        Json?
   isAvailable       Boolean          @default(true)
+  /// Legal hold archive — “delete” sets this; never hard-delete listings with evidence.
+  archivedAt        DateTime?
+  archivedReason    String?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
   image             String?

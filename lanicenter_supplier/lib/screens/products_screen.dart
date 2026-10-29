@@ -31,6 +31,9 @@ import 'package:lanicenter_supplier/widgets/product_items_editor.dart';
 import 'package:lanicenter_supplier/widgets/product_video_player.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 import 'package:lanicenter_supplier/widgets/video_clip_trimmer.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_status_hub.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:share_plus/share_plus.dart';
 
 final productsProvider = FutureProvider.autoDispose<ProductsPage>((ref) {
@@ -156,6 +159,9 @@ class ProductsScreen extends ConsumerWidget {
     final user = ref.watch(authProvider).user;
     final canWrite = user?.hasPermission('products.write') ?? false;
     final canDelete = user?.hasPermission('products.delete') ?? false;
+    final kycAsync = ref.watch(sellerKycProvider);
+    final kycSnap = kycAsync.asData?.value;
+    final canPublish = kycSnap?.canPublishProducts ?? false;
     final businessType =
         (user?.businessType ?? '').toUpperCase();
     final showWholesale =
@@ -329,6 +335,20 @@ class ProductsScreen extends ConsumerWidget {
                   final totalPages = math.max(1, pageData.totalPages);
                   final safePage = page.clamp(1, totalPages);
                   if (pageItems.isEmpty) {
+                    if (canWrite && !canPublish) {
+                      final blockedKey = switch (kycSnap?.verificationStatus) {
+                        'PENDING_REVIEW' => 'kyc_products_blocked_pending',
+                        'REJECTED' => 'kyc_products_blocked_rejected',
+                        'SUSPENDED' => 'kyc_products_blocked_suspended',
+                        _ => 'kyc_products_blocked_draft',
+                      };
+                      return EmptyState(
+                        lottie: LaniLottieAsset.emptyBox,
+                        messageKey: blockedKey,
+                        actionLabel: strings.tr('kyc_open_verification'),
+                        onAction: () => context.push('/kyc'),
+                      );
+                    }
                     return EmptyState(
                       lottie: LaniLottieAsset.emptyBox,
                       actionLabel: canWrite ? strings.tr('add_product') : null,
@@ -680,12 +700,78 @@ class ProductsScreen extends ConsumerWidget {
     }
   }
 
+  Future<bool> _ensureKycAllowsPublish(BuildContext context, WidgetRef ref) async {
+    try {
+      final snap = await ref.read(sellerKycProvider.future);
+      if (snap.canPublishProducts) return true;
+      if (!context.mounted) return false;
+      kycLog('kyc_gate_block', extras: {'status': snap.verificationStatus});
+      final strings = ref.read(stringsProvider);
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: LaniColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (sheetCtx) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          child: KycStatusHub(
+            snap: snap,
+            strings: strings,
+            compact: false,
+            onFix: () {
+              Navigator.of(sheetCtx).pop();
+              context.push('/kyc');
+            },
+          ),
+        ),
+      );
+      return false;
+    } catch (_) {
+      // Fail closed — do not allow product edits when KYC status is unknown.
+      if (!context.mounted) return false;
+      kycLog('kyc_gate_block', extras: {'status': 'unknown'});
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: LaniColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (sheetCtx) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          child: LaniPanel(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(ref.read(stringsProvider).tr('kyc_products_blocked_title')),
+                const SizedBox(height: 12),
+                LaniPrimaryButton(
+                  label: ref.read(stringsProvider).tr('kyc_open_verification'),
+                  onPress: () {
+                    Navigator.of(sheetCtx).pop();
+                    context.push('/kyc');
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return false;
+    }
+  }
+
   Future<void> _openEditor(
     BuildContext context,
     WidgetRef ref, {
     ProductItem? product,
-  }) =>
-      openProductEditor(context, ref, product: product);
+  }) async {
+    // New products require APPROVED KYC; edits of existing still need it (server gate).
+    final ok = await _ensureKycAllowsPublish(context, ref);
+    if (!ok || !context.mounted) return;
+    await openProductEditor(context, ref, product: product);
+  }
 
   Future<void> _quickPrice(
     BuildContext context,

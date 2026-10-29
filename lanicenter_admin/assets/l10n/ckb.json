@@ -509,5 +509,22 @@
   "validation_password_match": "وشە نهێنییەکان یەک ناگرنەوە",
   "verified": "پشتڕاستکراو",
   "verify": "پشتڕاستکردنەوە",
-  "whatsapp": "WhatsApp"
+  "whatsapp": "WhatsApp",
+  "kyc_review_title": "پشتڕاستکردنەوەی فرۆشیار",
+  "kyc_review_empty": "هیچ فرۆشیارێک لەم فلتەرەدا نییە.",
+  "kyc_approve": "پەسەندکردن",
+  "kyc_reject": "ڕەتکردنەوە",
+  "kyc_suspend": "ڕاگرتن",
+  "kyc_reject_title": "ڕەتکردنەوەی پشتڕاستکردنەوە",
+  "kyc_suspend_title": "ڕاگرتنی فرۆشیار",
+  "kyc_reject_reason": "هۆکاری ڕەتکردنەوە",
+  "kyc_suspend_reason": "هۆکار",
+  "kyc_faulty_docs": "بەڵگەنامەی کێشەدار",
+  "kyc_approved_toast": "پشتڕاستکردنەوە پەسەند کرا",
+  "kyc_rejected_toast": "پشتڕاستکردنەوە ڕەتکرایەوە",
+  "kyc_suspended_toast": "فرۆشیار ڕاگیرا",
+  "kyc_documents": "بەڵگەنامەکان",
+  "kyc_legal": "قبوڵکردنی یاسایی",
+  "kyc_forensic": "ڕووداوەکانی بەڵگە",
+  "kyc_open_media": "کردنەوەی بەستەری واژۆکراو"
 }

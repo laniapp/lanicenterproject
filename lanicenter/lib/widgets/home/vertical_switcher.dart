@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/models/app_vertical.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_pane.dart';
 
 /// iBazzar-style four top vertical chips.
 class VerticalSwitcher extends ConsumerWidget {
@@ -52,7 +54,7 @@ class VerticalSwitcher extends ConsumerWidget {
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 4, padding, 2),
+      padding: EdgeInsets.fromLTRB(padding, 10, padding, 2),
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++) ...[
@@ -96,15 +98,22 @@ class _VerticalChip extends StatelessWidget {
   Widget build(BuildContext context) {
     // Soft-fill chips only — never solid accent slabs (old rainbow iBazzar look).
     final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final isOcean = accent == LaniOcean.primary;
+    final resting = dark ? scheme.surfaceContainerHigh : soft;
     final fill = selected
         ? (isOcean
               ? scheme.secondaryContainer
-              : Color.alphaBlend(accent.withValues(alpha: 0.20), soft))
-        : soft;
+              : Color.alphaBlend(
+                  accent.withValues(alpha: dark ? 0.28 : 0.20),
+                  resting,
+                ))
+        : resting;
     final ink = selected
-        ? (isOcean ? scheme.onSecondaryContainer : accent)
-        : accent;
+        ? (isOcean
+              ? scheme.onSecondaryContainer
+              : (dark ? scheme.onSurface : accent))
+        : (dark ? scheme.onSurface : accent);
     final labelText = Text(
       label,
       maxLines: 1,
@@ -116,37 +125,35 @@ class _VerticalChip extends StatelessWidget {
         color: ink,
       ),
     );
-    if (LaniAppleGlass.paneAllowed(context)) {
-      return LaniTapScale(
-        onTap: onTap,
-        child: LaniAppleGlassPane(
-          borderRadius: LaniAppleGlass.capsule,
-          tint: selected ? accent : null,
-          interactive: true,
-          child: SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Center(child: labelText),
-            ),
-          ),
-        ),
-      );
-    }
+    final content = SizedBox(
+      height: 40,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Center(child: labelText),
+      ),
+    );
     return LaniTapScale(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: LaniMotion.fast,
-        curve: LaniCurves.easeOutQuint,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          color: fill,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: labelText,
-      ),
+      child: LaniLiquidGlassGate.useRealAppleGlass
+          ? NativeGlassPane(
+              shape: NativeGlassPaneShape.capsule,
+              interactive: true,
+              tint: selected ? accent : null,
+              height: 40,
+              child: content,
+            )
+          : AnimatedContainer(
+              duration: LaniMotion.fast,
+              curve: LaniCurves.easeOutQuint,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                color: fill,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: labelText,
+            ),
     );
   }
 }

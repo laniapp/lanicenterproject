@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:forui/forui.dart';
-import 'package:lani_design/src/glass/lani_apple_glass.dart';
 import 'package:lani_design/src/glass/lani_apple_materials.dart';
 import 'package:lani_design/src/kit/lani_directional_icons.dart';
 import 'package:lani_design/src/motion/lani_liquid_press.dart';
@@ -135,9 +134,17 @@ class LaniAppleListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final titleColor = dark ? scheme.onSurface : LaniAppleMaterials.label;
+    final subtitleColor =
+        dark ? scheme.onSurfaceVariant : LaniAppleMaterials.labelSecondary;
+    final chevronColor =
+        dark ? scheme.onSurfaceVariant : LaniAppleMaterials.labelTertiary;
+    final lineColor = dark ? scheme.outlineVariant : LaniAppleMaterials.separator;
     final chevron = LaniDirectionalIcons.chevronForward(
       size: 18,
-      color: LaniAppleMaterials.labelTertiary,
+      color: chevronColor,
     );
 
     final row = ConstrainedBox(
@@ -157,10 +164,10 @@ class LaniAppleListRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w400,
-                      color: LaniAppleMaterials.label,
+                      color: titleColor,
                       height: 1.2,
                     ),
                   ),
@@ -171,7 +178,7 @@ class LaniAppleListRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w400,
-                        color: LaniAppleMaterials.labelSecondary,
+                        color: subtitleColor,
                         height: 1.2,
                       ),
                     ),
@@ -212,7 +219,7 @@ class LaniAppleListRow extends StatelessWidget {
             child: Divider(
               height: 0.5,
               thickness: 0.5,
-              color: LaniAppleMaterials.separator,
+              color: lineColor,
             ),
           ),
       ],
@@ -258,7 +265,7 @@ class LaniAppleGroupedList extends StatelessWidget {
           ],
           DecoratedBox(
             decoration: BoxDecoration(
-              color: LaniAppleMaterials.secondaryGrouped,
+              color: LaniSurfaces.fillOf(context),
               borderRadius: BorderRadius.circular(
                 LaniAppleMaterials.materialTileRadius,
               ),
@@ -317,9 +324,18 @@ class LaniAppleSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final iconColor =
+        dark ? scheme.onSurfaceVariant : LaniAppleMaterials.labelSecondary;
+    final textColor = dark ? scheme.onSurface : LaniAppleMaterials.label;
+    final hintColor =
+        dark ? scheme.onSurfaceVariant : LaniAppleMaterials.labelTertiary;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: LaniOcean.surface.withValues(alpha: 0.94),
+        color: dark
+            ? LaniOcean.darkFieldFill
+            : LaniOcean.surface.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(999),
         boxShadow: LaniSurfaces.elevationSoft,
       ),
@@ -332,7 +348,7 @@ class LaniAppleSearchField extends StatelessWidget {
               Icon(
                 FLucideIcons.search,
                 size: 18,
-                color: LaniAppleMaterials.labelSecondary,
+                color: iconColor,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -342,10 +358,10 @@ class LaniAppleSearchField extends StatelessWidget {
                   onChanged: onChanged,
                   onSubmitted: onSubmitted,
                   enabled: enabled,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w400,
-                    color: LaniAppleMaterials.label,
+                    color: textColor,
                     height: 1.2,
                   ),
                   cursorColor: LaniBrandTokens.primary,
@@ -358,7 +374,7 @@ class LaniAppleSearchField extends StatelessWidget {
                     hintStyle: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w400,
-                      color: LaniAppleMaterials.labelTertiary,
+                      color: hintColor,
                     ),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -405,17 +421,17 @@ class LaniAppleSegmented extends StatelessWidget {
     final brand = LaniBrandTokens.primary;
     final count = labels.length;
     final page = pageController;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
 
-    // Never host Fresnel/UiKitView glass inside this control. A moving glass
-    // thumb PlatformView ignores Flutter Stack order and steals the next tap
-    // (auth "password ↔ WhatsApp/Telegram" segment died after one press).
-    final optical = LaniAppleGlass.useOpticalGlass;
-    final thumbFill = optical
-        ? Colors.white.withValues(alpha: 0.88)
-        : LaniOcean.surface;
-    final trackFill = optical
-        ? Colors.white.withValues(alpha: 0.40)
+    // Solid thumb only — never Fresnel/PlatformView inside a moving segment
+    // (nested optical glass stole taps on auth password ↔ phone).
+    final thumbFill = dark ? LaniOcean.darkSurface2 : LaniOcean.surface;
+    final trackFill = dark
+        ? LaniOcean.darkFieldFill
         : LaniBrandTokens.primary.withValues(alpha: 0.08);
+    final idleLabel =
+        dark ? scheme.onSurfaceVariant : LaniAppleMaterials.label;
 
     Widget buildTrack(double pageValue, {required bool dragging}) {
       return LayoutBuilder(
@@ -439,11 +455,6 @@ class LaniAppleSegmented extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: thumbFill,
                       borderRadius: BorderRadius.circular(9),
-                      border: optical
-                          ? Border.all(
-                              color: Colors.white.withValues(alpha: 0.7),
-                            )
-                          : null,
                       boxShadow: LaniSurfaces.elevationSoft,
                     ),
                   ),
@@ -475,9 +486,7 @@ class LaniAppleSegmented extends StatelessWidget {
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                                 height: 1.1,
-                                color: i == active
-                                    ? brand
-                                    : LaniAppleMaterials.label,
+                                color: i == active ? brand : idleLabel,
                               ),
                             ),
                           ),
@@ -519,9 +528,6 @@ class LaniAppleSegmented extends StatelessWidget {
         decoration: BoxDecoration(
           color: trackFill,
           borderRadius: radius,
-          border: optical
-              ? Border.all(color: Colors.white.withValues(alpha: 0.55))
-              : null,
         ),
         child: track,
       ),

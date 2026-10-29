@@ -1,17 +1,12 @@
-import 'dart:io' show Platform;
+import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
-import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 
-/// Shell bottom nav.
-///
-/// - **iOS 26+:** SwiftUI Liquid Glass capsule overlay above Flutter.
-/// - **Android / older iOS:** Material 3 [LaniFabNav].
+/// Shell bottom nav. Same floating dock on iOS and Android.
 class NativeGlassTabBar extends StatelessWidget {
   const NativeGlassTabBar({
     super.key,
@@ -53,14 +48,10 @@ class NativeGlassTabBar extends StatelessWidget {
   static double dockTopFromBottom(BuildContext context) =>
       reservedHeight(context);
 
+  /// v2 dock is Flutter on every platform. The SwiftUI glass overlay stays off.
   bool get _useNativeSwiftUi {
-    if (forceFlutterFallback || kIsWeb) return false;
-    try {
-      if (!Platform.isIOS) return false;
-    } catch (_) {
-      return false;
-    }
-    return LaniLiquidGlassGate.useRealAppleGlass;
+    if (forceFlutterFallback) return false;
+    return false;
   }
 
   @override
@@ -114,6 +105,9 @@ class _SwiftUiGlassTabBarOverlay extends StatefulWidget {
 }
 
 class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> {
+  Brightness? _syncedBrightness;
+  Timer? _updateDebounce;
+
   List<String> get _labelList {
     final l = widget.labels;
     if (widget.classified) {
@@ -137,14 +131,20 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
         (c.b * 255).round();
   }
 
-  Map<String, Object?> _params(BuildContext context) => {
-        'selectedIndex': widget.selectedIndex,
-        'labels': _labelList,
-        'badges': _badges,
-        'accent': _accentArgb,
-        'rtl': Directionality.of(context) == TextDirection.rtl,
-        'classified': widget.classified,
-      };
+  Map<String, Object?> _params(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    return {
+      'selectedIndex': widget.selectedIndex,
+      'labels': _labelList,
+      'badges': _badges,
+      'accent': _accentArgb,
+      'rtl': Directionality.of(context) == TextDirection.rtl,
+      'classified': widget.classified,
+      // Sync SwiftUI glass materials with Flutter (not phone system alone).
+      'brightness': brightness == Brightness.dark ? 'dark' : 'light',
+      'dark': brightness == Brightness.dark,
+    };
+  }
 
   @override
   void initState() {
@@ -155,8 +155,27 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _syncedBrightness = Theme.of(context).brightness;
       LiquidGlassChannel.showTabBarOverlay(_params(context));
     });
+  }
+
+  void _scheduleOverlayUpdate() {
+    _updateDebounce?.cancel();
+    _updateDebounce = Timer(const Duration(milliseconds: 80), () {
+      if (!mounted) return;
+      LiquidGlassChannel.updateTabBarOverlay(_params(context));
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final b = Theme.of(context).brightness;
+    if (_syncedBrightness != null && _syncedBrightness != b) {
+      _syncedBrightness = b;
+      _scheduleOverlayUpdate();
+    }
   }
 
   @override
@@ -166,11 +185,12 @@ class _SwiftUiGlassTabBarOverlayState extends State<_SwiftUiGlassTabBarOverlay> 
       HapticFeedback.selectionClick();
       widget.onSelect(i);
     });
-    LiquidGlassChannel.updateTabBarOverlay(_params(context));
+    _scheduleOverlayUpdate();
   }
 
   @override
   void dispose() {
+    _updateDebounce?.cancel();
     LiquidGlassChannel.hideTabBarOverlay();
     LiquidGlassChannel.bindTabSelectHandler(null);
     super.dispose();

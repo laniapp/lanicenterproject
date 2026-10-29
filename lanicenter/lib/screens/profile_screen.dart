@@ -61,7 +61,7 @@ class ProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       // Canvas (not flat white) so SwiftUI / Fresnel glass cards can refract.
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: LaniColors.canvasOf(context),
       body: SafeArea(
         // Shell owns status-bar + dock limits.
         top: false,
@@ -159,146 +159,149 @@ class ProfileScreen extends ConsumerWidget {
                     ],
                   ),
                   _MenuCard(
-                children: [
-                  _MenuTile(
-                    icon: FLucideIcons.shoppingBag,
-                    title: s.tr('cart_title'),
-                    subtitle: s.tr('profile_cart_sub'),
-                    badge: cartCount > 0 ? '$cartCount' : null,
-                    onTap: () {
-                      LaniMotion.lightHaptic();
-                      context.go('/cart');
-                    },
+                    children: [
+                      _MenuTile(
+                        icon: FLucideIcons.shoppingBag,
+                        title: s.tr('cart_title'),
+                        subtitle: s.tr('profile_cart_sub'),
+                        badge: cartCount > 0 ? '$cartCount' : null,
+                        onTap: () {
+                          LaniMotion.lightHaptic();
+                          context.go('/cart');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.heart,
+                        title: s.tr('wishlist_title'),
+                        subtitle: s.tr('profile_wishlist_sub'),
+                        badge: wishCount > 0 ? '$wishCount' : null,
+                        onTap: () {
+                          LaniMotion.lightHaptic();
+                          // Root overlay — must not replace Profile as the shell tab.
+                          context.push('/favorites');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.gift,
+                        title: s.tr('loyalty_title'),
+                        subtitle: s.tr('loyalty_profile_sub'),
+                        onTap: () async {
+                          LaniMotion.lightHaptic();
+                          if (!auth.isAuthenticated) {
+                            await _ensureAuth(context, ref, s);
+                            if (!context.mounted) return;
+                            if (!ref.read(authProvider).isAuthenticated) return;
+                          }
+                          if (!context.mounted) return;
+                          context.push('/loyalty');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.receiptText,
+                        title: s.tr('orders_title'),
+                        subtitle: s.tr('profile_orders_sub'),
+                        badge: orderCount > 0 ? '$orderCount' : null,
+                        onTap: () async {
+                          LaniMotion.lightHaptic();
+                          if (!auth.isAuthenticated) {
+                            await _ensureAuth(context, ref, s);
+                            if (!context.mounted) return;
+                            if (!ref.read(authProvider).isAuthenticated) return;
+                          }
+                          if (!context.mounted) return;
+                          context.push('/orders');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.users,
+                        title: s.tr('following_title'),
+                        subtitle: s.tr('profile_following_sub'),
+                        onTap: () async {
+                          LaniMotion.lightHaptic();
+                          if (!auth.isAuthenticated) {
+                            await _ensureAuth(context, ref, s);
+                            if (!context.mounted) return;
+                            if (!ref.read(authProvider).isAuthenticated) return;
+                          }
+                          if (!context.mounted) return;
+                          context.push('/following');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.bell,
+                        title: s.tr('notifications'),
+                        subtitle: s.tr('notifications_orders'),
+                        onTap: () {
+                          LaniMotion.lightHaptic();
+                          context.push('/notifications');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.mapPin,
+                        title: s.tr('saved_addresses'),
+                        subtitle: s.tr('use_saved_address'),
+                        onTap: () async {
+                          LaniMotion.lightHaptic();
+                          if (!auth.isAuthenticated) {
+                            await _ensureAuth(context, ref, s);
+                            if (!context.mounted) return;
+                            if (!ref.read(authProvider).isAuthenticated) return;
+                          }
+                          if (!context.mounted) return;
+                          context.push('/addresses');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.settings,
+                        title: s.tr('settings_title'),
+                        subtitle: s.tr('settings_profile_sub'),
+                        onTap: () {
+                          LaniMotion.lightHaptic();
+                          context.push('/settings');
+                        },
+                        showDivider: false,
+                      ),
+                    ],
                   ),
-                  _MenuTile(
-                    icon: FLucideIcons.heart,
-                    title: s.tr('wishlist_title'),
-                    subtitle: s.tr('profile_wishlist_sub'),
-                    badge: wishCount > 0 ? '$wishCount' : null,
-                    onTap: () {
-                      LaniMotion.lightHaptic();
-                      // Root overlay — must not replace Profile as the shell tab.
-                      context.push('/favorites');
-                    },
-                  ),
-                  _MenuTile(
-                    icon: FLucideIcons.gift,
-                    title: s.tr('loyalty_title'),
-                    subtitle: s.tr('loyalty_profile_sub'),
-                    onTap: () async {
-                      LaniMotion.lightHaptic();
-                      if (!auth.isAuthenticated) {
-                        await _ensureAuth(context, ref, s);
-                        if (!context.mounted) return;
-                        if (!ref.read(authProvider).isAuthenticated) return;
-                      }
-                      if (!context.mounted) return;
-                      context.push('/loyalty');
-                    },
-                  ),
-                  _MenuTile(
-                    icon: FLucideIcons.receiptText,
-                    title: s.tr('orders_title'),
-                    subtitle: s.tr('profile_orders_sub'),
-                    badge: orderCount > 0 ? '$orderCount' : null,
-                    onTap: () async {
-                      LaniMotion.lightHaptic();
-                      if (!auth.isAuthenticated) {
-                        await _ensureAuth(context, ref, s);
-                        if (!context.mounted) return;
-                        if (!ref.read(authProvider).isAuthenticated) return;
-                      }
-                      if (!context.mounted) return;
-                      context.push('/orders');
-                    },
-                  ),
-                  _MenuTile(
-                    icon: FLucideIcons.users,
-                    title: s.tr('following_title'),
-                    subtitle: s.tr('profile_following_sub'),
-                    onTap: () async {
-                      LaniMotion.lightHaptic();
-                      if (!auth.isAuthenticated) {
-                        await _ensureAuth(context, ref, s);
-                        if (!context.mounted) return;
-                        if (!ref.read(authProvider).isAuthenticated) return;
-                      }
-                      if (!context.mounted) return;
-                      context.push('/following');
-                    },
-                  ),
-                  _MenuTile(
-                    icon: FLucideIcons.bell,
-                    title: s.tr('notifications'),
-                    subtitle: s.tr('notifications_orders'),
-                    onTap: () {
-                      LaniMotion.lightHaptic();
-                      context.push('/notifications');
-                    },
-                  ),
-                  _MenuTile(
-                    icon: FLucideIcons.mapPin,
-                    title: s.tr('saved_addresses'),
-                    subtitle: s.tr('use_saved_address'),
-                    onTap: () async {
-                      LaniMotion.lightHaptic();
-                      if (!auth.isAuthenticated) {
-                        await _ensureAuth(context, ref, s);
-                        if (!context.mounted) return;
-                        if (!ref.read(authProvider).isAuthenticated) return;
-                      }
-                      if (!context.mounted) return;
-                      context.push('/addresses');
-                    },
-                  ),
-                  _MenuTile(
-                    icon: FLucideIcons.settings,
-                    title: s.tr('settings_title'),
-                    subtitle: s.tr('settings_profile_sub'),
-                    onTap: () {
-                      LaniMotion.lightHaptic();
-                      context.push('/settings');
-                    },
-                    showDivider: false,
-                  ),
-                ],
-              ),
                   _MenuCard(
-                          children: [
-                            _MenuTile(
-                              icon: FLucideIcons.gavel,
-                              title: s.tr('legal_title'),
-                              subtitle: s.tr('privacy_policy'),
-                              onTap: () {
-                                LaniMotion.lightHaptic();
-                                context.push('/legal');
-                              },
-                            ),
-                            _MenuTile(
-                              icon: FLucideIcons.headset,
-                              title: s.tr('support_live_chat'),
-                              subtitle: s.tr('support_live_chat_sub'),
-                              onTap: () {
-                                LaniMotion.lightHaptic();
-                                context.push('/support/chat');
-                              },
-                            ),
-                            _MenuTile(
-                              icon: FLucideIcons.star,
-                              title: s.tr('rate_app'),
-                              subtitle: s.tr('rate_app_sub'),
-                              onTap: () async {
-                                LaniMotion.lightHaptic();
-                                final ok = await AppRating.openStore();
-                                if (!context.mounted) return;
-                                if (!ok) {
-                                  showLaniErrorToast(context, s.tr('rate_app_failed'));
-                                }
-                              },
-                              showDivider: false,
-                            ),
-                          ],
-                        ),
+                    children: [
+                      _MenuTile(
+                        icon: FLucideIcons.gavel,
+                        title: s.tr('legal_title'),
+                        subtitle: s.tr('privacy_policy'),
+                        onTap: () {
+                          LaniMotion.lightHaptic();
+                          context.push('/legal');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.headset,
+                        title: s.tr('support_live_chat'),
+                        subtitle: s.tr('support_live_chat_sub'),
+                        onTap: () {
+                          LaniMotion.lightHaptic();
+                          context.push('/support/chat');
+                        },
+                      ),
+                      _MenuTile(
+                        icon: FLucideIcons.star,
+                        title: s.tr('rate_app'),
+                        subtitle: s.tr('rate_app_sub'),
+                        onTap: () async {
+                          LaniMotion.lightHaptic();
+                          final ok = await AppRating.openStore();
+                          if (!context.mounted) return;
+                          if (!ok) {
+                            showLaniErrorToast(
+                              context,
+                              s.tr('rate_app_failed'),
+                            );
+                          }
+                        },
+                        showDivider: false,
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ],
@@ -308,7 +311,6 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 }
-
 
 class _CenteredAccountHero extends StatelessWidget {
   const _CenteredAccountHero({
@@ -335,11 +337,7 @@ class _CenteredAccountHero extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              ProfileAvatar(
-                source: avatarSource,
-                nameFallback: name,
-                size: 96,
-              ),
+              ProfileAvatar(source: avatarSource, nameFallback: name, size: 96),
               if (onEdit != null)
                 PositionedDirectional(
                   end: 0,
@@ -428,15 +426,11 @@ class _CenteredGuestHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        LaniPrimaryButton(
-          label: s.tr('sign_in_register'),
-          onPress: onSignIn,
-        ),
+        LaniPrimaryButton(label: s.tr('sign_in_register'), onPress: onSignIn),
       ],
     );
   }
 }
-
 
 class _MenuCard extends StatelessWidget {
   const _MenuCard({required this.children});
@@ -490,16 +484,26 @@ class _MenuTile extends StatelessWidget {
         width: 32,
         height: 32,
         child: DecoratedBox(
-          decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            shape: BoxShape.circle,
+          ),
           child: Center(
-            child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 18),
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.onSurface,
+              size: 18,
+            ),
           ),
         ),
       ),
       trailing: badge == null
           ? null
           : DecoratedBox(
-              decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme, selected: true),
+              decoration: LaniSurfaces.chipM3(
+                Theme.of(context).colorScheme,
+                selected: true,
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 child: Text(

@@ -181,17 +181,21 @@ export function mapCategoryPublic(c: any) {
  */
 export async function filterCategoriesWithProducts(
   productSellerId: string | null | undefined,
-  categories: any[]
+  categories: any[],
+  lane?: 'PUBLIC' | 'TEST'
 ): Promise<any[]> {
   if (!categories.length) return [];
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   const populated = new Set<string>();
 
+  const { productLaneAnd } = await import('./dataLane.js');
   const products = await (prisma as any).product.findMany({
     where: {
       isAvailable: true,
-      ...(productSellerId ? { sellerId: productSellerId } : {})
+      ...(productSellerId
+        ? { sellerId: productSellerId }
+        : { AND: [productLaneAnd(lane === 'TEST' ? 'TEST' : 'PUBLIC')] })
     },
     select: { categoryId: true, category: true }
   });

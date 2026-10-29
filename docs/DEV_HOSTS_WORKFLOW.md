@@ -57,9 +57,9 @@ See [`FORGEJO.md`](FORGEJO.md). `origin` = Forgejo; `github-backup` = private Gi
 ```bash
 cd ~/Projects/lanicenterproject \
   || cd ~/Documents/flutterprojects/lanicenterproject
-git fetch origin
+./scripts/sync-both.sh
 git checkout area/buyer
-git reset --hard origin/area/buyer
+git pull --ff-only origin area/buyer
 git log -1 --oneline
 ```
 
@@ -93,9 +93,9 @@ flutter run -d "iPhone 18 Pro"
 ## Linux (API only)
 
 ```bash
-git fetch origin
+./scripts/sync-both.sh
 git checkout area/server
-git merge origin/main   # or reset --hard when intentionally aligning
+git pull --ff-only origin area/server
 # edit server/** only, then PR to main
 ```
 
@@ -108,4 +108,4 @@ Do **not** auto-build APKs. Only when the user explicitly asks: follow `no-auto-
 ## Sync habit
 
 - Pull at **task start**, push (branch) at **task end**.
-- GitHub is the human sync bus — not a hot-reload pipe between Linux and Mac.
+- Forgejo `origin` is the live sync bus. GitHub `github-backup` is the private cold copy. Both machines pull `origin`. Run `./scripts/sync-both.sh` before every edit.

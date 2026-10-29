@@ -452,6 +452,9 @@ const TENANT_SETTING_KEYS = [
   'companyNameCkb',
   'companyNameAr',
   'companyLogo',
+  /// Cropped supplier national-ID / passport photos (admin review later).
+  'idCardFront',
+  'idCardBack',
   'publicBioEn',
   'publicBioCkb',
   'publicBioAr',
@@ -1117,7 +1120,7 @@ export class AdminController {
           ]
         : null;
 
-      let where: any = { sellerId };
+      let where: any = { sellerId, archivedAt: null };
       if (availability === 'HIDDEN') {
         where = {
           sellerId,
@@ -1145,6 +1148,8 @@ export class AdminController {
       } else if (searchOr) {
         where = { sellerId, OR: searchOr };
       }
+      // Legal-hold archives stay out of the seller catalog UI.
+      where = { AND: [where, { archivedAt: null }] };
 
       const [sortField, sortDirRaw] = sort.split(':');
       const sortDir = sortDirRaw === 'asc' ? 'asc' : 'desc';
@@ -1386,6 +1391,17 @@ export class AdminController {
         return res.status(400).json({ error: 'Seller context required for product images.', errorKey: 'err_seller_context_images' });
       }
 
+      const { assertSellerCanPublishProducts, writeSellerForensic } = await import('../services/sellerForensic.js');
+      const gate = await assertSellerCanPublishProducts(sellerId);
+      if (!gate.ok) {
+        return res.status(gate.status).json({
+          error: gate.error,
+          errorKey: gate.errorKey,
+          verificationStatus: gate.verificationStatus,
+          rejectionReason: gate.rejectionReason
+        });
+      }
+
       const skuStem = await allocateProductSku(sellerId);
       const stockAmount = Number(stock ?? stockSuly ?? 0) || 0;
       const galleryInputs = normalizeImagesInput(req.body);
@@ -1597,6 +1613,17 @@ export class AdminController {
         publishLive({ type: 'products', sellerId, payload: { action: 'create', id: product.id } });
         publishLive({ type: 'dashboard', sellerId, payload: { action: 'product-create' } });
       } catch { /* ignore */ }
+      try {
+        await writeSellerForensic({
+          sellerId,
+          action: 'PRODUCT_CREATE',
+          req,
+          sellerStaffId: (req as any).user?.id || null,
+          entityType: 'Product',
+          entityId: product.id,
+          metadata: { name: productName }
+        });
+      } catch { /* ignore */ }
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -1607,6 +1634,18 @@ export class AdminController {
   static async updateProduct(req: Request, res: Response) {
     try {
       const sellerId = (req as any).user?.sellerId || null;
+      if (sellerId) {
+        const { assertSellerCanPublishProducts } = await import('../services/sellerForensic.js');
+        const gate = await assertSellerCanPublishProducts(sellerId);
+        if (!gate.ok) {
+          return res.status(gate.status).json({
+            error: gate.error,
+            errorKey: gate.errorKey,
+            verificationStatus: gate.verificationStatus,
+            rejectionReason: gate.rejectionReason
+          });
+        }
+      }
       const id = await resolveProductId(String(req.params.id || '').trim());
       if (!id) {
         return res.status(404).json({ error: 'Product not found for your organization.', errorKey: 'err_product_not_found_org' });
@@ -1684,6 +1723,18 @@ export class AdminController {
           where: { id, sellerId },
           include: { variants: { orderBy: { createdAt: 'asc' } } }
         });
+        try {
+          const { writeSellerForensic } = await import('../services/sellerForensic.js');
+          await writeSellerForensic({
+            sellerId: sellerId!,
+            action: 'PRODUCT_UPDATE',
+            req,
+            sellerStaffId: (req as any).user?.id || null,
+            entityType: 'Product',
+            entityId: id,
+            metadata: { isAvailable: available, toggleOnly: true }
+          });
+        } catch { /* ignore */ }
         return res.json({ status: 'ok', product: mapAdminProduct(product) });
       }
 
@@ -1954,6 +2005,24 @@ export class AdminController {
         publishLive({ type: 'products', sellerId, payload: { action: 'update', id } });
         publishLive({ type: 'dashboard', sellerId, payload: { action: 'product-update' } });
       } catch { /* ignore */ }
+      try {
+        const { writeSellerForensic } = await import('../services/sellerForensic.js');
+        await writeSellerForensic({
+          sellerId: sellerId!,
+          action: 'PRODUCT_UPDATE',
+          req,
+          sellerStaffId: (req as any).user?.id || null,
+          entityType: 'Product',
+          entityId: id,
+          metadata: {
+            name: productName || undefined,
+            isAvailable:
+              isAvailable === undefined
+                ? undefined
+                : !(isAvailable === false || isAvailable === 'false')
+          }
+        });
+      } catch { /* ignore */ }
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -2000,28 +2069,38 @@ export class AdminController {
       if (!id) {
         return res.status(404).json({ error: 'Product not found for your organization.', errorKey: 'err_product_not_found_org' });
       }
-      const existing = await (prisma as any).product.findFirst({
-        where: { id, sellerId },
-        select: { image: true, images: true, videoUrl: true }
-      });
-      const result = await (prisma as any).product.deleteMany({
-        where: { id, sellerId }
+      // Legal hold: archive instead of hard-delete (keep images + row for evidence).
+      const result = await (prisma as any).product.updateMany({
+        where: { id, sellerId, archivedAt: null },
+        data: {
+          isAvailable: false,
+          archivedAt: new Date(),
+          archivedReason: String(req.body?.reason || 'seller_deleted').slice(0, 200)
+        }
       });
       if (!result?.count) {
         return res.status(404).json({ error: 'Product not found for your organization.', errorKey: 'err_product_not_found_org' });
       }
-      await unlinkPublicUploads(collectProductUploadPaths(existing || {}), sellerId);
-      if (existing?.videoUrl) {
-        await unlinkPublicUpload(String(existing.videoUrl), sellerId);
-      }
       void import('../services/searchIndex.js')
-        .then(({ invalidateSearchIndex }) => invalidateSearchIndex('product-delete'))
+        .then(({ invalidateSearchIndex }) => invalidateSearchIndex('product-archive'))
         .catch(() => {});
-      res.json({ status: 'ok' });
+      res.json({ status: 'ok', archived: true });
       try {
         const { publishLive } = await import('../services/liveBus.js');
-        publishLive({ type: 'products', sellerId, payload: { action: 'delete', id } });
-        publishLive({ type: 'dashboard', sellerId, payload: { action: 'product-delete' } });
+        publishLive({ type: 'products', sellerId, payload: { action: 'archive', id } });
+        publishLive({ type: 'dashboard', sellerId, payload: { action: 'product-archive' } });
+      } catch { /* ignore */ }
+      try {
+        const { writeSellerForensic } = await import('../services/sellerForensic.js');
+        await writeSellerForensic({
+          sellerId: sellerId!,
+          action: 'PRODUCT_ARCHIVE',
+          req,
+          sellerStaffId: (req as any).user?.id || null,
+          entityType: 'Product',
+          entityId: id,
+          metadata: { reason: req.body?.reason || 'seller_deleted' }
+        });
       } catch { /* ignore */ }
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -3507,7 +3586,7 @@ export class AdminController {
       const origin = `${String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim()}://${String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim()}`;
       const payload = Array.from(byKey.entries()).map(([key, row]) => {
         let value = row.value;
-        if (key === 'companyLogo' && value) {
+        if ((key === 'companyLogo' || key === 'idCardFront' || key === 'idCardBack') && value) {
           value = signMediaAbsoluteUrl(String(value), origin) || value;
         }
         return {
@@ -3587,6 +3666,17 @@ export class AdminController {
           const uploadPath = normalizeUploadPath(raw);
           data.companyLogo = uploadPath || raw.slice(0, 500);
         }
+      }
+
+      // ID card photos moved to private KYC docs — refuse dual-write via settings.
+      if (
+        Object.prototype.hasOwnProperty.call(data, 'idCardFront') ||
+        Object.prototype.hasOwnProperty.call(data, 'idCardBack')
+      ) {
+        return res.status(400).json({
+          error: 'Upload ID photos via Seller KYC (/api/seller/kyc/documents), not settings.',
+          errorKey: 'err_kyc_use_documents_api'
+        });
       }
 
       let skuReprefix: { updated: number; prefix: string } | null = null;

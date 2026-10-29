@@ -15,6 +15,7 @@ import 'package:lanicenter/services/pending_navigation.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/forgot_password_sheet.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 
 Future<bool> showAuthBottomSheet(
@@ -23,7 +24,7 @@ Future<bool> showAuthBottomSheet(
 }) async {
   // iOS 26+: prefer system sheet Liquid Glass chrome; sheet surface is clipped
   // optical glass (no bleed blobs over Flutter Metal).
-  if (LiquidGlassChannel.isIos) {
+  if (LaniLiquidGlassGate.useRealAppleGlass && LiquidGlassChannel.isIos) {
     await LiquidGlassChannel.preferGlassSheetChrome();
   }
   if (!context.mounted) return false;
@@ -81,6 +82,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   bool _loginPhoneMode = false;
   bool _loginOtpSent = false;
   bool _mfaStep = false;
+
   /// OTPIQ: Telegram preferred, WhatsApp fallback (server-side).
   String _verifyChannel = 'telegram';
   String _loginChannel = 'telegram';
@@ -132,8 +134,6 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     return _loginPhoneMode ? 1 : 0;
   }
 
-  bool get _isLoginPhoneMode => _loginModeIndex == 1;
-
   void _syncLoginModeFromPage(int index) {
     final phone = index == 1;
     if (_loginPhoneMode == phone) return;
@@ -154,17 +154,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       if (!_loginModePages.hasClients) return;
       final current = (_loginModePages.page ?? 0).round();
       if (current == i) return;
-      if (LaniMotion.reduced(context)) {
-        _loginModePages.jumpToPage(i);
-        return;
-      }
-      unawaited(
-        _loginModePages.animateToPage(
-          i,
-          duration: LaniMotion.pageSlide,
-          curve: Curves.easeOutCubic,
-        ),
-      );
+      // Jump, never slide. A mid-animation PageView painted the password
+      // form and the phone form on top of each other.
+      _loginModePages.jumpToPage(i);
     }
 
     if (_loginModePages.hasClients) {
@@ -211,8 +203,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
 
   Future<void> _loginPhone() async {
     final s = ref.read(stringsProvider);
-    final phoneDigits =
-        InputValidators.normalizeIraqPhone(_loginPhoneCtrl.fullDigits);
+    final phoneDigits = InputValidators.normalizeIraqPhone(
+      _loginPhoneCtrl.fullDigits,
+    );
     final phoneErr = InputValidators.iraqPhone(
       phoneDigits,
       s.tr('validation_phone'),
@@ -232,10 +225,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
         _loginError = null;
       });
       HapticFeedback.selectionClick();
-      final ok = await ref.read(authProvider.notifier).verifyPhoneLoginOtp(
-            phone: phoneDigits,
-            code: _otp.text.trim(),
-          );
+      final ok = await ref
+          .read(authProvider.notifier)
+          .verifyPhoneLoginOtp(phone: phoneDigits, code: _otp.text.trim());
       if (!mounted) return;
       setState(() => _busy = false);
       if (ok) {
@@ -255,10 +247,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       _loginError = null;
     });
     HapticFeedback.selectionClick();
-    final ok = await ref.read(authProvider.notifier).sendPhoneLoginOtp(
-          phone: phoneDigits,
-          provider: _loginChannel,
-        );
+    final ok = await ref
+        .read(authProvider.notifier)
+        .sendPhoneLoginOtp(phone: phoneDigits, provider: _loginChannel);
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -290,10 +281,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       _loginError = null;
     });
     HapticFeedback.selectionClick();
-    final ok = await ref.read(authProvider.notifier).login(
-          _loginId.text.trim(),
-          _loginPass.text,
-        );
+    final ok = await ref
+        .read(authProvider.notifier)
+        .login(_loginId.text.trim(), _loginPass.text);
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -417,13 +407,13 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: DefaultTextStyle.of(context).style.copyWith(
-                                color: enabled
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                                letterSpacing: -0.2,
-                              ),
+                            color: enabled
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            letterSpacing: -0.2,
+                          ),
                         ),
                       ),
                     ],
@@ -444,8 +434,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       2,
       s.tr('validation_name'),
     );
-    final phoneDigits =
-        InputValidators.normalizeIraqPhone(_phone.fullDigits);
+    final phoneDigits = InputValidators.normalizeIraqPhone(_phone.fullDigits);
     final phoneErr = InputValidators.iraqPhone(
       phoneDigits,
       s.tr('validation_phone'),
@@ -463,7 +452,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
         phoneErr != null ||
         emailErr != null ||
         passErr != null) {
-      setState(() => _registerError = nameErr ?? phoneErr ?? emailErr ?? passErr);
+      setState(
+        () => _registerError = nameErr ?? phoneErr ?? emailErr ?? passErr,
+      );
       return;
     }
     setState(() {
@@ -472,10 +463,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     });
     HapticFeedback.selectionClick();
     try {
-      final res = await ref.read(authServiceProvider).sendRegisterOtp(
-            phoneDigits,
-            provider: _verifyChannel,
-          );
+      final res = await ref
+          .read(authServiceProvider)
+          .sendRegisterOtp(phoneDigits, provider: _verifyChannel);
       if (!mounted) return;
       setState(() => _otpSent = true);
       final mockCode = kDebugMode ? res['debugCode']?.toString() : null;
@@ -486,10 +476,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       );
     } catch (e) {
       if (!mounted) return;
-      _alertError(ref.read(authServiceProvider).messageFromError(
-              e,
-              s.valueOrNull,
-            ));
+      _alertError(
+        ref.read(authServiceProvider).messageFromError(e, s.valueOrNull),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -511,7 +500,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
       _registerError = null;
     });
     HapticFeedback.selectionClick();
-    final ok = await ref.read(authProvider.notifier).register(
+    final ok = await ref
+        .read(authProvider.notifier)
+        .register(
           name: _name.text.trim(),
           email: _email.text.trim().isEmpty ? null : _email.text.trim(),
           phone: InputValidators.normalizeIraqPhone(_phone.fullDigits),
@@ -766,8 +757,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     // Match top Sign-in/Sign-up: LTR PageView + segment geometry; forms use appDir.
     // Nested inside the outer tab PageView — disable swipe here so pages can't
     // desync from the segment (Honor was showing password fields + Send OTP).
-    final appDir = Directionality.of(context);
-    final phoneMode = _isLoginPhoneMode;
+    final phoneMode = _loginPhoneMode;
     return Form(
       key: _loginFormKey,
       child: Column(
@@ -780,10 +770,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                 pageController: _loginModePages,
                 labels: [
                   s.tr('password'),
-                  s.softMin(
-                    'login_mode_phone',
-                    s.tr('sign_in_with_phone'),
-                  ),
+                  s.softMin('login_mode_phone', s.tr('sign_in_with_phone')),
                 ],
                 onChanged: _setLoginMode,
               ),
@@ -793,45 +780,30 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
           Expanded(
             child: _mfaStep
                 ? mfaBody()
-                : Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: PageView(
-                      controller: _loginModePages,
-                      // Never reverse — must match LaniAppleSegmented LTR geometry.
-                      physics: const NeverScrollableScrollPhysics(),
-                      allowImplicitScrolling: false,
-                      clipBehavior: Clip.hardEdge,
-                      onPageChanged: _syncLoginModeFromPage,
-                      children: [
-                        _KeepAlivePage(
-                          key: const ValueKey('login-password'),
-                          child: Directionality(
-                            textDirection: appDir,
-                            child: passwordBody(),
-                          ),
-                        ),
-                        _KeepAlivePage(
-                          key: const ValueKey('login-phone'),
-                          child: Directionality(
-                            textDirection: appDir,
-                            child: phoneBody(),
-                          ),
-                        ),
-                      ],
-                    ),
+                : IndexedStack(
+                    index: phoneMode ? 1 : 0,
+                    sizing: StackFit.expand,
+                    children: [
+                      _KeepAlivePage(
+                        key: const ValueKey('login-password'),
+                        child: passwordBody(),
+                      ),
+                      _KeepAlivePage(
+                        key: const ValueKey('login-phone'),
+                        child: phoneBody(),
+                      ),
+                    ],
                   ),
           ),
           LaniPrimaryButton(
             label: _mfaStep
                 ? s.tr('verify')
                 : (phoneMode
-                    ? (_loginOtpSent ? s.tr('verify') : s.tr('send_otp'))
-                    : s.tr('continue')),
+                      ? (_loginOtpSent ? s.tr('verify') : s.tr('send_otp'))
+                      : s.tr('continue')),
             onPress: _busy
                 ? null
-                : (_mfaStep
-                    ? _verifyTotp
-                    : (phoneMode ? _loginPhone : _login)),
+                : (_mfaStep ? _verifyTotp : (phoneMode ? _loginPhone : _login)),
           ),
           if (_mfaStep || (phoneMode && _loginOtpSent)) ...[
             const SizedBox(height: 4),
@@ -873,12 +845,8 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.only(
-                top: 8,
-                bottom: 12 + keyboardInset,
-              ),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.only(top: 8, bottom: 12 + keyboardInset),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -907,7 +875,9 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                             s.tr('register_otp_hint'),
                             style: TextStyle(
                               fontSize: 12,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -916,14 +886,17 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 8),
                           _OtpChannelChips(
                             selected: _verifyChannel,
                             enabled: !_busy,
-                            onSelect: (id) => setState(() => _verifyChannel = id),
+                            onSelect: (id) =>
+                                setState(() => _verifyChannel = id),
                             s: s,
                           ),
                         ],
@@ -1028,23 +1001,9 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
     if (oldWidget.tabIndex != widget.tabIndex &&
         widget.tabIndex != _page &&
         !_paging) {
-      _paging = true;
-      final reduced = LaniMotion.reduced(context);
-      if (reduced) {
-        _pages.jumpToPage(widget.tabIndex);
-        _page = widget.tabIndex;
-        _paging = false;
-        return;
-      }
-      _pages
-          .animateToPage(
-            widget.tabIndex,
-            duration: LaniMotion.pageSlide,
-            curve: Curves.easeOutCubic,
-          )
-          .whenComplete(() {
-            if (mounted) _paging = false;
-          });
+      _pages.jumpToPage(widget.tabIndex);
+      _page = widget.tabIndex;
+      _paging = false;
     }
   }
 
@@ -1066,10 +1025,7 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
           child: LaniAppleSegmented(
             selectedIndex: widget.tabIndex.clamp(0, 1),
             pageController: _pages,
-            labels: [
-              widget.s.tr('sign_in'),
-              widget.s.tr('create_account'),
-            ],
+            labels: [widget.s.tr('sign_in'), widget.s.tr('create_account')],
             onChanged: widget.onSelect,
           ),
         ),
@@ -1080,7 +1036,7 @@ class _AuthTabBodyState extends State<_AuthTabBody> {
             child: PageView(
               controller: _pages,
               // Never reverse — must match LaniAppleSegmented LTR geometry.
-              physics: const ClampingScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               allowImplicitScrolling: false,
               clipBehavior: Clip.hardEdge,
               onPageChanged: (i) {
@@ -1138,7 +1094,10 @@ class _KeyboardBottomInset extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kb = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(padding: EdgeInsets.only(bottom: kb), child: child);
+    return Padding(
+      padding: EdgeInsets.only(bottom: kb),
+      child: child,
+    );
   }
 }
 
@@ -1222,14 +1181,14 @@ class _BrandMark extends StatelessWidget {
   final double size;
 
   String get _asset => switch (brand) {
-        _AuthBrand.telegram => 'assets/icons/otp-telegram.png',
-        _AuthBrand.whatsapp => 'assets/icons/otp-whatsapp.png',
-      };
+    _AuthBrand.telegram => 'assets/icons/otp-telegram.png',
+    _AuthBrand.whatsapp => 'assets/icons/otp-whatsapp.png',
+  };
 
   Color get _fallbackColor => switch (brand) {
-        _AuthBrand.telegram => const Color(0xFF229ED9),
-        _AuthBrand.whatsapp => const Color(0xFF25D366),
-      };
+    _AuthBrand.telegram => const Color(0xFF229ED9),
+    _AuthBrand.whatsapp => const Color(0xFF25D366),
+  };
 
   @override
   Widget build(BuildContext context) {

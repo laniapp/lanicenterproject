@@ -38,21 +38,27 @@ abstract final class LiquidGlassChannel {
     if (!isIos) return;
     try {
       await _channel.invokeMethod<void>('showTabBarOverlay', params);
-    } catch (_) {}
+    } catch (e, st) {
+      debugPrint('[Lani] showTabBarOverlay failed: $e\n$st');
+    }
   }
 
   static Future<void> updateTabBarOverlay(Map<String, Object?> params) async {
     if (!isIos) return;
     try {
       await _channel.invokeMethod<void>('updateTabBarOverlay', params);
-    } catch (_) {}
+    } catch (e, st) {
+      debugPrint('[Lani] updateTabBarOverlay failed: $e\n$st');
+    }
   }
 
   static Future<void> hideTabBarOverlay() async {
     if (!isIos) return;
     try {
       await _channel.invokeMethod<void>('hideTabBarOverlay');
-    } catch (_) {}
+    } catch (e, st) {
+      debugPrint('[Lani] hideTabBarOverlay failed: $e\n$st');
+    }
   }
 
   /// Real Apple Liquid Glass is available (iOS 26+ and Xcode 26 SDK build).

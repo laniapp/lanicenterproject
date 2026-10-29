@@ -33,6 +33,15 @@ import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 
 part 'product_detail_widgets.dart';
 
+/// Hide raw database ids. Shoppers should see a SKU, not a UUID.
+bool _showPublicSku(String raw) {
+  final t = raw.trim();
+  if (t.isEmpty) return false;
+  return !RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  ).hasMatch(t);
+}
+
 class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({
     super.key,
@@ -228,9 +237,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                         end: Alignment.bottomCenter,
                                         colors: [
                                           LaniOcean.ink.withValues(alpha: 0),
-                                          LaniColors.background.withValues(
-                                            alpha: 0.88,
-                                          ),
+                                          LaniColors.canvasOf(
+                                            context,
+                                          ).withValues(alpha: 0.88),
                                         ],
                                       ),
                                     ),
@@ -244,13 +253,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                 child: Row(
                                   children: [
                                     NativeGlassIconButton(
-                                      icon: LaniDirectionalIcons.arrowBackDataOf(
-                                        context,
-                                      ),
-                                      iconWidget: LaniDirectionalIcons.arrowBack(
-                                        size: 21,
-                                        color: Theme.of(context).colorScheme.onSurface,
-                                      ),
+                                      icon:
+                                          LaniDirectionalIcons.arrowBackDataOf(
+                                            context,
+                                          ),
+                                      iconWidget:
+                                          LaniDirectionalIcons.arrowBack(
+                                            size: 21,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                          ),
                                       symbol: 'chevron.backward',
                                       onTap: () {
                                         if (context.canPop()) {
@@ -263,45 +276,45 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                     const Spacer(),
                                     LaniFrostActionPill(
                                       children: [
-                                          _PdpGlassAction(
-                                            icon: FLucideIcons.heart,
-                                            color: wished
-                                                ? Theme.of(context).colorScheme.error
-                                                : LaniOcean.railBg,
-                                            onTap: () async {
-                                              final ok = await requireAuth(
-                                                context,
-                                                ref,
-                                                reason: s.tr('auth_wishlist'),
-                                              );
-                                              if (!ok) return;
-                                              await ref
-                                                  .read(
-                                                    wishlistProvider.notifier,
-                                                  )
-                                                  .toggle(widget.productId);
-                                            },
-                                          ),
-                                          _PdpGlassAction(
-                                            icon: FLucideIcons.share2,
-                                            onTap: () async {
-                                              await ProductShare.share(
-                                                productId: widget.productId,
-                                                variantId: variant?.id ??
-                                                    _previewVariantId,
-                                                name: product
-                                                    .localizedName(lang),
-                                                subject: s.tr(
-                                                  'share_product_subject',
-                                                  {
+                                        _PdpGlassAction(
+                                          icon: FLucideIcons.heart,
+                                          color: wished
+                                              ? Theme.of(
+                                                  context,
+                                                ).colorScheme.error
+                                              : Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurface,
+                                          onTap: () async {
+                                            final ok = await requireAuth(
+                                              context,
+                                              ref,
+                                              reason: s.tr('auth_wishlist'),
+                                            );
+                                            if (!ok) return;
+                                            await ref
+                                                .read(wishlistProvider.notifier)
+                                                .toggle(widget.productId);
+                                          },
+                                        ),
+                                        _PdpGlassAction(
+                                          icon: FLucideIcons.share2,
+                                          onTap: () async {
+                                            await ProductShare.share(
+                                              productId: widget.productId,
+                                              variantId:
+                                                  variant?.id ??
+                                                  _previewVariantId,
+                                              name: product.localizedName(lang),
+                                              subject: s
+                                                  .tr('share_product_subject', {
                                                     'name': product
                                                         .localizedName(lang),
-                                                  },
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ],
+                                                  }),
+                                            );
+                                          },
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -330,7 +343,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                           'pct': '${product.discountPercent}',
                                         }),
                                         style: TextStyle(
-                                          color: Theme.of(context).colorScheme.onPrimary,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onPrimary,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 12,
                                         ),
@@ -347,7 +362,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                           offset: const Offset(0, -28),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerLowest,
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(28),
                               ),
@@ -362,8 +379,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                     width: 40,
                                     height: 4,
                                     decoration: BoxDecoration(
-                                      color: LaniOcean.mutedSoft
-                                          .withValues(alpha: 0.55),
+                                      color: LaniOcean.mutedSoft.withValues(
+                                        alpha: 0.55,
+                                      ),
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                   ),
@@ -397,19 +415,25 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                             horizontal: 8,
                                             vertical: 5,
                                           ),
-                                          decoration: LaniSurfaces.panel(),
+                                          decoration: LaniSurfaces.panel()
+                                              .copyWith(
+                                                color: LaniSurfaces.fillOf(
+                                                  context,
+                                                ),
+                                              ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Icon(
                                                 FLucideIcons.star,
                                                 size: 14,
-                                                color: Theme.of(context).colorScheme.onSurface,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurface,
                                               ),
                                               const SizedBox(width: 3),
                                               Text(
-                                                _reviewAvg!
-                                                    .toStringAsFixed(1),
+                                                _reviewAvg!.toStringAsFixed(1),
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.w800,
                                                   fontSize: 12,
@@ -459,7 +483,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                       final brand = product.brand.trim();
                                       final brandLower = brand.toLowerCase();
                                       // Hide catalog placeholders (Other / General / …).
-                                      final showBrand = brand.isNotEmpty &&
+                                      final showBrand =
+                                          brand.isNotEmpty &&
                                           brandLower != 'general' &&
                                           brandLower != 'other' &&
                                           brandLower != 'n/a' &&
@@ -472,15 +497,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                       final line = showBrand && cat.isNotEmpty
                                           ? '$brand · $cat'
                                           : (cat.isNotEmpty
-                                              ? cat
-                                              : (showBrand ? brand : ''));
+                                                ? cat
+                                                : (showBrand ? brand : ''));
                                       if (line.isEmpty) {
                                         return const SizedBox.shrink();
                                       }
                                       return Text(
                                         line,
                                         style: TextStyle(
-                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       );
@@ -525,8 +552,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   index: 4,
                                   child: Builder(
                                     builder: (_) {
-                                      final anyVariantInStock = product
-                                          .variants
+                                      final anyVariantInStock = product.variants
                                           .any(
                                             (v) =>
                                                 v.isAvailable &&
@@ -539,7 +565,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                         badgeText = s.tr('in_stock');
                                       } else if (anyVariantInStock) {
                                         badgeColor = LaniColors.primary;
-                                        badgeText = s.tr('choose_available_model');
+                                        badgeText = s.tr(
+                                          'choose_available_model',
+                                        );
                                       } else {
                                         badgeColor = LaniColors.danger;
                                         badgeText = s.tr('out_of_stock');
@@ -584,7 +612,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                                     '${product.variants.length}',
                                               }),
                                               style: TextStyle(
-                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
                                                 fontWeight: FontWeight.w600,
                                                 fontSize: 12,
                                               ),
@@ -638,7 +668,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                         _openVariations(product);
                                       },
                                       child: DecoratedBox(
-                                        decoration: LaniSurfaces.panel(),
+                                        decoration: LaniSurfaces.panel()
+                                            .copyWith(
+                                              color: LaniSurfaces.fillOf(
+                                                context,
+                                              ),
+                                            ),
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 14,
@@ -657,8 +692,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               ),
                                               LaniDirectionalIcons.chevronForward(
                                                 color: canBuy
-                                                    ? LaniColors.primary
-                                                    : LaniColors.textMuted,
+                                                    ? Theme.of(
+                                                        context,
+                                                      ).colorScheme.primary
+                                                    : Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurfaceVariant,
                                               ),
                                             ],
                                           ),
@@ -714,7 +753,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               style: TextStyle(
                                                 height: 1.5,
                                                 fontSize: 15,
-                                                color: Theme.of(context).colorScheme.onSurface,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurface,
                                               ),
                                             ),
                                           ),
@@ -727,14 +768,16 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               child: Padding(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                  vertical: 4,
-                                                ),
+                                                      vertical: 4,
+                                                    ),
                                                 child: Text(
                                                   _descExpanded
                                                       ? s.tr('read_less')
                                                       : s.tr('read_more'),
                                                   style: TextStyle(
-                                                    color: Theme.of(context).colorScheme.primary,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.primary,
                                                     fontWeight: FontWeight.w700,
                                                   ),
                                                 ),
@@ -746,15 +789,23 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                _SpecRow(
-                                  label: s.tr('product_code'),
-                                  value: ProductVariant.canonicalizeSku(
+                                if (_showPublicSku(
+                                  ProductVariant.canonicalizeSku(
                                     (variant?.sku.isNotEmpty == true
                                             ? variant!.sku
                                             : product.sku)
                                         .trim(),
                                   ),
-                                ),
+                                ))
+                                  _SpecRow(
+                                    label: s.tr('product_code'),
+                                    value: ProductVariant.canonicalizeSku(
+                                      (variant?.sku.isNotEmpty == true
+                                              ? variant!.sku
+                                              : product.sku)
+                                          .trim(),
+                                    ),
+                                  ),
                                 if (product.material != null)
                                   _SpecRow(
                                     label: s.tr('material'),
@@ -781,7 +832,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   },
                                 ),
                                 RecoRail(productId: widget.productId),
-                                const SizedBox(height: 88),
+                                const SizedBox(height: 120),
                               ],
                             ),
                           ),
@@ -795,6 +846,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                 padding: EdgeInsets.only(bottom: viewPad.bottom),
                 child: _BottomBuyBar(
                   canBuy: canBuy,
+                  unavailableLabel: s.tr('out_of_stock'),
                   single: true,
                   addLabel: s.tr('add_to_cart'),
                   buyLabel: s.tr('add_to_cart'),

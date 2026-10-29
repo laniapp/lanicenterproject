@@ -587,6 +587,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       if (companyLogo.isEmpty && canEdit)
                         const SizedBox(height: 4),
                       const Divider(height: 1),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.tr('kyc_title'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: LaniColors.text,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              strings.tr('kyc_status_body'),
+                              style: TextStyle(
+                                color: LaniColors.textSecondary,
+                                fontSize: 12.5,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            LaniOutlineButton(
+                              label: strings.tr('kyc_open_verification'),
+                              expand: false,
+                              onPress: () => context.push('/kyc'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
                       LaniTgCell(
                         title: 'Public city',
                         subtitle: () {
@@ -1178,3 +1209,4 @@ class _StoreLogoThumb extends StatelessWidget {
     );
   }
 }
+

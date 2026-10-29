@@ -67,6 +67,7 @@ class IntlPhoneField extends ConsumerStatefulWidget {
     this.onChanged,
     this.decoration,
     this.enabled = true,
+
     /// Buyer checkout / profile: Iraq mobiles only, local `07…` entry.
     this.iraqOnly = false,
   });
@@ -193,8 +194,7 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
         // Typed 08… etc. — still keep as typed but clamp length.
       }
       if (digits.length > 11) digits = digits.substring(0, 11);
-      final national =
-          digits.startsWith('0') ? digits.substring(1) : digits;
+      final national = digits.startsWith('0') ? digits.substring(1) : digits;
       if (_nationalCtrl.text != digits) {
         _nationalCtrl.value = TextEditingValue(
           text: digits,
@@ -219,7 +219,21 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
     final countryPrefix = widget.iraqOnly
         ? Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: NationFlag.iso('IQ', size: 22),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NationFlag.iso('IQ', size: 22),
+                const SizedBox(width: 6),
+                Text(
+                  '+964',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
           )
         : LaniSpringTap(
             enabled: widget.enabled,
@@ -253,7 +267,8 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
       textDirection: TextDirection.ltr,
       child: LaniTextField(
         label: widget.label,
-        hint: widget.decoration?.hintText ??
+        hint:
+            widget.decoration?.hintText ??
             (widget.iraqOnly ? '07XXXXXXXXX' : null),
         controller: _nationalCtrl,
         enabled: widget.enabled,

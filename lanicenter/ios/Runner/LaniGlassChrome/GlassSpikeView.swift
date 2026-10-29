@@ -59,21 +59,10 @@ private struct GlassSpikeRoot: View {
         .padding(.vertical, 12)
     }
     .buttonStyle(.plain)
-    .background { spikeBackground }
-  }
-
-  @ViewBuilder
-  private var spikeBackground: some View {
-    #if LANI_LIQUID_GLASS_SDK
-    if #available(iOS 26.0, *) {
-      LiquidGlassViews.applySpike(Color.clear)
-    } else {
-      Capsule().fill(.ultraThinMaterial)
-    }
-    #else
-    Capsule()
-      .fill(.ultraThinMaterial)
-      .overlay(Capsule().strokeBorder(Color.white.opacity(0.4), lineWidth: 0.5))
-    #endif
+    .laniChromeGlass(
+      shape: .capsule,
+      interactive: true,
+      tint: LaniGlassTokens.oceanSwift
+    )
   }
 }

@@ -88,10 +88,7 @@ class DealsRail extends ConsumerWidget {
                     final p = products[i];
                     final pct = p['discountPercent'];
                     final id = '${p['id'] ?? ''}'.trim();
-                    return LaniPopIn(
-                      delay: Duration(milliseconds: 40 + i * 45),
-                      beginScale: 0.9,
-                      child: LaniTapScale(
+                    return LaniTapScale(
                         onTap: id.isEmpty
                             ? null
                             : () => context.push('/product/$id'),
@@ -110,6 +107,7 @@ class DealsRail extends ConsumerWidget {
                                   child: AppNetworkImage(
                                     url: '${p['image'] ?? ''}',
                                     fit: BoxFit.cover,
+                                    memCacheWidth: 280,
                                   ),
                                 ),
                               ),
@@ -151,7 +149,6 @@ class DealsRail extends ConsumerWidget {
                             ],
                           ),
                         ),
-                      ),
                     );
                   },
                 ),

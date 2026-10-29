@@ -1,7 +1,7 @@
 // File: lib/core/theme/app_theme.dart
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lani_design/lani_design.dart';
 
 export 'package:lani_design/lani_design.dart';
@@ -32,6 +32,49 @@ class LaniColors {
   static const Color slate = LaniOcean.slate;
   static const Color slateLine = LaniOcean.slateLine;
   static const Color fieldFill = LaniOcean.fieldFill;
+
+  /// Theme-aware page canvas (light Ocean / dark Ocean).
+  static Color canvasOf(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Theme.of(context).brightness == Brightness.dark
+        ? (scheme.surface)
+        : LaniOcean.canvas;
+  }
+
+  static Color surfaceOf(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Theme.of(context).brightness == Brightness.dark
+        ? scheme.surfaceContainerLowest
+        : LaniOcean.surface;
+  }
+
+  static Color inkOf(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurface;
+
+  static Color mutedOf(BuildContext context) =>
+      Theme.of(context).colorScheme.onSurfaceVariant;
+
+  static Color lineOf(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? LaniOcean.darkLine : LaniOcean.line;
+  }
+
+  /// Status / nav bar overlay matching current Material brightness.
+  static SystemUiOverlayStyle overlayOf(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final canvas = canvasOf(context);
+    return SystemUiOverlayStyle(
+      statusBarColor: canvas,
+      systemStatusBarContrastEnforced: false,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: canvas,
+      systemNavigationBarDividerColor: canvas,
+      systemNavigationBarIconBrightness:
+          dark ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    );
+  }
 }
 
 class AppTheme {
@@ -49,11 +92,12 @@ class AppTheme {
     String? fontFamily,
     List<String>? fontFamilyFallback,
   }) {
-    return _iosCupertinoTransitions(
+    return _cupertinoMatched(
       laniMaterial3Theme(
         fontFamily: fontFamily,
         fontFamilyFallback: fontFamilyFallback,
       ),
+      dark: false,
     );
   }
 
@@ -62,45 +106,71 @@ class AppTheme {
     String? fontFamily,
     List<String>? fontFamilyFallback,
   }) {
-    return _iosCupertinoTransitions(
-      laniMaterial3Theme(
-        dark: true,
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
+    final base = laniMaterial3Theme(
+      dark: true,
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
+    );
+    final scheme = base.colorScheme.copyWith(
+      primary: const Color(0xFF3B82F6),
+      onPrimary: LaniOcean.onPrimary,
+      surface: LaniOcean.darkCanvas,
+      surfaceDim: LaniOcean.darkCanvas,
+      surfaceBright: LaniOcean.darkSurface2,
+      surfaceContainerLowest: LaniOcean.darkSurface,
+      surfaceContainerLow: LaniOcean.darkSurface,
+      surfaceContainer: LaniOcean.darkSurface2,
+      surfaceContainerHigh: LaniOcean.darkFieldFill,
+      surfaceContainerHighest: LaniOcean.darkShimmer,
+      onSurface: LaniOcean.darkInk,
+      onSurfaceVariant: LaniOcean.darkMuted,
+      outline: LaniOcean.darkLineStrong,
+      outlineVariant: LaniOcean.darkLine,
+      secondaryContainer: LaniOcean.darkPrimarySoft,
+      onSecondaryContainer: LaniOcean.darkInk,
+    );
+    return _cupertinoMatched(
+      base.copyWith(
+        colorScheme: scheme,
+        scaffoldBackgroundColor: LaniOcean.darkCanvas,
+        canvasColor: LaniOcean.darkCanvas,
+        cardColor: LaniOcean.darkSurface,
+        dialogTheme: base.dialogTheme.copyWith(
+          backgroundColor: LaniOcean.darkSurface,
+        ),
+        bottomSheetTheme: base.bottomSheetTheme.copyWith(
+          backgroundColor: LaniOcean.darkSurface,
+        ),
+        appBarTheme: base.appBarTheme.copyWith(
+          backgroundColor: LaniOcean.darkCanvas,
+          foregroundColor: LaniOcean.darkInk,
+          surfaceTintColor: const Color(0x00000000),
+        ),
+        dividerTheme: base.dividerTheme.copyWith(
+          color: LaniOcean.darkLine,
+        ),
       ),
+      dark: true,
     );
   }
 
-  /// iOS keeps MaterialApp + LaniTheme, with Cupertino pushes on every target.
-  static ThemeData _iosCupertinoTransitions(ThemeData theme) {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return theme;
-    const cupertino = CupertinoPageTransitionsBuilder();
+  /// Cupertino widgets follow the same brightness as Material. Page transitions
+  /// stay the shared Lani theme on iOS and Android.
+  static ThemeData _cupertinoMatched(ThemeData theme, {required bool dark}) {
+    final scheme = theme.colorScheme;
     return theme.copyWith(
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: cupertino,
-          TargetPlatform.iOS: cupertino,
-          TargetPlatform.macOS: cupertino,
-          TargetPlatform.linux: cupertino,
-          TargetPlatform.windows: cupertino,
-          TargetPlatform.fuchsia: cupertino,
-        },
+      cupertinoOverrideTheme: CupertinoThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        primaryColor: scheme.primary,
+        scaffoldBackgroundColor: scheme.surface,
+        barBackgroundColor: scheme.surfaceContainerLowest,
+        applyThemeToAll: true,
       ),
     );
   }
 }
 
-/// Buyer scroll: Cupertino bounce on iOS, existing Lani glide elsewhere.
+/// Same scroll physics on iOS and Android.
 class LaniBuyerScrollBehavior extends LaniScrollBehavior {
   const LaniBuyerScrollBehavior();
-
-  @override
-  ScrollPhysics getScrollPhysics(BuildContext context) {
-    if (!kIsWeb && getPlatform(context) == TargetPlatform.iOS) {
-      return const BouncingScrollPhysics(
-        parent: AlwaysScrollableScrollPhysics(),
-      );
-    }
-    return super.getScrollPhysics(context);
-  }
 }

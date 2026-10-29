@@ -106,151 +106,156 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
     final s = ref.watch(stringsProvider);
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     final bottom = laniSheetBottomInset(context, breath: 8);
+    final fill = Theme.of(context).colorScheme.surfaceContainerLowest;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: inset),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              children: [
-                Text(
-                  s.tr('supplier_apply_form_title'),
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  s.tr('supplier_apply_form_body'),
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  s.tr('supplier_apply_type'),
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  s.tr('supplier_apply_type_hint'),
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    height: 1.35,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                LaniChoiceGroup(
-                  children: [
-                    LaniFilterChip(
-                      label: s.tr('biz_type_jwmla_short'),
-                      selected: _businessType == 'JWMLA_SELLER',
-                      onSelected: (_) {
-                        if (_busy) return;
-                        setState(() => _businessType = 'JWMLA_SELLER');
-                      },
-                    ),
-                    LaniFilterChip(
-                      label: s.tr('biz_type_divider_short'),
-                      selected: _businessType == 'DIVIDER',
-                      onSelected: (_) {
-                        if (_busy) return;
-                        setState(() => _businessType = 'DIVIDER');
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                LaniTextField(
-                  controller: _contact,
-                  label: s.tr('supplier_apply_contact'),
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                ),
-                const SizedBox(height: 12),
-                LaniTextField(
-                  controller: _business,
-                  label: s.tr('supplier_apply_business'),
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                ),
-                const SizedBox(height: 12),
-                LaniTextField(
-                  controller: _phone,
-                  label: s.tr('supplier_apply_phone'),
-                  keyboardType: TextInputType.phone,
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                ),
-                const SizedBox(height: 12),
-                LaniTextField(
-                  controller: _email,
-                  label: s.tr('supplier_apply_email'),
-                  keyboardType: TextInputType.emailAddress,
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                ),
-                const SizedBox(height: 12),
-                LaniTextField(
-                  controller: _city,
-                  label: s.tr('supplier_apply_city'),
-                ),
-                const SizedBox(height: 12),
-                LaniTextField(
-                  controller: _categories,
-                  label: s.tr('supplier_apply_categories'),
-                  hint: s.tr('supplier_apply_categories_hint'),
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                ),
-                const SizedBox(height: 12),
-                LaniTextField(
-                  controller: _message,
-                  label: s.tr('supplier_apply_message'),
-                  maxLines: 3,
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
+    return ColoredBox(
+      color: fill,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: inset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
                   Text(
-                    _error!,
+                    s.tr('supplier_apply_form_title'),
                     style: TextStyle(
-                      color: context.theme.colors.destructive,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    s.tr('supplier_apply_form_body'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    s.tr('supplier_apply_type'),
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    s.tr('supplier_apply_type_hint'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.35,
                       fontSize: 13,
                     ),
                   ),
-                ],
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-            child: _busy
-                ? Center(
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: FCircularProgress(),
-                    ),
-                  )
-                : LaniPrimaryButton(
-                    label: s.tr('supplier_apply_submit'),
-                    onPress: _submit,
+                  const SizedBox(height: 8),
+                  LaniChoiceGroup(
+                    children: [
+                      LaniFilterChip(
+                        label: s.tr('biz_type_jwmla_short'),
+                        selected: _businessType == 'JWMLA_SELLER',
+                        onSelected: (_) {
+                          if (_busy) return;
+                          setState(() => _businessType = 'JWMLA_SELLER');
+                        },
+                      ),
+                      LaniFilterChip(
+                        label: s.tr('biz_type_divider_short'),
+                        selected: _businessType == 'DIVIDER',
+                        onSelected: (_) {
+                          if (_busy) return;
+                          setState(() => _businessType = 'DIVIDER');
+                        },
+                      ),
+                    ],
                   ),
-          ),
-        ],
+                  const SizedBox(height: 12),
+                  LaniTextField(
+                    controller: _contact,
+                    label: s.tr('supplier_apply_contact'),
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  LaniTextField(
+                    controller: _business,
+                    label: s.tr('supplier_apply_business'),
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  LaniTextField(
+                    controller: _phone,
+                    label: s.tr('supplier_apply_phone'),
+                    keyboardType: TextInputType.phone,
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  LaniTextField(
+                    controller: _email,
+                    label: s.tr('supplier_apply_email'),
+                    keyboardType: TextInputType.emailAddress,
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  LaniTextField(
+                    controller: _city,
+                    label: s.tr('supplier_apply_city'),
+                  ),
+                  const SizedBox(height: 12),
+                  LaniTextField(
+                    controller: _categories,
+                    label: s.tr('supplier_apply_categories'),
+                    hint: s.tr('supplier_apply_categories_hint'),
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  LaniTextField(
+                    controller: _message,
+                    label: s.tr('supplier_apply_message'),
+                    maxLines: 3,
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _error!,
+                      style: TextStyle(
+                        color: context.theme.colors.destructive,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+              child: _busy
+                  ? Center(
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: FCircularProgress(),
+                      ),
+                    )
+                  : LaniPrimaryButton(
+                      label: s.tr('supplier_apply_submit'),
+                      onPress: _submit,
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

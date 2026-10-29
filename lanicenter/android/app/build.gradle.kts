@@ -92,11 +92,8 @@ android {
 
     buildTypes {
         release {
-            // Always require the upload keystore for release — never silent-debug-sign.
-            // Missing key.properties caused INSTALL_FAILED_UPDATE_INCOMPATIBLE on devices.
-            check(keystorePropertiesFile.exists()) {
-                "Missing android/key.properties — refuse debug-signed release APKs."
-            }
+            // Release tasks still require the upload keystore. The check lives
+            // in taskGraph.whenReady so assembleDebug can run without key.properties.
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -104,6 +101,17 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+    }
+}
+
+// Configuration of the release build type used to run this check for every
+// task, including assembleDebug. Gate it on the requested task graph instead.
+gradle.taskGraph.whenReady {
+    val releaseRequested = allTasks.any { it.name.contains("Release") }
+    if (releaseRequested) {
+        check(keystorePropertiesFile.exists()) {
+            "Missing android/key.properties — refuse debug-signed release APKs."
         }
     }
 }

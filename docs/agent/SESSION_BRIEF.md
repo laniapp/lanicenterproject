@@ -1,13 +1,13 @@
 # Session brief (rolling)
 
-- Host: Linux homeserver `lanicenter` (owner: Shankar Mardan)
-- **Primary git:** Forgejo `origin` — `git@lanicenter-git:lani/lanicenterproject.git` ([docs/FORGEJO.md](../FORGEJO.md))
-- **GitHub:** `github-backup` only (PRIVATE cold copy) — never public
-- UI: `http://100.109.172.92:3040/` · SSH port `3042` · org `lani` · admin `lanicenter`
-- Mac: pull `origin` (not copy). Last owner push: branch `main`, SHA `e522ad79428ded021a4ed709af68989557947d5a` (`e522ad7`)
-- Standing orders: [.cursor/rules/shankar-owner-areas.mdc](../../.cursor/rules/shankar-owner-areas.mdc) + [docs/SHANKAR_OWNER_AREAS.md](../SHANKAR_OWNER_AREAS.md); Forgejo-first [.cursor/rules/forgejo-sync-one-area.mdc](../../.cursor/rules/forgejo-sync-one-area.mdc)
-- Local dirt stashed on Linux: `linux-local-dirt-2026-10-29` (categoryTaxonomy lane WIP + Mac-setup leftovers) — not discarded
-- Roster: `area/design` claimed by `randa-mac` (Lani Design v2 3.0.0); `area/support` by `rand.bahadinpsn@gmail.com` — leave both alone
-- `main` protected on Forgejo (no direct / force push); local pre-push guard still installed
-- Device run: no Rawezh phone; profile = `lanicenter/scripts/run-profile.sh` (macOS); iOS Simulator = debug only
-- Do not: Raman; auto APK; Associated Domains until paid Apple; workers writing `.cursor`; public git URLs
+- **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit. Both folders must match.
+- Mac: `/Users/rand/Projects/lanicenterproject` (this chat on `area/buyer`). Linux: `/home/adminuser/Documents/flutterprojects/lanicenterproject` (on `area/supplier`).
+- Primary git: Forgejo `origin`. GitHub `github-backup` is the cold copy only.
+- Every `area/*` tip is identical on Forgejo and GitHub. `./scripts/sync-both.sh` must print OK.
+- `main` is still at `513896a` until Shankar merges: http://100.109.172.92:3040/lani/lanicenterproject/compare/main...owner/full-match
+- Merged into this tip: supplier KYC, buyer dark-mode + design pack, server KYC API, admin KYC review, `scripts/sync-both.sh`.
+- Roster: supplier claimed by Shankar Mardan; design by randa-mac; support by rand.bahadinpsn@gmail.com; server/buyer/admin/pos free.
+- Linux stash stays unapplied: `linux-local-dirt-2026-10-29`. Do not open `/opt/lanicenter/repo`.
+- Live API `/opt/lanicenter/server` matches the area tip (504 tracked source files). Secrets/mail/uploads untouched. DB migrate status up to date. API restarted healthy.
+- Never `git reset --hard` for sync. Never force-push `main`.
+- Roles: Shankar owner / Rand worker.

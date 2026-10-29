@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
@@ -663,6 +664,11 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
                   ],
                 ),
               ),
+            ),
+            const LaniFieldGap(),
+            LaniOutlineButton(
+              label: strings.tr('kyc_open_verification'),
+              onPress: _busy ? null : () => context.push('/kyc'),
             ),
             const LaniFieldGap(),
             LaniTextField(

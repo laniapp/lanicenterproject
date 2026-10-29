@@ -28,9 +28,27 @@ export const actorLaneWhere = (lane: DataLane) => ({ dataLane: lane });
  * Product list filter: only active sellers in this lane.
  * Orphan products (null sellerId) are never listed — they would leak across lanes.
  * Platform taxonomy categories stay shared (no seller).
+ * Legal-hold archives and suspended/closed sellers never appear in buyer catalog.
  */
 export const productLaneAnd = (lane: DataLane) => ({
-  seller: { is: { dataLane: lane, isActive: true } },
+  archivedAt: null,
+  seller: {
+    is: {
+      dataLane: lane,
+      isActive: true,
+      archivedAt: null,
+      suspendedAt: null,
+      verificationStatus: 'APPROVED' as const
+    }
+  }
+});
+
+/** Buyer catalog where: available + lane + archive/KYC-safe seller. */
+export const buyerProductWhere = (lane: DataLane, extra: Record<string, unknown> = {}) => ({
+  isAvailable: true,
+  archivedAt: null,
+  ...extra,
+  AND: [productLaneAnd(lane)]
 });
 
 /** Orders belong to a seller tenant — inherit that seller's lane. */

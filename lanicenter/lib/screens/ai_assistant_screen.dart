@@ -417,7 +417,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                     decoration: BoxDecoration(
-                      color: mine ? LaniOcean.primary : LaniOcean.surface,
+                      color: mine
+                          ? LaniOcean.primary
+                          : LaniSurfaces.raisedOf(context),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: LaniSurfaces.elevationSoft,
                     ),
@@ -430,7 +432,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                               ?.copyWith(
                                 color: mine
                                     ? LaniOcean.onPrimary
-                                    : LaniColors.text,
+                                    : Theme.of(context).colorScheme.onSurface,
                               ),
                         ),
                         if (!mine &&

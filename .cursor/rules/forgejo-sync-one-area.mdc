@@ -19,7 +19,7 @@ After every meaningful change, in the **same turn**:
 
 ## 2. Other computers pull Forgejo — no copy / no second-Mac sync
 
-- At the **start of every session**, and **before any edit**: `git fetch origin` and fast-forward the current branch (`git pull --ff-only`). Also `git fetch github-backup`. If the working tree is dirty, **stop and show it**. Do **not** `reset --hard`.
+- At the **start of every session**, and **before any edit**: run [`scripts/sync-both.sh`](../../scripts/sync-both.sh). It fetches Forgejo + GitHub, prints every area tip, fast-forwards idle local branches that are strict ancestors, and prints `SESSION_BRIEF`. If the working tree is dirty or tips diverge, **stop and show it**. Do **not** `reset --hard`.
 - **randa-mac** and the Linux homeserver stay aligned only when **both pull `origin`**. After you push, tell the Mac agent in [`docs/agent/SESSION_BRIEF.md`](../../docs/agent/SESSION_BRIEF.md) the **branch** and **SHA** you just pushed.
 - Cursor rules live in the repo (`.cursor/rules`, `skills`, `agents`, `hooks`). Pushing those files to Forgejo is how rules update on the other computer. **Do not** paste rules into personal Cursor settings / AlwaysApply overrides.
 

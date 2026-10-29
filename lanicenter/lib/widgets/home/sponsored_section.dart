@@ -93,6 +93,8 @@ class SponsoredSection extends StatelessWidget {
                           imageUrl: heroImage,
                           httpHeaders: networkImageHeadersFor(heroImage),
                           fit: BoxFit.cover,
+                          memCacheWidth: 600,
+                          fadeInDuration: const Duration(milliseconds: 180),
                           errorWidget: (_, _, _) =>
                               Container(color: LaniColors.primarySoft),
                         )
@@ -185,6 +187,7 @@ class SponsoredSection extends StatelessWidget {
                       product: p,
                       displayName: p.localizedName(lang),
                       enableHero: false,
+                      enableEnterAnim: false,
                       compact: true,
                       onTap: () => onProduct(p),
                       onAddToCart: () => onAddToCart(p),

@@ -1,9 +1,9 @@
 {
   "$schema": "https://design-tokens.github.io/community-group/format/",
   "meta": {
-    "name": "Lani Design Pack · Ocean",
-    "version": "1.0.0",
-    "description": "Buyer-app Ocean tokens. Source of truth for all Lani Center apps. Import into Penpot / Figma Tokens / CSS."
+    "name": "Lani Design Pack v2",
+    "version": "3.0.0",
+    "description": "Figma-synced tokens for all Lani apps (buyer Ocean + brand variants). Import into Figma Tokens / CSS / Dart."
   },
   "color": {
     "brand": {
@@ -43,7 +43,37 @@
     "dark": {
       "canvas": { "$type": "color", "$value": "#0B1220" },
       "surface": { "$type": "color", "$value": "#111827" },
-      "line": { "$type": "color", "$value": "#1F2937" }
+      "surface-2": { "$type": "color", "$value": "#1A2332" },
+      "line": { "$type": "color", "$value": "#1F2937" },
+      "line-strong": { "$type": "color", "$value": "#374151" },
+      "ink": { "$type": "color", "$value": "#F8FAFC" },
+      "ink-2": { "$type": "color", "$value": "#E2E8F0" },
+      "muted": { "$type": "color", "$value": "#94A3B8" },
+      "muted-soft": { "$type": "color", "$value": "#64748B" },
+      "field-fill": { "$type": "color", "$value": "#1F2937" },
+      "shimmer": { "$type": "color", "$value": "#243044" },
+      "primary-soft": { "$type": "color", "$value": "#1E3A5F" },
+      "primary-soft-2": { "$type": "color", "$value": "#172554" }
+    },
+    "brand-supplier": {
+      "primary": { "$type": "color", "$value": "#0F766E" },
+      "primary-deep": { "$type": "color", "$value": "#0D9488" },
+      "soft": { "$type": "color", "$value": "#F0FDFA" }
+    },
+    "brand-staff": {
+      "primary": { "$type": "color", "$value": "#E11D48" },
+      "primary-deep": { "$type": "color", "$value": "#BE123C" },
+      "soft": { "$type": "color", "$value": "#FFF1F2" }
+    },
+    "brand-pos": {
+      "primary": { "$type": "color", "$value": "#4F46E5" },
+      "primary-deep": { "$type": "color", "$value": "#4338CA" },
+      "soft": { "$type": "color", "$value": "#EEF2FF" }
+    },
+    "brand-support": {
+      "primary": { "$type": "color", "$value": "#0369A1" },
+      "primary-deep": { "$type": "color", "$value": "#0284C7" },
+      "soft": { "$type": "color", "$value": "#F0F9FF" }
     }
   },
   "fontFamilies": {

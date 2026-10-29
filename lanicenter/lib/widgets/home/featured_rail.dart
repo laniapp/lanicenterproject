@@ -87,6 +87,7 @@ class FeaturedRail extends StatelessWidget {
                     product: p,
                     displayName: p.localizedName(lang),
                     enableHero: false,
+                    enableEnterAnim: false,
                     compact: true,
                     onTap: () => onProduct(p),
                     onAddToCart: () => onAddToCart(p),

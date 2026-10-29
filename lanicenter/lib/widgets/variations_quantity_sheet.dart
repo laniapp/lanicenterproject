@@ -14,6 +14,7 @@ import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/image_album_viewer.dart';
 import 'package:lanicenter/widgets/moq_price_block.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/native_glass/liquid_glass_channel.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 
@@ -27,7 +28,7 @@ Future<void> showVariationsQuantitySheet(
   String? previewVariantId,
   bool startOrder = false,
 }) async {
-  if (LiquidGlassChannel.isIos) {
+  if (LaniLiquidGlassGate.useRealAppleGlass && LiquidGlassChannel.isIos) {
     await LiquidGlassChannel.preferGlassSheetChrome();
   }
   if (!context.mounted) return;

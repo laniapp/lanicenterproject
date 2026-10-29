@@ -9,6 +9,8 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_pane.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 
@@ -21,6 +23,7 @@ class ProductCard extends ConsumerWidget {
     this.onAddToCart,
     this.displayName,
     this.enableHero = true,
+    this.enableEnterAnim = true,
     this.showOutOfStockBadge = true,
     this.compact = false,
   });
@@ -30,6 +33,7 @@ class ProductCard extends ConsumerWidget {
   final VoidCallback? onAddToCart;
   final String? displayName;
   final bool enableHero;
+  final bool enableEnterAnim;
   final bool showOutOfStockBadge;
   final bool compact;
 
@@ -39,7 +43,6 @@ class ProductCard extends ConsumerWidget {
     final lang = ref.watch(localeProvider);
     final name = displayName ?? product.localizedName(lang);
     final range = product.priceRange;
-    final wished = ref.watch(wishlistProvider).contains(product.id);
     final showNew = product.sponsored && product.discountPercent <= 0;
     final compareAt = product.compareAtPrice;
     final showStrike =
@@ -62,7 +65,7 @@ class ProductCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(
                 compact ? LaniSpace.radiusXs : LaniSpace.radiusSm,
               ),
-              child: _buildImage(),
+              child: _buildImage(context),
             ),
           ),
         ),
@@ -72,7 +75,7 @@ class ProductCard extends ConsumerWidget {
             top: 8,
             start: 8,
             child: _Badge(
-              label: '-${product.discountPercent}%',
+              label: '\u200E-${product.discountPercent}%',
               color: Theme.of(context).colorScheme.primary,
             ),
           )
@@ -102,24 +105,7 @@ class ProductCard extends ConsumerWidget {
           textDirection: Directionality.of(context),
           top: 6,
           end: 6,
-          child: LaniLiquidPress(
-            onTap: () async {
-              await ref.read(wishlistProvider.notifier).toggle(product.id);
-            },
-            child: DecoratedBox(
-              decoration: LaniSurfaces.chipM3(Theme.of(context).colorScheme),
-              child: Padding(
-                padding: EdgeInsets.all(compact ? 5 : 7),
-                child: Icon(
-                  FLucideIcons.heart,
-                  size: compact ? 13 : 16,
-                  color: wished
-                      ? Theme.of(context).colorScheme.error
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
+          child: _WishlistHeart(productId: product.id, compact: compact),
         ),
       ],
     );
@@ -207,30 +193,44 @@ class ProductCard extends ConsumerWidget {
             ],
           );
     final scheme = Theme.of(context).colorScheme;
-    final Widget chrome = DecoratedBox(
+    final corner = compact ? LaniSpace.radiusSm : LaniSpace.radiusMd;
+    final Widget solidChrome = DecoratedBox(
       decoration: LaniSurfaces.cardM3(scheme),
       child: ClipRRect(
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
-        child: ColoredBox(
-          color: scheme.surfaceContainerLowest,
-          child: column,
-        ),
+        child: ColoredBox(color: scheme.surfaceContainerLowest, child: column),
       ),
     );
+    // iOS 26+: real SwiftUI Liquid Glass card shell (UiKitView).
+    final Widget chrome = LaniLiquidGlassGate.useRealAppleGlass
+        ? NativeGlassPane(
+            shape: NativeGlassPaneShape.rounded,
+            cornerRadius: corner,
+            interactive: true,
+            child: ClipRRect(
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: column,
+            ),
+          )
+        : solidChrome;
 
+    final tappable = LaniTapScale(onTap: onTap, child: chrome);
     return Semantics(
       button: true,
       label: name,
-      child: LaniFadeRise(
-        duration: LaniMotion.normal,
-        offset: 0.018,
-        child: LaniTapScale(onTap: onTap, child: chrome),
-      ),
+      child: enableEnterAnim
+          ? LaniFadeRise(
+              duration: LaniMotion.normal,
+              offset: 0.018,
+              child: tappable,
+            )
+          : tappable,
     );
   }
 
-  Widget _buildImage() {
+  Widget _buildImage(BuildContext context) {
     final raw = (product.image ?? '').trim().isNotEmpty
         ? product.image
         : (product.images.isNotEmpty ? product.images.first : null);
@@ -241,7 +241,7 @@ class ProductCard extends ConsumerWidget {
     // Soft brand well — not a "broken image" glyph (API demo SKUs often
     // ship with image:null; a slash-camera reads as a client bug).
     final placeholder = ColoredBox(
-      color: LaniOcean.canvas,
+      color: LaniColors.canvasOf(context),
       child: Center(
         child: Icon(
           FLucideIcons.shoppingBag,
@@ -259,8 +259,8 @@ class ProductCard extends ConsumerWidget {
             height: double.infinity,
             memCacheWidth: memW,
             maxWidthDiskCache: memW * 2,
-            fadeInDuration: const Duration(milliseconds: 520),
-            fadeOutDuration: const Duration(milliseconds: 180),
+            fadeInDuration: const Duration(milliseconds: 180),
+            fadeOutDuration: const Duration(milliseconds: 120),
             fadeInCurve: Curves.easeOutCubic,
             placeholder: (_, _) => const ShimmerBox(height: double.infinity),
             errorWidget: (_, _, _) => placeholder,
@@ -268,6 +268,37 @@ class ProductCard extends ConsumerWidget {
         : placeholder;
     if (!enableHero) return image;
     return LaniHero(tag: laniProductHeroTag(product.id), child: image);
+  }
+}
+
+class _WishlistHeart extends ConsumerWidget {
+  const _WishlistHeart({required this.productId, required this.compact});
+
+  final String productId;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wished = ref.watch(
+      wishlistProvider.select((ids) => ids.contains(productId)),
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return LaniLiquidPress(
+      onTap: () async {
+        await ref.read(wishlistProvider.notifier).toggle(productId);
+      },
+      child: DecoratedBox(
+        decoration: LaniSurfaces.chipM3(scheme),
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 5 : 7),
+          child: Icon(
+            FLucideIcons.heart,
+            size: compact ? 13 : 16,
+            color: wished ? scheme.error : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
   }
 }
 

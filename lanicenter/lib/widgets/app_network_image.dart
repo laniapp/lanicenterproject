@@ -69,9 +69,9 @@ class AppNetworkImage extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       alignment: Alignment.center,
       child: Icon(
-        FLucideIcons.imageOff,
-        color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-        size: 36,
+        FLucideIcons.shoppingBag,
+        color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+        size: 32,
       ),
     );
   }

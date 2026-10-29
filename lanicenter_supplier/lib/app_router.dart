@@ -24,6 +24,7 @@ import 'package:lanicenter_supplier/screens/settings_screen.dart';
 import 'package:lanicenter_supplier/screens/shell_screen.dart';
 import 'package:lanicenter_supplier/screens/splash_screen.dart';
 import 'package:lanicenter_supplier/screens/staff_roles_screen.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_onboarding_screen.dart';
 /// Module-level keys survive hot reload; nesting them inside the provider
 /// recreates GlobalKeys while old Navigators are still mounted → duplicate keys.
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'rootNav');
@@ -213,6 +214,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/account',
         name: 'account',
         builder: (_, _) => const AccountScreen(),
+      ),
+      _overlayRoute(
+        path: '/kyc',
+        name: 'kyc',
+        builder: (_, _) => const KycOnboardingScreen(),
       ),
       _overlayRoute(
         path: '/coupons',

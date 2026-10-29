@@ -33,7 +33,7 @@ class LanguagePickerButton extends ConsumerWidget {
     AsyncValue<AppStrings> strings,
   ) async {
     // Prefer native Liquid Glass sheet on iOS (real glass when SDK flag on).
-    if (LiquidGlassChannel.isIos) {
+    if (LaniLiquidGlassGate.useRealAppleGlass && LiquidGlassChannel.isIos) {
       final labels = [
         for (final l in kBuyerLangs) strings.tr('lang_${l.code}'),
       ];
