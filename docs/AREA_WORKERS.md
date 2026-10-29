@@ -18,9 +18,6 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
 | Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Lani Design v2 3.0.0 | 2026-10-29 |
 | Support desk | `area/support` | `lanicenter_support/**` | `rand.bahadinpsn@gmail.com` | claimed | Test worker lockdown | 2026-10-27 |
-| POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
-| Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Lani Design v2 3.0.0 | 2026-10-29 |
-| Support desk | `area/support` | `lanicenter_support/**` | `rand.bahadinpsn@gmail.com` | claimed | Test worker lockdown | 2026-10-27 |
 
 **Status values:** `free` · `claimed` · `blocked` · `review`
 
