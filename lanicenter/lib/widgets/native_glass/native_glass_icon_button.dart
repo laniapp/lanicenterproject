@@ -15,7 +15,7 @@ Decoration _solidFill(
   return BoxDecoration(
     shape: circle ? BoxShape.circle : BoxShape.rectangle,
     borderRadius: circle ? null : radius,
-    color: Theme.of(context).colorScheme.surfaceContainerLowest,
+    color: Theme.of(context).colorScheme.surfaceContainer,
     boxShadow: LaniSurfaces.elevationSoft,
   );
 }
@@ -64,7 +64,8 @@ class NativeGlassIconButton extends StatelessWidget {
     }
 
     final tint = activeColor ?? Theme.of(context).colorScheme.error;
-    final glyph = iconWidget ??
+    final glyph =
+        iconWidget ??
         Icon(
           icon,
           size: size * 0.48,
@@ -130,14 +131,10 @@ class _IosNativeGlassIconButtonState extends State<_IosNativeGlassIconButton> {
       height: widget.size,
       child: UiKitView(
         viewType: 'com.lanicenter.app/glass_icon_button',
-        creationParams: {
-          'symbol': widget.symbol,
-          'active': widget.active,
-        },
+        creationParams: {'symbol': widget.symbol, 'active': widget.active},
         creationParamsCodec: const StandardMessageCodec(),
         onPlatformViewCreated: (id) {
-          _channel =
-              MethodChannel('com.lanicenter.app/liquid_glass_icon_$id');
+          _channel = MethodChannel('com.lanicenter.app/liquid_glass_icon_$id');
           _channel!.setMethodCallHandler((call) async {
             if (call.method == 'onTap') widget.onTap();
           });
@@ -159,10 +156,7 @@ class LaniFrostActionPill extends StatelessWidget {
       decoration: _solidFill(context, radius: BorderRadius.circular(24)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
       ),
     );
   }
@@ -186,10 +180,13 @@ class LaniFrostBuyBar extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           boxShadow: LaniSurfaces.elevationSoft,
         ),
-        child: Padding(padding: padding, child: child),
+        child: Padding(
+          padding: padding,
+          child: SizedBox(width: double.infinity, child: child),
+        ),
       ),
     );
   }

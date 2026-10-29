@@ -282,7 +282,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                               ? Theme.of(
                                                   context,
                                                 ).colorScheme.error
-                                              : LaniOcean.railBg,
+                                              : Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurface,
                                           onTap: () async {
                                             final ok = await requireAuth(
                                               context,
@@ -830,7 +832,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   },
                                 ),
                                 RecoRail(productId: widget.productId),
-                                const SizedBox(height: 88),
+                                const SizedBox(height: 120),
                               ],
                             ),
                           ),

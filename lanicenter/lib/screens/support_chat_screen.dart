@@ -712,8 +712,7 @@ class _HeaderBar extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: BoxDecoration(
-        // Page chrome stays on canvas — no white header seam under LaniPage.
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
       ),
       child: Row(
         children: [
@@ -721,12 +720,15 @@ class _HeaderBar extends StatelessWidget {
             width: 40,
             height: 40,
             child: DecoratedBox(
-              decoration: LaniSurfaces.compactM3(
-                Theme.of(context).colorScheme,
-                selected: true,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
               ),
               child: Center(
-                child: Icon(FLucideIcons.headset, color: LaniColors.primary),
+                child: Icon(
+                  FLucideIcons.headset,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
           ),
@@ -756,7 +758,10 @@ class _HeaderBar extends StatelessWidget {
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: LaniOcean.slate),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
@@ -777,9 +782,41 @@ class _EmptyHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniEmptyBody(
-      icon: FLucideIcons.messagesSquare,
-      message: '$title\n$body',
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              FLucideIcons.messagesSquare,
+              size: 48,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1092,8 +1129,7 @@ class _Composer extends StatelessWidget {
     final canSend = enabled && !sending;
     return DecoratedBox(
       decoration: BoxDecoration(
-        // Match shell dock / page canvas — soft fieldFill lives on the input.
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
       ),
       child: SafeArea(
         top: false,
@@ -1109,7 +1145,9 @@ class _Composer extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
                   child: Icon(
                     FLucideIcons.image,
-                    color: canSend ? LaniColors.primary : LaniColors.textMuted,
+                    color: canSend
+                        ? Theme.of(context).colorScheme.onSurface
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),

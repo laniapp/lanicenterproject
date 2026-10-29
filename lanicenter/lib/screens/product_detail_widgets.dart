@@ -264,22 +264,16 @@ class _BottomBuyBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!canBuy) {
       final scheme = Theme.of(context).colorScheme;
-      return LaniFrostBuyBar(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(
-              unavailableLabel ?? addLabel,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: scheme.onSurface,
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-              ),
+      return SizedBox(
+        width: double.infinity,
+        child: LaniFrostBuyBar(
+          child: Text(
+            unavailableLabel ?? addLabel,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
             ),
           ),
         ),
@@ -557,7 +551,9 @@ class _OrderProtectionCard extends ConsumerWidget {
         }
         body = _humanizePaymentCopy(body, s);
         return DecoratedBox(
-          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
+          decoration: LaniSurfaces.card(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+          ),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -619,25 +615,22 @@ class _BnplStrip extends ConsumerWidget {
 
 /// Fixed tap target inside the PDP glass action pill (liquid spring press).
 class _PdpGlassAction extends StatelessWidget {
-  const _PdpGlassAction({
-    required this.icon,
-    required this.onTap,
-    this.color = LaniOcean.railBg,
-  });
+  const _PdpGlassAction({required this.icon, required this.onTap, this.color});
 
   final IconData icon;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final ink = color ?? Theme.of(context).colorScheme.onSurface;
     return LaniLiquidPress(
       pressedScale: 0.88,
       onTap: onTap,
       child: SizedBox(
         width: 42,
         height: 42,
-        child: Icon(icon, size: 20, color: color),
+        child: Icon(icon, size: 20, color: ink),
       ),
     );
   }
