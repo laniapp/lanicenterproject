@@ -1,0 +1,158 @@
+// Seller KYC onboarding, legal acceptance, and forensic evidence.
+// Sensitive images live outside public uploads (see kycStore.ts).
+
+enum SellerVerificationStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum SellerKycAccountType {
+  INDIVIDUAL
+  COMPANY
+}
+
+enum SellerKycDocKind {
+  NATIONAL_ID_FRONT
+  NATIONAL_ID_BACK
+  RESIDENCE_CARD_FRONT
+  RESIDENCE_CARD_BACK
+  SELFIE_WITH_ID
+  COMPANY_INCORPORATION
+  COMMERCIAL_LICENSE
+}
+
+enum SellerKycDocStatus {
+  UPLOADED
+  ACCEPTED
+  REJECTED
+  SUPERSEDED
+}
+
+enum SellerForensicAction {
+  SELLER_REGISTER
+  KYC_SUBMIT
+  TERMS_ACCEPT
+  PRODUCT_CREATE
+  PRODUCT_UPDATE
+  PRODUCT_ARCHIVE
+  KYC_APPROVE
+  KYC_REJECT
+  SELLER_SUSPEND
+}
+
+enum WalletRail {
+  FIB
+  FASTPAY
+  ZAINCASH
+}
+
+/// Typed KYC profile (1:1 with Seller). Not settings KV.
+model SellerKycProfile {
+  id              String              @id @default(uuid())
+  sellerId        String              @unique
+  seller          Seller              @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  accountType     SellerKycAccountType
+  onboardingStep  Int                 @default(1)
+
+  legalFullName   String
+  dateOfBirth     DateTime            @db.Date
+  phoneE164       String
+  phoneVerifiedAt DateTime?
+  walletRail      WalletRail?
+  walletNumber    String?
+
+  nationalIdNumber String?            @unique
+
+  governorate     String?
+  city            String?
+  district        String?
+  addressDetail   String?
+
+  tradeName       String?
+  storeAddress    String?
+  storeLat        Decimal?            @db.Decimal(10, 7)
+  storeLng        Decimal?            @db.Decimal(10, 7)
+
+  submittedAt     DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([accountType])
+  @@map("seller_kyc_profiles")
+}
+
+/// Immutable KYC document versions — never hard-deleted.
+model SellerKycDocument {
+  id                String             @id @default(uuid())
+  sellerId          String
+  seller            Seller             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  kind              SellerKycDocKind
+  status            SellerKycDocStatus @default(UPLOADED)
+
+  /// Relative key under private KYC root, e.g. kyc/{sellerId}/{kind}/{uuid}.jpg
+  storageKey        String
+  mimeType          String
+  byteSize          Int
+  sha256            String
+
+  rejectReason      String?
+  uploadedByStaffId String?
+  createdAt         DateTime           @default(now())
+  archivedAt        DateTime?
+
+  @@index([sellerId, kind, createdAt])
+  @@index([status])
+  @@map("seller_kyc_documents")
+}
+
+/// Append-only terms / liability acceptances.
+model SellerLegalAcceptance {
+  id              String   @id @default(uuid())
+  sellerId        String
+  seller          Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  sellerStaffId   String?
+
+  termsVersion    String
+  locale          String
+  docsAuthenticOk Boolean
+  liabilityOk     Boolean
+  acceptedAt      DateTime
+  ipAddress       String
+  userAgent       String?
+  deviceId        String?
+  deviceModel     String?
+  osVersion       String?
+
+  @@index([sellerId, acceptedAt])
+  @@map("seller_legal_acceptances")
+}
+
+/// Forensic evidence for court / police — survives staff removal.
+model SellerForensicEvent {
+  id            String               @id @default(uuid())
+  sellerId      String
+  seller        Seller               @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  sellerStaffId String?
+  operatorId    String?
+
+  action        SellerForensicAction
+  entityType    String?
+  entityId      String?
+  termsVersion  String?
+  ipAddress     String
+  userAgent     String?
+  deviceId      String?
+  deviceModel   String?
+  osVersion     String?
+  metadata      Json?
+  createdAt     DateTime             @default(now())
+
+  @@index([sellerId, createdAt])
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+  @@map("seller_forensic_events")
+}

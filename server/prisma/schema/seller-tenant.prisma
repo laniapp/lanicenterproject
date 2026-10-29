@@ -19,6 +19,14 @@ model Seller {
   payoutMinIqd         Int            @default(0)
   /// PUBLIC vs TEST isolation — catalog inherits lane via sellerId.
   dataLane             DataLane       @default(PUBLIC)
+  /// KYC / onboarding gate — product publish only when APPROVED.
+  verificationStatus   SellerVerificationStatus @default(DRAFT)
+  rejectionReason      String?
+  verifiedAt           DateTime?
+  verifiedByOperatorId String?
+  /// Legal archive (seller closed) — never hard-delete tenant evidence.
+  archivedAt           DateTime?
+  archivedReason       String?
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
   staff                SellerStaff[]
@@ -47,8 +55,13 @@ model Seller {
   orderThreads         OrderThread[]
   securityScans        SecurityScan[]
   dropshipFulfillments DropshipFulfillment[]
+  kycProfile           SellerKycProfile?
+  legalAcceptances     SellerLegalAcceptance[]
+  forensicEvents       SellerForensicEvent[]
+  kycDocuments         SellerKycDocument[]
 
   @@index([dataLane])
+  @@index([verificationStatus])
   @@map("sellers")
 }
 
