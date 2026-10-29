@@ -374,7 +374,7 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
                       label: s.tr('phone'),
                       decoration: InputDecoration(
                         labelText: s.tr('phone'),
-                        hintText: '7XXXXXXXXX',
+                        hintText: '770 123 4567',
                         errorText: _phoneError,
                       ),
                       onChanged: (_) {

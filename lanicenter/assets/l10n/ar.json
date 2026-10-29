@@ -908,6 +908,6 @@
   "phone_unverified_status": "الهاتف غير مؤكد — الحساب مقفل حتى التأكيد.",
   "phone_send_code": "إرسال رمز التأكيد",
   "phone_verify_submit": "تأكيد الهاتف",
-  "phone_otp_hint": "أدخل الرمز المرسل إلى تيليغرام / واتساب",
+  "phone_otp_hint": "أدخل الرمز من تيليغرام (أو واتساب كبديل)",
   "err_phone_verify_required": "أكد رقم هاتفك قبل المتابعة."
 }

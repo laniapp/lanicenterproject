@@ -420,6 +420,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       IntlPhoneField(
                         controller: _phone,
                         iraqOnly: true,
+                        autofocus: _phoneNeedsVerify(buyer),
                         label: s.tr('supplier_apply_phone'),
                         onChanged: (_) {
                           if (_otpSent) setState(() => _otpSent = false);
@@ -447,12 +448,30 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           s.tr('phone_verify_title'),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
+                        const SizedBox(height: 4),
+                        Text(
+                          s.tr('login_phone_otp_hint'),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.35,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          s.tr('otp_channel_label'),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
                               child: LaniFilterChip(
-                                label: 'Telegram',
+                                label: s.tr('otp_channel_telegram'),
                                 selected: _otpChannel == 'telegram',
                                 onSelected: (_) =>
                                     setState(() => _otpChannel = 'telegram'),
@@ -461,7 +480,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: LaniFilterChip(
-                                label: 'WhatsApp',
+                                label: s.tr('otp_channel_whatsapp'),
                                 selected: _otpChannel == 'whatsapp',
                                 onSelected: (_) =>
                                     setState(() => _otpChannel = 'whatsapp'),
@@ -483,6 +502,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             hint: s.tr('phone_otp_hint'),
                             controller: _otp,
                             keyboardType: TextInputType.number,
+                            autofillHints: const [AutofillHints.oneTimeCode],
                           ),
                           const SizedBox(height: 10),
                           LaniPrimaryButton(

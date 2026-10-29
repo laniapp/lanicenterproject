@@ -146,3 +146,23 @@ String flagEmoji(String? iso) {
 
 String fullE164Digits(String dial, String national) =>
     '${digitsOnly(dial)}${digitsOnly(national)}';
+
+/// Iraq national digits for typing: strip trunk `0`, max 10 (`7XXXXXXXXX`).
+String normalizeIqNationalDigits(String? raw) {
+  var d = digitsOnly(raw);
+  d = d.replaceFirst(RegExp(r'^0+'), '');
+  if (d.length > 10) d = d.substring(0, 10);
+  return d;
+}
+
+/// Display grouping for IQ mobiles: `770 123 4567`.
+String formatIqNationalGrouped(String? raw) {
+  final d = normalizeIqNationalDigits(raw);
+  if (d.isEmpty) return '';
+  final buf = StringBuffer();
+  for (var i = 0; i < d.length; i++) {
+    if (i == 3 || i == 6) buf.write(' ');
+    buf.write(d[i]);
+  }
+  return buf.toString();
+}

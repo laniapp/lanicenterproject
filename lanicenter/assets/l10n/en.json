@@ -908,6 +908,6 @@
   "phone_unverified_status": "Phone not verified — account is locked until you verify.",
   "phone_send_code": "Send verification code",
   "phone_verify_submit": "Confirm phone",
-  "phone_otp_hint": "Enter the code sent to Telegram / WhatsApp",
+  "phone_otp_hint": "Enter the code from Telegram (or WhatsApp fallback)",
   "err_phone_verify_required": "Verify your phone number before continuing."
 }
