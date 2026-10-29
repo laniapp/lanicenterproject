@@ -267,7 +267,7 @@ class _AddressStep extends StatelessWidget {
           label: s.tr('phone'),
           decoration: InputDecoration(
             labelText: s.tr('phone'),
-            hintText: '07XXXXXXXXX',
+            hintText: '7XXXXXXXXX',
             errorText: phoneError,
             prefixIcon: Icon(FLucideIcons.phone),
           ),

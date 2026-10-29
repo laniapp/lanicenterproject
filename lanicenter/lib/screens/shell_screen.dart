@@ -20,6 +20,7 @@ import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/force_update_gate.dart';
 import 'package:lanicenter/widgets/native_glass/native_liquid_glass.dart';
 import 'package:lanicenter/widgets/offline_banner.dart';
+import 'package:lanicenter/widgets/phone_verify_banner.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 import 'package:lanicenter/widgets/supplier_apply_sheet.dart';
 
@@ -441,6 +442,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         : Column(
             children: [
               const OfflineBanner(),
+              const PhoneVerifyBanner(),
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,

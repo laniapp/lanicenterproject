@@ -109,6 +109,8 @@ class ApiConstants {
   static String get forgotPassword => '$storefront/auth/forgot-password';
   static String get resetPassword => '$storefront/auth/reset-password';
   static String get me => '$storefront/auth/me';
+  static String get sendProfilePhoneOtp => '$storefront/auth/send-phone-otp';
+  static String get confirmProfilePhone => '$storefront/auth/confirm-phone';
   static String get cart => '$storefront/cart';
   static String get wishlist => '$storefront/wishlist';
   static String get wishlistToggle => '$storefront/wishlist/toggle';

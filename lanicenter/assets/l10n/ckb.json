@@ -899,5 +899,15 @@
   "search_type_sku": "SKU یان کۆد",
   "search_trending": "باوترین گەڕانەکان",
   "section_popular_products": "بەرهەمە باوەکان",
-  "nav_messages": "نامەکان"
+  "nav_messages": "نامەکان",
+  "phone_verify_title": "پشتڕاستکردنەوەی مۆبایل",
+  "phone_verify_banner": "بۆ کڕین و داواکاری، سەرەتا مۆبایلەکەت پشتڕاست بکەوە.",
+  "phone_verify_cta": "پشتڕاستکردنەوە",
+  "phone_verify_required": "پێش ئەم کارە مۆبایلەکەت پشتڕاست بکەوە.",
+  "phone_verified_status": "مۆبایل پشتڕاستکراوە",
+  "phone_unverified_status": "مۆبایل پشتڕاست نەکراوە — هەژمارەکەت قفڵە تا پشتڕاستی بکەیتەوە.",
+  "phone_send_code": "ناردنی کۆدی پشتڕاستکردنەوە",
+  "phone_verify_submit": "پشتڕاستکردنی مۆبایل",
+  "phone_otp_hint": "کۆدەکە بنووسە کە بۆ تێلێگرام / واتساپ نێردراوە",
+  "err_phone_verify_required": "پێش بەردەوامبوون مۆبایلەکەت پشتڕاست بکەوە."
 }

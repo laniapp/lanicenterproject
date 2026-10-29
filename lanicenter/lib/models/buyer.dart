@@ -7,6 +7,7 @@ class Buyer {
     required this.name,
     this.email,
     this.phone,
+    this.phoneVerified = false,
     this.avatarUrl = '',
     this.mfaEnabled = false,
     this.localAvatarPath,
@@ -17,6 +18,7 @@ class Buyer {
   final String name;
   final String? email;
   final String? phone;
+  final bool phoneVerified;
   final String avatarUrl;
   final bool mfaEnabled;
 
@@ -32,6 +34,7 @@ class Buyer {
       name: json['name']?.toString() ?? 'Customer',
       email: json['email']?.toString(),
       phone: json['phone']?.toString(),
+      phoneVerified: json['phoneVerified'] == true,
       avatarUrl: json['avatarUrl']?.toString() ?? '',
       mfaEnabled: json['mfaEnabled'] == true,
       localAvatarPath: json['localAvatarPath']?.toString(),
@@ -47,6 +50,7 @@ class Buyer {
         'name': name,
         if (email != null && email!.isNotEmpty) 'email': email,
         if (phone != null && phone!.isNotEmpty) 'phone': phone,
+        'phoneVerified': phoneVerified,
         'avatarUrl': avatarUrl,
         'mfaEnabled': mfaEnabled,
         'dataLane': dataLane == 'TEST' ? 'TEST' : 'PUBLIC',
@@ -70,6 +74,7 @@ class Buyer {
     String? name,
     String? email,
     String? phone,
+    bool? phoneVerified,
     String? avatarUrl,
     bool? mfaEnabled,
     String? localAvatarPath,
@@ -81,6 +86,7 @@ class Buyer {
       name: name ?? this.name,
       email: email ?? this.email,
       phone: phone ?? this.phone,
+      phoneVerified: phoneVerified ?? this.phoneVerified,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       mfaEnabled: mfaEnabled ?? this.mfaEnabled,
       dataLane: dataLane ?? this.dataLane,

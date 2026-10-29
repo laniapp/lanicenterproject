@@ -887,5 +887,15 @@
   "search_type_laptop": "لابتۆپ",
   "search_type_fashion": "جل و بەرگ",
   "search_type_home": "ماڵ و چێشتخانە",
-  "search_type_sku": "SKU یان کۆد"
+  "search_type_sku": "SKU یان کۆد",
+  "phone_verify_title": "پشتڕاستکرنا مۆبایلێ",
+  "phone_verify_banner": "بۆ کڕینێ، پێشتر مۆبایلێ خۆ پشتڕاست بکە.",
+  "phone_verify_cta": "پشتڕاستکرن",
+  "phone_verify_required": "پێش ڤێ کریارێ مۆبایل پشتڕاست بکە.",
+  "phone_verified_status": "مۆبایل پشتڕاستکرییە",
+  "phone_unverified_status": "مۆبایل پشتڕاست نەکرییە — هەژمار قفڵە.",
+  "phone_send_code": "هنارتنا کۆدێ پشتڕاستکرنێ",
+  "phone_verify_submit": "پشتڕاستکرنا مۆبایلێ",
+  "phone_otp_hint": "کۆدێ هاتیی ب تێلێگرام / واتساپ بنڤیسە",
+  "err_phone_verify_required": "پێش بەردەوامبوون مۆبایل پشتڕاست بکە."
 }

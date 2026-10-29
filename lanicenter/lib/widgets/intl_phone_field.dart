@@ -68,7 +68,7 @@ class IntlPhoneField extends ConsumerStatefulWidget {
     this.decoration,
     this.enabled = true,
 
-    /// Buyer checkout / profile: Iraq mobiles only, local `07…` entry.
+    /// Buyer checkout / profile: Iraq mobiles only (+964). National digits only — no prefilled `07`.
     this.iraqOnly = false,
   });
 
@@ -108,23 +108,16 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
     _nationalCtrl = TextEditingController(text: _displayFromController());
     _c.addListener(_onControllerChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.iraqOnly && _c.national.isEmpty) {
-        _nationalCtrl.value = const TextEditingValue(
-          text: '07',
-          selection: TextSelection.collapsed(offset: 2),
-        );
-      }
       widget.onChanged?.call(_c.fullDigits);
     });
   }
 
-  /// Local Iraq display always shows trunk `0` (`07XXXXXXXXX`).
+  /// Iraq: show national digits only (no forced trunk `0` / `07` prefix).
   String _displayFromController() {
     if (!widget.iraqOnly) return _c.national;
     final n = _c.national;
-    if (n.isEmpty) return '07';
-    if (n.startsWith('0')) return n;
-    return '0$n';
+    if (n.startsWith('0')) return n.replaceFirst(RegExp(r'^0+'), '');
+    return n;
   }
 
   @override
@@ -185,23 +178,16 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
   void _onNationalChanged(String v) {
     var digits = v.replaceAll(RegExp(r'\D'), '');
     if (widget.iraqOnly) {
-      // Keep / restore leading 07 for local entry.
-      if (digits.isEmpty || digits == '0') {
-        digits = '07';
-      } else if (!digits.startsWith('0') && digits.startsWith('7')) {
-        digits = '0$digits';
-      } else if (!digits.startsWith('07') && digits.startsWith('0')) {
-        // Typed 08… etc. — still keep as typed but clamp length.
-      }
-      if (digits.length > 11) digits = digits.substring(0, 11);
-      final national = digits.startsWith('0') ? digits.substring(1) : digits;
+      // National only (usually 7XXXXXXXX). Strip trunk 0; never force-fill 07.
+      digits = digits.replaceFirst(RegExp(r'^0+'), '');
+      if (digits.length > 10) digits = digits.substring(0, 10);
       if (_nationalCtrl.text != digits) {
         _nationalCtrl.value = TextEditingValue(
           text: digits,
           selection: TextSelection.collapsed(offset: digits.length),
         );
       }
-      _c.setNational(national);
+      _c.setNational(digits);
       return;
     }
 
@@ -269,7 +255,7 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
         label: widget.label,
         hint:
             widget.decoration?.hintText ??
-            (widget.iraqOnly ? '07XXXXXXXXX' : null),
+            (widget.iraqOnly ? '7XXXXXXXXX' : null),
         controller: _nationalCtrl,
         enabled: widget.enabled,
         keyboardType: TextInputType.phone,

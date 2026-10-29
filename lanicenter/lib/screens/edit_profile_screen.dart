@@ -9,6 +9,7 @@ import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/input_validators.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
+import 'package:lanicenter/models/buyer.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/profile_avatar.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
@@ -27,6 +28,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   final _name = TextEditingController();
   late final IntlPhoneController _phone;
   final _email = TextEditingController();
+  final _otp = TextEditingController();
   final _currentPassword = TextEditingController();
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
@@ -34,6 +36,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool _saving = false;
   bool _changingPassword = false;
   bool _pickingAvatar = false;
+  bool _otpSent = false;
+  bool _phoneBusy = false;
+  String _otpChannel = 'telegram';
 
   @override
   void initState() {
@@ -41,6 +46,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final buyer = ref.read(authProvider).buyer;
     _name.text = buyer?.name ?? '';
     _phone = IntlPhoneController(initialFull: buyer?.phone ?? '');
+    _phone.lockIraq();
     _email.text = buyer?.email ?? '';
   }
 
@@ -49,10 +55,19 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _name.dispose();
     _phone.dispose();
     _email.dispose();
+    _otp.dispose();
     _currentPassword.dispose();
     _password.dispose();
     _confirmPassword.dispose();
     super.dispose();
+  }
+
+  bool _phoneNeedsVerify(Buyer? buyer) {
+    if (buyer == null) return true;
+    if (!buyer.phoneVerified) return true;
+    final current = InputValidators.normalizeIraqPhone(buyer.phone);
+    final next = InputValidators.normalizeIraqPhone(_phone.fullDigits);
+    return current != next;
   }
 
   Future<void> _pickAvatar() async {
@@ -74,7 +89,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       final buyer = ref.read(authProvider).buyer;
       final ok = await ref.read(authProvider.notifier).updateProfile(
             name: buyer?.name ?? _name.text.trim(),
-            phone: buyer?.phone ?? _phone.fullDigits,
+            phone: buyer?.phone,
             email: buyer?.email,
             avatarUrl: dataUrl,
             avatarBytes: bytes,
@@ -97,16 +112,80 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     }
   }
 
+  Future<void> _sendPhoneOtp() async {
+    final s = ref.read(stringsProvider);
+    final phoneErr =
+        InputValidators.iraqPhone(_phone.fullDigits, s.tr('required'));
+    if (phoneErr != null) {
+      setState(() => _error = phoneErr);
+      return;
+    }
+    setState(() {
+      _phoneBusy = true;
+      _error = null;
+    });
+    final ok = await ref.read(authProvider.notifier).sendProfilePhoneOtp(
+          phone: InputValidators.normalizeIraqPhone(_phone.fullDigits),
+          provider: _otpChannel,
+        );
+    if (!mounted) return;
+    setState(() => _phoneBusy = false);
+    if (!ok) {
+      setState(() {
+        _error = ref.read(authProvider).error ??
+            ApiErrors.message('err_generic', s.valueOrNull);
+      });
+      return;
+    }
+    setState(() => _otpSent = true);
+    showLaniToast(context, title: s.tr('phone_send_code'));
+  }
+
+  Future<void> _confirmPhoneOtp() async {
+    final s = ref.read(stringsProvider);
+    final phoneErr =
+        InputValidators.iraqPhone(_phone.fullDigits, s.tr('required'));
+    final otpErr = InputValidators.otpCode(_otp.text, s.tr('otp_code'));
+    if (phoneErr != null || otpErr != null) {
+      setState(() => _error = phoneErr ?? otpErr);
+      return;
+    }
+    setState(() {
+      _phoneBusy = true;
+      _error = null;
+    });
+    final ok = await ref.read(authProvider.notifier).confirmProfilePhone(
+          phone: InputValidators.normalizeIraqPhone(_phone.fullDigits),
+          code: _otp.text.trim(),
+        );
+    if (!mounted) return;
+    setState(() => _phoneBusy = false);
+    if (!ok) {
+      setState(() {
+        _error = ref.read(authProvider).error ??
+            ApiErrors.message('err_generic', s.valueOrNull);
+      });
+      return;
+    }
+    _otp.clear();
+    setState(() => _otpSent = false);
+    showLaniToast(context, title: s.tr('phone_verified_status'));
+  }
+
   Future<void> _save() async {
     final s = ref.read(stringsProvider);
+    final buyer = ref.read(authProvider).buyer;
     final nameErr = InputValidators.requiredMin(_name.text, 2, s.tr('required'));
-    final phoneErr = InputValidators.iraqPhone(_phone.fullDigits, s.tr('required'));
     final emailErr = InputValidators.optionalEmail(
       _email.text,
       s.tr('validation_email'),
     );
-    if (nameErr != null || phoneErr != null || emailErr != null) {
-      setState(() => _error = nameErr ?? phoneErr ?? emailErr);
+    if (nameErr != null || emailErr != null) {
+      setState(() => _error = nameErr ?? emailErr);
+      return;
+    }
+    if (_phoneNeedsVerify(buyer)) {
+      setState(() => _error = s.tr('phone_verify_required'));
       return;
     }
     final pwd = _changingPassword ? _password.text.trim() : '';
@@ -132,9 +211,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _saving = true;
       _error = null;
     });
+    // Phone changes only via OTP confirm — never silent swap on save.
     final ok = await ref.read(authProvider.notifier).updateProfile(
           name: _name.text.trim(),
-          phone: _phone.fullDigits,
+          phone: buyer?.phone,
           email: _email.text.trim().isEmpty ? null : _email.text.trim(),
           password: pwd.isEmpty ? null : pwd,
           currentPassword: pwd.isEmpty ? null : current,
@@ -341,7 +421,79 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         controller: _phone,
                         iraqOnly: true,
                         label: s.tr('supplier_apply_phone'),
+                        onChanged: (_) {
+                          if (_otpSent) setState(() => _otpSent = false);
+                          setState(() {});
+                        },
                       ),
+                      const SizedBox(height: 8),
+                      Text(
+                        buyer?.phoneVerified == true &&
+                                !_phoneNeedsVerify(buyer)
+                            ? s.tr('phone_verified_status')
+                            : s.tr('phone_unverified_status'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: buyer?.phoneVerified == true &&
+                                  !_phoneNeedsVerify(buyer)
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      if (_phoneNeedsVerify(buyer)) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          s.tr('phone_verify_title'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: LaniFilterChip(
+                                label: 'Telegram',
+                                selected: _otpChannel == 'telegram',
+                                onSelected: (_) =>
+                                    setState(() => _otpChannel = 'telegram'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: LaniFilterChip(
+                                label: 'WhatsApp',
+                                selected: _otpChannel == 'whatsapp',
+                                onSelected: (_) =>
+                                    setState(() => _otpChannel = 'whatsapp'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        LaniPrimaryButton(
+                          label: _phoneBusy
+                              ? s.tr('saving')
+                              : s.tr('phone_send_code'),
+                          onPress: (_saving || _phoneBusy) ? null : _sendPhoneOtp,
+                        ),
+                        if (_otpSent) ...[
+                          const SizedBox(height: 12),
+                          LaniTextField(
+                            label: s.tr('otp_code'),
+                            hint: s.tr('phone_otp_hint'),
+                            controller: _otp,
+                            keyboardType: TextInputType.number,
+                          ),
+                          const SizedBox(height: 10),
+                          LaniPrimaryButton(
+                            label: _phoneBusy
+                                ? s.tr('saving')
+                                : s.tr('phone_verify_submit'),
+                            onPress:
+                                (_saving || _phoneBusy) ? null : _confirmPhoneOtp,
+                          ),
+                        ],
+                      ],
                       const SizedBox(height: 12),
                       LaniTextField(
                         label: s.tr('supplier_apply_email'),

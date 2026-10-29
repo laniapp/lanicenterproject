@@ -3,6 +3,9 @@ model Buyer {
   id            String              @id @default(uuid())
   email         String?             @unique
   phone         String?             @unique
+  /// True after OTP proof of [phone] (register / login OTP / profile verify).
+  phoneVerified Boolean             @default(false)
+  phoneVerifiedAt DateTime?
   name          String
   /// Profile photo path under /uploads/… (optional).
   avatarUrl     String?

@@ -351,6 +351,8 @@ const issueBuyerTokens = async (buyer: {
       name: buyer.name,
       email: buyer.email,
       phone: buyer.phone,
+      phoneVerified: !!(buyer as any).phoneVerified,
+      avatarUrl: buyer.avatarUrl ? signMediaPath(String(buyer.avatarUrl)) : '',
       mfaEnabled: !!(buyer as any).mfaEnabled,
       dataLane: parseDataLane(buyer.dataLane)
     }
@@ -362,11 +364,47 @@ const publicBuyer = (b: any) => ({
   name: b.name,
   email: b.email,
   phone: b.phone,
+  phoneVerified: !!b.phoneVerified,
+  phoneVerifiedAt: b.phoneVerifiedAt || null,
   avatarUrl: b.avatarUrl ? signMediaPath(String(b.avatarUrl)) : '',
   mfaEnabled: !!b.mfaEnabled,
   createdAt: b.createdAt,
   dataLane: parseDataLane(b?.dataLane)
 });
+
+/** Download Google profile photo once and store under /uploads (local paths only). */
+async function persistGoogleAvatarIfNeeded(
+  buyer: any,
+  pictureUrl?: string | null
+): Promise<any> {
+  if (!pictureUrl || String(buyer?.avatarUrl || '').trim()) return buyer;
+  try {
+    const res = await fetch(String(pictureUrl), {
+      signal: AbortSignal.timeout(8000),
+    } as any);
+    if (!res.ok) return buyer;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 64 || buf.length > 2_500_000) return buyer;
+    const ctype = (res.headers.get('content-type') || 'image/jpeg')
+      .split(';')[0]
+      .trim();
+    if (!ctype.startsWith('image/')) return buyer;
+    const dataUrl = `data:${ctype};base64,${buf.toString('base64')}`;
+    const saved = await persistUploadedImage(
+      dataUrl,
+      'avatars',
+      `buyer-${buyer.id}-g${Date.now().toString(36)}`,
+      'buyers'
+    );
+    if (!saved) return buyer;
+    return await (prisma as any).buyer.update({
+      where: { id: buyer.id },
+      data: { avatarUrl: saved },
+    });
+  } catch {
+    return buyer;
+  }
+}
 
 const BUYER_MFA_TYP = 'buyer_mfa';
 
@@ -407,7 +445,15 @@ async function attachBuyerFromAuthHeader(req: StorefrontRequest): Promise<boolea
     // Prefer DB profile (JWT no longer carries PII).
     const row = await (prisma as any).buyer.findUnique({
       where: { id: buyerId },
-      select: { id: true, email: true, phone: true, name: true, isActive: true, dataLane: true }
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        name: true,
+        isActive: true,
+        dataLane: true,
+        phoneVerified: true,
+      }
     });
     if (!row || row.isActive === false) return false;
     const dataLane =
@@ -419,6 +465,7 @@ async function attachBuyerFromAuthHeader(req: StorefrontRequest): Promise<boolea
       email: row.email || null,
       phone: row.phone || null,
       name: String(row.name || 'Customer'),
+      phoneVerified: !!row.phoneVerified,
       dataLane
     } as any;
     (req as any).dataLane = dataLane;
@@ -432,6 +479,22 @@ async function attachBuyerFromAuthHeader(req: StorefrontRequest): Promise<boolea
 export const authorizeBuyer = async (req: StorefrontRequest, res: Response, next: NextFunction) => {
   if (!(await attachBuyerFromAuthHeader(req))) {
     return res.status(401).json({ error: 'Buyer authentication required.', errorKey: 'err_buyer_auth_required' });
+  }
+  return next();
+};
+
+/** Lock checkout / money actions until phone OTP is proven. */
+export const requireBuyerPhoneVerified = (
+  req: StorefrontRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  const b = req.buyer as any;
+  if (!b?.phoneVerified || !String(b.phone || '').trim()) {
+    return res.status(403).json({
+      error: 'Verify your phone number before continuing.',
+      errorKey: 'err_phone_verify_required',
+    });
   }
   return next();
 };
@@ -1618,6 +1681,8 @@ export class StorefrontController {
           name,
           email,
           phone,
+          phoneVerified: true,
+          phoneVerifiedAt: new Date(),
           passwordHash: await bcrypt.hash(password, 12)
         }
       });
@@ -1747,13 +1812,23 @@ export class StorefrontController {
       if (!ok) {
         return res.status(400).json({ error: 'Invalid or expired code.', errorKey: 'err_otp_invalid' });
       }
-      const buyer = await (prisma as any).buyer.findFirst({
+      let buyer = await (prisma as any).buyer.findFirst({
         where: { OR: [{ phone }, { phone: phoneRaw }] }
       });
       if (!buyer || !buyer.isActive) {
         return res.status(404).json({
           error: 'No account found for this phone.',
           errorKey: 'err_phone_not_registered'
+        });
+      }
+      if (!buyer.phoneVerified || buyer.phone !== phone) {
+        buyer = await (prisma as any).buyer.update({
+          where: { id: buyer.id },
+          data: {
+            phone,
+            phoneVerified: true,
+            phoneVerifiedAt: new Date(),
+          },
         });
       }
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
@@ -1977,7 +2052,6 @@ export class StorefrontController {
           if (!String(buyer.name || '').trim() && claims.name) {
             patch.name = claims.name;
           }
-          // avatarUrl stores local /uploads paths only — skip remote Google picture URLs.
           buyer = await (prisma as any).buyer.update({
             where: { id: buyer.id },
             data: patch
@@ -1993,7 +2067,8 @@ export class StorefrontController {
             name,
             email: claims.email,
             googleSub: claims.sub,
-            passwordHash: null
+            passwordHash: null,
+            phoneVerified: false,
           }
         });
       }
@@ -2002,11 +2077,106 @@ export class StorefrontController {
         return res.status(403).json({ error: 'Account is disabled.', errorKey: 'err_account_disabled' });
       }
 
+      buyer = await persistGoogleAvatarIfNeeded(buyer, claims.picture);
+
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
-      res.json({ status: 'ok', ...tokens });
+      res.json({
+        status: 'ok',
+        ...tokens,
+        requiresPhoneVerify: !tokens.buyer.phoneVerified,
+      });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Google login failed.' });
+    }
+  }
+
+  /** Authenticated: send OTP to prove a (new) phone number. */
+  static async sendProfilePhoneOtp(req: StorefrontRequest, res: Response) {
+    try {
+      const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();
+      const phone = iraqPhoneNormalize(phoneRaw) || normalizeIraqPhone(phoneRaw);
+      if (!phone || phone.length < 12) {
+        return res.status(400).json({ error: 'Valid phone is required.', errorKey: 'required' });
+      }
+      const taken = await (prisma as any).buyer.findFirst({
+        where: { phone, NOT: { id: req.buyer!.id } },
+      });
+      if (taken) {
+        return res.status(409).json({
+          error: 'Phone already registered.',
+          errorKey: 'err_phone_registered',
+        });
+      }
+      const started = await startPhoneVerification({
+        phoneRaw: phone,
+        channel: req.body?.provider || req.body?.channel || 'telegram',
+        language: req.body?.language || (req as any).language,
+        requesterIp: clientIp(req),
+        deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
+        app: 'buyer',
+        purpose: 'profile',
+      });
+      res.json({
+        status: 'ok',
+        mode: 'otp',
+        delivered: started.delivered,
+        provider: started.provider,
+        mock: started.mock,
+        phone: started.phone,
+        ...(started.debugCode ? { debugCode: started.debugCode } : {}),
+      });
+    } catch (err: any) {
+      const status = Number(err?.status) || 500;
+      res.status(status).json({
+        error: err.message || 'Failed to send code.',
+        errorKey: err.errorKey || 'err_generic',
+      });
+    }
+  }
+
+  /** Authenticated: confirm OTP and lock phone as verified. */
+  static async confirmProfilePhone(req: StorefrontRequest, res: Response) {
+    try {
+      const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();
+      const phone = iraqPhoneNormalize(phoneRaw) || normalizeIraqPhone(phoneRaw);
+      const code = String(req.body?.code || req.body?.otp || '').trim();
+      if (!phone || phone.length < 12) {
+        return res.status(400).json({ error: 'Valid phone is required.', errorKey: 'required' });
+      }
+      if (!code) {
+        return res.status(400).json({ error: 'Code required', errorKey: 'err_otp_required' });
+      }
+      const ok = await consumePhoneOtpCode(phone, code);
+      if (!ok) {
+        return res.status(400).json({
+          error: 'Invalid or expired code.',
+          errorKey: 'err_otp_invalid',
+        });
+      }
+      const taken = await (prisma as any).buyer.findFirst({
+        where: { phone, NOT: { id: req.buyer!.id } },
+      });
+      if (taken) {
+        return res.status(409).json({
+          error: 'Phone already registered.',
+          errorKey: 'err_phone_registered',
+        });
+      }
+      const buyer = await (prisma as any).buyer.update({
+        where: { id: req.buyer!.id },
+        data: {
+          phone,
+          phoneVerified: true,
+          phoneVerifiedAt: new Date(),
+        },
+      });
+      res.json({ status: 'ok', buyer: publicBuyer(buyer) });
+    } catch (err: any) {
+      res.status(500).json({
+        error: err.message || 'Failed to verify phone.',
+        errorKey: 'err_generic',
+      });
     }
   }
 
@@ -2145,16 +2315,23 @@ export class StorefrontController {
           return res.status(409).json({ error: 'Email already registered.', errorKey: 'err_email_registered' });
         }
       }
-      if (phone && phone !== current.phone) {
+      const phoneChanging = !!(phone && phone !== current.phone);
+      if (phoneChanging) {
         const taken = await (prisma as any).buyer.findFirst({
           where: { phone, NOT: { id: current.id } }
         });
         if (taken) {
           return res.status(409).json({ error: 'Phone already registered.', errorKey: 'err_phone_registered' });
         }
+        // Phone changes require OTP via confirmProfilePhone — never silent swap.
+        return res.status(400).json({
+          error: 'Verify the new phone with a code before saving.',
+          errorKey: 'err_phone_verify_required',
+        });
       }
 
-      const data: any = { name, email, phone };
+      const data: any = { name, email };
+      // Keep existing phone; verification state unchanged here.
       if (password) data.passwordHash = await bcrypt.hash(password, 12);
 
       const avatarIn = req.body?.avatarUrl;

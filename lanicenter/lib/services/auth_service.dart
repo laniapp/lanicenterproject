@@ -1,4 +1,6 @@
 // File: lib/services/auth_service.dart
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
@@ -216,6 +218,66 @@ class AuthService {
     final fallback = Buyer(id: '', name: name, email: email, phone: phone);
     await _persistBuyer(fallback, avatarBytes: avatarBytes);
     return fallback;
+  }
+
+  /// Download a remote profile photo (e.g. Google) and save via updateMe.
+  Future<Buyer> syncRemoteAvatar({
+    required String name,
+    String? email,
+    String? phone,
+    required String photoUrl,
+  }) async {
+    final res = await Dio().get<List<int>>(
+      photoUrl,
+      options: Options(
+        responseType: ResponseType.bytes,
+        receiveTimeout: const Duration(seconds: 8),
+        sendTimeout: const Duration(seconds: 8),
+      ),
+    );
+    final bytes = res.data;
+    if (bytes == null || bytes.length < 64) {
+      throw StateError('empty google avatar');
+    }
+    final b64 = base64Encode(bytes);
+    final dataUrl = 'data:image/jpeg;base64,$b64';
+    return updateMe(
+      name: name,
+      email: email,
+      phone: phone,
+      avatarUrl: dataUrl,
+      avatarBytes: bytes,
+    );
+  }
+
+  /// Send OTP to prove a new/current phone (authenticated).
+  Future<Map<String, dynamic>> sendProfilePhoneOtp({
+    required String phone,
+    String provider = 'telegram',
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.sendProfilePhoneOtp,
+      data: {'phone': phone, 'provider': provider, 'app': 'buyer'},
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  /// Confirm OTP and mark phone verified on the buyer account.
+  Future<Buyer> confirmProfilePhone({
+    required String phone,
+    required String code,
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.confirmProfilePhone,
+      data: {'phone': phone, 'code': code},
+    );
+    final buyerJson = res.data['buyer'];
+    if (buyerJson is Map<String, dynamic>) {
+      final buyer = Buyer.fromJson(buyerJson);
+      await _persistBuyer(buyer);
+      return buyer;
+    }
+    throw StateError('confirm-phone missing buyer');
   }
 
   Future<void> deleteAccount() async {

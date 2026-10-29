@@ -899,5 +899,15 @@
   "search_type_sku": "SKU or code",
   "search_trending": "Trending",
   "section_popular_products": "Popular products",
-  "nav_messages": "Messages"
+  "nav_messages": "Messages",
+  "phone_verify_title": "Phone verification",
+  "phone_verify_banner": "Verify your phone to checkout and place orders.",
+  "phone_verify_cta": "Verify",
+  "phone_verify_required": "Verify your phone before this action.",
+  "phone_verified_status": "Phone verified",
+  "phone_unverified_status": "Phone not verified — account is locked until you verify.",
+  "phone_send_code": "Send verification code",
+  "phone_verify_submit": "Confirm phone",
+  "phone_otp_hint": "Enter the code sent to Telegram / WhatsApp",
+  "err_phone_verify_required": "Verify your phone number before continuing."
 }

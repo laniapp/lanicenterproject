@@ -26,8 +26,8 @@ class GoogleSignInService {
     _initialized = true;
   }
 
-  /// Interactive sign-in; returns the ID token, or `null` if the user cancels.
-  Future<String?> signInIdToken() async {
+  /// Interactive sign-in; returns ID token (+ optional Google photo URL).
+  Future<({String idToken, String? photoUrl})?> signInWithProfile() async {
     if (!isAvailable) {
       throw StateError('Google Sign-In is not configured');
     }
@@ -38,7 +38,11 @@ class GoogleSignInService {
       if (idToken == null || idToken.isEmpty) {
         throw StateError('Google Sign-In returned no ID token');
       }
-      return idToken;
+      final photo = account.photoUrl?.trim();
+      return (
+        idToken: idToken,
+        photoUrl: (photo != null && photo.isNotEmpty) ? photo : null,
+      );
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled ||
           e.code == GoogleSignInExceptionCode.interrupted ||
@@ -66,6 +70,12 @@ class GoogleSignInService {
       }
       rethrow;
     }
+  }
+
+  /// Interactive sign-in; returns the ID token, or `null` if the user cancels.
+  Future<String?> signInIdToken() async {
+    final result = await signInWithProfile();
+    return result?.idToken;
   }
 
   Future<void> signOut() async {

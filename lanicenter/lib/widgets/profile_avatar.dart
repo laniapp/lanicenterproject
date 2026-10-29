@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:lanicenter/core/utils/media_url.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 
 /// Avatar for buyer profile — local file, data URL, or network.
@@ -60,9 +61,11 @@ class ProfileAvatar extends StatelessWidget {
       return _initials(context);
     }
 
+    final network = resolveMediaUrl(src);
+    if (network.isEmpty) return _initials(context);
     return ClipOval(
       child: AppNetworkImage(
-        url: src,
+        url: network,
         width: size,
         height: size,
         fit: BoxFit.cover,
