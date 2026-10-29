@@ -1,11 +1,14 @@
 # Session brief (rolling)
 
-## Seller KYC (2026-10-29, Linux / Shankar)
+## Seller KYC perfection (2026-10-29)
 
-- Schema + APIs on **`area/server` @ `013eaf7`** — migration `20261029010000_seller_kyc_onboarding` applied; private `LANI_DATA_ROOT/kyc/`; product create/update gated on `APPROVED`.
-- Supplier wizard on **`area/supplier` @ `05642dc`** — `/kyc` 4-step + dashboard/products gate.
-- Admin review on **`area/admin` @ `fcb175e`** — nav **Seller KYC** `/kyc-review` (approve/reject/suspend + signed media).
-- Mac: `git fetch origin` those three branches. Merge to `main` via MR when ready. Existing live sellers backfilled `APPROVED`.
+- Server `area/server` **f217970** — Express 4 private media fix, catalog archive/KYC filters, forensic + idCard migrate, `pendingKyc`
+- Supplier `area/supplier` **a51482e** — fail-closed gate, device meta, KYC ID uploads
+- Admin `area/admin` **4e8a146** — faultyKinds, legal/forensic, pending count
+- GitHub PRs: [#10](https://github.com/lanicenter/lanicenterproject/pull/10) server, [#11](https://github.com/lanicenter/lanicenterproject/pull/11) supplier, [#12](https://github.com/lanicenter/lanicenterproject/pull/12) admin (merge server first)
+- Forgejo: `main...area/{server,supplier,admin}` on :3040 — open MRs there for primary merge
+- Linux API smoke: health 200; nested kyc-private → 410; auth gates 401
+- Mac device e2e after merge: draft → submit → approve/reject/suspend
 
 - Host: randa-mac (main developer laptop)
 - **Primary git:** private Forgejo on Linux Tailscale — `origin` → `git@lanicenter-git:lani/lanicenterproject.git` ([`docs/FORGEJO.md`](../FORGEJO.md))
