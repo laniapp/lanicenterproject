@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -47,9 +48,20 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
   double? _lng;
 
   final Set<String> _uploadedKinds = {};
+  final Map<String, String> _docRejectReasons = {};
   bool _docsOk = false;
   bool _liabilityOk = false;
   bool _hydrated = false;
+
+  Future<({String? deviceId, String? deviceModel, String? osVersion})>
+      _deviceMeta() async {
+    final deviceId = await ref.read(tokenStorageProvider).deviceId();
+    return (
+      deviceId: deviceId,
+      deviceModel: defaultTargetPlatform.name,
+      osVersion: Platform.operatingSystemVersion,
+    );
+  }
 
   @override
   void dispose() {
@@ -90,11 +102,20 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       _step = (p.onboardingStep - 1).clamp(0, 3);
     }
     for (final d in snap.documents) {
-      if (d.status != 'REJECTED') _uploadedKinds.add(d.kind);
+      if (d.status == 'REJECTED') {
+        _docRejectReasons[d.kind] = d.rejectReason ?? snap.rejectionReason ?? '';
+        _uploadedKinds.remove(d.kind);
+      } else {
+        _uploadedKinds.add(d.kind);
+      }
     }
     final user = ref.read(authProvider).user;
     if (_phone.text.isEmpty && (user?.phoneNumber ?? '').isNotEmpty) {
       _phone.text = user?.phoneNumber ?? '';
+    }
+    // After reject, jump to identity docs step so staff can re-upload.
+    if (snap.verificationStatus == 'REJECTED') {
+      _step = 1;
     }
   }
 
@@ -177,11 +198,15 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
           return;
         }
         final locale = ref.read(localeProvider).code;
+        final device = await _deviceMeta();
         await ref.read(sellerApiProvider).acceptSellerKycTerms(
               termsVersion: _termsVersion,
               locale: locale,
               docsAuthenticOk: true,
               liabilityOk: true,
+              deviceId: device.deviceId,
+              deviceModel: device.deviceModel,
+              osVersion: device.osVersion,
             );
         await ref.read(sellerApiProvider).submitSellerKyc();
         ref.invalidate(sellerKycProvider);
@@ -446,11 +471,30 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
   Widget _buildStep2(dynamic strings) {
     Widget docBtn(String kind, String label, {bool cameraOnly = false}) {
       final done = _uploadedKinds.contains(kind);
+      final reject = _docRejectReasons[kind];
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: LaniOutlineButton(
-          label: done ? '✓ $label' : label,
-          onPress: _busy ? null : () => _uploadKind(kind, cameraOnly: cameraOnly),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LaniOutlineButton(
+              label: done ? '✓ $label' : label,
+              onPress:
+                  _busy ? null : () => _uploadKind(kind, cameraOnly: cameraOnly),
+            ),
+            if ((reject ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 4),
+                child: Text(
+                  reject!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+          ],
         ),
       );
     }

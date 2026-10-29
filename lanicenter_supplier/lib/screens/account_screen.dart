@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
@@ -160,23 +161,25 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
     await _save();
   }
 
-  /// Capture cropped front + back ID photos → supplier settings (for admin review).
+  /// Capture cropped front + back ID photos → private KYC documents.
   Future<void> _captureSupplierIdCards() async {
     final strings = ref.read(stringsProvider);
     final photos = await openIdCardScanner(context);
     if (photos == null || !mounted || !photos.isComplete) return;
     setState(() => _busy = true);
     try {
-      final frontUrl =
-          'data:image/jpeg;base64,${base64Encode(photos.frontBytes)}';
-      final backUrl =
-          'data:image/jpeg;base64,${base64Encode(photos.backBytes)}';
-      await ref.read(sellerApiProvider).updateSettings({
-        'idCardFront': frontUrl,
-        'idCardBack': backUrl,
-      });
+      final api = ref.read(sellerApiProvider);
+      await api.uploadSellerKycDocument(
+        kind: 'NATIONAL_ID_FRONT',
+        dataUrl: 'data:image/jpeg;base64,${base64Encode(photos.frontBytes)}',
+      );
+      await api.uploadSellerKycDocument(
+        kind: 'NATIONAL_ID_BACK',
+        dataUrl: 'data:image/jpeg;base64,${base64Encode(photos.backBytes)}',
+      );
       if (mounted) {
         ApiErrors.showMessage(context, strings.tr('id_scan_saved'));
+        context.push('/kyc');
       }
     } catch (e) {
       if (mounted) ApiErrors.showSnack(context, ref, e);

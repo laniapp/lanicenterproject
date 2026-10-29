@@ -341,16 +341,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final photos = await openIdCardScanner(context);
     if (photos == null || !mounted || !photos.isComplete) return;
     try {
-      await _saveSetting({
-        'idCardFront':
+      final api = ref.read(sellerApiProvider);
+      await api.uploadSellerKycDocument(
+        kind: 'NATIONAL_ID_FRONT',
+        dataUrl:
             'data:image/jpeg;base64,${base64Encode(photos.frontBytes)}',
-        'idCardBack':
-            'data:image/jpeg;base64,${base64Encode(photos.backBytes)}',
-      }, showSaved: false);
+      );
+      await api.uploadSellerKycDocument(
+        kind: 'NATIONAL_ID_BACK',
+        dataUrl: 'data:image/jpeg;base64,${base64Encode(photos.backBytes)}',
+      );
       if (mounted) {
         ApiErrors.showMessage(context, strings.tr('id_scan_saved'));
+        context.push('/kyc');
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    }
   }
 
   Future<String?> _pickOption({

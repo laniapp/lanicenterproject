@@ -485,6 +485,11 @@ class SellerApi {
         'image': dataUrl,
         'cameraCapture': cameraCapture,
       },
+      options: Options(
+        headers: {
+          if (cameraCapture) 'X-Kyc-Capture': 'camera',
+        },
+      ),
     );
     return Map<String, dynamic>.from(res.data as Map);
   }

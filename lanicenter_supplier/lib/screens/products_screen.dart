@@ -700,7 +700,20 @@ class ProductsScreen extends ConsumerWidget {
       );
       return false;
     } catch (_) {
-      return true; // fail open if KYC endpoint unavailable on old servers
+      // Fail closed — do not allow product edits when KYC status is unknown.
+      if (!context.mounted) return false;
+      await showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: LaniColors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (_) => const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 28),
+          child: KycStatusPanel(),
+        ),
+      );
+      return false;
     }
   }
 
