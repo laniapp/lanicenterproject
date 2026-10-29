@@ -743,6 +743,8 @@
   "support_open_failed": "Could not open WhatsApp",
   "support_reply_eta": "Typically replies in a few minutes",
   "support_welcome_body": "Ask about orders, shipping, or your account.",
+  "support_reach_prompt": "Give the team a way to reach you",
+  "support_email_notify": "Get notified by email",
   "support_whatsapp": "WhatsApp support",
   "support_whatsapp_sub": "Chat with Lani Center support",
   "terms_of_use": "Terms of use",

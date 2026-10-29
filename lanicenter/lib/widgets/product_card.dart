@@ -75,7 +75,7 @@ class ProductCard extends ConsumerWidget {
             top: 8,
             start: 8,
             child: _Badge(
-              label: '-${product.discountPercent}%',
+              label: '\u200E-${product.discountPercent}%',
               color: Theme.of(context).colorScheme.primary,
             ),
           )
@@ -199,10 +199,7 @@ class ProductCard extends ConsumerWidget {
       child: ClipRRect(
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
-        child: ColoredBox(
-          color: scheme.surfaceContainerLowest,
-          child: column,
-        ),
+        child: ColoredBox(color: scheme.surfaceContainerLowest, child: column),
       ),
     );
     // iOS 26+: real SwiftUI Liquid Glass card shell (UiKitView).

@@ -147,55 +147,50 @@ class LaniSheetFrame extends StatelessWidget {
         const SizedBox(height: 4),
     ];
 
-    return LaniPopIn(
-      duration: LaniMotion.normal,
-      offset: 0.04,
-      beginScale: 0.98,
-      child: _LaniSheetSurface(
-        child: ClipRRect(
-          borderRadius: LaniGlass.sheetBorderRadius,
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final bounded =
-                    constraints.hasBoundedHeight &&
-                    constraints.maxHeight.isFinite &&
-                    constraints.maxHeight < double.infinity;
-                final body = Padding(padding: padding, child: child);
-                if (!bounded || !expandBody) {
-                  if (!bounded) {
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [...header, body],
-                    );
-                  }
-                  return ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: constraints.maxHeight,
-                    ),
-                    child: ListView(
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      physics: const ClampingScrollPhysics(),
-                      children: [...header, body],
-                    ),
+    // Opaque from the first frame. A fade-in left the seller form
+    // see-through over the profile menu.
+    return _LaniSheetSurface(
+      child: ClipRRect(
+        borderRadius: LaniGlass.sheetBorderRadius,
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final bounded =
+                  constraints.hasBoundedHeight &&
+                  constraints.maxHeight.isFinite &&
+                  constraints.maxHeight < double.infinity;
+              final body = Padding(padding: padding, child: child);
+              if (!bounded || !expandBody) {
+                if (!bounded) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [...header, body],
                   );
                 }
-                return SizedBox(
-                  height: constraints.maxHeight,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ...header,
-                      Expanded(child: body),
-                    ],
+                return ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    physics: const ClampingScrollPhysics(),
+                    children: [...header, body],
                   ),
                 );
-              },
-            ),
+              }
+              return SizedBox(
+                height: constraints.maxHeight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...header,
+                    Expanded(child: body),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),

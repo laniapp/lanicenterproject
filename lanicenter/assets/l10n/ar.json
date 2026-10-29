@@ -743,6 +743,8 @@
   "support_open_failed": "تعذر فتح الدعم",
   "support_reply_eta": "عادةً نرد خلال دقائق",
   "support_welcome_body": "اسأل عن الطلبات أو الشحن أو حسابك.",
+  "support_reach_prompt": "أعطِ الفريق طريقة للتواصل معك",
+  "support_email_notify": "استلم التنبيهات بالبريد",
   "support_whatsapp": "الدعم عبر WhatsApp",
   "support_whatsapp_sub": "محادثة مباشرة مع دعم Lani Center",
   "terms_of_use": "شروط الاستخدام",

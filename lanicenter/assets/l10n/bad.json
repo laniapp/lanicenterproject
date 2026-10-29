@@ -743,6 +743,8 @@
   "support_open_failed": "نەشێت پشتگیری بکرێتەوە",
   "support_reply_eta": "زۆرجار ژ چەند خولەکدا وەڵام دەدەینەوە",
   "support_welcome_body": "پرسیار بکە دەربارەی داخوازی، گەیاندن، یان هەژمارا تە.",
+  "support_reach_prompt": "ڕێگەیەک بدە بە تیمەکە بۆ پەیوەندی کردن بە تە",
+  "support_email_notify": "ئاگاداری بە ئیمەیڵ وەربگرە",
   "support_whatsapp": "پشتگیری WhatsApp",
   "support_whatsapp_sub": "پەیوەندی ڕاستەوخۆ دگەل پشتگیری لانی سەنتەر",
   "terms_of_use": "مەرجەکانی بەکارهێنان",

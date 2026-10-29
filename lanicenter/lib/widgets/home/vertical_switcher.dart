@@ -54,7 +54,7 @@ class VerticalSwitcher extends ConsumerWidget {
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 4, padding, 2),
+      padding: EdgeInsets.fromLTRB(padding, 10, padding, 2),
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++) ...[
@@ -110,7 +110,9 @@ class _VerticalChip extends StatelessWidget {
                 ))
         : resting;
     final ink = selected
-        ? (isOcean ? scheme.onSecondaryContainer : (dark ? scheme.onSurface : accent))
+        ? (isOcean
+              ? scheme.onSecondaryContainer
+              : (dark ? scheme.onSurface : accent))
         : (dark ? scheme.onSurface : accent);
     final labelText = Text(
       label,
