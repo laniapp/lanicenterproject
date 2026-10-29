@@ -85,6 +85,14 @@ export class KycController {
       const sellerId = staffSellerId(req);
       if (!sellerId) return res.status(401).json({ error: 'Unauthorized', errorKey: 'err_unauthorized' });
 
+      // Migrate interim settings idCardFront/Back → private KYC docs (idempotent).
+      try {
+        const { migrateIdCardSettingsToKyc } = await import('../services/kycMigrateSettings.js');
+        await migrateIdCardSettingsToKyc(sellerId);
+      } catch {
+        /* non-fatal */
+      }
+
       const [seller, profile, docs, latestTerms] = await Promise.all([
         prisma.seller.findUnique({
           where: { id: sellerId },
@@ -180,6 +188,21 @@ export class KycController {
       if (!/^\+?\d{10,15}$/.test(phoneE164)) {
         return res.status(400).json({ error: 'Valid phoneE164 required', errorKey: 'err_kyc_phone' });
       }
+      const staffPhone = String(
+        (req as any).user?.phoneNumber || (req as any).user?.phone || ''
+      ).replace(/\s+/g, '');
+      const digits = (s: string) => s.replace(/\D/g, '');
+      // Require match when staff has a verified phone on the session.
+      if (
+        (req as any).user?.phoneVerified &&
+        staffPhone &&
+        digits(phoneE164) !== digits(staffPhone)
+      ) {
+        return res.status(400).json({
+          error: 'KYC phone must match your verified staff phone.',
+          errorKey: 'err_kyc_phone_mismatch'
+        });
+      }
 
       let nationalIdNumber: string | null = null;
       if (b.nationalIdNumber != null && String(b.nationalIdNumber).trim()) {
@@ -269,7 +292,10 @@ export class KycController {
       if (!DOC_KINDS.has(kind)) {
         return res.status(400).json({ error: 'Invalid document kind', errorKey: 'err_kyc_doc_kind' });
       }
-      if (kind === 'SELFIE_WITH_ID' && req.body?.cameraCapture !== true) {
+      const captureHdr = String(req.headers['x-kyc-capture'] || '').toLowerCase();
+      const cameraOk =
+        req.body?.cameraCapture === true || captureHdr === 'camera';
+      if (kind === 'SELFIE_WITH_ID' && !cameraOk) {
         return res.status(400).json({
           error: 'Selfie with ID must be captured from the camera (gallery disabled).',
           errorKey: 'err_kyc_selfie_camera'
@@ -279,6 +305,25 @@ export class KycController {
       const buf = parseDataUrlOrBuffer(req.body?.image ?? req.body?.dataUrl);
       if (!buf) {
         return res.status(400).json({ error: 'Image data required', errorKey: 'err_kyc_image' });
+      }
+
+      // Best-effort: reject obvious gallery-editor Softwares on selfie (not court-grade).
+      if (kind === 'SELFIE_WITH_ID') {
+        try {
+          const sharp = (await import('sharp')).default;
+          const meta = await sharp(buf, { failOn: 'none' }).metadata();
+          const soft = String((meta as any).exif ? '' : '') + String((meta as any).software || '');
+          // sharp rarely exposes Software; scan raw for common editor markers
+          const head = buf.subarray(0, Math.min(buf.length, 65536)).toString('latin1');
+          if (/photoshop|snapseed|picsart|lightroom|gallery/i.test(head + soft)) {
+            return res.status(400).json({
+              error: 'Selfie looks edited — capture a fresh camera photo.',
+              errorKey: 'err_kyc_selfie_edited'
+            });
+          }
+        } catch {
+          /* ignore metadata failures */
+        }
       }
 
       const saved = await persistKycImage({ sellerId, kind, data: buf });
@@ -528,6 +573,12 @@ export class KycController {
       }
       const sellerId = String(req.params.sellerId || '').trim();
       const origin = originOf(req);
+      try {
+        const { migrateIdCardSettingsToKyc } = await import('../services/kycMigrateSettings.js');
+        await migrateIdCardSettingsToKyc(sellerId);
+      } catch {
+        /* non-fatal */
+      }
 
       const [seller, profile, docs, terms, forensic] = await Promise.all([
         prisma.seller.findUnique({
@@ -763,8 +814,19 @@ export class KycController {
   /** GET /api/kyc-private/kyc/... — signed private media (short TTL). */
   static async servePrivate(req: Request, res: Response) {
     try {
-      const parts = req.path.replace(/^\/api\/kyc-private\/?/, '').split('/').map(decodeURIComponent);
-      const storageKey = parts.join('/');
+      // Prefer regex capture from `app.get(/^\/api\/kyc-private\/(.+)/, …)`.
+      const captured = (req.params as any)?.[0] || (req.params as any)?.['0'];
+      let storageKey = '';
+      if (typeof captured === 'string' && captured.length) {
+        storageKey = captured.split('/').map(decodeURIComponent).join('/');
+      } else {
+        const rawPath = String(req.path || req.url || '').split('?')[0];
+        storageKey = rawPath
+          .replace(/^\/api\/kyc-private\/?/, '')
+          .split('/')
+          .map(decodeURIComponent)
+          .join('/');
+      }
       if (!storageKey.startsWith('kyc/')) {
         return res.status(404).type('text/plain').send('Not Found');
       }

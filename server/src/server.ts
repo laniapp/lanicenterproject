@@ -2018,8 +2018,9 @@ app.post('/api/platform/kyc/sellers/:sellerId/approve', platformAuthorize, KycCo
 app.post('/api/platform/kyc/sellers/:sellerId/reject', platformAuthorize, KycController.reject);
 app.post('/api/platform/kyc/sellers/:sellerId/suspend', platformAuthorize, KycController.suspend);
 
-// Short-lived signed KYC media (private bucket under LANI_DATA_ROOT/kyc)
-app.get('/api/kyc-private/*', KycController.servePrivate);
+// Short-lived signed KYC media (private bucket under LANI_DATA_ROOT/kyc).
+// Express 4: use regex — path `*` is not a reliable multi-segment wildcard.
+app.get(/^\/api\/kyc-private\/(.+)/, KycController.servePrivate);
 app.get('/api/inquiries', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'SUPPORT_AGENT']), MarketplaceController.sellerListInquiries);
 app.post('/api/inquiries/:id/reply', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'SUPPORT_AGENT']), requirePhoneVerified, MarketplaceController.sellerReplyInquiry);
 app.get('/api/shipping-zones', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), MarketplaceController.sellerListShippingZones);

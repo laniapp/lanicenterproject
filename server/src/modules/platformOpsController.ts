@@ -10,7 +10,7 @@ import {
   writePlatformAudit
 } from './platformShared.js';
 import { publicProductId, resolveProductId } from '../utils/productVariants.js';
-import { buyerLaneWhere, productLaneAnd, requestDataLane } from '../services/dataLane.js';
+import { buyerLaneWhere, requestDataLane } from '../services/dataLane.js';
 
 const orderTotalIqd = (o: any) => Number(o.codAmountIqd ?? o.totalUsd ?? 0);
 
@@ -408,6 +408,21 @@ export class PlatformOpsController {
         sellerId: org.id,
         ownerId: user.id
       });
+      try {
+        const { writeSellerForensic } = await import('../services/sellerForensic.js');
+        await writeSellerForensic({
+          sellerId: org.id,
+          action: 'SELLER_REGISTER',
+          req,
+          operatorId: String((req as any).user?.id || '') || null,
+          sellerStaffId: user.id,
+          metadata: {
+            source: 'platform.provisionApplication',
+            applicationId: id,
+            businessType
+          }
+        });
+      } catch { /* ignore */ }
 
       res.json({
         status: 'ok',
@@ -427,6 +442,7 @@ export class PlatformOpsController {
         stuckPayment,
         undelivered,
         pendingApps,
+        pendingKyc,
         releasableSettlements,
         pendingPayouts,
         returnOrders,
@@ -447,6 +463,7 @@ export class PlatformOpsController {
         (prisma as any).supplierApplication.count({
           where: { status: { in: ['PENDING', 'REVIEWING'] } }
         }),
+        prisma.seller.count({ where: { verificationStatus: 'PENDING_REVIEW' } }),
         (prisma as any).orderSettlement.count({ where: { status: 'RELEASABLE' } }),
         (prisma as any).payoutRequest.count({ where: { status: { in: ['PENDING', 'PROCESSING'] } } }),
         prisma.order.count({ where: { status: { in: ['RETURNED', 'FAILED'] } } }),
@@ -459,6 +476,7 @@ export class PlatformOpsController {
           stuckPayment,
           undelivered,
           pendingApps,
+          pendingKyc,
           releasableSettlements,
           pendingPayouts,
           returnOrders,
@@ -578,7 +596,10 @@ export class PlatformOpsController {
       const q = String(req.query.q || '').trim();
       const sellerId = String(req.query.sellerId || '').trim();
       const lane = requestDataLane(req as any);
-      const where: any = { AND: [productLaneAnd(lane)] };
+      // Moderation sees all lane products (including DRAFT/REJECTED sellers); not buyer catalog.
+      const where: any = {
+        AND: [{ seller: { is: { dataLane: lane } } }]
+      };
       if (sellerId) where.sellerId = sellerId;
       if (q) {
         where.OR = [

@@ -839,6 +839,20 @@ export class PlatformController {
         businessType: org.businessType,
         storeOwnerEmail: storeOwner?.email || null
       });
+      try {
+        const { writeSellerForensic } = await import('../services/sellerForensic.js');
+        await writeSellerForensic({
+          sellerId: org.id,
+          action: 'SELLER_REGISTER',
+          req,
+          operatorId: String((req as any).user?.id || '') || null,
+          metadata: {
+            source: 'platform.createOrganization',
+            businessType: org.businessType,
+            storeOwnerEmail: storeOwner?.email || null
+          }
+        });
+      } catch { /* ignore */ }
 
       res.status(201).json({ status: 'ok', organization: org, storeOwner });
     } catch (err: any) {

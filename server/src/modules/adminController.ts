@@ -1723,6 +1723,18 @@ export class AdminController {
           where: { id, sellerId },
           include: { variants: { orderBy: { createdAt: 'asc' } } }
         });
+        try {
+          const { writeSellerForensic } = await import('../services/sellerForensic.js');
+          await writeSellerForensic({
+            sellerId: sellerId!,
+            action: 'PRODUCT_UPDATE',
+            req,
+            sellerStaffId: (req as any).user?.id || null,
+            entityType: 'Product',
+            entityId: id,
+            metadata: { isAvailable: available, toggleOnly: true }
+          });
+        } catch { /* ignore */ }
         return res.json({ status: 'ok', product: mapAdminProduct(product) });
       }
 
@@ -1992,6 +2004,24 @@ export class AdminController {
         const { publishLive } = await import('../services/liveBus.js');
         publishLive({ type: 'products', sellerId, payload: { action: 'update', id } });
         publishLive({ type: 'dashboard', sellerId, payload: { action: 'product-update' } });
+      } catch { /* ignore */ }
+      try {
+        const { writeSellerForensic } = await import('../services/sellerForensic.js');
+        await writeSellerForensic({
+          sellerId: sellerId!,
+          action: 'PRODUCT_UPDATE',
+          req,
+          sellerStaffId: (req as any).user?.id || null,
+          entityType: 'Product',
+          entityId: id,
+          metadata: {
+            name: productName || undefined,
+            isAvailable:
+              isAvailable === undefined
+                ? undefined
+                : !(isAvailable === false || isAvailable === 'false')
+          }
+        });
       } catch { /* ignore */ }
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -3638,28 +3668,15 @@ export class AdminController {
         }
       }
 
-      // Supplier ID card photos (front / back) for staff admin review.
-      for (const side of ['idCardFront', 'idCardBack'] as const) {
-        if (!Object.prototype.hasOwnProperty.call(data, side) || !sellerId) continue;
-        const raw = String(data[side] || '').trim();
-        if (!raw) {
-          data[side] = '';
-          continue;
-        }
-        if (raw.startsWith('data:image/')) {
-          const stem = side === 'idCardFront' ? 'id-card-front' : 'id-card-back';
-          const saved = await persistUploadedImage(raw, 'brand', stem, sellerId);
-          if (!saved) {
-            return res.status(400).json({
-              error: 'Could not save ID card image.',
-              errorKey: 'err_id_card_save'
-            });
-          }
-          data[side] = saved;
-        } else {
-          const uploadPath = normalizeUploadPath(raw);
-          data[side] = uploadPath || raw.slice(0, 500);
-        }
+      // ID card photos moved to private KYC docs — refuse dual-write via settings.
+      if (
+        Object.prototype.hasOwnProperty.call(data, 'idCardFront') ||
+        Object.prototype.hasOwnProperty.call(data, 'idCardBack')
+      ) {
+        return res.status(400).json({
+          error: 'Upload ID photos via Seller KYC (/api/seller/kyc/documents), not settings.',
+          errorKey: 'err_kyc_use_documents_api'
+        });
       }
 
       let skuReprefix: { updated: number; prefix: string } | null = null;
