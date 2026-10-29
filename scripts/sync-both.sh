@@ -80,11 +80,20 @@ if [[ -n "$current" ]]; then
   fi
 fi
 
-echo "=== SESSION_BRIEF (origin/main) ==="
-if git cat-file -e origin/main:docs/agent/SESSION_BRIEF.md 2>/dev/null; then
-  git show origin/main:docs/agent/SESSION_BRIEF.md | head -40
+echo "=== SESSION_BRIEF ==="
+brief_ref=""
+if [[ -n "${current:-}" ]] && git cat-file -e "${current}:docs/agent/SESSION_BRIEF.md" 2>/dev/null; then
+  brief_ref="$current"
+elif git cat-file -e HEAD:docs/agent/SESSION_BRIEF.md 2>/dev/null; then
+  brief_ref=HEAD
+elif git cat-file -e origin/main:docs/agent/SESSION_BRIEF.md 2>/dev/null; then
+  brief_ref=origin/main
+fi
+if [[ -n "$brief_ref" ]]; then
+  echo "(from $brief_ref)"
+  git show "$brief_ref:docs/agent/SESSION_BRIEF.md" | head -40
 else
-  echo "(missing on origin/main)"
+  echo "(SESSION_BRIEF missing)"
 fi
 
 if [[ "$fail" -ne 0 ]]; then
