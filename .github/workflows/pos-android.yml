@@ -1,5 +1,8 @@
 # Build Lani POS Android debug APK.
 #
+# GitHub is a cold backup only (Forgejo is primary). This workflow is
+# **manual** (`workflow_dispatch`) so area-branch mirror pushes do not spam CI.
+#
 # Usage: Actions → "POS Android" → Run workflow → download artifact.
 #
 # Artifacts:
@@ -11,24 +14,14 @@
 #   configured for this workflow. Build release on a packaging host:
 #     cd lanicenter_pos && flutter build apk --release
 #   (requires android/key.properties + upload keystore)
-#
-# Not included (needs packaging host / secrets):
-#   - Play Store AAB / signed release APK
-#   - Publishing into server/public/pos/releases/ on the Linux API host
 
 name: POS Android
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'lanicenter_pos/**'
-      - 'packages/lani_pos/**'
-      - 'packages/lani_design/**'
-      - '.github/workflows/pos-android.yml'
 
 concurrency:
-  group: pos-android-${{ github.event.pull_request.number || github.ref }}
+  group: pos-android-manual
   cancel-in-progress: true
 
 jobs:
@@ -40,6 +33,18 @@ jobs:
         working-directory: lanicenter_pos
 
     steps:
+      - name: Free runner disk
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+            /usr/local/lib/android/sdk/build-tools/*/renderscript \
+            /opt/ghc /usr/local/share/boost /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get clean || true
+          df -h
+
       - name: Checkout
         uses: actions/checkout@v4
 
