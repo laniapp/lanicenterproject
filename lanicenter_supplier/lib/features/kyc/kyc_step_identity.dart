@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycStepIdentity extends StatelessWidget {
   const KycStepIdentity({
@@ -16,7 +18,7 @@ class KycStepIdentity extends StatelessWidget {
     required this.onPickDob,
   });
 
-  final dynamic strings;
+  final AsyncValue<AppStrings> strings;
   final String accountType;
   final ValueChanged<String> onAccountType;
   final TextEditingController legalName;
@@ -36,7 +38,7 @@ class KycStepIdentity extends StatelessWidget {
           LaniPanelHeader(title: strings.tr('kyc_step_identity')),
           const SizedBox(height: 8),
           Text(
-            strings.tr('kyc_account_type') as String,
+            strings.tr('kyc_account_type'),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -81,7 +83,7 @@ class KycStepIdentity extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            strings.tr('kyc_phone_locked') as String,
+            strings.tr('kyc_phone_locked'),
             style: TextStyle(
               fontSize: 12,
               color: LaniColors.textSecondary,
@@ -89,7 +91,7 @@ class KycStepIdentity extends StatelessWidget {
           ),
           const LaniFieldGap(),
           Text(
-            strings.tr('kyc_wallet_rail') as String,
+            strings.tr('kyc_wallet_rail'),
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           ),
           const SizedBox(height: 8),

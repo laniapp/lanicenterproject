@@ -34,7 +34,14 @@ class ApiConstants {
   }
 
   static String get baseUrl {
-    final fromEnv = (dotenv.env['API_BASE'] ?? '').trim().replaceAll(
+    // Debug USB / CI override: flutter run --dart-define=API_BASE=http://127.0.0.1:3010
+    // (use with `adb reverse tcp:3010 tcp:3010` when LAN :3010 is firewalled).
+    const fromDefine = String.fromEnvironment('API_BASE');
+    final fromEnv = (fromDefine.isNotEmpty
+            ? fromDefine
+            : (dotenv.env['API_BASE'] ?? ''))
+        .trim()
+        .replaceAll(
       RegExp(r'/$'),
       '',
     );

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycStepTerms extends StatelessWidget {
   const KycStepTerms({
@@ -13,7 +15,7 @@ class KycStepTerms extends StatelessWidget {
     required this.busy,
   });
 
-  final dynamic strings;
+  final AsyncValue<AppStrings> strings;
   final String termsVersion;
   final bool docsOk;
   final bool liabilityOk;
@@ -46,7 +48,7 @@ class KycStepTerms extends StatelessWidget {
             ),
             child: SingleChildScrollView(
               child: Text(
-                strings.tr('kyc_terms_body') as String,
+                strings.tr('kyc_terms_body'),
                 style: TextStyle(
                   color: LaniColors.textSecondary,
                   height: 1.45,
@@ -57,7 +59,7 @@ class KycStepTerms extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            strings.tr('kyc_record_notice') as String,
+            strings.tr('kyc_record_notice'),
             style: TextStyle(
               fontSize: 12,
               height: 1.35,
@@ -66,7 +68,7 @@ class KycStepTerms extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            strings.tr('kyc_selfie_trust') as String,
+            strings.tr('kyc_selfie_trust'),
             style: TextStyle(
               fontSize: 12,
               height: 1.35,
@@ -80,7 +82,7 @@ class KycStepTerms extends StatelessWidget {
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             title: Text(
-              strings.tr('kyc_check_docs') as String,
+              strings.tr('kyc_check_docs'),
               style: const TextStyle(fontSize: 13, height: 1.35),
             ),
           ),
@@ -90,7 +92,7 @@ class KycStepTerms extends StatelessWidget {
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             title: Text(
-              strings.tr('kyc_check_liability') as String,
+              strings.tr('kyc_check_liability'),
               style: const TextStyle(fontSize: 13, height: 1.35),
             ),
           ),

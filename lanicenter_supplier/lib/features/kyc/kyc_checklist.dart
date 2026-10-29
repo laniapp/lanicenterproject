@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycChecklist extends StatelessWidget {
   const KycChecklist({super.key, required this.missingKeys, this.strings});
 
   /// l10n keys for still-needed items.
   final List<String> missingKeys;
-  final dynamic strings;
+  final AsyncValue<AppStrings>? strings;
 
   @override
   Widget build(BuildContext context) {
-    if (missingKeys.isEmpty) return const SizedBox.shrink();
-    final s = strings;
+    if (missingKeys.isEmpty || strings == null) return const SizedBox.shrink();
+    final s = strings!;
     return LaniPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -31,7 +33,7 @@ class KycChecklist extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      s.tr(key) as String,
+                      s.tr(key),
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.3,
