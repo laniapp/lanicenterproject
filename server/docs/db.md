@@ -119,7 +119,9 @@ flowchart TB
 
 **Seller lifecycle:** `isActive`, `suspendedAt` / `suspendedReason` / `suspendedByOperatorId`, fee/settlement policy fields on `Seller`.
 
-**`businessType`:** `JWMLA_SELLER` (wholesale) | `DIVIDER` | legacy `MWFRED_SELLER` (retail). **New supplier signup/apply only allows JWMLA + DIVIDER.** Retail stores cannot join as suppliers; wholesalers/dividers still sell at retail prices to shoppers. Admin may convert existing types.
+**Seller KYC / verification:** `verificationStatus` (`DRAFT` \| `PENDING_REVIEW` \| `APPROVED` \| `REJECTED` \| `SUSPENDED`), `rejectionReason`, `verifiedAt`, `verifiedByOperatorId`, legal archive `archivedAt` / `archivedReason`. Product create/update requires `APPROVED` (and not suspended/archived). Models in [`seller-kyc.prisma`](../prisma/schema/seller-kyc.prisma): `SellerKycProfile`, `SellerKycDocument` (private `LANI_DATA_ROOT/kyc/…`, signed `/api/kyc-private/*`), `SellerLegalAcceptance`, `SellerForensicEvent`. Permission key for platform reviewers: `kyc.review` (OWNER implies all). Terms version constant: `v1.0-2026`.
+
+**`businessType`:** `JWMLA_SELLER` (wholesale) | `DIVIDER` | legacy `MWFRED_SELLER` (retail). **New supplier signup/apply only allows JWMLA + DIVIDER.** Retail stores cannot join as suppliers; wholesalers/dividers still sell at retail prices to shoppers. Admin may convert existing types. KYC `accountType` (`INDIVIDUAL` \| `COMPANY`) is separate from `businessType`.
 
 **Staff lifecycle:** `isActive`, `StaffStatus` (`ACTIVE` \| `TEMP_BANNED` \| `PERM_BANNED` \| `REMOVED`).
 
@@ -129,7 +131,11 @@ flowchart TB
 
 | Model | Table | Ownership | Purpose |
 |-------|-------|-----------|---------|
-| `Product` | `products` | `sellerId?` → Seller | SPU |
+| `Product` | `products` | `sellerId?` → Seller | SPU (+ `archivedAt` / `archivedReason` legal hold; delete soft-archives) |
+| `SellerKycProfile` | `seller_kyc_profiles` | `sellerId` → Seller | Onboarding typed fields |
+| `SellerKycDocument` | `seller_kyc_documents` | `sellerId` → Seller | Immutable ID/docs evidence |
+| `SellerLegalAcceptance` | `seller_legal_acceptances` | `sellerId` → Seller | Terms checkbox forensic |
+| `SellerForensicEvent` | `seller_forensic_events` | `sellerId` → Seller | Court/police action log |
 | `ProductVariant` | `product_variants` | via `productId` | SKU (stock, prices IQD) |
 | `ProductColor` | `product_colors` | global | Shared color catalog |
 | `Category` | `categories` | `sellerId?` null = platform | Tree taxonomy |

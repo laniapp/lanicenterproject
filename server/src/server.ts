@@ -37,6 +37,7 @@ import { AsiaPayDemoController } from './modules/asiapayDemoController.js';
 import { SellerOpsController } from './modules/sellerOpsController.js';
 import { SecurityAuditController } from './modules/securityAuditController.js';
 import { PlatformSecurityAuditController } from './modules/platformSecurityAuditController.js';
+import { KycController } from './modules/kycController.js';
 import {
   postLiveDraft,
   getLiveDraft,
@@ -1978,6 +1979,47 @@ app.patch(
 app.get('/api/folders', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.getOrganizationFolders);
 app.get('/api/settings', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), AdminController.getSettings);
 app.post('/api/settings', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), requirePhoneVerified, requirePermission('settings.write'), AdminController.updateSettings);
+
+// Seller KYC onboarding (private docs — not public /uploads)
+app.get(
+  '/api/seller/kyc',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']),
+  KycController.getMine
+);
+app.put(
+  '/api/seller/kyc/profile',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN']),
+  requirePhoneVerified,
+  KycController.upsertProfile
+);
+app.post(
+  '/api/seller/kyc/documents',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN']),
+  requirePhoneVerified,
+  KycController.uploadDocument
+);
+app.post(
+  '/api/seller/kyc/terms',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN']),
+  requirePhoneVerified,
+  KycController.acceptTerms
+);
+app.post(
+  '/api/seller/kyc/submit',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN']),
+  requirePhoneVerified,
+  KycController.submit
+);
+
+// Platform KYC review (OWNER or permissions includes kyc.review)
+app.get('/api/platform/kyc/sellers', platformAuthorize, KycController.listPending);
+app.get('/api/platform/kyc/sellers/:sellerId', platformAuthorize, KycController.getSellerKyc);
+app.post('/api/platform/kyc/sellers/:sellerId/approve', platformAuthorize, KycController.approve);
+app.post('/api/platform/kyc/sellers/:sellerId/reject', platformAuthorize, KycController.reject);
+app.post('/api/platform/kyc/sellers/:sellerId/suspend', platformAuthorize, KycController.suspend);
+
+// Short-lived signed KYC media (private bucket under LANI_DATA_ROOT/kyc)
+app.get('/api/kyc-private/*', KycController.servePrivate);
 app.get('/api/inquiries', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'SUPPORT_AGENT']), MarketplaceController.sellerListInquiries);
 app.post('/api/inquiries/:id/reply', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'SUPPORT_AGENT']), requirePhoneVerified, MarketplaceController.sellerReplyInquiry);
 app.get('/api/shipping-zones', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), MarketplaceController.sellerListShippingZones);
