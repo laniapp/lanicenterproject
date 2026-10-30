@@ -4,10 +4,10 @@ import { prisma } from '../db.js';
 import {
   persistKycImage,
   parseDataUrlOrBuffer,
-  signKycUrl,
   kycAbsPath,
   verifyKycSignature
 } from '../utils/kycStore.js';
+import { isBrowserDocumentNav } from '../middleware/hostSurface.js';
 import { deviceFromRequest, writeSellerForensic } from '../services/sellerForensic.js';
 import {
   defaultRejectLabel,
@@ -589,7 +589,6 @@ export class KycController {
         return res.status(403).json({ error: 'KYC review permission required', errorKey: 'err_kyc_review_forbidden' });
       }
       const sellerId = String(req.params.sellerId || '').trim();
-      const origin = originOf(req);
       try {
         const { migrateIdCardSettingsToKyc } = await import('../services/kycMigrateSettings.js');
         await migrateIdCardSettingsToKyc(sellerId);
@@ -647,7 +646,8 @@ export class KycController {
           mimeType: d.mimeType,
           byteSize: d.byteSize,
           sha256: d.sha256,
-          signedUrl: signKycUrl(d.storageKey, origin)
+          // Relative path only — requires platform Bearer. Never return api.* signed URLs.
+          mediaPath: `/api/platform/kyc/sellers/${sellerId}/documents/${d.id}/file`
         })),
         legalAcceptances: terms,
         forensicEvents: forensic
@@ -861,9 +861,54 @@ export class KycController {
     }
   }
 
-  /** GET /api/kyc-private/kyc/... — signed private media (short TTL). */
+  /**
+   * GET /api/platform/kyc/sellers/:sellerId/documents/:docId/file
+   * Bearer platform auth only — never open in a browser tab on api.*.
+   */
+  static async servePlatformDocument(req: Request, res: Response) {
+    try {
+      if (!operatorCanReview(req)) {
+        return res.status(403).json({ error: 'KYC review permission required', errorKey: 'err_kyc_review_forbidden' });
+      }
+      if (isBrowserDocumentNav(req)) {
+        return res.status(404).type('text/plain').send('Not Found');
+      }
+      const sellerId = String(req.params.sellerId || '').trim();
+      const docId = String(req.params.docId || '').trim();
+      if (!sellerId || !docId) {
+        return res.status(404).type('text/plain').send('Not Found');
+      }
+      const doc = await prisma.sellerKycDocument.findFirst({
+        where: { id: docId, sellerId },
+        select: { storageKey: true, mimeType: true, status: true }
+      });
+      if (!doc || doc.status === 'SUPERSEDED') {
+        return res.status(404).type('text/plain').send('Not Found');
+      }
+      const abs = kycAbsPath(doc.storageKey);
+      if (!abs || !fs.existsSync(abs)) {
+        return res.status(404).type('text/plain').send('Not Found');
+      }
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+      if (doc.mimeType) res.type(doc.mimeType);
+      return res.sendFile(abs);
+    } catch (err: any) {
+      return res.status(500).type('text/plain').send('Error');
+    }
+  }
+
+  /**
+   * Legacy HMAC path — still gated; browser document navigation always 404.
+   * Prefer servePlatformDocument for operators.
+   */
   static async servePrivate(req: Request, res: Response) {
     try {
+      if (isBrowserDocumentNav(req)) {
+        return res.status(404).type('text/plain').send('Not Found');
+      }
       // Prefer regex capture from `app.get(/^\/api\/kyc-private\/(.+)/, …)`.
       const captured = (req.params as any)?.[0] || (req.params as any)?.['0'];
       let storageKey = '';
@@ -893,6 +938,7 @@ export class KycController {
       }
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
       return res.sendFile(abs);
     } catch (err: any) {
       return res.status(500).type('text/plain').send('Error');

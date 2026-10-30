@@ -2019,6 +2019,11 @@ app.post(
 // Platform KYC review (OWNER or permissions includes kyc.review)
 app.get('/api/platform/kyc/sellers', platformAuthorize, KycController.listPending);
 app.get('/api/platform/kyc/sellers/:sellerId', platformAuthorize, KycController.getSellerKyc);
+app.get(
+  '/api/platform/kyc/sellers/:sellerId/documents/:docId/file',
+  platformAuthorize,
+  KycController.servePlatformDocument
+);
 app.post('/api/platform/kyc/sellers/:sellerId/approve', platformAuthorize, KycController.approve);
 app.post('/api/platform/kyc/sellers/:sellerId/reject', platformAuthorize, KycController.reject);
 app.post('/api/platform/kyc/sellers/:sellerId/suspend', platformAuthorize, KycController.suspend);
