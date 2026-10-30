@@ -18,6 +18,7 @@ class KycStepIdentity extends StatelessWidget {
     required this.walletNumber,
     required this.onPickDob,
     this.fieldHints = const {},
+    this.onUpdateAccountPhone,
   });
 
   final AsyncValue<AppStrings> strings;
@@ -31,6 +32,7 @@ class KycStepIdentity extends StatelessWidget {
   final TextEditingController walletNumber;
   final VoidCallback onPickDob;
   final Map<String, String> fieldHints;
+  final VoidCallback? onUpdateAccountPhone;
 
   @override
   Widget build(BuildContext context) {
@@ -90,13 +92,27 @@ class KycStepIdentity extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              strings.tr('kyc_phone_locked'),
+              strings.tr(
+                fieldHints['phoneE164'] != null
+                    ? 'kyc_phone_fix_locked'
+                    : 'kyc_phone_locked',
+              ),
               style: TextStyle(
                 fontSize: 12,
-                color: LaniColors.textSecondary,
+                color: fieldHints['phoneE164'] != null
+                    ? LaniColors.danger
+                    : LaniColors.textSecondary,
               ),
             ),
             kycFieldHint(fieldHints['phoneE164']),
+            if (fieldHints['phoneE164'] != null &&
+                onUpdateAccountPhone != null) ...[
+              const SizedBox(height: 10),
+              LaniOutlineButton(
+                label: strings.tr('kyc_update_account_phone'),
+                onPress: onUpdateAccountPhone,
+              ),
+            ],
             const LaniFieldGap(),
             Text(
               strings.tr('kyc_wallet_rail'),

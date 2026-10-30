@@ -63,42 +63,51 @@ class SellerKycSnapshot {
           if (d.status != 'REJECTED' && d.status != 'SUPERSEDED') d.kind,
       };
 
-  /// Wizard step for the first open fix issue (0 identity, 1 docs, 2 company/terms).
+  /// Earliest wizard step that still has an open fix issue (0 identity, 1 docs, …).
   int firstFixStep({required Set<String> localUploaded}) {
     if (fixIssues.isEmpty) {
       return firstIncompleteStep(localUploaded: localUploaded);
     }
     final company = (profile?.accountType ?? 'INDIVIDUAL') == 'COMPANY';
+    var best = 99;
     for (final issue in fixIssues) {
+      late final int step;
       if (issue.scope == 'document') {
         final kind = issue.target.toUpperCase();
-        if (kind == 'COMPANY_INCORPORATION' || kind == 'COMMERCIAL_LICENSE') {
-          return company ? 2 : 1;
+        step = (kind == 'COMPANY_INCORPORATION' || kind == 'COMMERCIAL_LICENSE')
+            ? (company ? 2 : 1)
+            : 1;
+      } else {
+        switch (issue.target) {
+          case 'legalFullName':
+          case 'dateOfBirth':
+          case 'phoneE164':
+          case 'walletRail':
+          case 'walletNumber':
+            step = 0;
+            break;
+          case 'nationalIdNumber':
+          case 'governorate':
+          case 'city':
+          case 'district':
+          case 'addressDetail':
+            step = 1;
+            break;
+          case 'tradeName':
+          case 'storeAddress':
+          case 'storeLocation':
+            step = company ? 2 : 1;
+            break;
+          default:
+            continue;
         }
-        return 1;
       }
-      switch (issue.target) {
-        case 'legalFullName':
-        case 'dateOfBirth':
-        case 'phoneE164':
-        case 'walletRail':
-        case 'walletNumber':
-          return 0;
-        case 'nationalIdNumber':
-        case 'governorate':
-        case 'city':
-        case 'district':
-        case 'addressDetail':
-          return 1;
-        case 'tradeName':
-        case 'storeAddress':
-        case 'storeLocation':
-          return company ? 2 : 1;
-        default:
-          break;
-      }
+      if (step < best) best = step;
     }
-    return firstIncompleteStep(localUploaded: localUploaded);
+    if (best == 99) {
+      return firstIncompleteStep(localUploaded: localUploaded);
+    }
+    return best;
   }
 
   /// First wizard step index (0-based) that still needs work.
