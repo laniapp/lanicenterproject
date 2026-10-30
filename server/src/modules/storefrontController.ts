@@ -321,6 +321,9 @@ const issueBuyerTokens = async (buyer: {
   phone?: string | null;
   name: string;
   dataLane?: string | null;
+  avatarUrl?: string | null;
+  phoneVerified?: boolean | null;
+  mfaEnabled?: boolean | null;
 }) => {
   // Access token: minimal claims only (no email/phone/name PII in JWT).
   const accessToken = jwt.sign(
