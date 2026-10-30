@@ -144,7 +144,6 @@ class _LaniMapViewState extends State<LaniMapView> {
               ),
           ],
         ),
-        LaniOsmTiles.attribution(),
       ],
     );
 

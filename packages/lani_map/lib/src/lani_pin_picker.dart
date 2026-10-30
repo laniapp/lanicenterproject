@@ -379,7 +379,6 @@ class _LaniPinPickerState extends State<LaniPinPicker> {
                     ),
                   ],
                 ),
-              LaniOsmTiles.attribution(),
             ],
           ),
           IgnorePointer(
