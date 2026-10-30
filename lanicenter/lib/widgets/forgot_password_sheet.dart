@@ -137,9 +137,14 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: inset),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final kb = MediaQuery.viewInsetsOf(context).bottom;
+        final screen = MediaQuery.sizeOf(context).height;
+        final lifted = constraints.maxHeight.isFinite &&
+            constraints.maxHeight <= screen - kb + 8;
+        return Padding(
+      padding: EdgeInsets.only(bottom: lifted ? 0 : kb),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -246,6 +251,8 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
           ),
         ],
       ),
+    );
+      },
     );
   }
 }

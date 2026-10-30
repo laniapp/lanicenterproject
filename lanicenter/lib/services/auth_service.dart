@@ -36,6 +36,20 @@ class AuthService {
     return _parseLoginResult(Map<String, dynamic>.from(res.data as Map));
   }
 
+  Future<AuthSession> cancelDeletion({required String resumeToken}) async {
+    final res = await _api.dio.post(
+      ApiConstants.cancelDeletion,
+      data: {'resumeToken': resumeToken},
+    );
+    final session = AuthSession.fromJson(Map<String, dynamic>.from(res.data));
+    await _tokens.saveTokens(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+    );
+    await _persistBuyer(session.buyer);
+    return session;
+  }
+
   Future<BuyerLoginResult> loginWithGoogle({required String idToken}) async {
     final res = await _api.dio.post(
       ApiConstants.googleLogin,
@@ -152,6 +166,13 @@ class AuthService {
   }
 
   Future<BuyerLoginResult> _parseLoginResult(Map<String, dynamic> data) async {
+    if (data['deletionPending'] == true &&
+        '${data['resumeToken'] ?? ''}'.isNotEmpty) {
+      return BuyerLoginResult.deletion(
+        resumeToken: '${data['resumeToken']}',
+        deletionEffectiveAt: data['deletionEffectiveAt']?.toString(),
+      );
+    }
     if (data['requires2FA'] == true &&
         '${data['mfaToken'] ?? ''}'.isNotEmpty) {
       return BuyerLoginResult.mfa('${data['mfaToken']}');
@@ -213,7 +234,7 @@ class AuthService {
     if (buyerJson is Map<String, dynamic>) {
       final buyer = Buyer.fromJson(buyerJson);
       await _persistBuyer(buyer, avatarBytes: avatarBytes);
-      return buyer;
+      return await _profileCache.load() ?? buyer;
     }
     final fallback = Buyer(id: '', name: name, email: email, phone: phone);
     await _persistBuyer(fallback, avatarBytes: avatarBytes);

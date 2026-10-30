@@ -30,10 +30,15 @@ Future<void> showRfqSheet(BuildContext context, WidgetRef ref) async {
     builder: (ctx) {
       return StatefulBuilder(
         builder: (ctx, setSheet) {
-          final inset = MediaQuery.viewInsetsOf(ctx).bottom;
           final bottom = laniSheetBottomInset(ctx);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, bottom + inset),
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final kb = MediaQuery.viewInsetsOf(context).bottom;
+              final screen = MediaQuery.sizeOf(context).height;
+              final lifted = constraints.maxHeight.isFinite &&
+                  constraints.maxHeight <= screen - kb + 8;
+              return Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, bottom + (lifted ? 0 : kb)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,6 +115,8 @@ Future<void> showRfqSheet(BuildContext context, WidgetRef ref) async {
                 ),
               ],
             ),
+          );
+            },
           );
         },
       );

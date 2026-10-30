@@ -148,6 +148,15 @@ class ApiErrors {
   }
 
   static String message(Object error, [AppStrings? s]) {
+    if (error is StateError) {
+      final m = error.message.toLowerCase();
+      if (m.contains('not available') || m.contains('product')) {
+        return _t(s, 'err_product_not_found');
+      }
+      if (m.contains('google') || m.contains('sha-1') || m.contains('sha1')) {
+        return _t(s, 'err_google_signin_interrupted');
+      }
+    }
     if (error is DioException) {
       final status = error.response?.statusCode;
       final data = error.response?.data;

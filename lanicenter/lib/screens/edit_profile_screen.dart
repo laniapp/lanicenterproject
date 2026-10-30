@@ -345,7 +345,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final buyer = ref.watch(authProvider).buyer;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     return LaniPage(
       nested: true,
@@ -621,7 +620,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + safeBottom + keyboard),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + safeBottom),
             child: LaniPrimaryButton(
               label: _saving ? s.tr('saving') : s.tr('save_profile'),
               onPress: _saving ? null : _save,

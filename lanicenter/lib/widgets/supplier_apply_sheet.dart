@@ -104,14 +104,19 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
-    final inset = MediaQuery.viewInsetsOf(context).bottom;
     final bottom = laniSheetBottomInset(context, breath: 8);
     final fill = Theme.of(context).colorScheme.surfaceContainerLowest;
 
-    return ColoredBox(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final kb = MediaQuery.viewInsetsOf(context).bottom;
+        final screen = MediaQuery.sizeOf(context).height;
+        final lifted = constraints.maxHeight.isFinite &&
+            constraints.maxHeight <= screen - kb + 8;
+        return ColoredBox(
       color: fill,
       child: Padding(
-        padding: EdgeInsets.only(bottom: inset),
+        padding: EdgeInsets.only(bottom: lifted ? 0 : kb),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -257,6 +262,8 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
           ],
         ),
       ),
+    );
+      },
     );
   }
 }

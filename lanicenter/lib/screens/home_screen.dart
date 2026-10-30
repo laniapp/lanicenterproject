@@ -41,26 +41,11 @@ Widget _homeChrome({
   required AppVertical vertical,
   required double pad,
   required ValueChanged<AppVertical> onVertical,
-  required HomeMarketTab market,
-  required String itemsLabel,
-  required String giftCardsLabel,
-  required String digitalCardsLabel,
-  required String gamesLabel,
-  required ValueChanged<HomeMarketTab> onMarket,
 }) {
   final column = Column(
     children: [
       VerticalSwitcher(value: vertical, padding: pad, onChanged: onVertical),
       ShopSearchRow(padding: pad),
-      HomeMarketTabs(
-        value: market,
-        padding: pad,
-        itemsLabel: itemsLabel,
-        giftCardsLabel: giftCardsLabel,
-        digitalCardsLabel: digitalCardsLabel,
-        gamesLabel: gamesLabel,
-        onChanged: onMarket,
-      ),
     ],
   );
   // Solid canvas behind the controls. Search, vertical chips, and market
@@ -340,7 +325,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final lang = ref.watch(localeProvider);
     final cats = ref.watch(categoriesProvider).valueOrNull ?? const [];
     final homeFeed = _homeCatalogOrFallback(catalog, discovery);
-    final homeItems = homeFeed.valueOrNull?.items ?? const <Product>[];
+    final homeRaw = homeFeed.valueOrNull?.items ?? const <Product>[];
+    final pictured = homeRaw.where((p) {
+      final img = (p.image ?? '').trim();
+      if (img.isNotEmpty) return true;
+      return p.images.any((e) => e.trim().isNotEmpty);
+    }).toList(growable: false);
+    final homeItems = pictured.isNotEmpty ? pictured : homeRaw;
     final marketTitle = _marketSectionTitle(
       s,
       HomeMarketTabX.fromKind(filter.marketKind),
@@ -393,13 +384,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             pad: pad,
             onVertical: (v) =>
                 ref.read(appVerticalProvider.notifier).setVertical(v),
-            market: HomeMarketTabX.fromKind(filter.marketKind),
-            itemsLabel: s.tr('home_tab_items'),
-            giftCardsLabel: s.tr('home_tab_gift_cards'),
-            digitalCardsLabel: s.tr('home_tab_digital_cards'),
-            gamesLabel: s.tr('home_tab_games'),
-            onMarket: (tab) =>
-                ref.read(filterProvider.notifier).setHomeMarketTab(tab),
           ),
           Expanded(
             child: RefreshIndicator(
@@ -654,7 +638,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: pad,
                       title: s.tr('suppliers'),
                       selectedBrand: filter.sellerId,
-                      allLabel: s.tr('chip_all_products'),
+                      allLabel: s.tr('all_sellers'),
                       lang: lang,
                       countLabel: (n) => s.tr('items_count', {'count': '$n'}),
                       onClear: () =>

@@ -299,12 +299,28 @@ class SettingsScreen extends ConsumerWidget {
     final ok = await showLaniConfirmDialog(
       context,
       title: s.tr('settings_delete_account'),
-      message: s.tr('settings_delete_account_confirm'),
-      confirmLabel: s.tr('settings_delete_account'),
+      message: s.tr('settings_delete_step_body'),
+      confirmLabel: s.tr('continue'),
       cancelLabel: s.tr('profile_cancel'),
       destructive: true,
     );
     if (ok != true || !context.mounted) return;
+    final typed = TextEditingController();
+    final typedOk = await showLaniConfirmDialog(
+      context,
+      title: s.tr('settings_delete_account'),
+      message: s.tr('settings_delete_step_body'),
+      confirmLabel: s.tr('settings_delete_account'),
+      cancelLabel: s.tr('profile_cancel'),
+      destructive: true,
+      fieldLabel: s.tr('settings_delete_type_hint'),
+      fieldController: typed,
+    );
+    if (typedOk != true || !context.mounted) return;
+    if (typed.text.trim() != 'DELETE') {
+      showLaniErrorToast(context, s.tr('settings_delete_type_mismatch'));
+      return;
+    }
     final deleted = await ref.read(authProvider.notifier).deleteAccount();
     if (!context.mounted) return;
     if (!deleted) {
