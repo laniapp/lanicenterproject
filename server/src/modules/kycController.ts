@@ -50,9 +50,13 @@ function staffId(req: Request): string | null {
   return String((req as any).user?.id || '').trim() || null;
 }
 
+function platformActor(req: Request): any {
+  return (req as any).PlatformOperator || (req as any).user || {};
+}
+
 function operatorCanReview(req: Request): boolean {
-  const u = (req as any).user || {};
-  if (u.role === 'OWNER') return true;
+  const u = platformActor(req);
+  if (String(u.role || '').toUpperCase() === 'OWNER') return true;
   const perms = Array.isArray(u.permissions) ? u.permissions.map(String) : [];
   return perms.includes('kyc.review');
 }
@@ -646,7 +650,7 @@ export class KycController {
         return res.status(403).json({ error: 'KYC review permission required', errorKey: 'err_kyc_review_forbidden' });
       }
       const sellerId = String(req.params.sellerId || '').trim();
-      const operatorId = String((req as any).user?.id || '');
+      const operatorId = String(platformActor(req).id || '');
 
       const updated = await prisma.seller.update({
         where: { id: sellerId },
@@ -710,7 +714,7 @@ export class KycController {
       if (reason.length < 3) {
         return res.status(400).json({ error: 'rejectionReason required', errorKey: 'err_kyc_reject_reason' });
       }
-      const operatorId = String((req as any).user?.id || '');
+      const operatorId = String(platformActor(req).id || '');
       const faultyKinds: string[] = Array.isArray(req.body?.faultyKinds)
         ? req.body.faultyKinds.map((k: any) => String(k).toUpperCase())
         : [];
@@ -771,7 +775,7 @@ export class KycController {
       }
       const sellerId = String(req.params.sellerId || '').trim();
       const reason = String(req.body?.reason || req.body?.suspendedReason || 'Suspended by platform').trim();
-      const operatorId = String((req as any).user?.id || '');
+      const operatorId = String(platformActor(req).id || '');
 
       const updated = await prisma.$transaction(async (tx) => {
         const seller = await tx.seller.update({
