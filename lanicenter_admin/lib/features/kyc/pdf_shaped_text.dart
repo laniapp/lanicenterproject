@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 /// Renders Arabic-script (ckb / ar) via Flutter/Skia so joining + RTL work
@@ -9,6 +10,10 @@ class PdfShapedText {
   PdfShapedText._();
 
   static const family = 'NotoNaskhArabic';
+
+  /// Rasterize once at a wide width; display may scale via [widget] height.
+  static const _rasterMaxWidth = 520.0;
+
   static final _cache = <String, pw.MemoryImage>{};
 
   static bool needsShaping(String text) =>
@@ -19,16 +24,18 @@ class PdfShapedText {
     double fontSize,
     FontWeight weight,
     Color color,
-    double maxWidth,
-  ) =>
-      '$text|$fontSize|${weight.value}|${color.r},${color.g},${color.b},${color.a}|$maxWidth';
+  ) {
+    // Do NOT key on display maxWidth — warm() and widget() must share the same
+    // raster. Color channels rounded to avoid float key mismatches.
+    String c(double v) => v.toStringAsFixed(4);
+    return '$text|$fontSize|${weight.value}|${c(color.r)},${c(color.g)},${c(color.b)},${c(color.a)}';
+  }
 
   static Future<void> warm(
     Iterable<String> texts, {
     double fontSize = 10,
     FontWeight weight = FontWeight.w400,
     Color color = const Color(0xFF334155),
-    double maxWidth = 460,
   }) async {
     for (final t in texts) {
       final s = t.trim();
@@ -38,7 +45,6 @@ class PdfShapedText {
         fontSize: fontSize,
         weight: weight,
         color: color,
-        maxWidth: maxWidth,
       );
     }
   }
@@ -48,9 +54,8 @@ class PdfShapedText {
     double fontSize = 10,
     FontWeight weight = FontWeight.w400,
     Color color = const Color(0xFF334155),
-    double maxWidth = 460,
   }) async {
-    final key = _key(text, fontSize, weight, color, maxWidth);
+    final key = _key(text, fontSize, weight, color);
     final hit = _cache[key];
     if (hit != null) return hit;
 
@@ -59,7 +64,7 @@ class PdfShapedText {
         text: text,
         style: TextStyle(
           fontFamily: family,
-          fontSize: fontSize,
+          fontSize: fontSize * 2, // 2× for sharper PDF embed
           fontWeight: weight,
           color: color,
           height: 1.35,
@@ -68,10 +73,10 @@ class PdfShapedText {
       textDirection: TextDirection.rtl,
       textAlign: TextAlign.right,
       maxLines: 8,
-    )..layout(maxWidth: maxWidth);
+    )..layout(maxWidth: _rasterMaxWidth * 2);
 
-    final width = painter.width.clamp(1, maxWidth).ceil();
-    final height = painter.height.clamp(1, 400).ceil();
+    final width = painter.width.clamp(1, _rasterMaxWidth * 2).ceil();
+    final height = painter.height.clamp(1, 800).ceil();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     painter.paint(canvas, Offset.zero);
@@ -88,23 +93,29 @@ class PdfShapedText {
     return img;
   }
 
-  /// Sync lookup after [warm] / [image]. Falls back to empty 1×1 if missing.
+  /// Sync lookup after [warm] / [image].
   static pw.Widget widget(
     String text, {
     double fontSize = 10,
     FontWeight weight = FontWeight.w400,
     Color color = const Color(0xFF334155),
-    double maxWidth = 460,
     double? height,
+    double? width,
   }) {
-    final key = _key(text, fontSize, weight, color, maxWidth);
+    final key = _key(text, fontSize, weight, color);
     final img = _cache[key];
     if (img == null) {
-      return pw.SizedBox(height: height ?? fontSize * 1.4);
+      // Visible fallback so missing ckb is never silent blank.
+      return pw.Text(
+        text,
+        textDirection: pw.TextDirection.rtl,
+        style: pw.TextStyle(fontSize: fontSize, color: PdfColor.fromInt(0xFFB91C1C)),
+      );
     }
     return pw.Image(
       img,
-      height: height ?? fontSize * 1.4,
+      height: height ?? fontSize * 1.45,
+      width: width,
       fit: pw.BoxFit.contain,
       alignment: pw.Alignment.centerRight,
     );

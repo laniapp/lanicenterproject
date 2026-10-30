@@ -148,29 +148,31 @@ class KycSupplierDossierPdf {
       double fontSize = 10,
       FontWeight weight = FontWeight.w400,
       Color color = slateUi,
-      double maxWidth = 460,
+      double? width,
     }) {
-      if (!PdfShapedText.needsShaping(text)) {
+      final trimmed = text.trim();
+      if (trimmed.isEmpty) {
         return pw.Text(
-          text.isEmpty ? '—' : text,
+          '—',
+          style: pw.TextStyle(font: t, fontSize: fontSize, color: _slate),
+        );
+      }
+      if (!PdfShapedText.needsShaping(trimmed)) {
+        return pw.Text(
+          trimmed,
           style: pw.TextStyle(
             font: weight == FontWeight.w700 ? tb : t,
             fontSize: fontSize,
-            color: PdfColor(
-              color.r,
-              color.g,
-              color.b,
-              color.a,
-            ),
+            color: PdfColor(color.r, color.g, color.b, color.a),
           ),
         );
       }
       return PdfShapedText.widget(
-        text,
+        trimmed,
         fontSize: fontSize,
         weight: weight,
         color: color,
-        maxWidth: maxWidth,
+        width: width,
       );
     }
 
@@ -195,7 +197,7 @@ class KycSupplierDossierPdf {
                 color: _navy,
               ),
             ),
-            shaped(kuLabel, fontSize: 10, color: mutedUi, maxWidth: 220),
+            shaped(kuLabel, fontSize: 10, color: mutedUi, width: 220),
           ],
         ),
       );
@@ -222,7 +224,7 @@ class KycSupplierDossierPdf {
                       kuLabel,
                       fontSize: 7.5,
                       color: mutedUi,
-                      maxWidth: 120,
+                      width: 120,
                     ),
                 ],
               ),
@@ -233,7 +235,7 @@ class KycSupplierDossierPdf {
                       '—',
                       style: pw.TextStyle(font: t, fontSize: 10, color: _slate),
                     )
-                  : shaped(v, fontSize: 10, color: slateUi, maxWidth: 360),
+                  : shaped(v, fontSize: 10, color: slateUi),
             ),
           ],
         ),
@@ -385,7 +387,7 @@ class KycSupplierDossierPdf {
                         'پەڕەی پشتڕاستکردنەوەی فرۆشیار',
                         fontSize: 9,
                         color: mutedUi,
-                        maxWidth: 280,
+                        width: 280,
                       ),
                     ],
                   ),
@@ -471,7 +473,7 @@ class KycSupplierDossierPdf {
                   fontSize: 16,
                   weight: FontWeight.w700,
                   color: navyUi,
-                  maxWidth: 480,
+                  width: 480,
                 ),
                 pw.SizedBox(height: 4),
                 pw.Text(
@@ -501,7 +503,6 @@ class KycSupplierDossierPdf {
                           '${seller['rejectionReason']}',
                           fontSize: 9,
                           color: dangerUi,
-                          maxWidth: 400,
                         ),
                       ),
                     ],
@@ -627,7 +628,7 @@ class KycSupplierDossierPdf {
                       fontSize: 9,
                       weight: FontWeight.w700,
                       color: navyUi,
-                      maxWidth: 200,
+                      width: 200,
                     ),
                   ],
                 ),
