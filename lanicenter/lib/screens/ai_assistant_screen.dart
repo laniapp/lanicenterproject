@@ -1,16 +1,25 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
+import 'package:lanicenter/core/utils/order_labels.dart';
+import 'package:lanicenter/core/utils/media_url.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/ai_assistant_service.dart';
-import 'package:lanicenter/services/marketplace_api.dart';
+import 'package:lanicenter/services/ai_chat_history.dart';
 import 'package:lanicenter/services/telemetry.dart';
+import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/price_text.dart';
+import 'package:lanicenter/widgets/profile/subscription_card.dart';
 class _Bubble {
   _Bubble({
     required this.role,
@@ -18,6 +27,7 @@ class _Bubble {
     this.productIds = const [],
     this.suggestions = const [],
     this.actions = const [],
+    this.cards = const [],
     this.searchQuery,
   });
 
@@ -26,6 +36,7 @@ class _Bubble {
   final List<String> productIds;
   final List<String> suggestions;
   final List<AiChatAction> actions;
+  final List<AiShopCard> cards;
   final String? searchQuery;
 }
 
@@ -50,8 +61,19 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final saved = await AiChatHistory.load();
+      if (!mounted) return;
+      if (saved.isNotEmpty) {
+        setState(() {
+          _messages
+            ..clear()
+            ..addAll(saved.map(_bubbleFromMap));
+        });
+        _scrollToEnd();
+        return;
+      }
       final s = ref.read(stringsProvider);
       setState(() {
         _messages.add(
@@ -66,7 +88,156 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           ),
         );
       });
+      unawaited(_persist());
     });
+  }
+
+  _Bubble _bubbleFromMap(Map<String, dynamic> json) {
+    final actions = (json['actions'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AiChatAction.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final cards = (json['cards'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AiShopCard.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final ids = (json['productIds'] as List? ?? const [])
+        .map((e) => '$e')
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final suggestions = (json['suggestions'] as List? ?? const [])
+        .map((e) => '$e'.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return _Bubble(
+      role: (json['role'] ?? 'assistant').toString(),
+      text: (json['text'] ?? '').toString(),
+      productIds: ids,
+      suggestions: suggestions,
+      actions: actions,
+      cards: cards,
+      searchQuery: json['searchQuery']?.toString(),
+    );
+  }
+
+  Future<void> _newThread() async {
+    await AiChatHistory.create();
+    if (!mounted) return;
+    setState(() => _messages.clear());
+    final s = ref.read(stringsProvider);
+    setState(() {
+      _messages.add(
+        _Bubble(
+          role: 'assistant',
+          text: s.tr('ai_assistant_welcome'),
+          suggestions: [
+            s.tr('ai_assistant_chip_find'),
+            s.tr('ai_assistant_chip_cod'),
+            s.tr('ai_assistant_chip_orders'),
+          ],
+        ),
+      );
+    });
+    await _persist();
+  }
+
+  Future<void> _clearThread() async {
+    setState(() => _messages.clear());
+    await _persist();
+  }
+
+  Future<void> _pickThreads() async {
+    final rows = await AiChatHistory.list();
+    if (!mounted || rows.isEmpty) return;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final row in rows)
+                ListTile(
+                  title: Text(row.title.isEmpty ? row.id : row.title, maxLines: 1),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () async {
+                      await AiChatHistory.delete(row.id);
+                      if (context.mounted) Navigator.pop(context, 'deleted');
+                    },
+                  ),
+                  onTap: () => Navigator.pop(context, row.id),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked == null || picked == 'deleted' || !mounted) {
+      if (picked == 'deleted') {
+        final saved = await AiChatHistory.load();
+        if (!mounted) return;
+        setState(() {
+          _messages
+            ..clear()
+            ..addAll(saved.map(_bubbleFromMap));
+        });
+      }
+      return;
+    }
+    await AiChatHistory.activate(picked);
+    final saved = await AiChatHistory.load();
+    if (!mounted) return;
+    setState(() {
+      _messages
+        ..clear()
+        ..addAll(saved.map(_bubbleFromMap));
+    });
+  }
+
+  Future<void> _voice() async {
+    final speech = SpeechToText();
+    final ready = await speech.initialize();
+    if (!ready || !mounted) return;
+    await speech.listen(
+      listenOptions: SpeechListenOptions(listenMode: ListenMode.confirmation),
+      onResult: (result) {
+        final words = result.recognizedWords.trim();
+        if (result.finalResult && words.isNotEmpty && mounted) {
+          unawaited(_send(words));
+        }
+      },
+    );
+  }
+
+  Future<void> _photo() async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 900,
+      imageQuality: 55,
+    );
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    await _send('photo', imageBase64: base64Encode(bytes));
+  }
+
+  Future<void> _persist() {
+    return AiChatHistory.save(
+      _messages
+          .map(
+            (m) => {
+              'role': m.role,
+              'text': m.text,
+              'productIds': m.productIds,
+              'suggestions': m.suggestions,
+              'searchQuery': m.searchQuery,
+              'actions': m.actions.map((a) => a.toJson()).toList(),
+              'cards': m.cards.map((c) => c.toJson()).toList(),
+            },
+          )
+          .toList(),
+    );
   }
 
   @override
@@ -96,7 +267,27 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         .toList();
   }
 
-  Future<void> _send(String raw) async {
+  List<String> _focusIds() {
+    for (var i = _messages.length - 1; i >= 0; i--) {
+      final m = _messages[i];
+      if (m.role != 'assistant') continue;
+      final ids = <String>[
+        for (final c in m.cards)
+          if (c.type == 'product' && c.id.isNotEmpty) c.id,
+        ...m.productIds,
+      ];
+      if (ids.isNotEmpty) return ids.take(3).toList();
+    }
+    return const [];
+  }
+
+  Future<void> _send(
+    String raw, {
+    List<String>? focus,
+    Map<String, dynamic>? command,
+    String? variantId,
+    String? imageBase64,
+  }) async {
     final text = raw.trim();
     if (text.isEmpty || _sending) return;
     final s = ref.read(stringsProvider);
@@ -108,6 +299,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     });
     _composer.clear();
     _scrollToEnd();
+    unawaited(_persist());
 
     _cancel?.cancel('superseded');
     final token = CancelToken();
@@ -123,6 +315,10 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         message: text,
         locale: locale.code,
         history: prior,
+        focusProductIds: focus ?? _focusIds(),
+        variantId: variantId,
+        command: command,
+        imageBase64: imageBase64,
         cancelToken: token,
       );
       if (!mounted || token.isCancelled) return;
@@ -139,12 +335,22 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
             productIds: reply.productIds,
             suggestions: reply.suggestions,
             actions: reply.actions,
+            cards: reply.cards,
             searchQuery: reply.searchQuery,
           ),
         );
         _sending = false;
       });
       _scrollToEnd();
+      unawaited(_persist());
+      if (reply.openPlus && mounted) {
+        await showSubscriptionPlans(context, ref);
+      }
+      if (reply.openCheckout && mounted) {
+        await ref.read(cartProvider.notifier).refresh(showLoading: false);
+        if (!mounted) return;
+        context.push('/checkout');
+      }
       unawaited(
         Telemetry.instance.logEvent('ai_chat', {
           'modelUsed': reply.modelUsed,
@@ -218,6 +424,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         _sending = false;
       });
       _scrollToEnd();
+      unawaited(_persist());
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -231,6 +438,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         _sending = false;
       });
       _scrollToEnd();
+      unawaited(_persist());
     }
   }
 
@@ -248,6 +456,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         break;
       case 'open_cart':
         context.go('/cart');
+        break;
+      case 'open_checkout':
+        context.push('/checkout');
         break;
       case 'open_orders':
         context.push('/orders');
@@ -272,26 +483,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   }
 
   Future<void> _buyPlus() async {
-    final s = ref.read(stringsProvider);
-    try {
-      final api = MarketplaceApi(ref.read(apiClientProvider).dio);
-      final data = await api.checkoutPlus(
-        planId: 'plus_30',
-        paymentMethod: 'COD',
-      );
-      if (!mounted) return;
-      final ok = data['ok'] == true || data['membership'] != null;
-      showLaniToast(
-        context,
-        title: ok
-            ? s.tr('ai_assistant_plus_started')
-            : s.tr('ai_assistant_plus_failed'),
-      );
-      if (ok) setState(() => _plusActive = true);
-    } catch (e) {
-      if (!mounted) return;
-      showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));
-    }
+    await showSubscriptionPlans(context, ref);
   }
 
   void _openProducts(List<String> ids, String? searchQuery) {
@@ -330,6 +522,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         return s.tr('ai_assistant_action_wishlist');
       case 'open_plus':
         return s.tr('ai_assistant_action_plus');
+      case 'open_checkout':
+        return s.tr('checkout');
       default:
         return a.type;
     }
@@ -368,6 +562,21 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                 ),
               ),
             ),
+          LaniBarIcon(
+            tooltip: s.tr('ai_assistant_title'),
+            icon: FLucideIcons.list,
+            onTap: () => unawaited(_pickThreads()),
+          ),
+          LaniBarIcon(
+            tooltip: s.tr('ai_assistant_title'),
+            icon: FLucideIcons.plus,
+            onTap: () => unawaited(_newThread()),
+          ),
+          LaniBarIcon(
+            tooltip: s.tr('ai_assistant_title'),
+            icon: FLucideIcons.trash2,
+            onTap: () => unawaited(_clearThread()),
+          ),
           LaniBarIcon(
             tooltip: s.tr('search_page_title'),
             icon: FLucideIcons.search,
@@ -426,16 +635,81 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          m.text,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: mine
-                                    ? LaniOcean.onPrimary
-                                    : Theme.of(context).colorScheme.onSurface,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                m.text,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: mine
+                                          ? LaniOcean.onPrimary
+                                          : Theme.of(context).colorScheme.onSurface,
+                                    ),
                               ),
+                            ),
+                            if (!mine) ...[
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => Clipboard.setData(ClipboardData(text: m.text)),
+                                icon: Icon(
+                                  Icons.copy,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  final lastUser = _messages.lastWhere(
+                                    (x) => x.role == 'user',
+                                    orElse: () => _Bubble(role: 'user', text: ''),
+                                  );
+                                  if (lastUser.text.isNotEmpty) unawaited(_send(lastUser.text));
+                                },
+                                icon: Icon(
+                                  Icons.refresh,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
+                        if (!mine && m.cards.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          _AiCards(
+                            cards: m.cards,
+                            onBuy: (id, {variantId, qty}) => unawaited(
+                              _send(
+                                'buy it',
+                                focus: [id],
+                                variantId: variantId,
+                                command: {
+                                  'type': 'add_to_cart',
+                                  'productId': id,
+                                  if (variantId != null) 'variantId': variantId,
+                                  'qty': qty ?? 1,
+                                },
+                              ),
+                            ),
+                            onWish: (id) => unawaited(
+                              _send('wishlist', focus: [id], command: {'type': 'toggle_wishlist', 'productId': id}),
+                            ),
+                            onRemove: (id) => unawaited(
+                              _send('remove it', focus: [id], command: {'type': 'set_qty', 'productId': id, 'qty': 0}),
+                            ),
+                            onAddress: (id) => unawaited(
+                              _send('address', command: {'type': 'pick_address', 'addressId': id}),
+                            ),
+                            onOpen: (id) => context.push('/product/$id'),
+                            onCheckout: () => context.push('/checkout'),
+                            onOrders: () => context.push('/orders'),
+                          ),
+                        ],
                         if (!mine &&
+                            m.cards.isEmpty &&
                             (m.productIds.isNotEmpty ||
                                 (m.searchQuery ?? '').trim().isNotEmpty)) ...[
                           const SizedBox(height: 10),
@@ -459,7 +733,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                             ],
                           ),
                         ],
-                        if (!mine && m.actions.isNotEmpty) ...[
+                        if (!mine && m.cards.isEmpty && m.actions.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -508,6 +782,14 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
+                  IconButton(
+                    onPressed: _sending ? null : () => unawaited(_voice()),
+                    icon: const Icon(Icons.mic_none),
+                  ),
+                  IconButton(
+                    onPressed: _sending ? null : () => unawaited(_photo()),
+                    icon: const Icon(Icons.photo_outlined),
+                  ),
                   Expanded(
                     child: LaniTextField(
                       controller: _composer,
@@ -537,4 +819,373 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       ),
     );
   }
+}
+class _AiCards extends ConsumerWidget {
+  const _AiCards({
+    required this.cards,
+    required this.onBuy,
+    required this.onWish,
+    required this.onRemove,
+    required this.onAddress,
+    required this.onOpen,
+    required this.onCheckout,
+    required this.onOrders,
+  });
+
+  final List<AiShopCard> cards;
+  final void Function(String id, {String? variantId, int? qty}) onBuy;
+  final void Function(String id) onWish;
+  final void Function(String id) onRemove;
+  final void Function(String id) onAddress;
+  final void Function(String id) onOpen;
+  final VoidCallback onCheckout;
+  final VoidCallback onOrders;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    return Column(
+      children: [
+        for (final card in cards) ...[
+          if (card.type == 'product')
+            _ProductRow(
+              card: card,
+              buyLabel: s.tr('buy_now'),
+              onBuy: (variantId, qty) => onBuy(card.id, variantId: variantId, qty: qty),
+              onWish: () => onWish(card.id),
+              onOpen: () => onOpen(card.id),
+            ),
+          if (card.type == 'compare')
+            _CompareBlock(card: card, onOpen: onOpen),
+          if (card.type == 'reviews')
+            _NoteBlock(title: card.name, body: card.summary.isEmpty ? s.tr('ai_assistant_empty') : card.summary),
+          if (card.type == 'address')
+            _AddressBlock(card: card, onPick: () => onAddress(card.id)),
+          if (card.type == 'track')
+            _NoteBlock(
+              title: OrderLabels.orderStatus(s.valueOrNull, card.status),
+              body: card.steps
+                  .map((e) => OrderLabels.orderStatus(s.valueOrNull, e.name))
+                  .where((e) => e.isNotEmpty)
+                  .join(' · '),
+            ),
+          if (card.type == 'plan')
+            _NoteBlock(title: card.plan, body: ''),
+          if (card.type == 'cart')
+            _CartRow(
+              card: card,
+              checkoutLabel: s.tr('checkout'),
+              onCheckout: onCheckout,
+            ),
+          if (card.type == 'order')
+            _OrderRow(card: card, onOpen: onOrders),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+class _ProductRow extends StatefulWidget {
+  const _ProductRow({
+    required this.card,
+    required this.buyLabel,
+    required this.onBuy,
+    required this.onWish,
+    required this.onOpen,
+  });
+
+  final AiShopCard card;
+  final String buyLabel;
+  final void Function(String? variantId, int qty) onBuy;
+  final VoidCallback onWish;
+  final VoidCallback onOpen;
+
+  @override
+  State<_ProductRow> createState() => _ProductRowState();
+}
+
+class _ProductRowState extends State<_ProductRow> {
+  int _qty = 1;
+  String? _variantId;
+
+  @override
+  void initState() {
+    super.initState();
+    _variantId = widget.card.variants.isEmpty ? null : widget.card.variants.first.id;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = widget.card;
+    final scheme = Theme.of(context).colorScheme;
+    return LaniPanel(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              GestureDetector(
+                onTap: widget.onOpen,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: AppNetworkImage(
+                      url: resolveMediaUrl(card.image),
+                      width: 64,
+                      height: 64,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      card.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    PriceText(
+                      card.price,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (card.variants.length > 1)
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final variant in card.variants)
+                  ChoiceChip(
+                    label: Text(variant.name.isEmpty ? variant.id : variant.name),
+                    selected: _variantId == variant.id,
+                    onSelected: (_) => setState(() => _variantId = variant.id),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              IconButton(
+                onPressed: _qty > 1 ? () => setState(() => _qty -= 1) : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Text('$_qty'),
+              IconButton(
+                onPressed: _qty < 9 ? () => setState(() => _qty += 1) : null,
+                icon: const Icon(Icons.add),
+              ),
+              const Spacer(),
+              IconButton(onPressed: widget.onWish, icon: const Icon(Icons.favorite_border)),
+              SizedBox(
+                width: 108,
+                child: LaniPrimaryButton(
+                  label: widget.buyLabel,
+                  expand: false,
+                  onPress: () => widget.onBuy(_variantId, _qty),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompareBlock extends StatelessWidget {
+  const _CompareBlock({required this.card, required this.onOpen});
+
+  final AiShopCard card;
+  final void Function(String id) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return LaniPanel(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        children: [
+          for (final row in card.rows)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(row.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: PriceText(row.price),
+              onTap: () => onOpen(row.id),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoteBlock extends StatelessWidget {
+  const _NoteBlock({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return LaniPanel(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          if (body.isNotEmpty) Text(body),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddressBlock extends StatelessWidget {
+  const _AddressBlock({required this.card, required this.onPick});
+
+  final AiShopCard card;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return LaniPanel(
+      padding: const EdgeInsets.all(10),
+      selected: card.isDefault,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(card.label.isEmpty ? card.name : card.label),
+        onTap: onPick,
+      ),
+    );
+  }
+}
+
+class _CartRow extends StatelessWidget {
+  const _CartRow({
+    required this.card,
+    required this.checkoutLabel,
+    required this.onCheckout,
+  });
+
+  final AiShopCard card;
+  final String checkoutLabel;
+  final VoidCallback onCheckout;
+
+  @override
+  Widget build(BuildContext context) {
+    return LaniPanel(
+      padding: const EdgeInsets.all(10),
+      selected: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in card.lines.take(4))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${line.qty} × ${line.name}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  PriceText(line.price * line.qty),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: PriceText(
+                  card.total,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+              SizedBox(
+                width: 132,
+                child: LaniPrimaryButton(
+                  label: checkoutLabel,
+                  expand: false,
+                  onPress: onCheckout,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderRow extends ConsumerWidget {
+  const _OrderRow({required this.card, required this.onOpen});
+
+  final AiShopCard card;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final lang = ref.watch(localeProvider).code;
+    final kurdish = lang == 'ckb' || lang == 'bad' || lang == 'hac';
+    final items = _nativeItemLine(card.items, kurdish);
+    return LaniPanel(
+      padding: const EdgeInsets.all(10),
+      child: InkWell(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              OrderLabels.orderStatus(s.valueOrNull, card.status),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            if (card.day.isNotEmpty)
+              Text(
+                card.day,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (items.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(items, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ],
+            if (card.total > 0) ...[
+              const SizedBox(height: 4),
+              PriceText(card.total),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _nativeItemLine(String raw, bool kurdish) {
+  var text = raw.replaceAll(RegExp(r'LC-[0-9A-Fa-f]+'), '');
+  text = text.replaceAll(RegExp(r'\s*[—–-]\s*'), ' ');
+  if (kurdish) {
+    text = text.replaceAllMapped(
+      RegExp(r'(\d+)\s*x\b', caseSensitive: false),
+      (m) => '${m[1]} دانە',
+    );
+  }
+  return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }

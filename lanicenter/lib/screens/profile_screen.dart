@@ -15,6 +15,7 @@ import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/language_picker.dart';
 
 import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
+import 'package:lanicenter/widgets/profile/subscription_card.dart';
 import 'package:lanicenter/widgets/supplier_apply_sheet.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:share_plus/share_plus.dart';
@@ -74,6 +75,7 @@ class ProfileScreen extends ConsumerWidget {
             if (ref.read(authProvider).isAuthenticated) {
               await ref.read(authProvider.notifier).syncProfile();
               ref.invalidate(ordersProvider);
+              ref.invalidate(membershipPlusProvider);
               await ref.read(ordersProvider.future);
             }
           },
@@ -128,6 +130,7 @@ class ProfileScreen extends ConsumerWidget {
                       s: s,
                     ),
                   const SizedBox(height: 14),
+                  const SubscriptionCard(),
                   _MenuCard(
                     children: [
                       _MenuTile(

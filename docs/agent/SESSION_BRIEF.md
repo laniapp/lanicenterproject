@@ -1,7 +1,6 @@
 # Session brief (rolling)
 
-- **area/server:** shopping assistant follow-ups, cart edits, compare/review cards, research model lane, and `buyer_ai_memory`.
-- **Full-match:** `main` includes buyer phone trust, 30-day deletion, photo search, Plus/Pro, admin and supplier network fixes. Fast-forward every `area/*` after pull. Buyer and server have moved past that tip on their own branches.
+- **main:** includes `area/server` (shopping assistant, Badini, real Plus payment, buyer memory) and `area/buyer` (chat cards, light mode, profile photo, map credit). Fast-forward every `area/*` from this tip.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`. SSH: `ssh lanicenter` (classic keys, Tailscale SSH off).
 - **Plans:** Free AI 8/day. Plus 80/day and photo search. Pro 200/day (`pro_30`).

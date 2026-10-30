@@ -78,6 +78,10 @@
 	<string>Unlock Lani Center with Face ID</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Lani Center uses your location to place a delivery pin on the map.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lani Center uses the microphone so you can talk to the shopping assistant.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Lani Center turns your speech into a message for the shopping assistant.</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UISupportedInterfaceOrientations</key>
