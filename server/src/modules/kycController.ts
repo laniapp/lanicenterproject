@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import {
   persistKycImage,
@@ -8,6 +9,12 @@ import {
   verifyKycSignature
 } from '../utils/kycStore.js';
 import { deviceFromRequest, writeSellerForensic } from '../services/sellerForensic.js';
+import {
+  defaultRejectLabel,
+  parseKycFixIssues,
+  serializeFixIssues,
+  type KycFixIssue
+} from './kycFixIssues.js';
 import fs from 'fs';
 
 export const CURRENT_TERMS_VERSION = 'v1.0-2026';
@@ -65,6 +72,7 @@ function serializeProfile(row: any) {
   if (!row) return null;
   return {
     ...row,
+    fixIssues: serializeFixIssues(row.fixIssues),
     storeLat: row.storeLat != null ? Number(row.storeLat) : null,
     storeLng: row.storeLng != null ? Number(row.storeLng) : null,
     dateOfBirth:
@@ -257,11 +265,11 @@ export class KycController {
       });
 
       if (seller.verificationStatus === 'REJECTED' || seller.verificationStatus === 'APPROVED') {
-        // Editing after reject → back to DRAFT until resubmit
+        // Editing after reject → DRAFT until resubmit; keep rejectionReason + fixIssues for hub.
         if (seller.verificationStatus === 'REJECTED') {
           await prisma.seller.update({
             where: { id: sellerId },
-            data: { verificationStatus: 'DRAFT', rejectionReason: null }
+            data: { verificationStatus: 'DRAFT' }
           });
         }
       }
@@ -351,9 +359,10 @@ export class KycController {
       });
 
       if (seller.verificationStatus === 'REJECTED') {
+        // Keep rejectionReason + fixIssues until successful resubmit.
         await prisma.seller.update({
           where: { id: sellerId },
-          data: { verificationStatus: 'DRAFT', rejectionReason: null }
+          data: { verificationStatus: 'DRAFT' }
         });
       }
 
@@ -503,7 +512,11 @@ export class KycController {
 
       await prisma.sellerKycProfile.update({
         where: { sellerId },
-        data: { submittedAt: new Date(), onboardingStep: 4 }
+        data: {
+          submittedAt: new Date(),
+          onboardingStep: 4,
+          fixIssues: Prisma.DbNull
+        }
       });
 
       await writeSellerForensic({
@@ -677,6 +690,11 @@ export class KycController {
         data: { status: 'ACCEPTED' }
       });
 
+      await prisma.sellerKycProfile.updateMany({
+        where: { sellerId },
+        data: { fixIssues: Prisma.DbNull }
+      });
+
       await writeSellerForensic({
         sellerId,
         action: 'KYC_APPROVE',
@@ -715,9 +733,20 @@ export class KycController {
         return res.status(400).json({ error: 'rejectionReason required', errorKey: 'err_kyc_reject_reason' });
       }
       const operatorId = String(platformActor(req).id || '');
-      const faultyKinds: string[] = Array.isArray(req.body?.faultyKinds)
-        ? req.body.faultyKinds.map((k: any) => String(k).toUpperCase())
-        : [];
+      const parsed = parseKycFixIssues(req.body);
+      if (parsed.error) {
+        return res.status(400).json({
+          error: parsed.error,
+          errorKey: 'err_kyc_fix_issues_invalid'
+        });
+      }
+      const issues: KycFixIssue[] = parsed.issues;
+      if (!issues.length) {
+        return res.status(400).json({
+          error: 'At least one fix issue or faultyKinds required',
+          errorKey: 'err_kyc_fix_issues_required'
+        });
+      }
 
       const updated = await prisma.seller.update({
         where: { id: sellerId },
@@ -730,14 +759,21 @@ export class KycController {
         select: { id: true, verificationStatus: true, rejectionReason: true }
       });
 
-      if (faultyKinds.length) {
+      await prisma.sellerKycProfile.updateMany({
+        where: { sellerId },
+        data: { fixIssues: issues as any }
+      });
+
+      const docIssues = issues.filter((i) => i.scope === 'document');
+      for (const issue of docIssues) {
+        const rejectReason = (issue.note || defaultRejectLabel(issue.code)).slice(0, 500);
         await prisma.sellerKycDocument.updateMany({
           where: {
             sellerId,
-            kind: { in: faultyKinds as any },
+            kind: issue.target as any,
             status: { in: ['UPLOADED', 'ACCEPTED'] }
           },
-          data: { status: 'REJECTED', rejectReason: reason.slice(0, 500) }
+          data: { status: 'REJECTED', rejectReason }
         });
       }
 
@@ -746,7 +782,11 @@ export class KycController {
         action: 'KYC_REJECT',
         req,
         operatorId,
-        metadata: { reason, faultyKinds }
+        metadata: {
+          reason,
+          issues,
+          faultyKinds: docIssues.map((i) => i.target)
+        }
       });
 
       try {
@@ -754,15 +794,21 @@ export class KycController {
         void notifySellerStaff({
           sellerId,
           type: 'kyc',
-          title: 'KYC rejected',
+          title: 'پێویستە زانیارییەکانت ڕاست بکەیتەوە',
           body: reason.slice(0, 180),
-          payload: { status: 'REJECTED' }
+          payload: {
+            status: 'REJECTED',
+            issueCodes: issues.map((i) => i.code)
+          }
         });
       } catch {
         /* optional */
       }
 
-      res.json({ seller: updated });
+      res.json({
+        seller: updated,
+        fixIssues: issues
+      });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Reject failed' });
     }
