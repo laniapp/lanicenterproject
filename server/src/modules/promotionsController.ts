@@ -174,17 +174,11 @@ export class PromotionsController {
 
       // Renew is allowed — activateMarketPlus extends endsAt when already active.
 
-      const existingPending = await (prisma as any).membershipPurchase.findFirst({
+      // A new checkout replaces an unfinished attempt. The old one never captured money.
+      await (prisma as any).membershipPurchase.updateMany({
         where: { buyerId, paymentStatus: 'PENDING' },
-        orderBy: { createdAt: 'desc' }
+        data: { paymentStatus: 'CANCELLED' },
       });
-      if (existingPending) {
-        return res.status(409).json({
-          error: 'You already have a pending Market Plus payment. Restore or wait for it to expire.',
-          errorKey: 'err_market_plus_pending',
-          purchase: publicPurchase(existingPending)
-        });
-      }
 
       if (paymentMethod === 'COD') {
         return res.status(400).json({
