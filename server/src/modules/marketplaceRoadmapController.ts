@@ -239,25 +239,32 @@ export class MarketplaceRoadmapController {
   /** POST /api/storefront/marketplace/image-search */
   static async imageSearch(req: Request, res: Response) {
     try {
+      const buyerId = String((req as any).buyer?.id || '').trim();
+      if (!buyerId) {
+        return res.status(401).json({
+          error: 'Sign in required.',
+          errorKey: 'err_ai_login',
+        });
+      }
+      const { assertBuyerMarketPlus } = await import('../services/entitlements.js');
+      await assertBuyerMarketPlus(buyerId);
       const imageBase64 = req.body?.imageBase64;
       const imageUrl = req.body?.imageUrl;
       if (!imageBase64 && !imageUrl) {
         return res.status(400).json({ error: 'imageBase64 or imageUrl required' });
       }
-      const lane = requestDataLane(req as any);
-      const rows = await (prisma as any).product.findMany({
-        where: { isAvailable: true, AND: [productLaneAnd(lane)] },
-        include: PRODUCT_INCLUDE,
-        orderBy: { soldCount: 'desc' },
-        take: 12
-      });
+      // Text embeddings cannot match a photo. Do not return unrelated top sellers.
       res.json({
         mode: 'visual',
-        items: rows.map(productMiniCard),
-        note: 'v1 embedding stub'
+        items: [],
+        errorKey: 'err_image_search_index',
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Image search failed' });
+      const status = Number(err?.status) || 500;
+      res.status(status).json({
+        error: err.message || 'Image search failed',
+        errorKey: err.errorKey || 'err_image_search_index',
+      });
     }
   }
 

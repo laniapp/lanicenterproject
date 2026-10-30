@@ -1,7 +1,7 @@
 /**
  * Per-buyer daily AI chat quotas.
- * Free logged-in: AI_CHAT_FREE_DAILY (default 10)
- * Market Plus: AI_CHAT_PLUS_DAILY (default 100)
+ * Free logged-in: AI_CHAT_FREE_DAILY (default 8)
+ * Market Plus: AI_CHAT_PLUS_DAILY (default 80)
  * Guest: AI_CHAT_GUEST_DAILY (default 0)
  */
 import crypto from 'crypto';
@@ -24,11 +24,11 @@ export function aiChatGuestDaily(): number {
 }
 
 export function aiChatFreeDaily(): number {
-  return envInt('AI_CHAT_FREE_DAILY', 10);
+  return envInt('AI_CHAT_FREE_DAILY', 8);
 }
 
 export function aiChatPlusDaily(): number {
-  return envInt('AI_CHAT_PLUS_DAILY', 100);
+  return envInt('AI_CHAT_PLUS_DAILY', 80);
 }
 
 function hashBuyer(buyerId: string): string {

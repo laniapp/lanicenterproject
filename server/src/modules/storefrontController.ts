@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../db.js';
+import { deletionPendingPayload } from './storefrontTokens.js';
 import { ENV } from '../config/env.js';
 import {
   BUYER_ACCESS_TTL,
@@ -324,7 +325,11 @@ const issueBuyerTokens = async (buyer: {
   avatarUrl?: string | null;
   phoneVerified?: boolean | null;
   mfaEnabled?: boolean | null;
+  deletionRequestedAt?: Date | string | null;
+  deletionEffectiveAt?: Date | string | null;
 }) => {
+  const pending = deletionPendingPayload(buyer);
+  if (pending) return pending;
   // Access token: minimal claims only (no email/phone/name PII in JWT).
   const accessToken = jwt.sign(
     {
@@ -1691,6 +1696,7 @@ export class StorefrontController {
       });
 
       const tokens = await issueBuyerTokens(buyer);
+      if ('deletionPending' in tokens) return res.json(tokens);
       res.status(201).json({ status: 'ok', ...tokens });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Registration failed.' });
@@ -1836,6 +1842,7 @@ export class StorefrontController {
       }
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -1885,6 +1892,7 @@ export class StorefrontController {
         });
       }
       const tokens = await issueBuyerTokens(buyer);
+      if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -2008,6 +2016,7 @@ export class StorefrontController {
 
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Login failed.' });
@@ -2084,10 +2093,11 @@ export class StorefrontController {
 
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deletionPending' in tokens) return res.json(tokens);
       res.json({
         status: 'ok',
         ...tokens,
-        requiresPhoneVerify: !tokens.buyer.phoneVerified,
+        requiresPhoneVerify: !(tokens as any).buyer?.phoneVerified,
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Google login failed.' });
@@ -2204,6 +2214,7 @@ export class StorefrontController {
         const ageMs = Date.now() - new Date(row.consumedAt).getTime();
         if (ageMs < 60_000) {
           const tokens = await issueBuyerTokens(row.buyer);
+          if ('deletionPending' in tokens) return res.json(tokens);
           return res.json({ status: 'ok', ...tokens });
         }
         await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: row.buyerId } });
@@ -2221,6 +2232,7 @@ export class StorefrontController {
         data: { consumedAt: new Date() }
       });
       const tokens = await issueBuyerTokens(row.buyer);
+      if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Refresh failed.' });
@@ -2386,37 +2398,83 @@ export class StorefrontController {
     }
   }
 
-  /** Soft-delete buyer account (no deletedAt — deactivate + clear credentials). */
+  /** Schedule account closure. Credentials stay until deletionEffectiveAt (30 days). */
   static async deleteMe(req: StorefrontRequest, res: Response) {
     try {
+      const confirm = String(req.body?.confirm || '').trim();
+      if (confirm !== 'DELETE') {
+        return res.status(400).json({
+          error: 'Type DELETE to confirm.',
+          errorKey: 'settings_delete_type_mismatch',
+        });
+      }
       const current = await (prisma as any).buyer.findUnique({
         where: { id: req.buyer!.id }
       });
       if (!current || !current.isActive) {
         return res.status(401).json({ error: 'Buyer not found.', errorKey: 'err_buyer_not_found' });
       }
-      const orgKey = 'buyers';
-      await unlinkPublicUpload(current.avatarUrl, orgKey);
+      const openOrders = await (prisma as any).order.count({
+        where: {
+          buyerId: current.id,
+          status: { notIn: ['DELIVERED', 'CANCELLED', 'RETURNED', 'FAILED'] },
+        },
+      });
+      if (openOrders > 0) {
+        return res.status(409).json({
+          error: 'Finish open orders before closing the account.',
+          errorKey: 'err_open_orders',
+        });
+      }
+      const requestedAt = new Date();
+      const effectiveAt = new Date(requestedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
       await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: current.id } });
-      await (prisma as any).buyerDeviceToken.deleteMany({ where: { buyerId: current.id } });
-      await (prisma as any).cartItem.deleteMany({ where: { buyerId: current.id } });
-      await (prisma as any).wishlistItem.deleteMany({ where: { buyerId: current.id } });
       await (prisma as any).buyer.update({
         where: { id: current.id },
         data: {
-          isActive: false,
-          passwordHash: null,
-          mfaSecret: null,
-          mfaEnabled: false,
-          avatarUrl: null,
-          email: null,
-          phone: null,
-          name: 'Deleted'
-        }
+          deletionRequestedAt: requestedAt,
+          deletionEffectiveAt: effectiveAt,
+        },
       });
-      res.json({ status: 'ok', deleted: true });
+      res.json({
+        status: 'scheduled',
+        deletionEffectiveAt: effectiveAt.toISOString(),
+      });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to delete account.' });
+    }
+  }
+
+  /** Cancel a scheduled deletion and issue a normal session. */
+  static async cancelDeletion(req: Request, res: Response) {
+    try {
+      const resumeToken = String(req.body?.resumeToken || '').trim();
+      if (!resumeToken) {
+        return res.status(400).json({ error: 'resumeToken required.', errorKey: 'err_generic' });
+      }
+      let payload: any;
+      try {
+        payload = jwt.verify(resumeToken, ENV.JWT_SECRET);
+      } catch {
+        return res.status(401).json({ error: 'Resume token expired.', errorKey: 'err_unauthorized' });
+      }
+      if (payload?.typ !== 'buyer_deletion_resume' || !payload?.buyerId) {
+        return res.status(401).json({ error: 'Resume token invalid.', errorKey: 'err_unauthorized' });
+      }
+      const buyer = await (prisma as any).buyer.update({
+        where: { id: String(payload.buyerId) },
+        data: { deletionRequestedAt: null, deletionEffectiveAt: null },
+      });
+      if (!buyer?.isActive) {
+        return res.status(403).json({ error: 'Account is disabled.', errorKey: 'err_account_disabled' });
+      }
+      const tokens = await issueBuyerTokens(buyer);
+      if ('deletionPending' in tokens) {
+        return res.status(409).json({ error: 'Deletion is still pending.', errorKey: 'err_generic' });
+      }
+      res.json({ status: 'ok', ...tokens });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message || 'Could not cancel deletion.' });
     }
   }
 

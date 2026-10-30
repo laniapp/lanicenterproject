@@ -9,6 +9,37 @@ import {
 } from '../config/sessionTtl.js';
 import { parseDataLane } from '../services/dataLane.js';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Login/refresh payload when the account is inside the 30-day deletion window. */
+export function deletionPendingPayload(buyer: {
+  id: string;
+  deletionRequestedAt?: Date | string | null;
+  deletionEffectiveAt?: Date | string | null;
+}) {
+  const requested = (buyer as any).deletionRequestedAt;
+  if (!requested) return null;
+  const effective = (buyer as any).deletionEffectiveAt
+    ? new Date((buyer as any).deletionEffectiveAt)
+    : new Date(new Date(requested).getTime() + 30 * DAY_MS);
+  if (effective.getTime() <= Date.now()) {
+    throw Object.assign(new Error('Account deletion is due.'), {
+      status: 403,
+      errorKey: 'err_account_deletion_due',
+    });
+  }
+  const resumeToken = jwt.sign(
+    { typ: 'buyer_deletion_resume', buyerId: buyer.id },
+    ENV.JWT_SECRET,
+    { expiresIn: '30m' }
+  );
+  return {
+    deletionPending: true as const,
+    deletionEffectiveAt: effective.toISOString(),
+    resumeToken,
+  };
+}
+
 export async function issueBuyerTokens(buyer: {
   id: string;
   email?: string | null;
@@ -16,7 +47,11 @@ export async function issueBuyerTokens(buyer: {
   name: string;
   mfaEnabled?: boolean;
   dataLane?: string | null;
+  deletionRequestedAt?: Date | string | null;
+  deletionEffectiveAt?: Date | string | null;
 }) {
+  const pending = deletionPendingPayload(buyer);
+  if (pending) return pending;
   const dataLane = parseDataLane(buyer.dataLane);
   const accessToken = jwt.sign(
     {
@@ -50,4 +85,46 @@ export async function issueBuyerTokens(buyer: {
       dataLane,
     },
   };
+}
+
+/** Finalize accounts whose 30-day window has ended and that have no open order. */
+export async function purgeDueBuyerDeletions(): Promise<number> {
+  const due = await prisma.buyer.findMany({
+    where: {
+      deletionEffectiveAt: { lte: new Date() },
+      isActive: true,
+    },
+    select: { id: true },
+    take: 50,
+  });
+  let n = 0;
+  for (const row of due) {
+    const openOrders = await prisma.order.count({
+      where: {
+        buyerId: row.id,
+        status: { notIn: ['DELIVERED', 'CANCELLED', 'RETURNED', 'FAILED'] },
+      },
+    });
+    if (openOrders > 0) continue;
+    await prisma.buyerRefreshToken.deleteMany({ where: { buyerId: row.id } });
+    await prisma.buyerDeviceToken.deleteMany({ where: { buyerId: row.id } });
+    await prisma.buyer.update({
+      where: { id: row.id },
+      data: {
+        isActive: false,
+        passwordHash: null,
+        mfaSecret: null,
+        mfaEnabled: false,
+        avatarUrl: null,
+        email: null,
+        phone: null,
+        googleSub: null,
+        name: 'Deleted',
+        deletionRequestedAt: null,
+      },
+    });
+    n += 1;
+  }
+  if (n) console.log(`[buyer-delete] finalized ${n}`);
+  return n;
 }
