@@ -2341,6 +2341,7 @@ app.post(
 );
 app.post('/api/storefront/auth/login', authLimiter, StorefrontController.login);
 app.post('/api/storefront/auth/google', authLimiter, StorefrontController.loginWithGoogle);
+app.post('/api/storefront/auth/deletion/cancel', authLimiter, StorefrontController.cancelDeletion);
 app.post('/api/storefront/auth/refresh', authLimiter, StorefrontController.refresh);
 app.post('/api/storefront/auth/logout', storefrontLimiter, authorizeBuyer, StorefrontController.logout);
 app.post('/api/storefront/auth/forgot-password', authLimiter, StorefrontController.forgotPassword);
@@ -2999,6 +3000,9 @@ httpServer.listen(Number(ENV.PORT) || 3000, '0.0.0.0', () => {
   const instance = String(process.env.NODE_APP_INSTANCE ?? '0');
   const isPrimaryWorker = instance === '0';
   if (isPrimaryWorker) {
+    import('./modules/storefrontTokens.js')
+      .then(({ purgeDueBuyerDeletions }) => purgeDueBuyerDeletions())
+      .catch((err) => console.warn('[buyer-delete] purge failed', err?.message || err));
     import('./utils/productVariants.js')
       .then(({ migrateLegacyVariantSkus }) => migrateLegacyVariantSkus())
       .then((n) => {

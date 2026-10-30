@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- **Buyer phone trust:** `area/buyer` `c47b91f` (keyboard sheets, seller label, Google error toast, PFP cache, 30-day delete UI, camera image search + Plus prompt). `area/server` `2ae2946` (deletion grace + migrate `20261030180000`, AI free 8 / Plus 80, image search no longer returns fake top sellers). Not merged to `main` yet.
 - **Full-match tip:** all areas → `main` (this turn). Fast-forward every `area/*` from `main` after pull.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit. Both folders must match.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`.

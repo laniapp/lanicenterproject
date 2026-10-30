@@ -455,6 +455,7 @@ export class MarketplaceController {
         include: {
           variants: {
             select: {
+              sku: true,
               retailPrice: true,
               stock: true,
               stockReserved: true,

@@ -1,13 +1,13 @@
 /**
  * Per-buyer daily AI chat quotas.
- * Free logged-in: AI_CHAT_FREE_DAILY (default 10)
- * Market Plus: AI_CHAT_PLUS_DAILY (default 100)
+ * Free logged-in: AI_CHAT_FREE_DAILY (default 8)
+ * Market Plus: AI_CHAT_PLUS_DAILY (default 80)
  * Guest: AI_CHAT_GUEST_DAILY (default 0)
  */
 import crypto from 'crypto';
 import { ENV } from '../config/env.js';
 import { prisma } from '../db.js';
-import { hasBuyerMarketPlus } from './entitlements.js';
+import { buyerMembershipTier } from './promotions.js';
 import { baghdadDay } from './dailyAbuseService.js';
 
 const ACTION = 'ai_chat';
@@ -24,11 +24,15 @@ export function aiChatGuestDaily(): number {
 }
 
 export function aiChatFreeDaily(): number {
-  return envInt('AI_CHAT_FREE_DAILY', 10);
+  return envInt('AI_CHAT_FREE_DAILY', 8);
 }
 
 export function aiChatPlusDaily(): number {
-  return envInt('AI_CHAT_PLUS_DAILY', 100);
+  return envInt('AI_CHAT_PLUS_DAILY', 80);
+}
+
+export function aiChatProDaily(): number {
+  return envInt('AI_CHAT_PRO_DAILY', 200);
 }
 
 function hashBuyer(buyerId: string): string {
@@ -87,8 +91,10 @@ export async function getAiChatQuota(
     const limit = aiChatGuestDaily();
     return { plusActive: false, limit, used: 0, remaining: limit, day };
   }
-  const plusActive = await hasBuyerMarketPlus(buyerId);
-  const limit = plusActive ? aiChatPlusDaily() : aiChatFreeDaily();
+  const tier = await buyerMembershipTier(buyerId);
+  const plusActive = tier != null;
+  const limit =
+    tier === 'PRO' ? aiChatProDaily() : plusActive ? aiChatPlusDaily() : aiChatFreeDaily();
   const used = await readCount(day, hashBuyer(buyerId));
   const remaining = Math.max(0, limit - used);
   return { plusActive, limit, used, remaining, day };
@@ -105,8 +111,10 @@ export async function consumeAiChatQuota(buyerId: string | null | undefined): Pr
     });
   }
   const day = baghdadDay();
-  const plusActive = await hasBuyerMarketPlus(buyerId);
-  const limit = plusActive ? aiChatPlusDaily() : aiChatFreeDaily();
+  const tier = await buyerMembershipTier(buyerId);
+  const plusActive = tier != null;
+  const limit =
+    tier === 'PRO' ? aiChatProDaily() : plusActive ? aiChatPlusDaily() : aiChatFreeDaily();
   if (limit <= 0) {
     throw Object.assign(new Error('AI chat quota exceeded'), {
       status: 429,

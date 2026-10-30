@@ -220,10 +220,12 @@ export const ENV = {
   SEARCH_AI_EXPAND: String(process.env.SEARCH_AI_EXPAND ?? '0').trim(),
   /** Guest AI chat messages per Baghdad day (default 0). */
   AI_CHAT_GUEST_DAILY: String(process.env.AI_CHAT_GUEST_DAILY ?? '0').trim(),
-  /** Free logged-in buyer AI chat messages per day (default 10). */
-  AI_CHAT_FREE_DAILY: String(process.env.AI_CHAT_FREE_DAILY ?? '10').trim(),
-  /** Market Plus AI chat messages per day (default 100). */
-  AI_CHAT_PLUS_DAILY: String(process.env.AI_CHAT_PLUS_DAILY ?? '100').trim(),
+  /** Free logged-in buyer AI chat messages per day (default 8). */
+  AI_CHAT_FREE_DAILY: String(process.env.AI_CHAT_FREE_DAILY ?? '8').trim(),
+  /** Market Plus AI chat messages per day (default 80). */
+  AI_CHAT_PLUS_DAILY: String(process.env.AI_CHAT_PLUS_DAILY ?? '80').trim(),
+  /** Pro AI chat messages per day (default 200). */
+  AI_CHAT_PRO_DAILY: String(process.env.AI_CHAT_PRO_DAILY ?? '200').trim(),
   /** Plus-only Gemini dialect normalize before classical search (default 0). */
   SEARCH_DIALECT_NORMALIZE: String(process.env.SEARCH_DIALECT_NORMALIZE ?? '0').trim(),
   /**

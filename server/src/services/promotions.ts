@@ -30,9 +30,10 @@ export type MarketPlusPlan = {
 
 /** Default 30/90/365-day plans; plus_30 mirrors legacy platform:marketPlusPriceIqd/-Days. */
 const DEFAULT_MARKET_PLUS_PLANS: MarketPlusPlan[] = [
-  { id: 'plus_30', days: 30, priceIqd: 15000, labelEn: '30 days', labelCkb: '٣٠ ڕۆژ', labelAr: '30 يومًا' },
-  { id: 'plus_90', days: 90, priceIqd: 40000, labelEn: '90 days', labelCkb: '٩٠ ڕۆژ', labelAr: '90 يومًا' },
-  { id: 'plus_365', days: 365, priceIqd: 120000, labelEn: '365 days', labelCkb: '٣٦٥ ڕۆژ', labelAr: '365 يومًا' }
+  { id: 'plus_30', days: 30, priceIqd: 15000, labelEn: 'Plus · 30 days', labelCkb: 'پڵەس · ٣٠ ڕۆژ', labelAr: 'بلس · 30 يومًا' },
+  { id: 'plus_90', days: 90, priceIqd: 40000, labelEn: 'Plus · 90 days', labelCkb: 'پڵەس · ٩٠ ڕۆژ', labelAr: 'بلس · 90 يومًا' },
+  { id: 'plus_365', days: 365, priceIqd: 120000, labelEn: 'Plus · 365 days', labelCkb: 'پڵەس · ٣٦٥ ڕۆژ', labelAr: 'بلس · 365 يومًا' },
+  { id: 'pro_30', days: 30, priceIqd: 35000, labelEn: 'Pro · 30 days', labelCkb: 'پرۆ · ٣٠ ڕۆژ', labelAr: 'برو · 30 يومًا' }
 ];
 
 /** Benefit i18n keys the client resolves as `market_plus_benefit_<key>`. */
@@ -877,13 +878,26 @@ export async function earlyDealProductIds(windowMs = 24 * 3600_000): Promise<Set
   return ids;
 }
 
-export async function activeBuyerPlus(buyerId: string | null | undefined): Promise<boolean> {
-  if (!buyerId) return false;
+export async function buyerMembershipTier(
+  buyerId: string | null | undefined
+): Promise<'PRO' | 'PLUS' | null> {
+  if (!buyerId) return null;
   const now = new Date();
   const row = await (prisma as any).buyerMembership.findFirst({
-    where: { buyerId, plan: 'PLUS', isActive: true, endsAt: { gte: now } }
+    where: {
+      buyerId,
+      plan: { in: ['PRO', 'PLUS'] },
+      isActive: true,
+      endsAt: { gte: now },
+    },
+    orderBy: { endsAt: 'desc' },
   });
-  return Boolean(row);
+  if (!row) return null;
+  return String(row.plan || '').toUpperCase() === 'PRO' ? 'PRO' : 'PLUS';
+}
+
+export async function activeBuyerPlus(buyerId: string | null | undefined): Promise<boolean> {
+  return (await buyerMembershipTier(buyerId)) != null;
 }
 
 /** Resolve a plan by id from the current catalog, falling back to the first plan. */
@@ -898,6 +912,7 @@ export async function activateMarketPlus(opts: {
   buyerId: string;
   amountIqd?: number;
   days?: number;
+  plan?: 'PLUS' | 'PRO';
 }): Promise<any> {
   const catalog = await getMonetizationCatalog();
   const days = Math.max(1, opts.days ?? catalog.marketPlus.days ?? 30);
@@ -919,6 +934,7 @@ export async function activateMarketPlus(opts: {
       where: { id: existing.id },
       data: {
         endsAt,
+        plan: opts.plan === 'PRO' ? 'PRO' : existing.plan,
         amountIqd: Number(existing.amountIqd || 0) + amountIqd,
         isActive: true
       }
@@ -935,7 +951,7 @@ export async function activateMarketPlus(opts: {
     data: {
       id: randomUUID(),
       buyerId: opts.buyerId,
-      plan: 'PLUS',
+      plan: opts.plan === 'PRO' ? 'PRO' : 'PLUS',
       startsAt,
       endsAt,
       amountIqd,
@@ -966,7 +982,8 @@ export async function markMembershipPaid(
   const membership = await activateMarketPlus({
     buyerId: purchase.buyerId,
     amountIqd: purchase.amountIqd,
-    days: purchase.planDays
+    days: purchase.planDays,
+    plan: String(purchase.planId || '').startsWith('pro') ? 'PRO' : 'PLUS',
   });
 
   await (prisma as any).membershipPurchase.update({

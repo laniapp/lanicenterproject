@@ -197,7 +197,8 @@ export class PromotionsController {
         const membership = await activateMarketPlus({
           buyerId,
           amountIqd: plan.priceIqd,
-          days: plan.days
+          days: plan.days,
+          plan: String(plan.id).startsWith('pro') ? 'PRO' : 'PLUS',
         });
         const updated = await (prisma as any).membershipPurchase.update({
           where: { id: purchase.id },

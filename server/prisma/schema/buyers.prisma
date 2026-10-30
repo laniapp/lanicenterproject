@@ -16,6 +16,9 @@ model Buyer {
   mfaSecret     String?
   mfaEnabled    Boolean             @default(false)
   isActive      Boolean             @default(true)
+  /// Set when the buyer asks to close the account. Hard wipe waits until [deletionEffectiveAt].
+  deletionRequestedAt DateTime?
+  deletionEffectiveAt DateTime?
   /// PUBLIC vs TEST isolation — guest storefront is PUBLIC only.
   dataLane      DataLane            @default(PUBLIC)
   createdAt     DateTime            @default(now())
