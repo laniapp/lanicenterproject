@@ -36,7 +36,13 @@ class ApiConstants {
   }
 
   static String get baseUrl {
-    final fromEnv = (dotenv.env['API_BASE'] ?? '').trim().replaceAll(
+    // Debug override: flutter run --dart-define=API_BASE=https://api.lanicenter.com
+    const fromDefine = String.fromEnvironment('API_BASE');
+    final fromEnv = (fromDefine.isNotEmpty
+            ? fromDefine
+            : (dotenv.env['API_BASE'] ?? ''))
+        .trim()
+        .replaceAll(
       RegExp(r'/$'),
       '',
     );

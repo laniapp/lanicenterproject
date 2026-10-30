@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lanicenter_admin/core/qa/qa_smoke_launch.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
@@ -19,10 +20,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _go());
   }
 
+  String _homePath() {
+    const startPath = String.fromEnvironment('START_PATH');
+    if (startPath.startsWith('/')) return startPath;
+    return QaSmokeLaunch.takePendingRoute() ?? '/';
+  }
+
   void _go() {
     final status = ref.read(authProvider).status;
     if (status == AuthStatus.authenticated) {
-      context.go('/');
+      context.go(_homePath());
     } else if (status == AuthStatus.unauthenticated) {
       context.go('/login');
     }
@@ -32,7 +39,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     ref.listen(authProvider, (_, next) {
       if (next.status == AuthStatus.authenticated) {
-        context.go('/');
+        context.go(_homePath());
       } else if (next.status == AuthStatus.unauthenticated) {
         context.go('/login');
       }

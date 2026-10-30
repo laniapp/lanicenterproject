@@ -42,40 +42,38 @@ class SystemPulse extends StatelessWidget {
     }
 
     Widget chip(String label, String value) {
-      return Expanded(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: LaniOcean.fieldFill,
-            borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    color: LaniTokens.muted,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
-                  ),
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: LaniOcean.fieldFill,
+          borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: LaniTokens.muted,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );
@@ -145,6 +143,8 @@ class SystemPulse extends StatelessWidget {
               ];
               if (c.maxWidth < 520) {
                 return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var i = 0; i < chips.length; i++) ...[
                       if (i > 0) const SizedBox(height: 8),
@@ -156,11 +156,11 @@ class SystemPulse extends StatelessWidget {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  chips[0],
+                  Expanded(child: chips[0]),
                   const SizedBox(width: 8),
-                  chips[1],
+                  Expanded(child: chips[1]),
                   const SizedBox(width: 8),
-                  chips[2],
+                  Expanded(child: chips[2]),
                 ],
               );
             },
