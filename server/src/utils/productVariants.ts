@@ -580,6 +580,28 @@ export const replaceProductVariants = async (
 export const variantAvailableStock = (v: any): number =>
   Math.max(0, (Number(v?.stock || 0) || 0) - (Number(v?.stockReserved || 0) || 0));
 
+/**
+ * Mode A (trackInventory=true, STOCK): enforce numeric qty.
+ * Mode B (trackInventory=false) or DROPSHIP: status-only — ignore qty.
+ */
+export const productTracksInventory = (p: any): boolean => {
+  if (!p) return true;
+  if (String(p.fulfillmentMode || '').toUpperCase() === 'DROPSHIP') return false;
+  if (p.trackInventory === false || p.trackInventory === 'false') return false;
+  return true;
+};
+
+/** Sellable for buyers: status + (qty when tracking). */
+export const productIsInStock = (p: any, stockTotal?: number): boolean => {
+  if (p?.isAvailable === false) return false;
+  if (!productTracksInventory(p)) return true;
+  const total =
+    stockTotal != null
+      ? Math.max(0, Number(stockTotal) || 0)
+      : Math.max(0, Number(aggregateFromVariants(p?.variants || [], p).stock) || 0);
+  return total > 0;
+};
+
 /** Color / size / human title — not a leftover default SKU row. */
 export const variantHasShopperIdentity = (v: any): boolean => {
   const attrs = v?.attributes && typeof v.attributes === 'object' ? v.attributes : {};

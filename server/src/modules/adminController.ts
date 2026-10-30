@@ -769,6 +769,7 @@ const mapAdminProduct = (p: any) => {
     categoryId: p.categoryId || null,
     attributes: mapProductAttributeValues(p.attributeValues),
     fulfillmentMode: p.fulfillmentMode || 'STOCK',
+    trackInventory: p.trackInventory !== false,
     sourceStore: p.sourceStore || null,
     sourceUrl: p.sourceUrl || null,
     sourceExternalId: p.sourceExternalId || null,
@@ -1377,6 +1378,7 @@ export class AdminController {
         attributeOptions: attributeOptionsBody,
         variants: variantsBody,
         isAvailable,
+        trackInventory,
         stock,
         stockSuly,
         videoUrl,
@@ -1407,6 +1409,8 @@ export class AdminController {
       const galleryInputs = normalizeImagesInput(req.body);
       const gallery = await persistEnhancedGallery(galleryInputs, skuStem, sellerId);
       const available = isAvailable === false || isAvailable === 'false' ? false : true;
+      const tracksQty =
+        trackInventory === false || trackInventory === 'false' ? false : true;
       const skipAi = skipAiLocalize === true || skipAiLocalize === 'true';
       const waitAi = req.body?.waitAi === true || req.body?.waitAi === 'true';
       const packedFromBody = packSummaryLocales({
@@ -1542,6 +1546,7 @@ export class AdminController {
             wholesaleMoq: Math.max(1, Number(wholesaleMoq) || legacy.wholesaleMoq || 1),
             dividerMoq: Math.max(1, Number(dividerMoq) || legacy.dividerMoq || 1),
             isAvailable: available,
+            trackInventory: tracksQty,
             image: gallery.primary,
             images: gallery.images,
             videoUrl: String(videoUrl || '').trim() || null,
@@ -1679,6 +1684,7 @@ export class AdminController {
         attributeOptions: attributeOptionsBody,
         variants: variantsBody,
         isAvailable,
+        trackInventory,
         stock,
         stockSuly,
         image,
@@ -1821,6 +1827,10 @@ export class AdminController {
         dividerMoq: Math.max(1, Number(dividerMoq) || legacy.dividerMoq || 1),
         isAvailable: isAvailable === false || isAvailable === 'false' ? false : true
       };
+      if (Object.prototype.hasOwnProperty.call(req.body || {}, 'trackInventory')) {
+        data.trackInventory =
+          trackInventory === false || trackInventory === 'false' ? false : true;
+      }
       if (colorOptions) {
         data.colorOptions = colorOptions.length ? colorOptions : null;
         data.colors = colors || legacyColorsFromOptions(colorOptions);
