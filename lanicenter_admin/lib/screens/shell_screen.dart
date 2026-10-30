@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +6,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/models/platform_operator.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_dock.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/app_update_gate.dart';
 
@@ -374,7 +373,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
             leading: Icon(
               item.icon,
               size: 22,
-              color: selected ? LaniStaff.primary : LaniOcean.muted,
+              color: selected ? LaniStaff.primary : colors.mutedForeground,
             ),
             title: _label(strings, item),
             trailing: selected
@@ -396,7 +395,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     flushDrawerSection();
 
     final drawer = Drawer(
-      backgroundColor: LaniOcean.canvas,
+      backgroundColor: colors.background,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -418,8 +417,8 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                       children: [
                         Text(
                           strings.tr('app_name'),
-                          style: const TextStyle(
-                            color: LaniOcean.ink,
+                          style: TextStyle(
+                            color: colors.foreground,
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
@@ -451,10 +450,10 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                 children: [
                   if (user != null)
                     LaniTgCell(
-                      leading: const Icon(
+                      leading: Icon(
                         FLucideIcons.badge,
                         size: 22,
-                        color: LaniOcean.muted,
+                        color: colors.mutedForeground,
                       ),
                       title: user.name,
                       subtitle: user.role,
@@ -462,10 +461,10 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                       showDivider: true,
                     ),
                   LaniTgCell(
-                    leading: const Icon(
+                    leading: Icon(
                       FLucideIcons.logOut,
                       size: 22,
-                      color: LaniOcean.danger,
+                      color: colors.destructive,
                     ),
                     title: strings.tr('logout'),
                     destructive: true,
@@ -510,128 +509,46 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           drawer: drawer,
           body: FScaffold(
             childPad: false,
-            footer: LaniImpellerGlassGate.useGlassChrome
-                ? LaniImpellerGlassDock(
-                    selectedIndex: bottomIndex(),
-                    accentColor: colors.primary,
-                    onSelect: (bi) {
-                      LaniMotion.lightHaptic();
-                      if (bi == 3) {
-                        _scaffoldKey.currentState?.openDrawer();
-                        return;
-                      }
-                      final item = tabItem(tabIds[bi]);
-                      if (item != null) goItem(item);
-                    },
-                    tabs: [
-                      LaniGlassDockTab(
-                        label: _label(
-                          strings,
-                          tabItem('dashboard') ??
-                              AdminNavItem(
-                                id: 'dashboard',
-                                path: '/',
-                                icon: FLucideIcons.layoutDashboard,
-                                labelKey: 'dashboard',
-                              ),
+            footer: AdminDock(
+              selectedIndex: bottomIndex(),
+              accentColor: LaniStaff.primary,
+              onSelect: (bi) {
+                LaniMotion.lightHaptic();
+                if (bi == 3) {
+                  _scaffoldKey.currentState?.openDrawer();
+                  return;
+                }
+                final item = tabItem(tabIds[bi]);
+                if (item != null) goItem(item);
+              },
+              tabs: [
+                AdminDockTab(
+                  icon: FLucideIcons.layoutDashboard,
+                  label: _label(
+                    strings,
+                    tabItem('dashboard') ??
+                        const AdminNavItem(
+                          id: 'dashboard',
+                          path: '/',
+                          icon: FLucideIcons.layoutDashboard,
+                          labelKey: 'dashboard',
                         ),
-                        icon: FLucideIcons.layoutDashboard,
-                      ),
-                      LaniGlassDockTab(
-                        label: strings.tr('orders'),
-                        icon: FLucideIcons.receiptText,
-                      ),
-                      LaniGlassDockTab(
-                        label: strings.tr('supporters'),
-                        icon: FLucideIcons.users,
-                      ),
-                      LaniGlassDockTab(
-                        label: strings.tr('more'),
-                        icon: FLucideIcons.ellipsis,
-                      ),
-                    ],
-                  )
-                : LaniGlassDock(
-                    margin: EdgeInsets.fromLTRB(
-                      14,
-                      0,
-                      14,
-                      math.max(MediaQuery.viewPaddingOf(context).bottom, 8.0) +
-                          10.0,
-                    ),
-                    child: FBottomNavigationBar(
-                      safeAreaBottom: false,
-                      index: bottomIndex(),
-                      onChange: (bi) {
-                        LaniMotion.lightHaptic();
-                        if (bi == 3) {
-                          _scaffoldKey.currentState?.openDrawer();
-                          return;
-                        }
-                        final item = tabItem(tabIds[bi]);
-                        if (item != null) goItem(item);
-                      },
-                      children: [
-                        FBottomNavigationBarItem(
-                          icon: const Icon(FLucideIcons.layoutDashboard),
-                          label: Text(
-                            _label(
-                              strings,
-                              tabItem('dashboard') ??
-                                  AdminNavItem(
-                                    id: 'dashboard',
-                                    path: '/',
-                                    icon: FLucideIcons.layoutDashboard,
-                                    labelKey: 'dashboard',
-                                  ),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        FBottomNavigationBarItem(
-                          icon: const Icon(FLucideIcons.receiptText),
-                          label: Text(
-                            strings.tr('orders'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        FBottomNavigationBarItem(
-                          icon: const Icon(FLucideIcons.store),
-                          label: Text(
-                            strings.tr('supporters'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        FBottomNavigationBarItem(
-                          icon: const Icon(FLucideIcons.ellipsis),
-                          label: Text(
-                            strings.tr('more'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
+                ),
+                AdminDockTab(
+                  icon: FLucideIcons.receiptText,
+                  label: strings.tr('orders'),
+                ),
+                AdminDockTab(
+                  icon: FLucideIcons.users,
+                  label: strings.tr('supporters'),
+                ),
+                AdminDockTab(
+                  icon: FLucideIcons.ellipsis,
+                  label: strings.tr('more'),
+                ),
+              ],
+            ),
             child: LaniTabSlideSwitch(
               index: bottomIndex(),
               child: widget.child,
@@ -648,10 +565,10 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              color: LaniOcean.surface,
+              color: colors.background,
               // `end` faces the content pane in both LTR and RTL.
               border: BorderDirectional(
-                end: BorderSide(color: LaniOcean.line),
+                end: BorderSide(color: colors.border),
               ),
             ),
             child: SizedBox(
@@ -814,8 +731,10 @@ class _RailNavTileState extends State<_RailNavTile> {
     final sel = widget.selected;
     // Rose accent bar + neutral wash — not a full pink tile.
     final bg = sel
-        ? LaniOcean.canvas
-        : (_hover ? LaniOcean.surface2.withValues(alpha: 0.9) : Colors.transparent);
+        ? LaniStaff.primary.withValues(alpha: 0.14)
+        : (_hover
+            ? Theme.of(context).colorScheme.surfaceContainerHighest
+            : Colors.transparent);
     final iconColor = sel ? LaniStaff.primary : widget.muted;
     final textColor = sel ? widget.foreground : widget.muted;
 
