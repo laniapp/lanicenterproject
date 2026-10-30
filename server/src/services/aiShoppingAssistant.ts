@@ -7,7 +7,11 @@ import {
 } from './kurdishDialects.js';
 import { geminiNormalizeDialectQuery } from './geminiDialectNormalize.js';
 import { normalizeKurdishText } from './kurdishNormalize.js';
-import { buildKurdishSystemPrompt } from './kurdishPrompts.js';
+import {
+  buildReplyLanguagePrompt,
+  resolveChatLocale,
+} from './kurdishPrompts.js';
+import { loadAssistantFacts } from './aiAssistantFacts.js';
 
 export type AssistantChatTurn = {
   role: 'user' | 'assistant';
@@ -105,22 +109,18 @@ function compactGlossary(locale: UiLocale): string {
 }
 
 function systemPrompt(locale: UiLocale): string {
-  const kurdish =
-    locale === 'ckb' || locale === 'bad' || locale === 'hac'
-      ? buildKurdishSystemPrompt(locale === 'ckb' ? 'ckb' : 'badini')
-      : '';
   return [
-    kurdish,
-    'Lani Assistant (Iraq/Kurdistan marketplace). Help find products, COD, orders, wallets.',
-    `Reply in ${replyLanguageName(locale)}. Dialect-accurate. Prices IQD.`,
-    'Never invent order IDs/tracking/stock. searchQuery = short catalog keywords only when shopping; else null.',
-    'open_support only for humans; open_plus for Market Plus quota.',
+    buildReplyLanguagePrompt(locale),
+    'You are Lani Assistant for the Iraq/Kurdistan marketplace.',
+    'You can read this buyer only: account, orders, cart, wishlist, addresses, and catalog matches in FACTS.',
+    'Use FACTS for stock, prices, order status, and product ids. If FACTS do not contain it, say you do not have it. Never invent ids, tracking, or prices.',
+    `The reply field must be only in ${replyLanguageName(locale)}.`,
+    'searchQuery = short catalog keywords when they are shopping; otherwise null.',
+    'open_support only for a human. open_plus only for Market Plus or Pro.',
     compactGlossary(locale),
     'JSON only: reply, searchQuery|null, suggestions[<=4], actions[], dialectFamily, subDialect.',
     'actions: open_search|open_product|open_cart|open_orders|open_support|open_wishlist|open_plus.',
-  ]
-    .filter(Boolean)
-    .join('\n');
+  ].join('\n');
 }
 
 function chatDialectNormalizeEnabled(): boolean {
@@ -130,30 +130,24 @@ function chatDialectNormalizeEnabled(): boolean {
   return v === '1' || v === 'true' || v === 'on';
 }
 
-/** Chat defaults to fast (Haiku). Set AI_CHAT_TASK=kurdish for Sonnet. */
+/** Sorani, Badini, and Hawrami always use the Kurdish model. */
 function assistantTaskDialect(locale: UiLocale): {
   taskType: 'fast' | 'kurdish';
   dialect: string;
 } {
-  const forced = String(ENV.AI_CHAT_TASK || 'fast')
-    .trim()
-    .toLowerCase();
   const dialect =
-    locale === 'bad' || locale === 'hac'
-      ? 'badini'
-      : locale === 'ckb'
-        ? 'ckb'
-        : 'ckb';
-  if (forced === 'kurdish' || forced === 'sonnet') {
+    locale === 'bad' || locale === 'hac' ? 'badini' : 'ckb';
+  if (locale === 'ckb' || locale === 'bad' || locale === 'hac') {
     return { taskType: 'kurdish', dialect };
   }
   return { taskType: 'fast', dialect };
 }
 
-function chatMaxTokens(): number {
-  const n = Number(ENV.AI_CHAT_MAX_TOKENS || DEFAULT_CHAT_MAX_TOKENS);
-  if (!Number.isFinite(n) || n < 120) return DEFAULT_CHAT_MAX_TOKENS;
-  return Math.min(800, Math.floor(n));
+function chatMaxTokens(locale: UiLocale): number {
+  const floor = locale === 'ckb' || locale === 'bad' || locale === 'hac' ? 700 : DEFAULT_CHAT_MAX_TOKENS;
+  const n = Number(ENV.AI_CHAT_MAX_TOKENS || floor);
+  if (!Number.isFinite(n) || n < 120) return floor;
+  return Math.min(900, Math.max(floor, Math.floor(n)));
 }
 
 function parseActions(raw: unknown): AssistantAction[] {
@@ -536,15 +530,17 @@ function fallbackReply(locale: UiLocale, userText: string): ModelPayload {
 
 /**
  * Shopping AI chatbot — dialect-aware, classical catalog search.
- * Cheap path: local intents → $0; Haiku chat; Sonnet only if AI_CHAT_TASK=kurdish.
+ * Kurdish replies use the Kurdish model and the Academy laws.
+ * FACTS are this buyer's orders, cart, wishlist, addresses, and catalog matches.
  */
 export async function runShoppingAssistant(opts: {
   message: string;
   history?: unknown;
   locale?: string;
+  buyerId?: string;
 }): Promise<AssistantReply> {
   const started = Date.now();
-  const locale = resolveUiLocale(opts.locale);
+  const uiLocale = resolveUiLocale(opts.locale);
   const message = String(opts.message || '').trim().slice(0, MAX_MSG_LEN);
   if (message.length < 1) {
     throw Object.assign(new Error('Message required'), {
@@ -554,6 +550,7 @@ export async function runShoppingAssistant(opts: {
   }
 
   const history = sanitizeTurns(opts.history);
+  const locale = resolveChatLocale(uiLocale, message);
   const localIntent = history.length === 0 ? detectLocalIntent(message) : null;
   if (localIntent) {
     const payload = localIntentReply(locale, localIntent);
@@ -588,7 +585,10 @@ export async function runShoppingAssistant(opts: {
         searchTokens: expandDialectSearchAliases(message),
         rewrittenQuery: message
       };
-  const replyLocale = normalized?.uiLocale || locale;
+  const replyLocale = resolveChatLocale(normalized?.uiLocale || locale, message);
+  const facts = opts.buyerId
+    ? await loadAssistantFacts(opts.buyerId, message)
+    : { text: '', productIds: [] as string[] };
 
   let modelUsed = false;
   let payload: ModelPayload;
@@ -607,10 +607,10 @@ export async function runShoppingAssistant(opts: {
       const route = assistantTaskDialect(replyLocale);
       payload = await geminiGenerateJson<ModelPayload>({
         system: systemPrompt(replyLocale),
-        prompt: `Conversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message.`,
-        temperature: 0.3,
-        maxTokens: chatMaxTokens(),
-        timeoutMs: 22000,
+        prompt: `FACTS (this buyer and matching catalog only):\n${facts.text || 'none'}\n\nConversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message. Reply only in the required language.`,
+        temperature: 0.2,
+        maxTokens: chatMaxTokens(replyLocale),
+        timeoutMs: 28000,
         taskType: route.taskType,
         dialect: route.dialect
       });
@@ -651,7 +651,8 @@ export async function runShoppingAssistant(opts: {
     .slice(0, 4);
 
   let actions = parseActions(payload.actions);
-  const productIds = catalogNeedle ? await runCatalogSearch(catalogNeedle) : [];
+  const searched = catalogNeedle ? await runCatalogSearch(catalogNeedle) : [];
+  const productIds = [...new Set([...searched, ...facts.productIds])].slice(0, MAX_PRODUCTS);
 
   if (searchQuery && !actions.some((a) => a.type === 'open_search')) {
     actions = [{ type: 'open_search' as const, query: searchQuery }, ...actions];

@@ -4018,7 +4018,8 @@ export class StorefrontController {
       const result = await runShoppingAssistant({
         message: body.message ?? body.q ?? '',
         history: body.history,
-        locale: body.locale || req.headers['accept-language']
+        locale: body.locale || req.headers['accept-language'],
+        buyerId,
       });
 
       // Charge only when the model actually answered.
