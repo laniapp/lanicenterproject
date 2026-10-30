@@ -1,6 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 
+/// Header icon for [AdminPage] — never [FHeaderAction] (no FHeader ancestor).
+class AdminHeaderAction extends StatelessWidget {
+  const AdminHeaderAction({
+    super.key,
+    required this.icon,
+    required this.onPress,
+    this.tooltip,
+  });
+
+  final Widget icon;
+  final VoidCallback? onPress;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final child = LaniSpringTap(
+      enabled: onPress != null,
+      onTap: onPress == null
+          ? null
+          : () {
+              LaniMotion.lightHaptic();
+              onPress!();
+            },
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: IconTheme(
+          data: IconThemeData(
+            size: 22,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          child: icon,
+        ),
+      ),
+    );
+    if (tooltip == null || tooltip!.trim().isEmpty) return child;
+    return Semantics(button: true, label: tooltip, child: child);
+  }
+}
+
 /// Opens the phone shell drawer from nested page chrome.
 class AdminShellScope extends InheritedWidget {
   const AdminShellScope({
