@@ -148,6 +148,8 @@ flowchart TB
 
 **Dropship on Product:** `fulfillmentMode` (`STOCK`|`DROPSHIP`), `sourceStore` (`AMAZON`|`EBAY`|`ALIEXPRESS`|`OTHER`), `sourceUrl`, `sourceExternalId`, `sourceCurrency`, `sourceCostIqd` (private), `dropshipStatus`. **Only platform operators** create/edit DROPSHIP products (`/api/platform/dropship/*`). Seller `/api/products` cannot set dropship fields. Buyer APIs expose mode + store badge only (never cost).
 
+**Inventory mode on Product:** `trackInventory` (default `true`). Mode A (`true`) = numeric qty on variants (`stock` / `stockReserved`); Mode B (`false`) = status toggle only (`isAvailable`) — buyer `inStock` ignores qty; cart/checkout/reserve skip qty caps (same sellable rule as DROPSHIP).
+
 **Admin explore / AI add:** `POST /api/platform/dropship/explore` (local OpenAI-compatible Gemini at `GEMINI_BASE_URL`), `POST /api/platform/dropship/import-ai`, `POST /api/platform/dropship/add-from-url` (scrape → Gemini en/ckb/ar → create). Defaults: `http://localhost:1337/v1`, model `gemini-pro`, key `g4f`. Disable with `GEMINI_ENABLED=0`.
 
 **Catalog translation:** `localizeProductCopy` prefers **local Gemini proxy** when `GEMINI_ENABLED` is on (supplier form translate + product save + dropship). Falls back to free Google Translate gtx. Search remains local-only (no Gemini on shopper search).

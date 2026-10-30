@@ -22,7 +22,9 @@ import {
   publicProductId,
   findProductByPublicRef,
   resolveVariantId,
-  canonicalizeProductSku
+  canonicalizeProductSku,
+  productTracksInventory,
+  productIsInStock
 } from '../utils/productVariants.js';
 import { requestLocale, type AppLocale } from '../utils/requestLocale.js';
 import { sellerPublicNames } from '../utils/sellerPublicName.js';
@@ -281,11 +283,9 @@ const toPublicProduct = (p: any, origin: string, qtyHint?: number, lang: AppLoca
     priceUnit: 'IQD',
     paymentMethods: ['COD'],
     isAvailable: p.isAvailable !== false,
-    inStock:
-      String(p.fulfillmentMode || '').toUpperCase() === 'DROPSHIP'
-        ? p.isAvailable !== false
-        : stockTotal > 0 && p.isAvailable !== false,
-    stockTotal,
+    trackInventory: productTracksInventory(p),
+    inStock: productIsInStock(p, stockTotal),
+    stockTotal: productTracksInventory(p) ? stockTotal : null,
     image: imageUrl,
     images: galleryUrls,
     videoUrl: p.videoUrl ? signMediaAbsoluteUrl(String(p.videoUrl), origin) : null,
@@ -2701,19 +2701,27 @@ export class StorefrontController {
       const variantId = String(variant.id);
 
       if (quantity > 0) {
-        const available =
-          Math.max(0, (Number(variant.stock || 0) || 0) - (Number(variant.stockReserved || 0) || 0));
-        if (variant.isAvailable === false || available <= 0) {
+        if (variant.isAvailable === false || product?.isAvailable === false) {
           return res.status(400).json({
             error: 'Some items are out of stock.',
             errorKey: 'err_out_of_stock'
           });
         }
-        if (quantity > available) {
-          return res.status(400).json({
-            error: 'Not enough stock for this item.',
-            errorKey: 'err_insufficient_stock'
-          });
+        if (productTracksInventory(product)) {
+          const available =
+            Math.max(0, (Number(variant.stock || 0) || 0) - (Number(variant.stockReserved || 0) || 0));
+          if (available <= 0) {
+            return res.status(400).json({
+              error: 'Some items are out of stock.',
+              errorKey: 'err_out_of_stock'
+            });
+          }
+          if (quantity > available) {
+            return res.status(400).json({
+              error: 'Not enough stock for this item.',
+              errorKey: 'err_insufficient_stock'
+            });
+          }
         }
       }
 
@@ -2910,16 +2918,22 @@ export class StorefrontController {
           });
         }
 
-        const isDropship =
-          String(p.fulfillmentMode || '').toUpperCase() === 'DROPSHIP';
-        const avail =
-          Math.max(0, Number(variant.stock || 0) || 0) -
-          Math.max(0, Number(variant.stockReserved || 0) || 0);
-        if (variant.isAvailable === false || (!isDropship && avail < qty)) {
+        if (variant.isAvailable === false || p.isAvailable === false) {
           return res.status(400).json({
             error: `Insufficient stock for ${p.nameCkb || p.nameEn}.`,
             errorKey: 'err_insufficient_stock'
           });
+        }
+        if (productTracksInventory(p)) {
+          const avail =
+            Math.max(0, Number(variant.stock || 0) || 0) -
+            Math.max(0, Number(variant.stockReserved || 0) || 0);
+          if (avail < qty) {
+            return res.status(400).json({
+              error: `Insufficient stock for ${p.nameCkb || p.nameEn}.`,
+              errorKey: 'err_insufficient_stock'
+            });
+          }
         }
 
         const ownerSettings = await loadWalletSettingsMap(ownerId);

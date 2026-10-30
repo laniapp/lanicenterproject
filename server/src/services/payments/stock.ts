@@ -52,6 +52,12 @@ export async function reserveStock(lines: ReserveLine[]) {
       throw new Error('One or more products are unavailable.');
     }
 
+    // Mode B / DROPSHIP: status-only — do not soft-reserve qty.
+    const tracks =
+      String(product.fulfillmentMode || '').toUpperCase() !== 'DROPSHIP' &&
+      product.trackInventory !== false;
+    if (!tracks) continue;
+
     const result = await prisma.$executeRaw`
       UPDATE product_variants
       SET "stockReserved" = "stockReserved" + ${qty}
@@ -83,6 +89,22 @@ export async function finalizeStock(lines: ReserveLine[]) {
     const qty = Math.max(1, Number(line.quantity) || 1);
     const variant = await resolveVariant(line);
     if (!variant) continue;
+    const product = await (prisma as any).product.findUnique({
+      where: { id: variant.productId },
+      select: { trackInventory: true, fulfillmentMode: true }
+    });
+    const tracks =
+      String(product?.fulfillmentMode || '').toUpperCase() !== 'DROPSHIP' &&
+      product?.trackInventory !== false;
+    if (!tracks) {
+      // Still clear any leftover reservation from older Mode A listings.
+      await prisma.$executeRaw`
+        UPDATE product_variants
+        SET "stockReserved" = GREATEST(0, "stockReserved" - ${qty})
+        WHERE id = ${variant.id}
+      `;
+      continue;
+    }
     await prisma.$executeRaw`
       UPDATE product_variants
       SET
