@@ -565,12 +565,5 @@
   "kyc_kind_residence_card_back": "Residence card (back)",
   "kyc_kind_selfie_with_id": "Selfie with ID",
   "kyc_kind_company_incorporation": "Incorporation cert",
-  "kyc_kind_commercial_license": "Commercial license",
-  "create_account": "Create account",
-  "contact_name": "Your name",
-  "business_name": "Shop name",
-  "sell_what": "What you sell",
-  "business_wholesale": "Wholesale",
-  "business_divider": "Divider",
-  "account_request_sent": "We received your account request."
+  "kyc_kind_commercial_license": "Commercial license"
 }
