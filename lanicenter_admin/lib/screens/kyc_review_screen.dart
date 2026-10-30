@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/kyc/kyc_fix_issues.dart';
@@ -8,7 +10,6 @@ import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 final kycFilterProvider = StateProvider.autoDispose<String>(
   (ref) => 'PENDING_REVIEW',
@@ -192,6 +193,17 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     }
   }
 
+  Future<Uint8List?> _fetchDocBytes(String docId) async {
+    try {
+      return await ref.read(platformApiProvider).fetchKycDocumentBytes(
+            sellerId: widget.sellerId,
+            docId: docId,
+          );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _printDossier({required bool share}) async {
     final strings = ref.read(stringsProvider);
     final data = _data;
@@ -200,9 +212,15 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     try {
       ApiErrors.showMessage(context, strings.tr('kyc_dossier_busy'));
       if (share) {
-        await KycSupplierDossierPdf.share(data);
+        await KycSupplierDossierPdf.share(
+          data,
+          fetchDocumentBytes: _fetchDocBytes,
+        );
       } else {
-        await KycSupplierDossierPdf.printOrShare(data);
+        await KycSupplierDossierPdf.printOrShare(
+          data,
+          fetchDocumentBytes: _fetchDocBytes,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -526,29 +544,12 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 6),
-                          if ('${d['signedUrl'] ?? ''}'.isNotEmpty)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: AspectRatio(
-                                aspectRatio: 85.6 / 54,
-                                child: Image.network(
-                                  '${d['signedUrl']}',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => InkWell(
-                                    onTap: () => launchUrl(
-                                      Uri.parse('${d['signedUrl']}'),
-                                    ),
-                                    child: ColoredBox(
-                                      color: const Color(0x11000000),
-                                      child: Center(
-                                        child: Text(
-                                          strings.tr('kyc_open_media'),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                          if ('${d['id'] ?? ''}'.trim().isNotEmpty)
+                            _KycDocThumb(
+                              sellerId: widget.sellerId,
+                              docId: '${d['id']}'.trim(),
+                              kind: '${d['kind'] ?? ''}',
+                              openLabel: strings.tr('kyc_open_media'),
                             ),
                           const SizedBox(height: 14),
                         ],
@@ -700,6 +701,114 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
           ),
           Expanded(child: Text(s, style: const TextStyle(fontSize: 13))),
         ],
+      ),
+    );
+  }
+}
+
+/// Loads KYC media with platform Bearer and shows it in-app only.
+class _KycDocThumb extends ConsumerStatefulWidget {
+  const _KycDocThumb({
+    required this.sellerId,
+    required this.docId,
+    required this.kind,
+    required this.openLabel,
+  });
+
+  final String sellerId;
+  final String docId;
+  final String kind;
+  final String openLabel;
+
+  @override
+  ConsumerState<_KycDocThumb> createState() => _KycDocThumbState();
+}
+
+class _KycDocThumbState extends ConsumerState<_KycDocThumb> {
+  Uint8List? _bytes;
+  Object? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final bytes = await ref.read(platformApiProvider).fetchKycDocumentBytes(
+            sellerId: widget.sellerId,
+            docId: widget.docId,
+          );
+      if (mounted) {
+        setState(() {
+          _bytes = bytes;
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e;
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  void _openFullScreen() {
+    final bytes = _bytes;
+    if (bytes == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: Text(widget.kind),
+          ),
+          body: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 5,
+            child: Center(child: Image.memory(bytes)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: AspectRatio(
+        aspectRatio: 85.6 / 54,
+        child: Material(
+          color: const Color(0x11000000),
+          child: InkWell(
+            onTap: _bytes != null ? _openFullScreen : (_error != null ? _load : null),
+            child: _loading
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                : _bytes != null
+                    ? Image.memory(_bytes!, fit: BoxFit.cover)
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            widget.openLabel,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      ),
+          ),
+        ),
       ),
     );
   }

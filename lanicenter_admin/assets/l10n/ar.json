@@ -534,7 +534,7 @@
   "kyc_dossier_failed": "تعذّر إنشاء ملف PDF",
   "kyc_legal": "موافقات قانونية",
   "kyc_forensic": "سجل الأدلة",
-  "kyc_open_media": "فتح الرابط الموقّع",
+  "kyc_open_media": "عرض المستند",
   "kyc_send_back": "إعادة للإصلاح",
   "kyc_send_back_title": "إعادة التحقق للإصلاح",
   "kyc_send_back_summary": "ملخص للبائع",

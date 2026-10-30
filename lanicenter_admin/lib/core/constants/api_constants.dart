@@ -121,6 +121,8 @@ class ApiConstants {
       '/api/platform/supplier-applications';
   static const String platformKycSellers = '/api/platform/kyc/sellers';
   static String platformKycSeller(String id) => '/api/platform/kyc/sellers/$id';
+  static String platformKycDocumentFile(String sellerId, String docId) =>
+      '/api/platform/kyc/sellers/$sellerId/documents/$docId/file';
   static String platformKycApprove(String id) =>
       '/api/platform/kyc/sellers/$id/approve';
   static String platformKycReject(String id) =>
