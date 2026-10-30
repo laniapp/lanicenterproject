@@ -63,9 +63,9 @@ powershell -ExecutionPolicy Bypass -File server/scripts/verify-diversity-gate.ps
 
 **Ship gate:** `uniqueImageAsins >= 40` (was 11).
 
-## Tailscale SSH (optional, for deploy)
+## SSH for deploy
 
-Authenticate when prompted: visit the URL shown by `ssh adminuser@100.109.172.92`, then:
+Use classic OpenSSH (`ssh lanicenter` / `ssh lanicenter-admin`) — **not** Tailscale SSH checkauth. See [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md) § SSH.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/deploy-server-to-linux.ps1

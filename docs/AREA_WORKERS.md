@@ -11,7 +11,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 
 | Area | Branch | Allowed paths | Owner | Status | Current task | Updated |
 |------|--------|---------------|-------|--------|--------------|---------|
-| Server / API | `area/server` | `server/**` | Shankar Mardan | claimed | Cheap AI cache + Google/API phone login | 2026-10-29 |
+| Server / API | `area/server` | `server/**` | Shankar Mardan | claimed | In-app AI cheaper+quality (local intents, Haiku chat) | 2026-10-30 |
 | Buyer app | `area/buyer` | `lanicenter/**` | Shankar Mardan | claimed | Google Sign-In SHA + API phone login | 2026-10-29 |
 | Supplier app | `area/supplier` | `lanicenter_supplier/**` | `Shankar Mardan` | claimed | Supplier app work | 2026-10-29 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | Shankar Mardan | claimed | KYC A4 supplier dossier PDF | 2026-10-30 |

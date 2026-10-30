@@ -77,6 +77,9 @@ model SellerKycProfile {
   storeLat        Decimal?            @db.Decimal(10, 7)
   storeLng        Decimal?            @db.Decimal(10, 7)
 
+  /// Structured “send back to fix” issues from platform review (cleared on resubmit).
+  fixIssues       Json?
+
   submittedAt     DateTime?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt

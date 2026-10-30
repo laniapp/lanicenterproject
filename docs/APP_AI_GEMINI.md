@@ -21,7 +21,8 @@ It uses:
 | API | `POST /api/storefront/ai-chat` (**requires buyer login**) |
 | Quotas | Guest `0` · Free `AI_CHAT_FREE_DAILY` (10) · Market Plus `AI_CHAT_PLUS_DAILY` (100) |
 | Body | `{ message, locale?, history? }` |
-| Model | Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) |
+| Model | MWAPI 2-tier — chat default **Haiku** (`AI_CHAT_TASK=fast`); Sonnet reserved for product i18n / optional `AI_CHAT_TASK=kurdish` |
+| Cheap path | Local intents (greet/cart/orders/support/wishlist/plus = $0); history ≤4; compact glossary; catalog rank only when `searchQuery` set |
 | Dialects | Understands Kurmanji + Sorani + Southern + Zazaki + Gorani/Hawrami families (see `server/data/kurdish-dialects.json`) |
 | Reply UI locales | `en` `ar` `ckb` `kmr` `bad` `hac` |
 | App | Flutter `/ai` (AuthRequiredGate) — sparkles on Search + Settings |
@@ -81,9 +82,13 @@ After create: copy once into server env, rotate if it ever leaked in chat/git.
 
 | Var | Role |
 |-----|------|
-| `GEMINI_API_KEY` | Server-only Generative Language / AI Studio key |
+| `MWAPI_API_KEY` / `GEMINI_API_KEY` | Server-only gateway key |
 | `GEMINI_ENABLED` | `1` / `0` |
-| `GEMINI_MODEL` | default `gemini-3.5-flash-lite` |
+| `AI_MODEL_FAST` | default `claude-haiku-5-5` (chat JSON) |
+| `AI_MODEL_KURDISH` | default `claude-sonnet-5-5` (product localize) |
+| `AI_CHAT_TASK` | default `fast` — set `kurdish` for Sonnet chat |
+| `AI_CHAT_MAX_TOKENS` | default `420` |
+| `AI_CHAT_DIALECT_NORMALIZE` | default `0` (local lexicon) |
 | `SEARCH_AI_EXPAND` | default `0` |
 | `AI_CHAT_GUEST_DAILY` | default `0` |
 | `AI_CHAT_FREE_DAILY` | default `10` |

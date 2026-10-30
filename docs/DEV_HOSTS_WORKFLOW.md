@@ -99,6 +99,30 @@ git pull --ff-only origin area/server
 # edit server/** only, then PR to main
 ```
 
+### SSH (never Tailscale checkauth)
+
+Use **classic OpenSSH over the Tailscale IP** with the Mac ed25519 key. Do **not** enable Tailscale SSH (`tailscale set --ssh=…`) on `lanicenter` — that mode forces periodic browser login and breaks agent `BatchMode`.
+
+Mac `~/.ssh/config` (required):
+
+```sshconfig
+Host lanicenter lanicenter-api remote-machine
+    HostName 100.109.172.92
+    User root
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
+Host lanicenter-admin
+    HostName 100.109.172.92
+    User adminuser
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+```
+
+Agents / deploys: `ssh lanicenter '…'` or `ssh -i ~/.ssh/id_ed25519 root@100.109.172.92`.
+
+On Linux, keep `RunSSH=false` (`tailscale set --ssh=false --accept-risk=lose-ssh`) and Mac pubkey in `/root/.ssh/authorized_keys` + `/home/adminuser/.ssh/authorized_keys`. `/opt/lanicenter/repo` `origin` must be the **local Forgejo bare**, never GitHub HTTPS.
+
 Do not start `flutter run` for iOS from a Linux agent chat.
 
 ## Release builds (randa-mac, explicit ask)

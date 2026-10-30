@@ -386,7 +386,8 @@ export function scheduleProductLocalization(
   setImmediate(() => {
     void (async () => {
       try {
-        const localized = await localizeProductCopy(input, { force: true });
+        // Skip paid re-translate when all three names already differ (cheap path).
+        const localized = await localizeProductCopy(input, { force: false });
         await update({
           nameEn: localized.nameEn,
           nameCkb: localized.nameCkb,

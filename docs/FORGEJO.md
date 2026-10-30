@@ -18,7 +18,21 @@ Install pack: [`server/deploy/forgejo/`](../server/deploy/forgejo/).
 
 ## Mac SSH config
 
+Classic OpenSSH only (Tailscale = network). **Do not** turn on Tailscale SSH on `lanicenter` — it prompts browser checkauth and breaks unattended deploys.
+
 ```sshconfig
+Host lanicenter lanicenter-api remote-machine
+    HostName 100.109.172.92
+    User root
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
+Host lanicenter-admin
+    HostName 100.109.172.92
+    User adminuser
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
 Host lanicenter-git
     HostName 100.109.172.92
     Port 3042
@@ -27,7 +41,7 @@ Host lanicenter-git
     IdentitiesOnly yes
 ```
 
-Add the same public key under Forgejo → Settings → SSH / GPG Keys (or API).
+Add the same public key to Linux `authorized_keys` (root + adminuser) **and** Forgejo → Settings → SSH / GPG Keys.
 
 ## Remotes
 
