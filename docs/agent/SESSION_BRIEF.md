@@ -7,5 +7,6 @@
 - Primary git: Forgejo `origin`, then `github-backup`.
 - **AI cheap path:** local intents ($0); chat Haiku (`AI_CHAT_TASK=fast`); history 4; no false catalog search; dialect AI off; localize skip when trilingual.
 - **KYC:** platform operator review 403 fixed; send-back `fixIssues`; admin A4 dossier PDF; supplier tappable flagged phone + send-back UX.
+- **Network toast deep-fix (کێشەی تۆڕ):** Dio retry + longer connect timeout; stop mapping cancel/generic `unknown` to `err_network`. `area/supplier` `d4f4dc5` · `area/buyer` `33964e8` · `area/admin` `bddfda6`. Pull those branches on Mac before rebuild.
 - **Google Sign-In:** release-signed APK for phone; debug Firebase SHA-1 `12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6`.
 - Never commit `secrets/` / `key.properties` / `MWAPI_API_KEY`. Never force-push `main`.
