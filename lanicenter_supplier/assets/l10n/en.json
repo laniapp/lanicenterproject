@@ -1056,5 +1056,22 @@
   "kyc_company_scan": "Capture company document",
   "kyc_retry_capture": "Retry capture",
   "kyc_open_verification": "Open verification",
-  "kyc_verified_badge": "Verified"
+  "kyc_verified_badge": "Verified",
+  "kyc_fix_issues_heading": "Fix these items",
+  "kyc_issue_doc_blurry": "Photo is blurry",
+  "kyc_issue_doc_wrong_side": "Wrong side of document",
+  "kyc_issue_doc_expired": "Document expired",
+  "kyc_issue_doc_mismatch_name": "Name does not match profile",
+  "kyc_issue_doc_not_readable": "Text not readable",
+  "kyc_issue_doc_selfie_mismatch": "Selfie does not match ID",
+  "kyc_issue_doc_wrong_type": "Wrong document type",
+  "kyc_issue_doc_unspecified": "Document needs re-upload",
+  "kyc_issue_profile_legal_name": "Legal full name incorrect",
+  "kyc_issue_profile_dob": "Date of birth incorrect",
+  "kyc_issue_profile_national_id": "National ID incorrect",
+  "kyc_issue_profile_phone": "Phone incorrect",
+  "kyc_issue_profile_address": "Address incorrect",
+  "kyc_issue_profile_wallet": "Wallet details incorrect",
+  "kyc_issue_profile_trade_name": "Trade name incorrect",
+  "kyc_issue_profile_store_location": "Store location incorrect"
 }

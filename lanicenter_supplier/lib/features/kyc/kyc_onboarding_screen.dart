@@ -10,6 +10,7 @@ import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_checklist.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_document_capture_screen.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_fix_issues_banner.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_image_quality.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_models.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
@@ -130,6 +131,14 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       } else {
         _uploadedKinds.add(d.kind);
       }
+    }
+    for (final issue in snap.fixIssues.where((i) => i.scope == 'document')) {
+      final kind = issue.target.toUpperCase();
+      final label = ref.read(stringsProvider).tr(issue.l10nKey);
+      final note = (issue.note ?? '').trim();
+      _docRejectReasons[kind] =
+          note.isEmpty ? label : '$label — $note';
+      _uploadedKinds.remove(kind);
     }
     final user = ref.read(authProvider).user;
     final staffPhone = user?.phoneNumber ?? '';
@@ -469,10 +478,11 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     async.whenData(_hydrate);
 
     final snap = async.asData?.value;
-    // REJECTED: show hub until Fix; then wizard.
+    // REJECTED (or DRAFT with open fixIssues): show hub until Fix; then wizard.
     final rejectedHub = snap != null &&
-        snap.verificationStatus == 'REJECTED' &&
-        !_forceWizard;
+        !_forceWizard &&
+        (snap.verificationStatus == 'REJECTED' ||
+            (snap.verificationStatus == 'DRAFT' && snap.hasFixIssues));
     final pendingOrSuspended = snap != null &&
         (snap.isPending || snap.isSuspended) &&
         !_forceWizard;
@@ -500,10 +510,11 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
                   child: KycStatusHub(
                     snap: s,
                     strings: strings,
-                    onFix: s.verificationStatus == 'REJECTED'
+                    onFix: (s.verificationStatus == 'REJECTED' ||
+                            (s.verificationStatus == 'DRAFT' && s.hasFixIssues))
                         ? () => setState(() {
                               _forceWizard = true;
-                              _step = s.firstIncompleteStep(
+                              _step = s.firstFixStep(
                                 localUploaded: _uploadedKinds,
                               );
                             })
@@ -537,11 +548,15 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              if (s.hasFixIssues) ...[
+                KycFixIssuesBanner(issues: s.fixIssues, strings: strings),
+                const SizedBox(height: 12),
+              ],
               KycChecklist(missingKeys: _missing, strings: strings),
               if (_missing.isNotEmpty) const SizedBox(height: 12),
               LaniFadeRise(
                 key: ValueKey('kyc-step-$_step'),
-                child: _stepBody(strings),
+                child: _stepBody(strings, s),
               ),
               if (_retryQueue.isNotEmpty) ...[
                 const SizedBox(height: 10),
@@ -572,7 +587,18 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     );
   }
 
-  Widget _stepBody(AsyncValue<AppStrings> strings) {
+  Map<String, String> _fieldHints(SellerKycSnapshot s) {
+    final map = <String, String>{};
+    for (final issue in s.fixIssues.where((i) => i.scope == 'profile')) {
+      final label = ref.read(stringsProvider).tr(issue.l10nKey);
+      final note = (issue.note ?? '').trim();
+      map[issue.target] = note.isEmpty ? label : '$label — $note';
+    }
+    return map;
+  }
+
+  Widget _stepBody(AsyncValue<AppStrings> strings, SellerKycSnapshot s) {
+    final hints = _fieldHints(s);
     if (_step == 0) {
       return KycStepIdentity(
         strings: strings,
@@ -585,6 +611,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         onWalletRail: (v) => setState(() => _walletRail = v),
         walletNumber: _walletNumber,
         onPickDob: _pickDob,
+        fieldHints: hints,
       );
     }
     if (_step == 1) {
@@ -602,6 +629,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         onScanResidence: _scanResidence,
         onSelfie: _captureSelfie,
         busy: _busy,
+        fieldHints: hints,
       );
     }
     if (_step == 2 && _isCompany) {

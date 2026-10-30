@@ -1,3 +1,26 @@
+class KycFixIssue {
+  const KycFixIssue({
+    required this.code,
+    required this.scope,
+    required this.target,
+    this.note,
+  });
+
+  final String code;
+  final String scope;
+  final String target;
+  final String? note;
+
+  factory KycFixIssue.fromJson(Map<String, dynamic> json) => KycFixIssue(
+        code: '${json['code'] ?? ''}',
+        scope: '${json['scope'] ?? ''}',
+        target: '${json['target'] ?? ''}',
+        note: json['note']?.toString(),
+      );
+
+  String get l10nKey => 'kyc_issue_$code';
+}
+
 class SellerKycSnapshot {
   const SellerKycSnapshot({
     required this.verificationStatus,
@@ -16,6 +39,9 @@ class SellerKycSnapshot {
   final List<SellerKycDoc> documents;
   final String currentTermsVersion;
   final bool termsAccepted;
+
+  List<KycFixIssue> get fixIssues => profile?.fixIssues ?? const [];
+  bool get hasFixIssues => fixIssues.isNotEmpty;
 
   bool get isApproved => verificationStatus == 'APPROVED';
   bool get needsOnboarding =>
@@ -36,6 +62,44 @@ class SellerKycSnapshot {
         for (final d in documents)
           if (d.status != 'REJECTED' && d.status != 'SUPERSEDED') d.kind,
       };
+
+  /// Wizard step for the first open fix issue (0 identity, 1 docs, 2 company/terms).
+  int firstFixStep({required Set<String> localUploaded}) {
+    if (fixIssues.isEmpty) {
+      return firstIncompleteStep(localUploaded: localUploaded);
+    }
+    final company = (profile?.accountType ?? 'INDIVIDUAL') == 'COMPANY';
+    for (final issue in fixIssues) {
+      if (issue.scope == 'document') {
+        final kind = issue.target.toUpperCase();
+        if (kind == 'COMPANY_INCORPORATION' || kind == 'COMMERCIAL_LICENSE') {
+          return company ? 2 : 1;
+        }
+        return 1;
+      }
+      switch (issue.target) {
+        case 'legalFullName':
+        case 'dateOfBirth':
+        case 'phoneE164':
+        case 'walletRail':
+        case 'walletNumber':
+          return 0;
+        case 'nationalIdNumber':
+        case 'governorate':
+        case 'city':
+        case 'district':
+        case 'addressDetail':
+          return 1;
+        case 'tradeName':
+        case 'storeAddress':
+        case 'storeLocation':
+          return company ? 2 : 1;
+        default:
+          break;
+      }
+    }
+    return firstIncompleteStep(localUploaded: localUploaded);
+  }
 
   /// First wizard step index (0-based) that still needs work.
   int firstIncompleteStep({required Set<String> localUploaded}) {
@@ -111,6 +175,7 @@ class SellerKycProfile {
     this.storeAddress,
     this.storeLat,
     this.storeLng,
+    this.fixIssues = const [],
   });
 
   final String accountType;
@@ -129,12 +194,22 @@ class SellerKycProfile {
   final String? storeAddress;
   final double? storeLat;
   final double? storeLng;
+  final List<KycFixIssue> fixIssues;
 
   factory SellerKycProfile.fromJson(Map<String, dynamic> json) {
     double? n(dynamic v) {
       if (v == null) return null;
       return double.tryParse('$v');
     }
+
+    final rawIssues = json['fixIssues'];
+    final issues = rawIssues is List
+        ? rawIssues
+            .whereType<Map>()
+            .map((e) => KycFixIssue.fromJson(Map<String, dynamic>.from(e)))
+            .where((e) => e.code.isNotEmpty && e.target.isNotEmpty)
+            .toList()
+        : const <KycFixIssue>[];
 
     return SellerKycProfile(
       accountType: '${json['accountType'] ?? 'INDIVIDUAL'}',
@@ -153,6 +228,7 @@ class SellerKycProfile {
       storeAddress: json['storeAddress']?.toString(),
       storeLat: n(json['storeLat']),
       storeLng: n(json['storeLng']),
+      fixIssues: issues,
     );
   }
 

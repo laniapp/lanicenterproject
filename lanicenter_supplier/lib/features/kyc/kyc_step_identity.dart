@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_fix_issues_banner.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycStepIdentity extends StatelessWidget {
@@ -16,6 +17,7 @@ class KycStepIdentity extends StatelessWidget {
     required this.onWalletRail,
     required this.walletNumber,
     required this.onPickDob,
+    this.fieldHints = const {},
   });
 
   final AsyncValue<AppStrings> strings;
@@ -28,6 +30,7 @@ class KycStepIdentity extends StatelessWidget {
   final ValueChanged<String> onWalletRail;
   final TextEditingController walletNumber;
   final VoidCallback onPickDob;
+  final Map<String, String> fieldHints;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +68,7 @@ class KycStepIdentity extends StatelessWidget {
               controller: legalName,
               label: strings.tr('kyc_legal_name'),
             ),
+            kycFieldHint(fieldHints['legalFullName']),
             const LaniFieldGap(),
             LaniSpringTap(
               onTap: onPickDob,
@@ -76,6 +80,7 @@ class KycStepIdentity extends StatelessWidget {
                 ),
               ),
             ),
+            kycFieldHint(fieldHints['dateOfBirth']),
             const LaniFieldGap(),
             LaniTextField(
               controller: phone,
@@ -91,6 +96,7 @@ class KycStepIdentity extends StatelessWidget {
                 color: LaniColors.textSecondary,
               ),
             ),
+            kycFieldHint(fieldHints['phoneE164']),
             const LaniFieldGap(),
             Text(
               strings.tr('kyc_wallet_rail'),
@@ -108,12 +114,14 @@ class KycStepIdentity extends StatelessWidget {
                   ),
               ],
             ),
+            kycFieldHint(fieldHints['walletRail'] ?? fieldHints['walletNumber']),
             const LaniFieldGap(),
             LaniTextField(
               controller: walletNumber,
               label: strings.tr('kyc_wallet_number'),
               keyboardType: TextInputType.phone,
             ),
+            kycFieldHint(fieldHints['walletNumber']),
           ],
         ),
       ),

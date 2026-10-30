@@ -1056,5 +1056,22 @@
   "kyc_company_scan": "وێنەگرتنی بەڵگەنامەی کۆمپانیا",
   "kyc_retry_capture": "دووبارە وێنەگرتن",
   "kyc_open_verification": "کردنەوەی پشتڕاستکردنەوە",
-  "kyc_verified_badge": "پشتڕاستکراو"
+  "kyc_verified_badge": "پشتڕاستکراو",
+  "kyc_fix_issues_heading": "ئەوەی دەبێت چاک بکرێت",
+  "kyc_issue_doc_blurry": "وێنە ناڕوونە",
+  "kyc_issue_doc_wrong_side": "لایەکی هەڵەی بەڵگەنامە",
+  "kyc_issue_doc_expired": "بەڵگەنامە بەسەرچووە",
+  "kyc_issue_doc_mismatch_name": "ناو لەگەڵ پرۆفایل ناگونجێت",
+  "kyc_issue_doc_not_readable": "نووسین ناخوێنرێتەوە",
+  "kyc_issue_doc_selfie_mismatch": "سێڵفی لەگەڵ ناسنامە ناگونجێت",
+  "kyc_issue_doc_wrong_type": "جۆری هەڵەی بەڵگەنامە",
+  "kyc_issue_doc_unspecified": "پێویستە بەڵگەنامە دووبارە باربکرێت",
+  "kyc_issue_profile_legal_name": "ناوی یاسایی هەڵەیە",
+  "kyc_issue_profile_dob": "بەرواری لەدایکبوون هەڵەیە",
+  "kyc_issue_profile_national_id": "ژمارەی ناسنامە هەڵەیە",
+  "kyc_issue_profile_phone": "ژمارەی مۆبایل هەڵەیە",
+  "kyc_issue_profile_address": "ناونیشان هەڵەیە",
+  "kyc_issue_profile_wallet": "زانیاری جزدان هەڵەیە",
+  "kyc_issue_profile_trade_name": "ناوی بازرگانی هەڵەیە",
+  "kyc_issue_profile_store_location": "شوێنی دووکان هەڵەیە"
 }

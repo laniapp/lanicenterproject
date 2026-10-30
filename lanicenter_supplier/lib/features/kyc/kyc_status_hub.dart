@@ -100,7 +100,26 @@ class KycStatusHub extends StatelessWidget {
               ),
             ),
           ],
-          if (isRejected && snap.rejectedDocs.isNotEmpty) ...[
+          if (snap.hasFixIssues) ...[
+            const SizedBox(height: 12),
+            Text(
+              strings.tr('kyc_fix_issues_heading'),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            for (final issue in snap.fixIssues)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  _issueLine(issue),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: LaniColors.textSecondary,
+                  ),
+                ),
+              ),
+          ] else if (isRejected && snap.rejectedDocs.isNotEmpty) ...[
             const SizedBox(height: 12),
             for (final d in snap.rejectedDocs)
               Padding(
@@ -117,7 +136,7 @@ class KycStatusHub extends StatelessWidget {
           ],
           if (!compact) ...[
             const SizedBox(height: 16),
-            if (isRejected)
+            if (isRejected || (snap.verificationStatus == 'DRAFT' && snap.hasFixIssues))
               LaniPrimaryButton(
                 label: strings.tr('kyc_fix_cta'),
                 onPress: onFix,
@@ -136,6 +155,13 @@ class KycStatusHub extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _issueLine(KycFixIssue issue) {
+    final label = strings.tr(issue.l10nKey);
+    final note = (issue.note ?? '').trim();
+    if (note.isEmpty) return '• $label';
+    return '• $label — $note';
   }
 
   String _badge(String status) {
