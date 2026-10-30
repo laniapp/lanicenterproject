@@ -22,6 +22,7 @@ class ProductPricesAndItemsEditor extends ConsumerStatefulWidget {
     this.onColorsChanged,
     this.colorOptions = kProductColorOptions,
     this.enabled = true,
+    this.trackInventory = true,
   });
 
   final List<TextEditingController> tierMoq;
@@ -32,6 +33,8 @@ class ProductPricesAndItemsEditor extends ConsumerStatefulWidget {
   final ValueChanged<Set<String>>? onColorsChanged;
   final List<ProductColorOption> colorOptions;
   final bool enabled;
+  /// When false (Mode B), hide per-model numeric stock fields.
+  final bool trackInventory;
 
   @override
   ConsumerState<ProductPricesAndItemsEditor> createState() =>
@@ -84,6 +87,7 @@ class _ProductPricesAndItemsEditorState
             ...widget.colorOptions.map((o) => o.id),
           }.toList(),
           colorOptions: widget.colorOptions,
+          trackInventory: widget.trackInventory,
         ),
       ),
     );
@@ -380,12 +384,14 @@ class _ItemEditorSheet extends ConsumerStatefulWidget {
     required this.productTiers,
     required this.colorChoices,
     required this.colorOptions,
+    this.trackInventory = true,
   });
 
   final ProductVariantItem item;
   final List<MoqPriceTier> productTiers;
   final List<String> colorChoices;
   final List<ProductColorOption> colorOptions;
+  final bool trackInventory;
 
   @override
   ConsumerState<_ItemEditorSheet> createState() => _ItemEditorSheetState();
@@ -480,7 +486,9 @@ class _ItemEditorSheetState extends ConsumerState<_ItemEditorSheet> {
         size: _size.text.trim(),
         description: _description.text.trim(),
         customText: _custom.text.trim(),
-        stock: int.tryParse(_stock.text.trim()) ?? 0,
+        stock: widget.trackInventory
+            ? (int.tryParse(_stock.text.trim()) ?? 0)
+            : 0,
         sku: _sku.text.trim(),
         isAvailable: _available,
         imageUrl: _imageUrl,
@@ -597,12 +605,14 @@ class _ItemEditorSheetState extends ConsumerState<_ItemEditorSheet> {
                     hint: strings.tr('items_price_inherit'),
                   ),
                 ),
-            LaniTextField(
-              controller: _stock,
-              keyboardType: TextInputType.number,
-              label: strings.tr('stock'),
-            ),
-            const SizedBox(height: 8),
+            if (widget.trackInventory) ...[
+              LaniTextField(
+                controller: _stock,
+                keyboardType: TextInputType.number,
+                label: strings.tr('stock'),
+              ),
+              const SizedBox(height: 8),
+            ],
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -628,7 +638,9 @@ class _ItemEditorSheetState extends ConsumerState<_ItemEditorSheet> {
               ],
             ),
             LaniSwitchTile(
-              title: strings.tr('available'),
+              title: widget.trackInventory
+                  ? strings.tr('available')
+                  : strings.tr('stock_status_in_stock'),
               value: _available,
               onChange: (v) => setState(() => _available = v),
             ),

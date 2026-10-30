@@ -220,6 +220,7 @@ class ProductItem {
     this.wholesaleMoq = 1,
     this.costPriceUsd = 0,
     this.isAvailable = true,
+    this.trackInventory = true,
     this.stockSuly = 0,
     this.stockErbil = 0,
     this.summary = '',
@@ -258,6 +259,8 @@ class ProductItem {
   final int wholesaleMoq;
   final double costPriceUsd;
   final bool isAvailable;
+  /// Mode A (`true`) = numeric qty; Mode B (`false`) = status toggle only.
+  final bool trackInventory;
   final int stockSuly;
   final int stockErbil;
   final String summary;
@@ -280,6 +283,10 @@ class ProductItem {
   final String dropshipStatus;
 
   bool get isDropship => fulfillmentMode.toUpperCase() == 'DROPSHIP';
+
+  /// Sellable for list badges / filters (honors Mode A vs Mode B).
+  bool get effectivelyInStock =>
+      isAvailable && (!trackInventory || totalStock > 0);
 
   int get totalStock {
     if (variants.isNotEmpty) {
@@ -388,6 +395,7 @@ class ProductItem {
           : (moq < 1 ? 1 : moq),
       costPriceUsd: _d(json['paidPriceUsd'] ?? json['costPriceUsd'] ?? json['costPrice']),
       isAvailable: json['isAvailable'] != false,
+      trackInventory: json['trackInventory'] != false,
       stockSuly: _i(json['stockSuly'] ?? json['stock']),
       stockErbil: _i(json['stockErbil']),
       summary: summaryFallback,
