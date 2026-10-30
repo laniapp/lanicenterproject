@@ -53,11 +53,27 @@ android {
 
     buildTypes {
         release {
-            // Always require the upload keystore for release — never silent-debug-sign.
+            // Signing applied only when key.properties exists. The hard refuse for
+            // missing keys runs on assemble/bundle *Release* tasks (not at config
+            // time) so `flutter run` debug is not blocked on USB devices.
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}
+
+// Refuse unsigned/debug-signed release artifacts — evaluated only when those tasks run.
+afterEvaluate {
+    tasks.matching {
+        val n = it.name
+        n.startsWith("assemble") && n.contains("Release", ignoreCase = true) ||
+            n.startsWith("bundle") && n.contains("Release", ignoreCase = true)
+    }.configureEach {
+        doFirst {
             check(keystorePropertiesFile.exists()) {
                 "Missing android/key.properties — refuse debug-signed release APKs."
             }
-            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

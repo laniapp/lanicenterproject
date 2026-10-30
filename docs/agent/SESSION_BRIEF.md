@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- **Linux 2026-10-30 Admin KYC:** `area/admin` @ `3679f78` (Forgejo + github-backup). Phone list shows Test Lane Store PENDING_REVIEW. Live API hotpatched so KYC uses `PlatformOperator` (still needs git commit on `area/server`). Admin: SystemPulse flex fix, `API_BASE` dart-define, splash `START_PATH`.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit. Both folders must match.
 - Mac: `/Users/rand/Projects/lanicenterproject` (this chat on `area/buyer` + server). Linux API: `100.109.172.92` `/opt/lanicenter/server`.
 - Primary git: Forgejo `origin`, then `github-backup`.
