@@ -182,29 +182,35 @@ async function localizeViaGemini(
     temperature: 0.2,
     timeoutMs: 20000,
     maxTokens: 550,
+    taskType: 'kurdish',
+    dialect: 'ckb',
     system:
-      'Localize product for Iraq marketplace. Understand Sorani, Kurmanji (Hawar), Badînî, Hawrami, Southern Kurdish, Arabic, English. Output Sorani Arabic-script in nameCkb; Latin Kurmanji aliases in latin/searchAliases.',
+      'Localize product for Iraq marketplace. Understand Sorani, Kurmanji (Hawar), Badînî, Hawrami, Southern Kurdish, Arabic, English. Output native Sorani Arabic-script in nameCkb (Kurdish Academy letters only); Latin Kurmanji aliases in latin/searchAliases. Never use Arabic ك ي ة أ إ ؤ.',
     prompt: `Localize product. Read order: latin-Kurdish→Kurdish→Arabic→English.
 Title: ${String(sourceName).slice(0, 120)}
 Desc: ${String(summarySource).slice(0, 180)}
 {"latin":"","nameCkb":"","nameAr":"","nameEn":"","summaryCkb":"","summaryAr":"","summaryEn":"","searchAliases":""}`
   });
 
+  const { normalizeKurdishText } = await import('./kurdishNormalize.js');
+
   const nameEn =
     String(input.nameEn || '').trim() ||
     String(loc?.nameEn || '').trim() ||
     base.nameEn;
-  const nameCkb =
+  const nameCkb = normalizeKurdishText(
     String(input.nameCkb || '').trim() ||
-    String(loc?.nameCkb || '').trim() ||
-    base.nameCkb;
+      String(loc?.nameCkb || '').trim() ||
+      base.nameCkb
+  );
   const nameAr =
     String(input.nameAr || '').trim() ||
     String(loc?.nameAr || '').trim() ||
     base.nameAr;
   const summaryEn = unpacked.en || String(loc?.summaryEn || '').trim() || base.summaryEn;
-  const summaryCkb =
-    unpacked.ckb || String(loc?.summaryCkb || '').trim() || base.summaryCkb;
+  const summaryCkb = normalizeKurdishText(
+    unpacked.ckb || String(loc?.summaryCkb || '').trim() || base.summaryCkb
+  );
   const summaryAr =
     unpacked.ar || String(loc?.summaryAr || '').trim() || base.summaryAr;
 

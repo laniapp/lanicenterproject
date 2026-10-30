@@ -26,8 +26,8 @@ class GoogleSignInService {
     _initialized = true;
   }
 
-  /// Interactive sign-in; returns the ID token, or `null` if the user cancels.
-  Future<String?> signInIdToken() async {
+  /// Interactive sign-in; returns ID token (+ optional Google photo URL).
+  Future<({String idToken, String? photoUrl})?> signInWithProfile() async {
     if (!isAvailable) {
       throw StateError('Google Sign-In is not configured');
     }
@@ -38,7 +38,11 @@ class GoogleSignInService {
       if (idToken == null || idToken.isEmpty) {
         throw StateError('Google Sign-In returned no ID token');
       }
-      return idToken;
+      final photo = account.photoUrl?.trim();
+      return (
+        idToken: idToken,
+        photoUrl: (photo != null && photo.isNotEmpty) ? photo : null,
+      );
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled ||
           e.code == GoogleSignInExceptionCode.interrupted ||
@@ -48,7 +52,10 @@ class GoogleSignInService {
       if (e.code == GoogleSignInExceptionCode.clientConfigurationError ||
           e.code == GoogleSignInExceptionCode.providerConfigurationError) {
         throw StateError(
-          'Google Sign-In is misconfigured on this build (SHA / OAuth client).',
+          'Google Sign-In misconfigured: add this Mac debug SHA-1 '
+          '12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
+          'to Firebase Android app com.lanicenter.app, then refresh google-services.json. '
+          'Play Store builds use a different SHA.',
         );
       }
       final detail = (e.description ?? e.toString()).toLowerCase();
@@ -56,11 +63,19 @@ class GoogleSignInService {
           detail.contains('developer_error') ||
           detail.contains('api_exception: 10')) {
         throw StateError(
-          'Google Sign-In is misconfigured on this build (SHA / OAuth client).',
+          'Google Sign-In error 10: Firebase is missing this build SHA-1. '
+          'Debug: 12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
+          '(com.lanicenter.app). Or install the Play Store APK.',
         );
       }
       rethrow;
     }
+  }
+
+  /// Interactive sign-in; returns the ID token, or `null` if the user cancels.
+  Future<String?> signInIdToken() async {
+    final result = await signInWithProfile();
+    return result?.idToken;
   }
 
   Future<void> signOut() async {

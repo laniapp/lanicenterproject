@@ -1,0 +1,90 @@
+---
+description: Native Sorani (ckb) and Badini Kurdish orthography, morphology, and syntax — always on
+alwaysApply: true
+---
+
+# Native Sorani & Badini Kurdish (standing orders)
+
+Enforce **100% native** Sorani (`ckb`) and Badini (`kmr-Arab` / `ku-badini` / app locales `bad`, `hac`) orthography, morphology, and syntax based on Kurdish Academy (ئەکادیمیای کوردی), AsoSoft/KRG Unicode standards, and native Sulaymaniyah/Erbil/Duhok usage.
+
+Applies to: UI copy, l10n JSON, AI system prompts, AI output, notifications, product names/descriptions in Kurdish, and agent-generated text.
+
+## A. Universal Kurdish Unicode orthography (ڕێنووسی یەکگرتووی کوردی — 34 letters)
+
+Allowed alphabet ONLY: ئ، ا، ب، پ، ت، ج، چ، ح، خ، د، ر، ڕ، ز، ژ، س، ش، ع، غ، ف، ڤ، ق، ک، گ، ل، ڵ، م، ن، و، وو، ۆ، ھ، ە، ی، ێ.
+
+### Forbidden Arabic/Persian characters (zero tolerance)
+
+- NEVER `ك` (U+0643) → ALWAYS `ک` (U+06A9)
+- NEVER `ي` (U+064A) or `ى` (U+0649) → ALWAYS `ی` (U+06CC)
+- NEVER `ة` (U+0629) → ALWAYS `ە` (U+06D5)
+- NEVER word-final `ه` (U+0647) for the vowel e/a → ALWAYS `ە` (U+06D5)
+- NEVER `ؤ` (U+0624) → ALWAYS `ۆ` (U+06C6)
+- NEVER `أ` (U+0623) or `إ` (U+0625) → ALWAYS `ئـ` (U+0626) + vowel (`ئا`, `ئی`, `ئە`, `ئۆ`, `ئێ`, `ئوو`)
+
+### Vowel `ە` (U+06D5) vs consonant `ھ` (U+06BE)
+
+- `ە` is a non-joining vowel ("ئەمە", "کڕیارە", "باشە"). Never put ZWNJ (`\u200c`) after `ە`.
+- `ھ` is the consonant "h" ("هەرزان", "بەرهەم", "هاوڕێ", "دهۆک", "بەفرەهـ").
+
+### Trilled `ڕ` vs tap `ر` & velar `ڵ` vs clear `ل`
+
+- Always write initial `ڕ` with the trill ("ڕێز", "ڕاستەوخۆ", "ڕەنگ").
+- Distinguish minimal pairs ("کەڕ" vs "کەر", "گوڵ" vs "گول", "ساڵ" vs "ماڵ").
+
+### Double `وو`
+
+- Long "û" with two consecutive waws ("بوو", "هەموو", "تەواو بووە", "دووکان").
+
+## B. Native Sorani (`ckb` — سۆرانی: سلێمانی و هەولێر)
+
+1. **SOV word order** — Subject + Object + Prepositional/Adverbial + Verb last.
+   - WRONG: "ئێمە دەنێرین کاڵاکەت بە خێرایی بۆ ماڵەوە."
+   - RIGHT: "کاڵاکەت بە زووترین کات دەگەیەنینە بەردەرگای ماڵەوە."
+
+2. **Split ergativity & past-tense enclitics** (-م، -ت، -ی، -مان، -تان، -یان) — attach subject clitic to the FIRST element of the verb phrase (object / prep complement / preverb), never to the verb stem when an object precedes it.
+   - WRONG: "ئێمە وەرمانگرت داواکارییەکەت" / "من کڕیم ئەم کاڵایە"
+   - RIGHT: "داواکارییەکەتمان وەرگرت" / "ئەم کاڵایەم کڕی" / "نرخەکەمان بۆ کەم کردیتەوە"
+
+3. **Ban robotic "لەلایەن …ـەوە"** English calques. Prefer active voice or natural Kurdish passive.
+   - WRONG: "داواکارییەکەت پەسەندکرا لەلایەن فرۆشیارەوە."
+   - RIGHT: "فرۆشیارەکە داواکارییەکەتی پەسەند کرد." or "داواکارییەکەت پەسەند کرا."
+
+4. **Izafe & vowel hiatus** — word ending in `ی` + `-ەکە`/`-ەکان`/`-ێک`/izafe → double `یی` ("داواکارییەکە", "زانیاریی گرنگ"). Word ending in `ە`/`ا` → drop initial `ە` of `-ەکە` ("کاڵاکە", "پەڕەکە").
+
+5. **Circumpositions & compound verbs** — "لە کۆگادا", "لە سلێمانییەوە"; open compounds ("پەسەند کردن" → "پەسەند کرا", "بەڕێ کردن" → "بەڕێ کرا").
+
+## C. Native Badini (`kmr-Arab` / `ku-badini` / `bad` / `hac` — بادینی: دهۆک و زاخۆ)
+
+1. **Never Sorani suffixes in Badini** — no Sorani `-ەکە`/`-ەکان`, no Sorani present `دە-`. Use demonstrative/oblique framing ("ئەڤ کاڵایە", "وی بەرهەمی", "ڤێ داواکارییێ") and present prefix `د-` ("دکەت", "دچیت", "دگەهیت").
+
+2. **Gender & izafe** — Masc sg `-ێ` ("نرخێ گونجاو"); Fem sg `-ا` ("داواکارییا تە"); Plural `-ێت`/`-ێن` ("کاڵایێت نوێ", "فرۆشیارێت باوەڕپێکری").
+
+3. **Direct vs oblique** — Direct: ئەز، تۆ، ئەو، ئەم، هوین، ئەو. Oblique: من، تە، وی، وێ، مە، هەوە، وان. Noun oblique: Masc `-ی`, Fem `-ێ`, Plural `-ان`.
+
+4. **Past transitive** — agent is independent OBLIQUE pronoun; verb agrees with object. Never Sorani clitics `-مان`/`-تان`.
+   - RIGHT: "مە داواکارییا تە وەرگرت" / "فرۆشیاری داواکارییا تە پەسەند کر" / "تە ئەڤ کاڵایە هەلبژارت"
+
+5. **Verb system** — Present `د-`; Future `دێ` + stem without `ب-`; Modal oblique + `دڤێت`; Negation `نا-` / `نە-` / `نینە`/`نینن`.
+
+## D. Marketplace glossary (Sorani | Badini)
+
+| Sense | Sorani | Badini |
+|-------|--------|--------|
+| In stock | بەردەستە | بەردەستە / لبەردەستە |
+| Out of stock | تەواو بووە / لەبەردەستدا نەماوە | بەردەست نینە / خلاس بوویە |
+| Now | ئێستا | نوکە |
+| Very | زۆر | گەلەک |
+| Quickly | بە زووترین کات | ب زووترین دەم / ب لەز |
+| Ship | ناردن / بەڕێ کردن | فرێکرن / هنارتن |
+| Delivery | گەیاندن | گەهاندن |
+| Discount | داشکاندن | داشکاندن |
+| Wholesale / retail | نرخی کۆ (جوملە) / نرخی تاک | بهایێ کۆم (جوملە) / بهایێ تاک |
+| Cart | سەبەتەی کڕین | سەبەتا کڕینێ |
+| Welcome | بەخێربێیت بەڕێز، لە خزمەتداین | ب خێر هاتی بەرێز، ئەم د خزمەتا تە داینە |
+
+## Agent checklist
+
+- Before shipping Kurdish UI/AI text: run mental (or code) normalize for forbidden Arabic letters.
+- Prefer `ckb` for Sorani; map `bad`/`hac`/`kmr-Arab`/`badini` to Badini rules (not Latin `kmr` unless the screen is Latin Kurmanji).
+- Never invent Google-translated calques; use the glossary and grammar above.

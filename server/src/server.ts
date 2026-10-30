@@ -25,7 +25,12 @@ import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
 import { PlatformOpsController } from './modules/platformOpsController.js';
-import { StorefrontController, authorizeBuyer, optionalBuyer } from './modules/storefrontController.js';
+import {
+  StorefrontController,
+  authorizeBuyer,
+  optionalBuyer,
+  requireBuyerPhoneVerified,
+} from './modules/storefrontController.js';
 import { FunnelEventsController } from './modules/funnelEventsController.js';
 import { LeadMagnetController } from './modules/leadMagnetController.js';
 import { MarketplaceController } from './modules/marketplaceController.js';
@@ -2344,6 +2349,18 @@ app.get('/api/storefront/auth/me', storefrontLimiter, authorizeBuyer, Storefront
 app.patch('/api/storefront/auth/me', storefrontLimiter, authorizeBuyer, StorefrontController.updateMe);
 app.delete('/api/storefront/auth/me', storefrontLimiter, authorizeBuyer, StorefrontController.deleteMe);
 app.post(
+  '/api/storefront/auth/send-phone-otp',
+  authLimiter,
+  authorizeBuyer,
+  StorefrontController.sendProfilePhoneOtp
+);
+app.post(
+  '/api/storefront/auth/confirm-phone',
+  authLimiter,
+  authorizeBuyer,
+  StorefrontController.confirmProfilePhone
+);
+app.post(
   '/api/storefront/self-update-link',
   storefrontLimiter,
   optionalBuyer,
@@ -2354,7 +2371,13 @@ app.get('/api/storefront/cart', storefrontLimiter, authorizeBuyer, StorefrontCon
 app.put('/api/storefront/cart', storefrontLimiter, authorizeBuyer, StorefrontController.upsertCartItem);
 app.get('/api/storefront/wishlist', storefrontLimiter, authorizeBuyer, StorefrontController.getWishlist);
 app.post('/api/storefront/wishlist/toggle', storefrontLimiter, authorizeBuyer, StorefrontController.toggleWishlist);
-app.post('/api/storefront/checkout', authLimiter, authorizeBuyer, StorefrontController.checkout);
+app.post(
+  '/api/storefront/checkout',
+  authLimiter,
+  authorizeBuyer,
+  requireBuyerPhoneVerified,
+  StorefrontController.checkout
+);
 app.post(
   '/api/storefront/coupons/preview',
   storefrontLimiter,

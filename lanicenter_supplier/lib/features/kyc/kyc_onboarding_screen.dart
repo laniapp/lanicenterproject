@@ -572,7 +572,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     );
   }
 
-  Widget _stepBody(dynamic strings) {
+  Widget _stepBody(AsyncValue<AppStrings> strings) {
     if (_step == 0) {
       return KycStepIdentity(
         strings: strings,

@@ -14,16 +14,6 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localProperties.load(FileInputStream(localPropertiesFile))
-}
-val googleMapsApiKey: String =
-    localProperties.getProperty("GOOGLE_MAPS_API_KEY")
-        ?: System.getenv("GOOGLE_MAPS_API_KEY")
-        ?: ""
-
 android {
     namespace = "com.lanicenter.supplier"
     compileSdk = maxOf(37, flutter.compileSdkVersion)
@@ -45,7 +35,6 @@ android {
         versionCode = flutter.versionCode
         versionName = "${flutter.versionName}+${flutter.versionCode}"
         multiDexEnabled = true
-        manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = googleMapsApiKey
     }
 
     // 16KB page-size ready (Honor / Huawei / Samsung / Pixel / Chinese OEMs).

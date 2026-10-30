@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_doc_thumb.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycStepDocuments extends StatelessWidget {
   const KycStepDocuments({
@@ -22,7 +24,7 @@ class KycStepDocuments extends StatelessWidget {
     required this.busy,
   });
 
-  final dynamic strings;
+  final AsyncValue<AppStrings> strings;
   final TextEditingController nationalId;
   final TextEditingController governorate;
   final TextEditingController city;
@@ -56,19 +58,19 @@ class KycStepDocuments extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           KycDocThumbRow(
-            label: strings.tr('kyc_doc_id_front') as String,
+            label: strings.tr('kyc_doc_id_front'),
             done: uploadedKinds.contains('NATIONAL_ID_FRONT'),
             rejectReason: rejectReasons['NATIONAL_ID_FRONT'],
             previewBytes: previews['NATIONAL_ID_FRONT'],
-            replaceLabel: strings.tr('kyc_replace_photo') as String,
+            replaceLabel: strings.tr('kyc_replace_photo'),
             onCapture: busy ? null : onScanNationalId,
           ),
           KycDocThumbRow(
-            label: strings.tr('kyc_doc_id_back') as String,
+            label: strings.tr('kyc_doc_id_back'),
             done: uploadedKinds.contains('NATIONAL_ID_BACK'),
             rejectReason: rejectReasons['NATIONAL_ID_BACK'],
             previewBytes: previews['NATIONAL_ID_BACK'],
-            replaceLabel: strings.tr('kyc_replace_photo') as String,
+            replaceLabel: strings.tr('kyc_replace_photo'),
             onCapture: busy ? null : onScanNationalId,
           ),
           LaniPrimaryButton(
@@ -77,27 +79,27 @@ class KycStepDocuments extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           KycDocThumbRow(
-            label: strings.tr('kyc_doc_res_front') as String,
+            label: strings.tr('kyc_doc_res_front'),
             done: uploadedKinds.contains('RESIDENCE_CARD_FRONT'),
             rejectReason: rejectReasons['RESIDENCE_CARD_FRONT'],
             previewBytes: previews['RESIDENCE_CARD_FRONT'],
-            replaceLabel: strings.tr('kyc_replace_photo') as String,
+            replaceLabel: strings.tr('kyc_replace_photo'),
             onCapture: busy ? null : onScanResidence,
           ),
           KycDocThumbRow(
-            label: strings.tr('kyc_doc_res_back') as String,
+            label: strings.tr('kyc_doc_res_back'),
             done: uploadedKinds.contains('RESIDENCE_CARD_BACK'),
             rejectReason: rejectReasons['RESIDENCE_CARD_BACK'],
             previewBytes: previews['RESIDENCE_CARD_BACK'],
-            replaceLabel: strings.tr('kyc_replace_photo') as String,
+            replaceLabel: strings.tr('kyc_replace_photo'),
             onCapture: busy ? null : onScanResidence,
           ),
           KycDocThumbRow(
-            label: strings.tr('kyc_doc_selfie') as String,
+            label: strings.tr('kyc_doc_selfie'),
             done: uploadedKinds.contains('SELFIE_WITH_ID'),
             rejectReason: rejectReasons['SELFIE_WITH_ID'],
             previewBytes: previews['SELFIE_WITH_ID'],
-            replaceLabel: strings.tr('kyc_replace_photo') as String,
+            replaceLabel: strings.tr('kyc_replace_photo'),
             onCapture: busy ? null : onSelfie,
           ),
           const LaniFieldGap(),

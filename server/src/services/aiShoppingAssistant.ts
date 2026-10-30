@@ -1,11 +1,14 @@
+import { ENV } from '../config/env.js';
 import { geminiConfigured, geminiGenerateJson } from './geminiClient.js';
 import {
-  dialectTaxonomyPrompt,
+  expandDialectSearchAliases,
   resolveUiLocale,
   shoppingGlossaryPromptBlock,
   type UiLocale
 } from './kurdishDialects.js';
 import { geminiNormalizeDialectQuery } from './geminiDialectNormalize.js';
+import { normalizeKurdishText } from './kurdishNormalize.js';
+import { buildKurdishSystemPrompt } from './kurdishPrompts.js';
 
 export type AssistantChatTurn = {
   role: 'user' | 'assistant';
@@ -84,23 +87,40 @@ function replyLanguageName(locale: UiLocale): string {
 }
 
 function systemPrompt(locale: UiLocale): string {
+  const kurdish =
+    locale === 'ckb' || locale === 'bad' || locale === 'hac'
+      ? buildKurdishSystemPrompt(locale === 'ckb' ? 'ckb' : 'badini')
+      : '';
   return [
-    'You are Lani Assistant for Lani Center marketplace (Iraq / Kurdistan).',
-    'Help shoppers find products, compare options, explain COD/checkout, orders, wallets, and store policies.',
-    dialectTaxonomyPrompt(),
-    `Reply in ${replyLanguageName(locale)}. Be natural, concise, and dialect-accurate.`,
-    'Understand ALL Kurdish dialect families and sub-dialects listed above, even if the UI locale differs.',
-    'Prices are in IQD. Prefer cash-on-delivery and in-app wallets when relevant.',
-    'Never invent order IDs, tracking numbers, or stock you cannot verify.',
-    'If the user wants products, set searchQuery to a short catalog search string (brand/model/category keywords in EN or CKB nouns).',
-    'Human live support is separate — use action open_support only when they need a person.',
-    'If quota/paywall messaging is needed, you may suggest action open_plus (Market Plus).',
-    'Shopping glossary (prefer these forms):',
+    kurdish,
+    'Lani Assistant (Iraq/Kurdistan marketplace). Help find products, COD, orders, wallets.',
+    `Reply in ${replyLanguageName(locale)}. Dialect-accurate. Prices IQD.`,
+    'Never invent order IDs/tracking/stock. searchQuery = short catalog keywords.',
+    'open_support only for humans; open_plus for Market Plus quota.',
     shoppingGlossaryPromptBlock(locale),
-    'Return JSON only with keys: reply, searchQuery (string|null), suggestions (string[<=4]), actions (array), dialectFamily, subDialect.',
-    'actions items: {type:"open_search",query}, {type:"open_product",productId}, {type:"open_cart"}, {type:"open_orders"}, {type:"open_support"}, {type:"open_wishlist"}, {type:"open_plus"}.',
-    'Do not include markdown fences.'
-  ].join('\n');
+    'JSON only: reply, searchQuery|null, suggestions[<=4], actions[], dialectFamily, subDialect.',
+    'actions: open_search|open_product|open_cart|open_orders|open_support|open_wishlist|open_plus.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function chatDialectNormalizeEnabled(): boolean {
+  const v = String(ENV.AI_CHAT_DIALECT_NORMALIZE ?? '0')
+    .trim()
+    .toLowerCase();
+  return v === '1' || v === 'true' || v === 'on';
+}
+
+function assistantTaskDialect(locale: UiLocale): {
+  taskType: 'fast' | 'kurdish';
+  dialect: string;
+} {
+  if (locale === 'ckb') return { taskType: 'kurdish', dialect: 'ckb' };
+  if (locale === 'bad' || locale === 'hac') {
+    return { taskType: 'kurdish', dialect: 'badini' };
+  }
+  return { taskType: 'fast', dialect: 'ckb' };
 }
 
 function parseActions(raw: unknown): AssistantAction[] {
@@ -218,7 +238,16 @@ export async function runShoppingAssistant(opts: {
   }
 
   const history = sanitizeTurns(opts.history);
-  const normalized = await geminiNormalizeDialectQuery(message, locale);
+  // Cheap path: local lexicon only (skips a full AI round-trip per chat turn).
+  const normalized = chatDialectNormalizeEnabled()
+    ? await geminiNormalizeDialectQuery(message, locale)
+    : {
+        family: null as string | null,
+        subDialect: null as string | null,
+        uiLocale: locale,
+        searchTokens: expandDialectSearchAliases(message),
+        rewrittenQuery: message,
+      };
   const replyLocale = normalized?.uiLocale || locale;
 
   let modelUsed = false;
@@ -235,12 +264,15 @@ export async function runShoppingAssistant(opts: {
       ]
         .filter(Boolean)
         .join('\n');
+      const route = assistantTaskDialect(replyLocale);
       payload = await geminiGenerateJson<ModelPayload>({
         system: systemPrompt(replyLocale),
         prompt: `Conversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message.`,
         temperature: 0.35,
         maxTokens: 750,
-        timeoutMs: 28000
+        timeoutMs: 28000,
+        taskType: route.taskType,
+        dialect: route.dialect,
       });
       modelUsed = true;
     } catch (err: any) {
@@ -251,8 +283,12 @@ export async function runShoppingAssistant(opts: {
     payload = fallbackReply(replyLocale, message);
   }
 
-  const reply =
+  const replyRaw =
     String(payload.reply || '').trim() || fallbackReply(replyLocale, message).reply!;
+  const reply =
+    replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac'
+      ? normalizeKurdishText(replyRaw)
+      : replyRaw;
   let searchQuery =
     payload.searchQuery == null
       ? null

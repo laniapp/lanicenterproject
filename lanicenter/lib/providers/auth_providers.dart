@@ -133,15 +133,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
         ));
         return false;
       }
-      final idToken = await google.signInIdToken();
-      if (idToken == null) {
+      final signed = await google.signInWithProfile();
+      if (signed == null) {
         // User cancelled the Google sheet — soft no-op.
         _commit(state.copyWith(loading: false, clearError: true));
         return false;
       }
       final guest = await _cart.loadGuestCart();
       final guestWish = await _cart.loadGuestWishlist();
-      final result = await _auth.loginWithGoogle(idToken: idToken);
+      final result = await _auth.loginWithGoogle(idToken: signed.idToken);
       if (result.requires2FA) {
         _commit(AuthState(
           buyer: null,
@@ -157,7 +157,24 @@ class AuthNotifier extends StateNotifier<AuthState> {
       if (guestWish.isNotEmpty) {
         await _cart.syncGuestWishlistToServer(guestWish);
       }
-      _commit(AuthState(buyer: result.session!.buyer, loading: false));
+      var buyer = result.session!.buyer;
+      // Server usually persists claims.picture; client fallback if still empty.
+      if (buyer.avatarUrl.trim().isEmpty &&
+          signed.photoUrl != null &&
+          signed.photoUrl!.isNotEmpty) {
+        try {
+          final synced = await _auth.syncRemoteAvatar(
+            name: buyer.name,
+            phone: buyer.phone,
+            email: buyer.email,
+            photoUrl: signed.photoUrl!,
+          );
+          buyer = synced;
+        } catch (_) {
+          // Soft-fail — phone/verify flow still works without PFP.
+        }
+      }
+      _commit(AuthState(buyer: buyer, loading: false));
       return true;
     } catch (e) {
       _commit(AuthState(
@@ -325,6 +342,42 @@ class AuthNotifier extends StateNotifier<AuthState> {
         avatarUrl: avatarUrl,
         avatarBytes: avatarBytes,
       );
+      _commit(AuthState(buyer: buyer, loading: false));
+      return true;
+    } catch (e) {
+      _commit(state.copyWith(
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      ));
+      return false;
+    }
+  }
+
+  Future<bool> sendProfilePhoneOtp({
+    required String phone,
+    String provider = 'telegram',
+  }) async {
+    _commit(state.copyWith(loading: true, clearError: true));
+    try {
+      await _auth.sendProfilePhoneOtp(phone: phone, provider: provider);
+      _commit(state.copyWith(loading: false));
+      return true;
+    } catch (e) {
+      _commit(state.copyWith(
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      ));
+      return false;
+    }
+  }
+
+  Future<bool> confirmProfilePhone({
+    required String phone,
+    required String code,
+  }) async {
+    _commit(state.copyWith(loading: true, clearError: true));
+    try {
+      final buyer = await _auth.confirmProfilePhone(phone: phone, code: code);
       _commit(AuthState(buyer: buyer, loading: false));
       return true;
     } catch (e) {

@@ -72,8 +72,6 @@
 	<string>Record short product videos for your catalog.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Lani Supplier uses your location to place a delivery pin on the map.</string>
-	<key>GMSApiKey</key>
-	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose product photos for your catalog.</string>
 	<key>UIBackgroundModes</key>

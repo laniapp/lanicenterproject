@@ -144,28 +144,67 @@ export const ENV = {
   FREE_GOOGLE_TRANSLATE: String(process.env.FREE_GOOGLE_TRANSLATE ?? '0').trim(),
   /**
    * App AI (chatbot, translate, optional search expand).
-   * Default = Google Gemini OpenAI-compatible API (not Cursor Cloud Agents, not g4f).
+   * Default = MWAPI OpenAI-compatible gateway (not Cursor Cloud Agents).
    * Buyer product search is classical by default — see SEARCH_AI_EXPAND.
    */
   GEMINI_ENABLED: String(process.env.GEMINI_ENABLED ?? '1').trim(),
-  /** Google AI Studio API key (https://aistudio.google.com/apikey). Not crsr_ / g4f. */
-  GEMINI_API_KEY: String(process.env.GEMINI_API_KEY || '').trim(),
-  /** OpenAI-compatible base URL (no trailing slash). */
-  GEMINI_BASE_URL: String(
-    process.env.GEMINI_BASE_URL ||
-      'https://generativelanguage.googleapis.com/v1beta/openai'
+  /**
+   * Prefer MWAPI_API_KEY; GEMINI_API_KEY kept as alias for older .env files.
+   * Never commit real keys.
+   */
+  GEMINI_API_KEY: String(
+    process.env.MWAPI_API_KEY || process.env.GEMINI_API_KEY || ''
   ).trim(),
-  /** Primary model — Flash-Lite for economy (chat + translate). */
-  GEMINI_MODEL: String(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
+  /** OpenAI-compatible base URL (no trailing slash). Default MWAPI. */
+  GEMINI_BASE_URL: String(
+    process.env.MWAPI_BASE_URL ||
+      process.env.GEMINI_BASE_URL ||
+      'https://api.mwapi.dev/v1'
+  ).trim(),
+  /** Legacy single-model override; prefer AI_MODEL_FAST / AI_MODEL_KURDISH. */
+  GEMINI_MODEL: String(
+    process.env.GEMINI_MODEL ||
+      process.env.AI_MODEL_KURDISH ||
+      'claude-sonnet-5-5'
+  ).trim(),
+  /** Fast JSON / tags / moderation. */
+  AI_MODEL_FAST: String(
+    process.env.AI_MODEL_FAST || 'claude-haiku-5-5'
+  ).trim(),
+  AI_MODEL_FAST_FALLBACK: String(
+    process.env.AI_MODEL_FAST_FALLBACK || 'claude-haiku-4-5'
+  ).trim(),
+  /** Sorani / Badini translations, chat, notifications. */
+  AI_MODEL_KURDISH: String(
+    process.env.AI_MODEL_KURDISH || 'claude-sonnet-5-5'
+  ).trim(),
+  AI_MODEL_KURDISH_FALLBACK: String(
+    process.env.AI_MODEL_KURDISH_FALLBACK ||
+      'claude-sonnet-4-5,gemini-3.8-flash'
+  ).trim(),
   /**
    * Optional provider pin for g4f-style proxies only.
-   * Leave empty for Google AI (sending provider breaks Google requests).
+   * Leave empty for MWAPI / Google.
    */
   GEMINI_PROVIDER: String(process.env.GEMINI_PROVIDER || '').trim(),
-  /** Extra models after primary. */
+  /** Extra models after primary (legacy; 2-tier routing uses FAST/KURDISH fallbacks). */
   GEMINI_FALLBACK_MODELS: String(
-    process.env.GEMINI_FALLBACK_MODELS || 'gemini-2.5-flash,gemini-2.0-flash'
+    process.env.GEMINI_FALLBACK_MODELS ||
+      process.env.AI_MODEL_KURDISH_FALLBACK ||
+      'claude-sonnet-4-5,gemini-3.8-flash'
   ).trim(),
+  /** Ephemeral prompt cache + SHA-256 response cache (default on). */
+  AI_PROMPT_CACHE: String(process.env.AI_PROMPT_CACHE ?? '1').trim(),
+  AI_RESPONSE_CACHE: String(process.env.AI_RESPONSE_CACHE ?? '1').trim(),
+  /**
+   * Cheap mode: shopping chat skips a second dialect-normalize AI call
+   * (uses local lexicon). Set AI_CHAT_DIALECT_NORMALIZE=1 for cloud normalize.
+   */
+  AI_CHAT_DIALECT_NORMALIZE: String(
+    process.env.AI_CHAT_DIALECT_NORMALIZE ?? '0'
+  ).trim(),
+  /** Cap completion tokens unless caller overrides (saves $). */
+  AI_MAX_TOKENS_DEFAULT: String(process.env.AI_MAX_TOKENS_DEFAULT || '280').trim(),
   /**
    * Live Gemini query-expand on /ai-search. Default OFF — search uses lexicon + BM25
    * + local embeddings + RRF (fast). Set SEARCH_AI_EXPAND=1 only if you want slow expand.

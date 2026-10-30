@@ -75,6 +75,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         return loggingIn ? null : '/login';
       }
       if (status == AuthStatus.authenticated && loggingIn) {
+        const startPath = String.fromEnvironment('START_PATH');
+        if (startPath.startsWith('/')) return startPath;
         return QaSmokeLaunch.takePendingRoute() ?? '/';
       }
       return null;
