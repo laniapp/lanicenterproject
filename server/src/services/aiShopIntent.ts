@@ -63,6 +63,15 @@ export function extractOrderCode(message: string): string | null {
   return null;
 }
 
+/** Latin Sorani with spaces and y/i, such as "tkaya hally bwashena". */
+function looksLikeLatinCancel(raw: string): boolean {
+  const folded = raw
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
+    .replace(/y/g, 'i');
+  return /washen|bwashe|helwes|halbwa|hallbwa/.test(folded);
+}
+
 export function parseShopFollow(message: string): ShopFollow | null {
   const raw = message.trim();
   const t = raw.toLowerCase();
@@ -84,9 +93,7 @@ export function parseShopFollow(message: string): ShopFollow | null {
   if (/(cheaper|the cheap one|هەرزانتر|ئەرزانتر)/i.test(raw)) return { kind: 'cheaper' };
   if (/(remove it|delete it|لابە|لاببە|سڕینەوە لە سەبەت)/i.test(raw)) return { kind: 'remove' };
   if (/(reorder|order again|دووبارە داوا|هەمان داوا)/i.test(raw)) return { kind: 'reorder' };
-  if (
-    /(cancel (the |my )?order|هەڵ.{0,2}ەش|hall?bwa|helwe|h[eê]lweş)/i.test(raw)
-  ) {
+  if (/(cancel (the |my )?order|هەڵ.{0,2}ەش)/i.test(raw) || looksLikeLatinCancel(raw)) {
     return { kind: 'cancel' };
   }
   if (/(return (the |my )?order|گەڕاندنەوە)/i.test(raw)) return { kind: 'return' };

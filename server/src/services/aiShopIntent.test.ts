@@ -30,6 +30,10 @@ describe('shop follow-ups', () => {
     assert.equal(parseShopFollow('dawakaryyakam hallbwashenarawa')?.kind, 'cancel');
   });
 
+  it('reads spaced Latin please-cancel as cancel', () => {
+    assert.equal(parseShopFollow('tkaya hally bwashena')?.kind, 'cancel');
+  });
+
   it('reads a named order cancel instead of a product code', () => {
     const text = 'داواکاری C355DBF هەڵبوەشێنەرەوە';
     assert.equal(parseShopFollow(text)?.kind, 'cancel');
