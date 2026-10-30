@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:lanicenter_admin/core/constants/api_constants.dart';
 import 'package:lanicenter_admin/core/network/api_client.dart';
@@ -1211,6 +1213,22 @@ class PlatformApi {
   Future<Map<String, dynamic>> getKycSeller(String sellerId) async {
     final res = await _api.dio.get(ApiConstants.platformKycSeller(sellerId));
     return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  /// KYC image bytes via platform Bearer — never open api.* in a browser.
+  Future<Uint8List> fetchKycDocumentBytes({
+    required String sellerId,
+    required String docId,
+  }) async {
+    final res = await _api.dio.get<List<int>>(
+      ApiConstants.platformKycDocumentFile(sellerId, docId),
+      options: Options(responseType: ResponseType.bytes),
+    );
+    final data = res.data;
+    if (data == null || data.isEmpty) {
+      throw StateError('Empty KYC document');
+    }
+    return Uint8List.fromList(data);
   }
 
   Future<void> approveKycSeller(String sellerId) async {

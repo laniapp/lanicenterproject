@@ -210,7 +210,7 @@ const isStaticAsset = (path: string) =>
   path === '/manifest.webmanifest';
 
 /** Browser tab / document navigation — hide JSON API bodies (api.* parity). */
-function isBrowserDocumentNav(req: Request): boolean {
+export function isBrowserDocumentNav(req: Request): boolean {
   const accept = String(req.headers.accept || '').toLowerCase();
   const firstAccept = accept.split(',')[0]?.trim() || '';
   const secMode = String(req.headers['sec-fetch-mode'] || '').toLowerCase();
@@ -259,6 +259,20 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+
+  const fwdProto = String(req.headers['x-forwarded-proto'] || req.protocol || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (fwdProto === 'https' || req.secure) {
+    res.setHeader(
+      'Strict-Transport-Security',
+      'max-age=63072000; includeSubDomains; preload'
+    );
+  }
 
   // Cloudflare Web Analytics injects beacon.min.js at the edge.
   const cfInsights = 'https://static.cloudflareinsights.com https://cloudflareinsights.com';
@@ -555,15 +569,8 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       return next();
     }
 
-    // Signed KYC media — ops open these in a browser tab (Accept: text/html).
-    // HMAC exp+sig already gate the file; do not blank-404 document navigations.
-    const isKycPrivate =
-      req.method === 'GET' && path.startsWith('/api/kyc-private/');
-    if (isKycPrivate) {
-      return next();
-    }
-
-    // Browsers opening the URL in a tab → hide the API surface
+    // Browsers opening the URL in a tab → hide the API surface.
+    // KYC media must never open as a document on api.* (in-app / Bearer only).
     if (isBrowserDocumentNav(req)) {
       return hideApiSurface(res);
     }

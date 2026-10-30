@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart' show Color, FontWeight;
 import 'package:flutter/services.dart' show rootBundle, Uint8List;
 import 'package:intl/intl.dart';
@@ -21,7 +20,10 @@ class KycSupplierDossierPdf {
   static const _stampWarn = PdfColor.fromInt(0xFFB45309);
   static const _stampDanger = PdfColor.fromInt(0xFFB91C1C);
 
-  static Future<Uint8List> build(Map<String, dynamic> payload) async {
+  static Future<Uint8List> build(
+    Map<String, dynamic> payload, {
+    Future<Uint8List?> Function(String docId)? fetchDocumentBytes,
+  }) async {
     final fonts = await _loadFonts();
     final logo = await _loadLogo();
     final seller = Map<String, dynamic>.from(payload['seller'] as Map? ?? {});
@@ -38,9 +40,11 @@ class KycSupplierDossierPdf {
     final docImages = <String, pw.ImageProvider?>{};
     for (final d in docs) {
       final kind = '${d['kind'] ?? ''}';
-      final url = '${d['signedUrl'] ?? ''}'.trim();
-      if (kind.isEmpty || url.isEmpty) continue;
-      docImages[kind] = await _fetchImage(url);
+      final docId = '${d['id'] ?? ''}'.trim();
+      if (kind.isEmpty || docId.isEmpty || fetchDocumentBytes == null) continue;
+      final bytes = await fetchDocumentBytes(docId);
+      if (bytes == null || bytes.isEmpty) continue;
+      docImages[kind] = pw.MemoryImage(bytes);
     }
 
     final now = DateTime.now().toUtc();
@@ -664,8 +668,11 @@ class KycSupplierDossierPdf {
     return doc.save();
   }
 
-  static Future<void> printOrShare(Map<String, dynamic> payload) async {
-    final bytes = await build(payload);
+  static Future<void> printOrShare(
+    Map<String, dynamic> payload, {
+    Future<Uint8List?> Function(String docId)? fetchDocumentBytes,
+  }) async {
+    final bytes = await build(payload, fetchDocumentBytes: fetchDocumentBytes);
     final seller = Map<String, dynamic>.from(payload['seller'] as Map? ?? {});
     final profile = Map<String, dynamic>.from(payload['profile'] as Map? ?? {});
     final name = '${profile['legalFullName'] ?? seller['name'] ?? 'supplier'}'
@@ -676,8 +683,11 @@ class KycSupplierDossierPdf {
     );
   }
 
-  static Future<void> share(Map<String, dynamic> payload) async {
-    final bytes = await build(payload);
+  static Future<void> share(
+    Map<String, dynamic> payload, {
+    Future<Uint8List?> Function(String docId)? fetchDocumentBytes,
+  }) async {
+    final bytes = await build(payload, fetchDocumentBytes: fetchDocumentBytes);
     final seller = Map<String, dynamic>.from(payload['seller'] as Map? ?? {});
     final profile = Map<String, dynamic>.from(payload['profile'] as Map? ?? {});
     final name = '${profile['legalFullName'] ?? seller['name'] ?? 'supplier'}'
@@ -782,19 +792,6 @@ class KycSupplierDossierPdf {
     }
   }
 
-  static Future<pw.ImageProvider?> _fetchImage(String url) async {
-    try {
-      final res = await Dio().get<List<int>>(
-        url,
-        options: Options(responseType: ResponseType.bytes),
-      );
-      final bytes = res.data;
-      if (bytes == null || bytes.isEmpty) return null;
-      return pw.MemoryImage(Uint8List.fromList(bytes));
-    } catch (_) {
-      return null;
-    }
-  }
 }
 
 class _Fonts {

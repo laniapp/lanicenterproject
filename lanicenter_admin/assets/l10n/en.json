@@ -534,7 +534,7 @@
   "kyc_dossier_failed": "Could not build the PDF dossier",
   "kyc_legal": "Legal acceptances",
   "kyc_forensic": "Forensic events",
-  "kyc_open_media": "Open signed URL",
+  "kyc_open_media": "View document",
   "kyc_send_back": "Send back to fix",
   "kyc_send_back_title": "Send KYC back to fix",
   "kyc_send_back_summary": "Summary for the seller",
