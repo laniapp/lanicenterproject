@@ -1078,12 +1078,5 @@
   "kyc_issue_profile_address": "Address incorrect",
   "kyc_issue_profile_wallet": "Wallet details incorrect",
   "kyc_issue_profile_trade_name": "Trade name incorrect",
-  "kyc_issue_profile_store_location": "Store location incorrect",
-  "create_account": "Create account",
-  "contact_name": "Your name",
-  "business_name": "Shop name",
-  "sell_what": "What you sell",
-  "business_wholesale": "Wholesale",
-  "business_divider": "Divider",
-  "account_request_sent": "We received your account request."
+  "kyc_issue_profile_store_location": "Store location incorrect"
 }

@@ -1078,12 +1078,5 @@
   "kyc_issue_profile_address": "العنوان غير صحيح",
   "kyc_issue_profile_wallet": "بيانات المحفظة غير صحيحة",
   "kyc_issue_profile_trade_name": "الاسم التجاري غير صحيح",
-  "kyc_issue_profile_store_location": "موقع المتجر غير صحيح",
-  "create_account": "إنشاء حساب",
-  "contact_name": "اسمك",
-  "business_name": "اسم المتجر",
-  "sell_what": "ماذا تبيع",
-  "business_wholesale": "جملة",
-  "business_divider": "موزع",
-  "account_request_sent": "استلمنا طلب حسابك."
+  "kyc_issue_profile_store_location": "موقع المتجر غير صحيح"
 }

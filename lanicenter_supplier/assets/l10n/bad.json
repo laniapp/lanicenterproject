@@ -1078,12 +1078,5 @@
   "kyc_issue_profile_address": "ناونیشان هەڵەیە",
   "kyc_issue_profile_wallet": "زانیاری جزدان هەڵەیە",
   "kyc_issue_profile_trade_name": "ناوی بازرگانی هەڵەیە",
-  "kyc_issue_profile_store_location": "شوێنی دووکان هەڵەیە",
-  "create_account": "هەژمارێ دروست بکە",
-  "contact_name": "ناڤێ تە",
-  "business_name": "ناڤێ دوکانێ",
-  "sell_what": "تو چ دفرۆشی",
-  "business_wholesale": "کۆم",
-  "business_divider": "دابەشکر",
-  "account_request_sent": "مە داخوازییا هەژمارا تە وەرگرت."
+  "kyc_issue_profile_store_location": "شوێنی دووکان هەڵەیە"
 }
