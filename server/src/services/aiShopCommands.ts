@@ -6,7 +6,7 @@ import { releaseStock } from './payments/stock.js';
 import { toIntegerIqd } from './payments/iqd.js';
 import { publicProductId } from '../utils/productVariants.js';
 import type { UiLocale } from './kurdishDialects.js';
-import { parseShopFollow } from './aiShopIntent.js';
+import { extractOrderCode, parseShopFollow } from './aiShopIntent.js';
 import { forgetBuyerMemory, readBuyerMemory } from './aiBuyerMemory.js';
 import {
   addAssistantCartLine,
@@ -196,7 +196,7 @@ export async function handleShopTurn(opts: {
   }
 
   if (kind === 'cancel_order' || follow?.kind === 'cancel') {
-    return cancelOrder(opts.buyerId, opts.locale, orderId);
+    return cancelOrder(opts.buyerId, opts.locale, orderId || extractOrderCode(opts.message));
   }
 
   if (kind === 'request_return' || follow?.kind === 'return') {
@@ -402,26 +402,90 @@ async function reorder(buyerId: string, orderId: string | null): Promise<boolean
   return any;
 }
 
-async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | null): Promise<ShopTurn> {
-  const order = await (prisma as any).order.findFirst({
-    where: { buyerId, ...(orderId ? { id: orderId } : {}) },
-    orderBy: { createdAt: 'desc' },
+function orderStateLine(locale: UiLocale, status: string): string {
+  const st = status.toUpperCase();
+  const ckb: Record<string, string> = {
+    PENDING: 'چاوەڕوانە',
+    AWAITING_PAYMENT: 'چاوەڕوانی پارەدانە',
+    PROCESSING: 'لە ئامادەکردندایە',
+    DISPATCHED: 'نێردراوە',
+    DELIVERED: 'گەیشتووە',
+    CANCELLED: 'پێشتر هەڵوەشاوەتەوە',
+    RETURNED: 'گەڕێندراوەتەوە',
+    FAILED: 'سەرنەکەوت',
+  };
+  const bad: Record<string, string> = {
+    PENDING: 'ل چاوەڕوانیێ یە',
+    AWAITING_PAYMENT: 'ل چاوەڕوانیا پارەدانێ یە',
+    PROCESSING: 'د ئامادەکرنێ دا یە',
+    DISPATCHED: 'هاتیە هنارتن',
+    DELIVERED: 'گەهشتیە',
+    CANCELLED: 'بەری نوکە هاتیە هەلوەشاندن',
+    RETURNED: 'هاتیە زڤراندن',
+    FAILED: 'سەرنەکەت',
+  };
+  const en: Record<string, string> = {
+    PENDING: 'is still waiting',
+    AWAITING_PAYMENT: 'is waiting for payment',
+    PROCESSING: 'is being prepared',
+    DISPATCHED: 'has been sent',
+    DELIVERED: 'has arrived',
+    CANCELLED: 'was already cancelled',
+    RETURNED: 'was returned',
+    FAILED: 'did not go through',
+  };
+  const table = locale === 'bad' || locale === 'hac' ? bad : locale === 'en' || locale === 'kmr' || locale === 'ar' ? en : ckb;
+  return table[st] || (locale === 'ckb' ? 'دۆخەکەی گۆڕاوە' : 'has moved on');
+}
+
+async function findBuyerOrder(buyerId: string, hint: string | null) {
+  if (!hint) {
+    return (prisma as any).order.findFirst({
+      where: { buyerId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+  const direct = await (prisma as any).order.findFirst({
+    where: { buyerId, id: hint },
   });
+  if (direct) return direct;
+  const needle = hint.replace(/-/g, '').toUpperCase();
+  const rows = await (prisma as any).order.findMany({
+    where: { buyerId },
+    orderBy: { createdAt: 'desc' },
+    take: 40,
+  });
+  return (
+    rows.find((row: any) => {
+      const id = String(row.id || '').replace(/-/g, '').toUpperCase();
+      return id.endsWith(needle) || id.includes(needle);
+    }) || null
+  );
+}
+
+async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | null): Promise<ShopTurn> {
+  const order = await findBuyerOrder(buyerId, orderId);
+  const label = orderId ? orderId.toUpperCase() : '';
   if (!order) {
     return {
-      reply: say(locale, { ckb: 'داواکاری نییە.', bad: 'داواکاری نینە.', en: 'No order.' }),
+      reply: say(locale, {
+        ckb: label ? `داواکاری ${label}م نەدۆزییەوە.` : 'داواکارییەکم نییە.',
+        bad: label ? `داواکارییا ${label} نەهاتە دیتن.` : 'داواکارییا تە نینە.',
+        en: label ? `I could not find order ${label}.` : 'You have no order.',
+      }),
       cards: [],
-      actions: [],
+      actions: [{ type: 'open_orders' }],
       productIds: [],
     };
   }
   const status = String(order.status || '').toUpperCase();
+  const state = orderStateLine(locale, status);
   if (status !== 'PENDING' && status !== 'AWAITING_PAYMENT') {
     return {
       reply: say(locale, {
-        ckb: 'ئەم داواکارییە چیتر هەڵناوەشێتەوە.',
-        bad: 'ئەڤ داواکارییە چیتر ناهێتە هەلوەشاندن.',
-        en: 'This order can no longer be cancelled.',
+        ckb: `ئەم داواکارییە ${state}. هەڵوەشاندنەوەی بۆ نەماوە.`,
+        bad: `ئەڤ داواکارییە ${state}. هەلوەشاندنا وێ نەما.`,
+        en: `This order ${state}. It can no longer be cancelled.`,
       }),
       cards: [],
       actions: [{ type: 'open_orders' }],

@@ -54,6 +54,15 @@ export function parseBudgetIqd(message: string): number | null {
   return n;
 }
 
+/** Short public piece of an order id, such as C355DBF. */
+export function extractOrderCode(message: string): string | null {
+  const sku = message.match(/\b(LC-[0-9A-Fa-f]{4,})\b/);
+  if (sku) return sku[1].toUpperCase();
+  const hex = message.match(/\b([0-9A-Fa-f]{6,8})\b/);
+  if (hex) return hex[1].toUpperCase();
+  return null;
+}
+
 export function parseShopFollow(message: string): ShopFollow | null {
   const raw = message.trim();
   const t = raw.toLowerCase();
@@ -76,9 +85,7 @@ export function parseShopFollow(message: string): ShopFollow | null {
   if (/(remove it|delete it|لابە|لاببە|سڕینەوە لە سەبەت)/i.test(raw)) return { kind: 'remove' };
   if (/(reorder|order again|دووبارە داوا|هەمان داوا)/i.test(raw)) return { kind: 'reorder' };
   if (
-    /(cancel (the |my )?order|هەڵوەشێنەوە|هەڵوەشاندن|hall?bwa|helwe|h[eê]lweş)/i.test(
-      raw
-    )
+    /(cancel (the |my )?order|هەڵ.{0,2}ەش|hall?bwa|helwe|h[eê]lweş)/i.test(raw)
   ) {
     return { kind: 'cancel' };
   }

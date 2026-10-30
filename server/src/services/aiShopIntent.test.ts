@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  extractOrderCode,
   inventedPrices,
   kurdishReplyProblems,
   parseQty,
@@ -27,6 +28,12 @@ describe('shop follow-ups', () => {
 
   it('reads Latin Sorani cancel as cancel', () => {
     assert.equal(parseShopFollow('dawakaryyakam hallbwashenarawa')?.kind, 'cancel');
+  });
+
+  it('reads a named order cancel instead of a product code', () => {
+    const text = 'داواکاری C355DBF هەڵبوەشێنەرەوە';
+    assert.equal(parseShopFollow(text)?.kind, 'cancel');
+    assert.equal(extractOrderCode(text), 'C355DBF');
   });
 });
 
