@@ -20,11 +20,12 @@ class NominatimService {
         // Higher zoom → street/neighbourhood instead of city-only.
         'zoom': '18',
         'addressdetails': '1',
+        'accept-language': acceptLanguage ?? 'ckb,ku,ar,en',
       });
       final res = await _client.get(
         uri,
         headers: {
-          'User-Agent': LaniMapDefaults.userAgentPackageName,
+          'User-Agent': LaniMapDefaults.httpUserAgent,
           'Accept-Language': acceptLanguage ?? 'ckb,ku,ar,en',
         },
       ).timeout(const Duration(seconds: 6));

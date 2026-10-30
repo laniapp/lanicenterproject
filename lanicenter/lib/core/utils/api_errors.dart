@@ -10,6 +10,8 @@ class ApiErrors {
     'err_unauthorized': 'Please sign in again.',
     'err_generic': 'Something went wrong. Try again.',
     'err_otp_invalid': 'Invalid or expired code.',
+    'err_phone_verify_required':
+        'Verify your phone number before continuing.',
     'err_phone_taken': 'Phone already registered.',
     'err_phone_registered': 'Phone already registered.',
     'err_phone_not_registered': 'This phone is not registered. Create an account.',

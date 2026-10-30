@@ -17,17 +17,6 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// Maps SDK key (free SKU — no Map ID). Prefer local.properties / env; never commit.
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localProperties.load(FileInputStream(localPropertiesFile))
-}
-val googleMapsApiKey: String =
-    localProperties.getProperty("GOOGLE_MAPS_API_KEY")
-        ?: System.getenv("GOOGLE_MAPS_API_KEY")
-        ?: ""
-
 android {
     namespace = "com.lanicenter.app"
     // AppFunctions 1.0.0-alpha10+ requires compileSdk 37+.
@@ -54,7 +43,6 @@ android {
         versionCode = flutter.versionCode
         versionName = "${flutter.versionName}+${flutter.versionCode}"
         multiDexEnabled = true
-        manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = googleMapsApiKey
     }
 
     // direct = website APK (keeps REQUEST_INSTALL_PACKAGES for in-app updater).

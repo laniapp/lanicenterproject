@@ -1,5 +1,8 @@
 # Build Lani POS Windows release (and Setup.exe when Inno Setup is available).
 #
+# GitHub is a cold backup only (Forgejo is primary). This workflow is
+# **manual** (`workflow_dispatch`) so area-branch mirror pushes do not spam CI.
+#
 # Usage: Actions → "POS Windows" → Run workflow → download artifact.
 #
 # Artifacts:
@@ -9,25 +12,14 @@
 # Not included (needs a packaging host / secrets — keep out of this workflow):
 #   - Authenticode signing (LANI_WIN_PFX_PATH + LANI_WIN_PFX_PASSWORD)
 #   - Publishing into server/public/pos/releases/ on the Linux API host
-#
-# If Inno Setup cannot be installed on the runner, use the release-bundle zip
-# and run packaging/windows/build-installer.ps1 -App pos on a Windows packaging host.
 
 name: POS Windows
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'lanicenter_pos/**'
-      - 'packages/lani_pos/**'
-      - 'packages/lani_design/**'
-      - 'packaging/windows/**'
-      - 'packaging/apps.json'
-      - '.github/workflows/pos-windows.yml'
 
 concurrency:
-  group: pos-windows-${{ github.event.pull_request.number || github.ref }}
+  group: pos-windows-manual
   cancel-in-progress: true
 
 jobs:
@@ -57,6 +49,11 @@ jobs:
         run: flutter pub get
 
       - name: Build Windows release
+        # Silence MSVC STL1011 from permission_handler_windows experimental coroutines
+        # (also set in windows/CMakeLists.txt for local builds).
+        env:
+          CXXFLAGS: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
+          CFLAGS: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
         run: flutter build windows --release
 
       - name: Zip Flutter release bundle

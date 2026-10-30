@@ -899,5 +899,15 @@
   "search_type_sku": "SKU أو كود",
   "search_trending": "الأكثر رواجًا",
   "section_popular_products": "المنتجات الشائعة",
-  "nav_messages": "الرسائل"
+  "nav_messages": "الرسائل",
+  "phone_verify_title": "تأكيد الهاتف",
+  "phone_verify_banner": "أكد رقم هاتفك لإتمام الطلبات.",
+  "phone_verify_cta": "تأكيد",
+  "phone_verify_required": "أكد هاتفك قبل هذه العملية.",
+  "phone_verified_status": "الهاتف مؤكد",
+  "phone_unverified_status": "الهاتف غير مؤكد — الحساب مقفل حتى التأكيد.",
+  "phone_send_code": "إرسال رمز التأكيد",
+  "phone_verify_submit": "تأكيد الهاتف",
+  "phone_otp_hint": "أدخل الرمز من تيليغرام (أو واتساب كبديل)",
+  "err_phone_verify_required": "أكد رقم هاتفك قبل المتابعة."
 }

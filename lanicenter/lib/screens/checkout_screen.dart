@@ -426,6 +426,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       showLaniErrorToast(context, sEarly.tr('cart_empty'));
       return;
     }
+    final buyer = ref.read(authProvider).buyer;
+    if (buyer == null || !buyer.phoneVerified) {
+      if (!mounted) return;
+      showLaniErrorToast(context, sEarly.tr('phone_verify_required'));
+      context.push('/profile/edit');
+      return;
+    }
     if (!_validateAddressFields()) {
       await _go(0);
       return;
@@ -700,6 +707,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                 ),
+                if (ref.watch(authProvider).buyer?.phoneVerified != true)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: LaniPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            s.tr('phone_unverified_status'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          LaniPrimaryButton(
+                            label: s.tr('phone_verify_cta'),
+                            onPress: () => context.push('/profile/edit'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: LaniProgressSteps(

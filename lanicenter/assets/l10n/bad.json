@@ -899,5 +899,15 @@
   "search_type_sku": "SKU یان کۆد",
   "search_trending": "باوترین گەڕیان",
   "section_popular_products": "بەرهەمێن باو",
-  "nav_messages": "پەیام"
+  "nav_messages": "پەیام",
+  "phone_verify_title": "پشتڕاستکرنا مۆبایلێ",
+  "phone_verify_banner": "بۆ کڕینێ، پێشتر مۆبایلێ خۆ پشتڕاست بکە.",
+  "phone_verify_cta": "پشتڕاستکرن",
+  "phone_verify_required": "پێش ڤێ کریارێ مۆبایل پشتڕاست بکە.",
+  "phone_verified_status": "مۆبایل پشتڕاستکرییە",
+  "phone_unverified_status": "مۆبایل پشتڕاست نەکرییە — هەژمار قفڵە.",
+  "phone_send_code": "هنارتنا کۆدێ پشتڕاستکرنێ",
+  "phone_verify_submit": "پشتڕاستکرنا مۆبایلێ",
+  "phone_otp_hint": "کۆدێ هاتیی ژ تێلێگرام (یان واتساپ) بنڤیسە",
+  "err_phone_verify_required": "پێش بەردەوامبوونێ مۆبایل پشتڕاست بکە."
 }

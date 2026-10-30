@@ -1,5 +1,4 @@
 import Flutter
-import GoogleMaps
 import UIKit
 
 @main
@@ -9,11 +8,6 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     _ = FontBootstrap.ensureRegistered
-    if let key = Bundle.main.object(forInfoDictionaryKey: "GMSApiKey") as? String,
-       !key.isEmpty,
-       !key.hasPrefix("$(") {
-      GMSServices.provideAPIKey(key)
-    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Lani Center">
   <rect width="96" height="96" fill="#2563EB"/>
-  <rect width="14" height="56" x="20" y="20" fill="#FFFFFF" rx="7"/>
-  <rect width="35" height="14" x="41" y="62" fill="#FFFFFF" rx="7"/>
-  <rect width="13.3" height="13.3" x="42" y="40.7" fill="#FFFFFF" rx="3.724"/>
+  <rect width="15.6800" height="62.7200" x="16.6400" y="16.6400" fill="#FFFFFF" rx="7.8400"/>
+  <rect width="39.2000" height="15.6800" x="40.1600" y="63.6800" fill="#FFFFFF" rx="7.8400"/>
+  <rect width="14.8960" height="14.8960" x="41.2800" y="39.8240" fill="#FFFFFF" rx="4.1709"/>
 </svg>

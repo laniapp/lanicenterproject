@@ -78,8 +78,6 @@
 	<string>Unlock Lani Center with Face ID</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Lani Center uses your location to place a delivery pin on the map.</string>
-	<key>GMSApiKey</key>
-	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UISupportedInterfaceOrientations</key>

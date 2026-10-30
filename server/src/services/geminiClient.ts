@@ -1,17 +1,27 @@
 import OpenAI from 'openai';
 import { ENV } from '../config/env.js';
+import { aiCacheGet, aiCacheKey, aiCacheSet } from './aiResponseCache.js';
+import {
+  normalizeKurdishText,
+  resolveKurdishDialect,
+  type KurdishDialect,
+} from './kurdishNormalize.js';
+import {
+  buildFastSystemPrompt,
+  buildKurdishSystemPrompt,
+  systemAlreadyHasKurdishLaws,
+} from './kurdishPrompts.js';
 
 /**
- * App AI via Google Gemini OpenAI-compatible API (default),
- * or any OpenAI-compatible proxy (optional g4f for local/dev).
- *
- * Not Cursor Cloud Agents (`crsr_…`) — those cannot serve low-latency app AI.
+ * App AI via MWAPI (default) or any OpenAI-compatible gateway.
+ * Not Cursor Cloud Agents (`crsr_…`).
  */
 
-const DEFAULT_BASE_URL =
-  'https://generativelanguage.googleapis.com/v1beta/openai';
-const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-const DEFAULT_FALLBACKS = 'gemini-2.5-flash,gemini-2.0-flash';
+const DEFAULT_BASE_URL = 'https://api.mwapi.dev/v1';
+const DEFAULT_FAST = 'claude-haiku-5-5';
+const DEFAULT_KURDISH = 'claude-sonnet-5-5';
+
+export type AiTaskType = 'fast' | 'kurdish';
 
 /** Never log full API keys. */
 export function redactSecret(raw: string): string {
@@ -37,7 +47,13 @@ function isGoogleEndpoint(url: string): boolean {
 }
 
 function isG4fStyleEndpoint(url: string): boolean {
-  return /127\.0\.0\.1:1337|localhost:1337|\/v1$/i.test(url) && !isGoogleEndpoint(url);
+  return (
+    /127\.0\.0\.1:1337|localhost:1337|\/v1$/i.test(url) && !isGoogleEndpoint(url)
+  );
+}
+
+function isMwapiEndpoint(url: string): boolean {
+  return /mwapi\.dev/i.test(url);
 }
 
 /** Optional provider pin for g4f-style proxies only. */
@@ -46,19 +62,32 @@ function geminiProvider(): string {
   return String(ENV.GEMINI_PROVIDER || '').trim();
 }
 
-function modelChain(): string[] {
-  const primary = geminiModel();
-  const raw = String(ENV.GEMINI_FALLBACK_MODELS || DEFAULT_FALLBACKS).trim();
-  const extras = raw
+function splitModels(raw: string): string[] {
+  return String(raw || '')
     .split(/[,;\s]+/)
     .map((s) => s.trim())
-    .filter(Boolean)
-    .filter((m) => m !== primary)
-    .filter((m) => !/^gemini-pro$/i.test(m) && !/^geminipro$/i.test(m));
-  const chain = [primary, ...extras].filter(
-    (m) => !/^gemini-pro$/i.test(m) && !/^geminipro$/i.test(m)
+    .filter(Boolean);
+}
+
+function modelChainFor(task: AiTaskType): string[] {
+  if (task === 'fast') {
+    const primary = String(ENV.AI_MODEL_FAST || DEFAULT_FAST).trim() || DEFAULT_FAST;
+    const extras = splitModels(ENV.AI_MODEL_FAST_FALLBACK || 'claude-haiku-4-5');
+    return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
+  }
+  const primary =
+    String(ENV.AI_MODEL_KURDISH || ENV.GEMINI_MODEL || DEFAULT_KURDISH).trim() ||
+    DEFAULT_KURDISH;
+  const extras = splitModels(
+    ENV.AI_MODEL_KURDISH_FALLBACK ||
+      ENV.GEMINI_FALLBACK_MODELS ||
+      'claude-sonnet-4-5,gemini-3.8-flash'
   );
-  return [...new Set(chain)];
+  return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
+}
+
+function modelChain(): string[] {
+  return modelChainFor('kurdish');
 }
 
 export function geminiConfigured(): boolean {
@@ -72,13 +101,23 @@ export function geminiConfigured(): boolean {
 }
 
 export function geminiModel(): string {
-  return String(ENV.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+  return modelChainFor('kurdish')[0] || DEFAULT_KURDISH;
+}
+
+export function aiModelFast(): string {
+  return modelChainFor('fast')[0] || DEFAULT_FAST;
+}
+
+export function aiModelKurdish(): string {
+  return modelChainFor('kurdish')[0] || DEFAULT_KURDISH;
 }
 
 /** Safe status for health endpoints — never includes the raw key. */
 export function geminiPublicStatus(): {
   configured: boolean;
   model: string;
+  modelFast: string;
+  modelKurdish: string;
   baseHost: string;
   keyHint: string;
 } {
@@ -91,8 +130,10 @@ export function geminiPublicStatus(): {
   return {
     configured: geminiConfigured(),
     model: geminiModel(),
+    modelFast: aiModelFast(),
+    modelKurdish: aiModelKurdish(),
     baseHost: host,
-    keyHint: redactSecret(apiKey())
+    keyHint: redactSecret(apiKey()),
   };
 }
 
@@ -100,35 +141,39 @@ function assertUsableKey(): void {
   const key = apiKey();
   if (!key) {
     throw new Error(
-      'GEMINI_API_KEY missing. Prefer a dedicated Google AI Studio key (https://aistudio.google.com/apikey) or a GCP key restricted to Generative Language API only — never reuse Firebase Android/Browser keys.'
+      'MWAPI_API_KEY / GEMINI_API_KEY missing. Set MWAPI_API_KEY in server/.env (never commit).'
     );
   }
   if (/^crsr_/i.test(key)) {
     throw new Error(
-      'GEMINI_API_KEY looks like a Cursor API key (crsr_…). App AI needs a Google AI Studio / Generative Language key — Cursor Cloud Agents cannot power the shopping chatbot.'
+      'API key looks like a Cursor key (crsr_…). Use MWAPI_API_KEY for app AI.'
     );
   }
   if (key === 'g4f' && isGoogleEndpoint(baseUrl())) {
     throw new Error(
-      'GEMINI_API_KEY=g4f is for local g4f only. Set a Google AI Studio key for Gemini Flash.'
+      'GEMINI_API_KEY=g4f is for local g4f only. Set MWAPI_API_KEY for production AI.'
     );
   }
-  // Soft warn: very short keys are almost never valid Gemini secrets.
   if (key.length < 20 && key !== 'dummy' && key !== 'anonymous') {
-    console.warn(
-      '[gemini] GEMINI_API_KEY looks unusually short:',
-      redactSecret(key)
-    );
+    console.warn('[ai] API key looks unusually short:', redactSecret(key));
   }
 }
+
+let _client: OpenAI | null = null;
+let _clientKey = '';
+let _clientBase = '';
 
 function getClient(): OpenAI {
   assertUsableKey();
   const key = apiKey();
+  const base = baseUrl();
+  if (_client && _clientKey === key && _clientBase === base) return _client;
   const anonymous = key === 'dummy' || key === 'anonymous';
-  return new OpenAI({
+  _clientKey = key;
+  _clientBase = base;
+  _client = new OpenAI({
     apiKey: anonymous ? 'unused' : key,
-    baseURL: baseUrl(),
+    baseURL: base,
     fetch: (async (url: any, init?: any) => {
       const headers = new Headers(init?.headers || {});
       if (anonymous) {
@@ -137,6 +182,7 @@ function getClient(): OpenAI {
       return globalThis.fetch(url, { ...init, headers });
     }) as any,
   });
+  return _client;
 }
 
 function extractJsonObject(raw: string): any | null {
@@ -183,10 +229,13 @@ export type GeminiGenerateOpts = {
   temperature?: number;
   timeoutMs?: number;
   maxTokens?: number;
-  /** Skip global AI queue (use for latency-sensitive search expand). */
   skipQueue?: boolean;
-  /** Only try the primary model (no fallbacks). */
   primaryOnly?: boolean;
+  /** fast = JSON/tags; kurdish = Sorani/Badini (default). */
+  taskType?: AiTaskType;
+  dialect?: string | KurdishDialect | null;
+  /** Skip SHA-256 response cache. */
+  skipResponseCache?: boolean;
 };
 
 let geminiChain: Promise<unknown> = Promise.resolve();
@@ -205,7 +254,7 @@ async function sleep(ms: number) {
 }
 
 function isRetryableModelError(msg: string): boolean {
-  return /429|402|queue full|rate.?limit|timeout|aborted|too long|文字过长|删减|try again|请求过多|限流|过两分钟|aichatos|model not found|not found|payment required|RESOURCE_EXHAUSTED|unavailable/i.test(
+  return /429|402|5\d\d|queue full|rate.?limit|timeout|aborted|try again|RESOURCE_EXHAUSTED|unavailable|overloaded|server error/i.test(
     msg
   );
 }
@@ -217,6 +266,64 @@ function looksLikeProviderJunk(text: string): boolean {
   if (/PaymentRequired|No cake credits|Queue full|API key budget/i.test(t))
     return true;
   return false;
+}
+
+function promptCacheEnabled(): boolean {
+  const v = String(ENV.AI_PROMPT_CACHE ?? '1').trim().toLowerCase();
+  return v !== '0' && v !== 'false' && v !== 'off';
+}
+
+function responseCacheEnabled(): boolean {
+  const v = String(ENV.AI_RESPONSE_CACHE ?? '1').trim().toLowerCase();
+  return v !== '0' && v !== 'false' && v !== 'off';
+}
+
+function systemContentForCache(system: string): OpenAI.Chat.ChatCompletionMessageParam {
+  if (promptCacheEnabled() && (isMwapiEndpoint(baseUrl()) || !isGoogleEndpoint(baseUrl()))) {
+    // Anthropic-style ephemeral cache_control — MWAPI / Claude proxies honor this.
+    return {
+      role: 'system',
+      content: [
+        {
+          type: 'text',
+          text: system,
+          cache_control: { type: 'ephemeral' },
+        } as any,
+      ],
+    } as any;
+  }
+  return { role: 'system', content: system };
+}
+
+function maybeNormalizeOutput(
+  text: string,
+  taskType: AiTaskType,
+  dialect?: string | null
+): string {
+  if (taskType !== 'kurdish' && !dialect) return text;
+  // Normalize Arabic-script Kurdish; leave Latin/JSON mostly alone if no Arabic letters.
+  if (!/[\u0600-\u06FF]/.test(text)) return text;
+  try {
+    const obj = extractJsonObject(text);
+    if (obj && typeof obj === 'object') {
+      const walk = (v: unknown): unknown => {
+        if (typeof v === 'string') return normalizeKurdishText(v);
+        if (Array.isArray(v)) return v.map(walk);
+        if (v && typeof v === 'object') {
+          const out: Record<string, unknown> = {};
+          for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+            out[k] = walk(val);
+          }
+          return out;
+        }
+        return v;
+      };
+      return JSON.stringify(walk(obj));
+    }
+  } catch {
+    /* plain text */
+  }
+  return normalizeKurdishText(text);
 }
 
 export type GeminiChatMessage = {
@@ -232,6 +339,9 @@ export type GeminiChatOpts = {
   maxTokens?: number;
   skipQueue?: boolean;
   primaryOnly?: boolean;
+  taskType?: AiTaskType;
+  dialect?: string | KurdishDialect | null;
+  skipResponseCache?: boolean;
 };
 
 async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
@@ -240,16 +350,35 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
     throw new Error('AI endpoint disabled');
   }
 
+  const taskType: AiTaskType = opts.taskType || 'kurdish';
+  const dialect = resolveKurdishDialect(opts.dialect);
+
   const run = async () => {
+    let system = opts.system?.trim() || '';
+    let lawsBlock = '';
+    if (!system) {
+      system =
+        taskType === 'fast'
+          ? buildFastSystemPrompt()
+          : buildKurdishSystemPrompt(dialect);
+    } else if (taskType === 'kurdish' && !systemAlreadyHasKurdishLaws(system)) {
+      // Separate cached laws block (MWAPI ephemeral) from task system — cheaper.
+      lawsBlock = buildKurdishSystemPrompt(dialect);
+    }
+
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
-    if (opts.system) {
-      messages.push({ role: 'system', content: opts.system });
+    if (lawsBlock) {
+      messages.push(systemContentForCache(lawsBlock));
+    }
+    if (system) {
+      // Task system also cached when stable (shopping prompt is repeated).
+      messages.push(systemContentForCache(system));
     }
     for (const m of opts.messages) {
       const content = String(m.content || '').trim();
       if (!content) continue;
       if (m.role === 'system') {
-        messages.push({ role: 'system', content });
+        messages.push(systemContentForCache(content));
       } else if (m.role === 'assistant') {
         messages.push({ role: 'assistant', content });
       } else {
@@ -261,46 +390,73 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
     }
 
     const provider = geminiProvider();
-    const models = opts.primaryOnly ? [geminiModel()] : modelChain();
+    const models = opts.primaryOnly
+      ? [modelChainFor(taskType)[0]!]
+      : modelChainFor(taskType);
+    const userBlob = opts.messages
+      .filter((m) => m.role === 'user')
+      .map((m) => m.content)
+      .join('\n');
+    const cacheKey =
+      responseCacheEnabled() && !opts.skipResponseCache
+        ? aiCacheKey({
+            model: models.join(','),
+            taskType,
+            dialect,
+            normalizedInput: `${lawsBlock}\n${system}\n${userBlob}`,
+          })
+        : null;
+    if (cacheKey) {
+      const hit = aiCacheGet(cacheKey);
+      if (hit != null) return maybeNormalizeOutput(hit, taskType, dialect);
+    }
+
     let lastErr: Error | null = null;
     const defaultTimeout = opts.skipQueue ? 20000 : 45000;
 
     for (let mi = 0; mi < models.length; mi++) {
       const model = models[mi]!;
+      const defaultMax = Number(ENV.AI_MAX_TOKENS_DEFAULT || 280) || 280;
       const body: Record<string, unknown> = {
         model,
         messages,
         temperature: opts.temperature ?? 0.2,
-        max_tokens: opts.maxTokens ?? 400,
+        max_tokens: opts.maxTokens ?? defaultMax,
       };
       if (provider && isG4fStyleEndpoint(baseUrl())) {
         body.provider = provider;
       }
 
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? defaultTimeout);
+      const timer = setTimeout(
+        () => ctrl.abort(),
+        opts.timeoutMs ?? defaultTimeout
+      );
       try {
         const completion = await getClient().chat.completions.create(
           body as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming,
           { signal: ctrl.signal }
         );
-        const text = String(completion.choices?.[0]?.message?.content || '').trim();
+        const text = String(
+          completion.choices?.[0]?.message?.content || ''
+        ).trim();
         if (looksLikeProviderJunk(text)) {
           lastErr = new Error(text.slice(0, 120) || 'Provider rate-limited');
           if (mi === models.length - 1) break;
           await sleep(400 + mi * 200);
           continue;
         }
-        return text;
+        const out = maybeNormalizeOutput(text, taskType, dialect);
+        if (cacheKey) aiCacheSet(cacheKey, out);
+        return out;
       } catch (err: any) {
         if (err?.name === 'AbortError') {
           lastErr = new Error('AI request timed out');
         } else {
+          const status = err?.status || err?.statusCode || '';
           const msg =
-            err?.error?.message ||
-            err?.message ||
-            'AI request failed';
-          lastErr = new Error(String(msg).slice(0, 300));
+            err?.error?.message || err?.message || 'AI request failed';
+          lastErr = new Error(String(`${status} ${msg}`).trim().slice(0, 300));
         }
         if (!isRetryableModelError(lastErr.message) || mi === models.length - 1) {
           break;
@@ -317,7 +473,9 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
   return enqueueGemini(run);
 }
 
-export async function geminiGenerateText(opts: GeminiGenerateOpts): Promise<string> {
+export async function geminiGenerateText(
+  opts: GeminiGenerateOpts
+): Promise<string> {
   return geminiChatCompletions({
     system: opts.system,
     messages: [{ role: 'user', content: opts.prompt }],
@@ -326,6 +484,9 @@ export async function geminiGenerateText(opts: GeminiGenerateOpts): Promise<stri
     maxTokens: opts.maxTokens,
     skipQueue: opts.skipQueue,
     primaryOnly: opts.primaryOnly,
+    taskType: opts.taskType,
+    dialect: opts.dialect,
+    skipResponseCache: opts.skipResponseCache,
   });
 }
 
@@ -339,6 +500,7 @@ export async function geminiGenerateJson<T = any>(
 ): Promise<T> {
   const text = await geminiGenerateText({
     ...opts,
+    taskType: opts.taskType || 'fast',
     prompt: `${opts.prompt}\nJSON only.`,
   });
   const parsed = extractJsonObject(text);
@@ -347,3 +509,11 @@ export async function geminiGenerateJson<T = any>(
   }
   return parsed as T;
 }
+
+export {
+  buildKurdishSystemPrompt,
+  buildFastSystemPrompt,
+  normalizeKurdishText,
+  resolveKurdishDialect,
+  modelChain,
+};

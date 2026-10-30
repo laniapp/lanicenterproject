@@ -207,10 +207,6 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="lani_orders_v2" />
-        <!-- Google Maps SDK (Android). Free SKU when no Map ID is used in Dart. -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="${GOOGLE_MAPS_API_KEY}" />
     </application>
     <queries>
         <intent>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/widgets/language_flag.dart';
 import 'package:lanicenter/core/phone/phone_countries.dart';
@@ -26,21 +27,26 @@ class IntlPhoneController extends ChangeNotifier {
   void setFull(String raw) {
     final parsed = parseFullPhone(raw);
     _country = parsed.country;
-    _national = parsed.national;
+    _national = _country.iso == 'IQ'
+        ? normalizeIqNationalDigits(parsed.national)
+        : parsed.national;
     notifyListeners();
   }
 
   void setCountry(PhoneCountry country) {
     if (_country.iso == country.iso && _country.dial == country.dial) return;
     _country = country;
+    if (_country.iso == 'IQ') {
+      _national = normalizeIqNationalDigits(_national);
+    }
     notifyListeners();
   }
 
   void setNational(String national) {
     var next = digitsOnly(national);
     // Never store Iraq trunk `0` in national (E.164 is 964 + 7…).
-    if (_country.iso == 'IQ' && next.startsWith('0')) {
-      next = next.replaceFirst(RegExp(r'^0+'), '');
+    if (_country.iso == 'IQ') {
+      next = normalizeIqNationalDigits(next);
     }
     if (next == _national) return;
     _national = next;
@@ -49,11 +55,11 @@ class IntlPhoneController extends ChangeNotifier {
 
   void lockIraq() {
     final iq = findCountryByIso('IQ');
-    if (_country.iso == iq.iso) return;
+    final changed = _country.iso != iq.iso;
     _country = iq;
-    if (_national.startsWith('0')) {
-      _national = _national.replaceFirst(RegExp(r'^0+'), '');
-    }
+    final cleaned = normalizeIqNationalDigits(_national);
+    if (!changed && cleaned == _national) return;
+    _national = cleaned;
     notifyListeners();
   }
 }
@@ -68,8 +74,10 @@ class IntlPhoneField extends ConsumerStatefulWidget {
     this.decoration,
     this.enabled = true,
 
-    /// Buyer checkout / profile: Iraq mobiles only, local `07…` entry.
+    /// Buyer checkout / profile: Iraq mobiles only (+964). Grouped national
+    /// digits (`770 123 4567`) — no trunk `0`, phone keypad.
     this.iraqOnly = false,
+    this.autofocus = false,
   });
 
   final IntlPhoneController? controller;
@@ -79,6 +87,7 @@ class IntlPhoneField extends ConsumerStatefulWidget {
   final InputDecoration? decoration;
   final bool enabled;
   final bool iraqOnly;
+  final bool autofocus;
 
   @override
   ConsumerState<IntlPhoneField> createState() => _IntlPhoneFieldState();
@@ -87,6 +96,7 @@ class IntlPhoneField extends ConsumerStatefulWidget {
 class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
   late final IntlPhoneController _owned;
   late final TextEditingController _nationalCtrl;
+  late final FocusNode _focus;
   late final bool _ownsController;
 
   IntlPhoneController get _c => widget.controller ?? _owned;
@@ -105,26 +115,23 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
     if (widget.iraqOnly) {
       _c.lockIraq();
     }
+    _focus = FocusNode(debugLabel: 'intl_phone_national');
     _nationalCtrl = TextEditingController(text: _displayFromController());
     _c.addListener(_onControllerChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (widget.iraqOnly && _c.national.isEmpty) {
-        _nationalCtrl.value = const TextEditingValue(
-          text: '07',
-          selection: TextSelection.collapsed(offset: 2),
-        );
-      }
       widget.onChanged?.call(_c.fullDigits);
+      if (widget.autofocus && widget.enabled && mounted) {
+        _focus.requestFocus();
+      }
     });
   }
 
-  /// Local Iraq display always shows trunk `0` (`07XXXXXXXXX`).
+  /// Iraq: grouped national `770 123 4567` (never leading `0`).
   String _displayFromController() {
-    if (!widget.iraqOnly) return _c.national;
-    final n = _c.national;
-    if (n.isEmpty) return '07';
-    if (n.startsWith('0')) return n;
-    return '0$n';
+    if (widget.iraqOnly || _c.country.iso == 'IQ') {
+      return formatIqNationalGrouped(_c.national);
+    }
+    return _c.national;
   }
 
   @override
@@ -162,6 +169,7 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
   void dispose() {
     _c.removeListener(_onControllerChanged);
     _nationalCtrl.dispose();
+    _focus.dispose();
     if (_ownsController) _owned.dispose();
     super.dispose();
   }
@@ -183,28 +191,20 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
   }
 
   void _onNationalChanged(String v) {
-    var digits = v.replaceAll(RegExp(r'\D'), '');
-    if (widget.iraqOnly) {
-      // Keep / restore leading 07 for local entry.
-      if (digits.isEmpty || digits == '0') {
-        digits = '07';
-      } else if (!digits.startsWith('0') && digits.startsWith('7')) {
-        digits = '0$digits';
-      } else if (!digits.startsWith('07') && digits.startsWith('0')) {
-        // Typed 08… etc. — still keep as typed but clamp length.
-      }
-      if (digits.length > 11) digits = digits.substring(0, 11);
-      final national = digits.startsWith('0') ? digits.substring(1) : digits;
-      if (_nationalCtrl.text != digits) {
+    if (widget.iraqOnly || _c.country.iso == 'IQ') {
+      final digits = normalizeIqNationalDigits(v);
+      final display = formatIqNationalGrouped(digits);
+      if (_nationalCtrl.text != display) {
         _nationalCtrl.value = TextEditingValue(
-          text: digits,
-          selection: TextSelection.collapsed(offset: digits.length),
+          text: display,
+          selection: TextSelection.collapsed(offset: display.length),
         );
       }
-      _c.setNational(national);
+      _c.setNational(digits);
       return;
     }
 
+    final digits = digitsOnly(v);
     if (digits != v) {
       _nationalCtrl.value = TextEditingValue(
         text: digits,
@@ -269,15 +269,42 @@ class _IntlPhoneFieldState extends ConsumerState<IntlPhoneField> {
         label: widget.label,
         hint:
             widget.decoration?.hintText ??
-            (widget.iraqOnly ? '07XXXXXXXXX' : null),
+            (widget.iraqOnly ? '770 123 4567' : null),
         controller: _nationalCtrl,
+        focusNode: _focus,
         enabled: widget.enabled,
+        // Telephone keypad (digits) — not the full QWERTY keyboard.
         keyboardType: TextInputType.phone,
         textInputAction: TextInputAction.next,
         autofillHints: const [AutofillHints.telephoneNumber],
+        enableSuggestions: false,
+        autocorrect: false,
+        inputFormatters: widget.iraqOnly
+            ? <TextInputFormatter>[
+                // Hard-block a leading trunk 0 before grouping runs.
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')),
+                _RejectLeadingZeroFormatter(),
+              ]
+            : null,
         prefix: countryPrefix,
         onChanged: _onNationalChanged,
       ),
+    );
+  }
+}
+
+/// Drops a typed leading `0` so Iraq nationals never start with trunk zero.
+class _RejectLeadingZeroFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = normalizeIqNationalDigits(newValue.text);
+    final display = formatIqNationalGrouped(digits);
+    return TextEditingValue(
+      text: display,
+      selection: TextSelection.collapsed(offset: display.length),
     );
   }
 }

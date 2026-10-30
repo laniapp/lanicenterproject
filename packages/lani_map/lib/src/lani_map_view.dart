@@ -1,10 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'geo_point.dart';
 import 'map_constants.dart';
+import 'osm_tile_layer.dart';
 
 class LaniMapMarker {
   const LaniMapMarker({
@@ -24,7 +24,7 @@ class LaniMapMarker {
   final VoidCallback? onTap;
 }
 
-/// Read-only map with one or many labeled markers (Google Maps SDK, no Map ID).
+/// Read-only map with one or many markers (flutter_map + OSM).
 class LaniMapView extends StatefulWidget {
   const LaniMapView({
     super.key,
@@ -36,6 +36,7 @@ class LaniMapView extends StatefulWidget {
     this.fitBounds = true,
     this.borderRadius = const BorderRadius.all(Radius.circular(12)),
     this.markerColor,
+    this.userAgentPackageName,
   });
 
   final List<LaniMapMarker> markers;
@@ -46,49 +47,25 @@ class LaniMapView extends StatefulWidget {
   final bool fitBounds;
   final BorderRadius borderRadius;
   final Color? markerColor;
+  final String? userAgentPackageName;
 
   @override
   State<LaniMapView> createState() => _LaniMapViewState();
 }
 
 class _LaniMapViewState extends State<LaniMapView> {
-  GoogleMapController? _controller;
-  final Map<String, BitmapDescriptor> _hueIcons = {};
-  bool _mapReady = false;
-  bool _mapFailed = false;
-  int _mapGeneration = 0;
-  Timer? _mapTimeout;
+  final MapController _controller = MapController();
+  bool _cacheReady = false;
 
   @override
   void initState() {
     super.initState();
-    _armMapTimeout();
-  }
-
-  @override
-  void dispose() {
-    _mapTimeout?.cancel();
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  void _armMapTimeout() {
-    _mapTimeout?.cancel();
-    _mapTimeout = Timer(const Duration(seconds: 12), () {
-      if (!mounted || _mapReady) return;
-      setState(() => _mapFailed = true);
+    LaniOsmTiles.warmCache().then((_) {
+      if (mounted) setState(() => _cacheReady = true);
     });
-  }
-
-  void _retryMap() {
-    _controller?.dispose();
-    _controller = null;
-    setState(() {
-      _mapGeneration++;
-      _mapReady = false;
-      _mapFailed = false;
-    });
-    _armMapTimeout();
+    if (widget.fitBounds && widget.markers.length > 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fitAll());
+    }
   }
 
   @override
@@ -101,65 +78,27 @@ class _LaniMapViewState extends State<LaniMapView> {
     }
   }
 
-  Future<void> _fitAll() async {
-    final c = _controller;
-    if (c == null || widget.markers.length < 2) return;
-    double minLat = widget.markers.first.point.latitude;
-    double maxLat = minLat;
-    double minLng = widget.markers.first.point.longitude;
-    double maxLng = minLng;
-    for (final m in widget.markers) {
-      final p = m.point;
+  void _fitAll() {
+    if (widget.markers.length < 2) return;
+    final pts = widget.markers.map((m) => m.point.latLng).toList();
+    var minLat = pts.first.latitude;
+    var maxLat = minLat;
+    var minLng = pts.first.longitude;
+    var maxLng = minLng;
+    for (final p in pts) {
       if (p.latitude < minLat) minLat = p.latitude;
       if (p.latitude > maxLat) maxLat = p.latitude;
       if (p.longitude < minLng) minLng = p.longitude;
       if (p.longitude > maxLng) maxLng = p.longitude;
     }
     try {
-      await c.animateCamera(
-        CameraUpdate.newLatLngBounds(
-          LatLngBounds(
-            southwest: LatLng(minLat, minLng),
-            northeast: LatLng(maxLat, maxLng),
-          ),
-          48,
+      _controller.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds(LatLng(minLat, minLng), LatLng(maxLat, maxLng)),
+          padding: const EdgeInsets.all(48),
         ),
       );
     } catch (_) {}
-  }
-
-  BitmapDescriptor _iconFor(Color color) {
-    final key = color.hashCode.toRadixString(16);
-    return _hueIcons.putIfAbsent(
-      key,
-      () => BitmapDescriptor.defaultMarkerWithHue(_hueFromColor(color)),
-    );
-  }
-
-  double _hueFromColor(Color color) {
-    final hsl = HSLColor.fromColor(color);
-    return hsl.hue.clamp(0, 360);
-  }
-
-  Set<Marker> _buildMarkers(Color accent) {
-    final out = <Marker>{};
-    for (var i = 0; i < widget.markers.length; i++) {
-      final m = widget.markers[i];
-      final color = m.color ?? accent;
-      out.add(
-        Marker(
-          markerId: MarkerId(m.id ?? 'm$i'),
-          position: m.point.latLng,
-          infoWindow: (m.label != null && m.label!.isNotEmpty)
-              ? InfoWindow(title: m.label)
-              : InfoWindow.noText,
-          icon: _iconFor(color),
-          onTap: m.onTap,
-          consumeTapEvents: m.onTap != null,
-        ),
-      );
-    }
-    return out;
   }
 
   @override
@@ -170,79 +109,68 @@ class _LaniMapViewState extends State<LaniMapView> {
             ? widget.markers.first.point.latLng
             : LaniMapDefaults.centerLatLng);
 
-    final map = GoogleMap(
-      key: ValueKey('lani-map-view-$_mapGeneration'),
-      // Free Maps SDK: never set cloudMapId / mapId.
-      initialCameraPosition: CameraPosition(
-        target: center,
-        zoom: widget.initialZoom,
+    final map = FlutterMap(
+      mapController: _controller,
+      options: MapOptions(
+        initialCenter: center,
+        initialZoom: widget.initialZoom,
+        minZoom: LaniMapDefaults.minZoom,
+        maxZoom: LaniMapDefaults.maxZoom,
+        interactionOptions: InteractionOptions(
+          flags: widget.interactive
+              ? InteractiveFlag.all & ~InteractiveFlag.rotate
+              : InteractiveFlag.none,
+        ),
       ),
-      onMapCreated: (c) {
-        _controller = c;
-        if (widget.fitBounds && widget.markers.length > 1) {
-          unawaited(_fitAll());
-        }
-      },
-      onCameraIdle: () {
-        if (!_mapReady && mounted) {
-          _mapTimeout?.cancel();
-          setState(() {
-            _mapReady = true;
-            _mapFailed = false;
-          });
-        }
-      },
-      markers: _buildMarkers(accent),
-      myLocationEnabled: false,
-      myLocationButtonEnabled: false,
-      zoomControlsEnabled: false,
-      mapToolbarEnabled: false,
-      compassEnabled: false,
-      rotateGesturesEnabled: false,
-      tiltGesturesEnabled: false,
-      scrollGesturesEnabled: widget.interactive,
-      zoomGesturesEnabled: widget.interactive,
-      liteModeEnabled: false,
-      trafficEnabled: false,
-      indoorViewEnabled: false,
-    );
-
-    final stack = Stack(
-      fit: StackFit.expand,
       children: [
-        map,
-        if (!_mapReady && !_mapFailed)
-          ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: const Center(
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
+        LaniOsmTiles.layer(
+          userAgentPackageName: widget.userAgentPackageName,
+        ),
+        MarkerLayer(
+          markers: [
+            for (var i = 0; i < widget.markers.length; i++)
+              Marker(
+                point: widget.markers[i].point.latLng,
+                width: 40,
+                height: 40,
+                child: GestureDetector(
+                  onTap: widget.markers[i].onTap,
+                  child: Icon(
+                    widget.markers[i].icon ?? Icons.location_on,
+                    color: widget.markers[i].color ?? accent,
+                    size: 36,
+                  ),
+                ),
               ),
-            ),
-          ),
-        if (_mapFailed)
-          ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            child: Center(
-              child: IconButton(
-                tooltip: 'Retry',
-                onPressed: _retryMap,
-                icon: const Icon(Icons.refresh),
-              ),
-            ),
-          ),
+          ],
+        ),
+        LaniOsmTiles.attribution(),
       ],
     );
 
     final clipped = ClipRRect(
       borderRadius: widget.borderRadius,
-      child: stack,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          map,
+          if (!_cacheReady)
+            ColoredBox(
+              color: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest
+                  .withValues(alpha: 0.35),
+            ),
+        ],
+      ),
     );
 
     if (widget.height != null) {
-      return SizedBox(height: widget.height, width: double.infinity, child: clipped);
+      return SizedBox(
+        height: widget.height,
+        width: double.infinity,
+        child: clipped,
+      );
     }
     return clipped;
   }
