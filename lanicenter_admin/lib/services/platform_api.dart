@@ -1221,12 +1221,14 @@ class PlatformApi {
     String sellerId, {
     required String rejectionReason,
     List<String> faultyKinds = const [],
+    List<Map<String, dynamic>> issues = const [],
   }) async {
     await _api.dio.post(
       ApiConstants.platformKycReject(sellerId),
       data: {
         'rejectionReason': rejectionReason,
-        'faultyKinds': faultyKinds,
+        if (issues.isNotEmpty) 'issues': issues,
+        if (issues.isEmpty && faultyKinds.isNotEmpty) 'faultyKinds': faultyKinds,
       },
     );
   }

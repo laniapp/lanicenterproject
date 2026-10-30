@@ -14,7 +14,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | Server / API | `area/server` | `server/**` | Shankar Mardan | claimed | Cheap AI cache + Google/API phone login | 2026-10-29 |
 | Buyer app | `area/buyer` | `lanicenter/**` | Shankar Mardan | claimed | Google Sign-In SHA + API phone login | 2026-10-29 |
 | Supplier app | `area/supplier` | `lanicenter_supplier/**` | `Shankar Mardan` | claimed | Supplier app work | 2026-10-29 |
-| Admin app | `area/admin` | `lanicenter_admin/**` | _unassigned_ | free | — | 2026-10-26 |
+| Admin app | `area/admin` | `lanicenter_admin/**` | Shankar Mardan | claimed | KYC A4 supplier dossier PDF | 2026-10-30 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
 | Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Lani Design v2 3.0.0 | 2026-10-29 |
 | Support desk | `area/support` | `lanicenter_support/**` | `rand.bahadinpsn@gmail.com` | claimed | Test worker lockdown | 2026-10-27 |

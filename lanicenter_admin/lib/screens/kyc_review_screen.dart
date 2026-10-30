@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter_admin/core/kyc/kyc_fix_issues.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
+import 'package:lanicenter_admin/features/kyc/kyc_supplier_dossier_pdf.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
@@ -188,6 +190,28 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     }
   }
 
+  Future<void> _printDossier({required bool share}) async {
+    final strings = ref.read(stringsProvider);
+    final data = _data;
+    if (data == null) return;
+    setState(() => _busy = true);
+    try {
+      ApiErrors.showMessage(context, strings.tr('kyc_dossier_busy'));
+      if (share) {
+        await KycSupplierDossierPdf.share(data);
+      } else {
+        await KycSupplierDossierPdf.printOrShare(data);
+      }
+    } catch (e) {
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('kyc_dossier_failed'));
+        ApiErrors.showSnack(context, ref, e);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _approve() async {
     final strings = ref.read(stringsProvider);
     setState(() => _busy = true);
@@ -214,43 +238,64 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     final kinds = <String>{
       for (final d in docs) '${d['kind']}'.trim(),
     }..removeWhere((k) => k.isEmpty);
-    final selected = <String>{};
+    if (kinds.isEmpty) {
+      kinds.addAll(kycDocKinds);
+    }
+
+    // document: "kind|code" ; profile: code
+    final selectedDoc = <String>{};
+    final selectedProfile = <String>{};
+    String? activeDocKind = kinds.isEmpty ? null : kinds.first;
 
     final ok = await showAppFormSheetSave(
       context: context,
-      title: Text(strings.tr('kyc_reject_title')),
+      title: Text(strings.tr('kyc_send_back_title')),
       cancelLabel: strings.tr('cancel'),
-      saveLabel: strings.tr('kyc_reject'),
+      saveLabel: strings.tr('kyc_send_back'),
       body: (ctx, setLocal) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LaniTextField(
             controller: reason,
-            label: strings.tr('kyc_reject_reason'),
+            label: strings.tr('kyc_send_back_summary'),
             maxLines: 3,
           ),
-          if (kinds.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              strings.tr('kyc_faulty_docs'),
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-            const SizedBox(height: 8),
+          const SizedBox(height: 14),
+          Text(
+            strings.tr('kyc_fix_docs_section'),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final k in kinds)
+                LaniFilterChip(
+                  label: strings.tr(kycDocKindL10nKey(k)),
+                  selected: activeDocKind == k,
+                  onSelected: (_) => setLocal(() => activeDocKind = k),
+                ),
+            ],
+          ),
+          if (activeDocKind != null) ...[
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final k in kinds)
+                for (final meta in kycDocIssueCodes)
                   LaniFilterChip(
-                    label: k,
-                    selected: selected.contains(k),
+                    label: strings.tr(meta.l10nKey),
+                    selected: selectedDoc.contains('$activeDocKind|${meta.code}'),
                     onSelected: (on) {
                       setLocal(() {
+                        final key = '$activeDocKind|${meta.code}';
                         if (on) {
-                          selected.add(k);
+                          selectedDoc.add(key);
                         } else {
-                          selected.remove(k);
+                          selectedDoc.remove(key);
                         }
                       });
                     },
@@ -258,19 +303,75 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
               ],
             ),
           ],
+          const SizedBox(height: 16),
+          Text(
+            strings.tr('kyc_fix_profile_section'),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final meta in kycProfileIssueCodes)
+                LaniFilterChip(
+                  label: strings.tr(meta.l10nKey),
+                  selected: selectedProfile.contains(meta.code),
+                  onSelected: (on) {
+                    setLocal(() {
+                      if (on) {
+                        selectedProfile.add(meta.code);
+                      } else {
+                        selectedProfile.remove(meta.code);
+                      }
+                    });
+                  },
+                ),
+            ],
+          ),
         ],
       ),
     );
     if (ok != true) return;
+
+    final issues = <Map<String, dynamic>>[];
+    for (final key in selectedDoc) {
+      final parts = key.split('|');
+      if (parts.length != 2) continue;
+      issues.add(
+        KycFixIssueDraft(
+          code: parts[1],
+          scope: 'document',
+          target: parts[0],
+        ).toJson(),
+      );
+    }
+    for (final code in selectedProfile) {
+      final meta = kycProfileIssueCodes.firstWhere((m) => m.code == code);
+      issues.add(
+        KycFixIssueDraft(
+          code: code,
+          scope: 'profile',
+          target: meta.defaultTarget ?? code,
+        ).toJson(),
+      );
+    }
+    if (reason.text.trim().length < 3 || issues.isEmpty) {
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('kyc_send_back_need_issues'));
+      }
+      return;
+    }
+
     setState(() => _busy = true);
     try {
       await ref.read(platformApiProvider).rejectKycSeller(
             widget.sellerId,
             rejectionReason: reason.text.trim(),
-            faultyKinds: selected.toList(),
+            issues: issues,
           );
       if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('kyc_rejected_toast'));
+        ApiErrors.showMessage(context, strings.tr('kyc_sent_back_toast'));
         Navigator.of(context).pop();
       }
     } catch (e) {
@@ -347,6 +448,20 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
           profile?['legalFullName']?.toString() ??
               strings.tr('kyc_review_title'),
         ),
+        actions: [
+          if (data != null)
+            IconButton(
+              tooltip: strings.tr('kyc_print_dossier'),
+              onPressed: _busy ? null : () => _printDossier(share: false),
+              icon: const Icon(Icons.print_outlined),
+            ),
+          if (data != null)
+            IconButton(
+              tooltip: strings.tr('kyc_share_dossier'),
+              onPressed: _busy ? null : () => _printDossier(share: true),
+              icon: const Icon(Icons.ios_share_outlined),
+            ),
+        ],
       ),
       body: _busy && data == null
           ? const Center(child: CircularProgressIndicator())
@@ -382,7 +497,11 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                                   '${profile?['storeLat']}, ${profile?['storeLng']}',
                                 ),
                               if (seller?['rejectionReason'] != null)
-                                _kv('Rejection', seller?['rejectionReason']),
+                                _kv(
+                                  strings.tr('kyc_send_back_summary'),
+                                  seller?['rejectionReason'],
+                                ),
+                              ..._fixIssueRows(strings, profile),
                             ],
                           ),
                         ),
@@ -485,13 +604,25 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                         ],
+                        LaniOutlineButton(
+                          label: strings.tr('kyc_print_dossier'),
+                          onPress:
+                              _busy ? null : () => _printDossier(share: false),
+                        ),
+                        const SizedBox(height: 8),
+                        LaniOutlineButton(
+                          label: strings.tr('kyc_share_dossier'),
+                          onPress:
+                              _busy ? null : () => _printDossier(share: true),
+                        ),
+                        const SizedBox(height: 12),
                         LaniPrimaryButton(
                           label: strings.tr('kyc_approve'),
                           onPress: _busy ? null : _approve,
                         ),
                         const SizedBox(height: 8),
                         LaniOutlineButton(
-                          label: strings.tr('kyc_reject'),
+                          label: strings.tr('kyc_send_back'),
                           onPress: _busy ? null : _reject,
                         ),
                         const SizedBox(height: 8),
@@ -503,6 +634,43 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                       ],
                     ),
     );
+  }
+
+  List<Widget> _fixIssueRows(
+    AsyncValue<AppStrings> strings,
+    Map<String, dynamic>? profile,
+  ) {
+    final raw = profile?['fixIssues'];
+    if (raw is! List || raw.isEmpty) return const [];
+    final out = <Widget>[
+      const SizedBox(height: 8),
+      Text(
+        strings.tr('kyc_fix_issues_heading'),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+      ),
+      const SizedBox(height: 6),
+    ];
+    for (final row in raw.whereType<Map>()) {
+      final code = '${row['code'] ?? ''}';
+      final target = '${row['target'] ?? ''}';
+      final note = '${row['note'] ?? ''}'.trim();
+      final label = strings.tr('kyc_issue_$code');
+      final line = note.isEmpty ? '$label · $target' : '$label · $target — $note';
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(
+            '• $line',
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: LaniTokens.muted,
+            ),
+          ),
+        ),
+      );
+    }
+    return out;
   }
 
   Widget _kv(String k, Object? v) {
