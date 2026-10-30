@@ -565,5 +565,12 @@
   "kyc_kind_residence_card_back": "کارتی نیشتەجێبوون (دواوە)",
   "kyc_kind_selfie_with_id": "سێڵفی لەگەڵ ناسنامە",
   "kyc_kind_company_incorporation": "بەڵگەی دامەزراندن",
-  "kyc_kind_commercial_license": "مۆڵەتی بازرگانی"
+  "kyc_kind_commercial_license": "مۆڵەتی بازرگانی",
+  "create_account": "هەژمارێ دروست بکە",
+  "contact_name": "ناڤێ تە",
+  "business_name": "ناڤێ دوکانێ",
+  "sell_what": "تو چ دفرۆشی",
+  "business_wholesale": "کۆم",
+  "business_divider": "دابەشکر",
+  "account_request_sent": "مە داخوازییا هەژمارا تە وەرگرت."
 }

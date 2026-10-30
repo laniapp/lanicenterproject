@@ -565,5 +565,12 @@
   "kyc_kind_residence_card_back": "بطاقة الإقامة (الظهر)",
   "kyc_kind_selfie_with_id": "سيلفي مع الهوية",
   "kyc_kind_company_incorporation": "شهادة التأسيس",
-  "kyc_kind_commercial_license": "الرخصة التجارية"
+  "kyc_kind_commercial_license": "الرخصة التجارية",
+  "create_account": "إنشاء حساب",
+  "contact_name": "اسمك",
+  "business_name": "اسم المتجر",
+  "sell_what": "ماذا تبيع",
+  "business_wholesale": "جملة",
+  "business_divider": "موزع",
+  "account_request_sent": "استلمنا طلب حسابك."
 }

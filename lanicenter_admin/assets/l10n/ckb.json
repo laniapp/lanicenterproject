@@ -565,5 +565,12 @@
   "kyc_kind_residence_card_back": "کارتی نیشتەجێبوون (دواوە)",
   "kyc_kind_selfie_with_id": "سێڵفی لەگەڵ ناسنامە",
   "kyc_kind_company_incorporation": "بەڵگەی دامەزراندن",
-  "kyc_kind_commercial_license": "مۆڵەتی بازرگانی"
+  "kyc_kind_commercial_license": "مۆڵەتی بازرگانی",
+  "create_account": "هەژمار دروست بکە",
+  "contact_name": "ناوت",
+  "business_name": "ناوی فرۆشگا",
+  "sell_what": "چی دەفرۆشیت",
+  "business_wholesale": "کۆ",
+  "business_divider": "دابەشکار",
+  "account_request_sent": "داواکاریی هەژمارەکەتمان وەرگرت."
 }
