@@ -21,7 +21,7 @@ const DEFAULT_BASE_URL = 'https://api.mwapi.dev/v1';
 const DEFAULT_FAST = 'claude-haiku-5-5';
 const DEFAULT_KURDISH = 'claude-sonnet-5-5';
 
-export type AiTaskType = 'fast' | 'kurdish';
+export type AiTaskType = 'fast' | 'kurdish' | 'research';
 
 /** Never log full API keys. */
 export function redactSecret(raw: string): string {
@@ -73,6 +73,13 @@ function modelChainFor(task: AiTaskType): string[] {
   if (task === 'fast') {
     const primary = String(ENV.AI_MODEL_FAST || DEFAULT_FAST).trim() || DEFAULT_FAST;
     const extras = splitModels(ENV.AI_MODEL_FAST_FALLBACK || 'claude-haiku-4-5');
+    return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
+  }
+  if (task === 'research') {
+    const primary =
+      String(ENV.AI_MODEL_RESEARCH || ENV.AI_MODEL_KURDISH || DEFAULT_KURDISH).trim() ||
+      DEFAULT_KURDISH;
+    const extras = splitModels(ENV.AI_MODEL_RESEARCH_FALLBACK || 'gemini-3.8-flash');
     return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
   }
   const primary =

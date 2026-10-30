@@ -209,6 +209,13 @@ export const ENV = {
    * Product localize still uses AI_MODEL_KURDISH.
    */
   AI_CHAT_TASK: String(process.env.AI_CHAT_TASK || 'fast').trim(),
+  /** Compare / review / multi-constraint shop questions. Defaults to the Kurdish model. */
+  AI_MODEL_RESEARCH: String(
+    process.env.AI_MODEL_RESEARCH || process.env.AI_MODEL_KURDISH || 'claude-sonnet-5-5'
+  ).trim(),
+  AI_MODEL_RESEARCH_FALLBACK: String(
+    process.env.AI_MODEL_RESEARCH_FALLBACK || 'gemini-3.8-flash'
+  ).trim(),
   /** Cap chat completion tokens (default 420). */
   AI_CHAT_MAX_TOKENS: String(process.env.AI_CHAT_MAX_TOKENS || '420').trim(),
   /** Cap completion tokens unless caller overrides (saves $). */

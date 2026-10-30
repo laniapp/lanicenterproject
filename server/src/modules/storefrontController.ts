@@ -4021,6 +4021,12 @@ export class StorefrontController {
         locale: body.locale || req.headers['accept-language'],
         buyerId,
         focusProductIds: Array.isArray(body.focusProductIds) ? body.focusProductIds : [],
+        variantId: body.variantId,
+        orderId: body.orderId,
+        command: body.command && typeof body.command === 'object' ? body.command : null,
+        imageBase64: typeof body.imageBase64 === 'string' && body.imageBase64.length < 2_500_000
+          ? body.imageBase64
+          : null,
       });
 
       // Charge only when the model actually answered.

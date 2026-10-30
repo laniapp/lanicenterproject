@@ -13,12 +13,16 @@ import {
   resolveChatLocale,
 } from './kurdishPrompts.js';
 import { loadAssistantFacts, type AssistantFacts } from './aiAssistantFacts.js';
+import { rememberFromMessage } from './aiBuyerMemory.js';
+import { handleShopTurn } from './aiShopCommands.js';
+import { inventedPrices, kurdishReplyProblems, parseQty } from './aiShopIntent.js';
 import {
   addAssistantCartLine,
   cartCardFromFacts,
   listSellablePublicIds,
   orderCardsFromFacts,
   productCards,
+  setAssistantCartQty,
   type AssistantCard,
 } from './aiAssistantCart.js';
 
@@ -45,6 +49,7 @@ export type AssistantReply = {
   actions: AssistantAction[];
   cards?: AssistantCard[];
   openCheckout?: boolean;
+  openPlus?: boolean;
   tookMs: number;
   modelUsed: boolean;
   dialectDetected: {
@@ -866,6 +871,10 @@ export async function runShoppingAssistant(opts: {
   locale?: string;
   buyerId?: string;
   focusProductIds?: string[];
+  variantId?: string | null;
+  orderId?: string | null;
+  command?: Record<string, unknown> | null;
+  imageBase64?: string | null;
 }): Promise<AssistantReply> {
   const started = Date.now();
   const uiLocale = resolveUiLocale(opts.locale);
@@ -898,6 +907,22 @@ export async function runShoppingAssistant(opts: {
       dialectDetected: { family: null, subDialect: null, uiLocale: locale },
     };
   }
+  if (opts.buyerId) {
+    await rememberFromMessage(opts.buyerId, message);
+  }
+  if (opts.buyerId && (opts.command || opts.imageBase64)) {
+    const commanded = await handleShopTurn({
+      buyerId: opts.buyerId,
+      message,
+      locale,
+      focusProductIds: Array.isArray(opts.focusProductIds) ? opts.focusProductIds : [],
+      variantId: opts.variantId,
+      orderId: opts.orderId,
+      command: opts.command,
+      imageBase64: opts.imageBase64,
+    });
+    if (commanded) return await finishShopTurn(locale, commanded, started);
+  }
   const talk = smallTalkKind(message);
   if (talk) {
     const payload = smallTalkReply(locale, talk);
@@ -917,6 +942,17 @@ export async function runShoppingAssistant(opts: {
       modelUsed: false,
       dialectDetected: { family: null, subDialect: null, uiLocale: locale },
     };
+  }
+  if (opts.buyerId && !opts.command && !opts.imageBase64) {
+    const turned = await handleShopTurn({
+      buyerId: opts.buyerId,
+      message,
+      locale,
+      focusProductIds: Array.isArray(opts.focusProductIds) ? opts.focusProductIds : [],
+      variantId: opts.variantId,
+      orderId: opts.orderId,
+    });
+    if (turned) return await finishShopTurn(locale, turned, started);
   }
   const localIntent = shopAct(message) ? null : detectLocalIntent(message);
   if (localIntent) {
@@ -984,7 +1020,10 @@ export async function runShoppingAssistant(opts: {
         dialectDetected: { family: null, subDialect: null, uiLocale: replyLocale },
       };
     }
-    const added = await addAssistantCartLine(opts.buyerId, ids[0]!);
+    const qty = parseQty(message);
+    const added = qty && qty > 1
+      ? await setAssistantCartQty(opts.buyerId, ids[0]!, qty, opts.variantId)
+      : await addAssistantCartLine(opts.buyerId, ids[0]!);
     if (!added.ok) {
       const line = added.reason === 'stock' ? stockReply(replyLocale) : missingProductReply(replyLocale);
       return {
@@ -1148,6 +1187,7 @@ export async function runShoppingAssistant(opts: {
     })
     .slice(0, 6);
 
+  reply = await polishKurdishReply(replyLocale, reply);
   return {
     reply,
     searchQuery: showCards ? searchQuery : null,
@@ -1162,5 +1202,86 @@ export async function runShoppingAssistant(opts: {
       subDialect: payload.subDialect || normalized?.subDialect || null,
       uiLocale: replyLocale
     }
+  };
+}
+
+async function polishKurdishReply(locale: UiLocale, reply: string): Promise<string> {
+  if (locale !== 'ckb' && locale !== 'bad' && locale !== 'hac') return reply;
+  const problems = kurdishReplyProblems(locale, reply);
+  if (!problems.length || !geminiConfigured()) return normalizeKurdishText(reply);
+  try {
+    const fixed = await geminiGenerateJson<{ reply?: string }>({
+      system: systemPrompt(locale),
+      prompt: `Rewrite this reply into native ${locale === 'ckb' ? 'Sorani' : 'Badini'}. Keep the same facts. Do not add prices.\n${reply}`,
+      temperature: 0.1,
+      maxTokens: 420,
+      timeoutMs: 18000,
+      taskType: 'kurdish',
+      dialect: locale === 'ckb' ? 'ckb' : 'badini',
+    });
+    const next = String(fixed.reply || '').trim();
+    if (next && kurdishReplyProblems(locale, next).length <= problems.length) {
+      return normalizeKurdishText(next);
+    }
+  } catch {
+    /* keep the first reply */
+  }
+  return normalizeKurdishText(reply);
+}
+
+async function finishShopTurn(
+  locale: UiLocale,
+  turn: {
+    reply: string;
+    cards: AssistantReply['cards'];
+    actions: Array<{ type: string; query?: string; productId?: string; orderId?: string }>;
+    productIds: string[];
+    openCheckout?: boolean;
+    openPlus?: boolean;
+    searchQuery?: string | null;
+    suggestions?: string[];
+    research?: boolean;
+  },
+  started: number
+): Promise<AssistantReply> {
+  let reply = turn.reply;
+  if (turn.research && geminiConfigured()) {
+    const allowed = (turn.cards || []).flatMap((card) => {
+      if (!card) return [];
+      if (card.type === 'product') return [card.price];
+      if (card.type === 'compare') return card.rows.map((row) => row.price);
+      if (card.type === 'cart') return [card.total];
+      return [];
+    });
+    try {
+      const drafted = await geminiGenerateJson<{ reply?: string }>({
+        system: systemPrompt(locale),
+        prompt: `Write one or two sentences about these shop facts. Use only these numbers: ${allowed.join(', ') || 'none'}.\n${JSON.stringify(turn.cards).slice(0, 2500)}`,
+        temperature: 0.2,
+        maxTokens: 280,
+        timeoutMs: 20000,
+        taskType: 'research',
+        dialect: locale === 'bad' || locale === 'hac' ? 'badini' : 'ckb',
+      });
+      const next = String(drafted.reply || '').trim();
+      if (next && inventedPrices(next, allowed).length === 0) reply = next;
+    } catch (err: any) {
+      console.warn('[ai-chat] research skip', err?.message || err);
+    }
+  }
+  reply = await polishKurdishReply(locale, reply);
+  const actions = parseActions(turn.actions);
+  return {
+    reply,
+    searchQuery: turn.searchQuery || null,
+    productIds: turn.productIds,
+    suggestions: turn.suggestions || [],
+    actions,
+    cards: turn.cards,
+    openCheckout: turn.openCheckout,
+    openPlus: turn.openPlus,
+    tookMs: Date.now() - started,
+    modelUsed: Boolean(turn.research),
+    dialectDetected: { family: null, subDialect: null, uiLocale: locale },
   };
 }

@@ -1,4 +1,5 @@
 import { prisma } from '../db.js';
+import { memoryText, readBuyerMemory } from './aiBuyerMemory.js';
 import { buyerMembershipTier } from './promotions.js';
 import { publicProductId } from '../utils/productVariants.js';
 
@@ -46,6 +47,9 @@ export async function loadAssistantFacts(
     lines.push(
       `ACCOUNT name=${buyer?.name || ''} phone=${buyer?.phone || ''} verified=${buyer?.phoneVerified === true} email=${buyer?.email || ''} plan=${tier || 'FREE'}`
     );
+    const memory = await readBuyerMemory(buyerId);
+    const mem = memoryText(memory);
+    if (mem) lines.push(mem);
   } catch (err: any) {
     console.warn('[ai-chat] account facts', err?.message || err);
   }
