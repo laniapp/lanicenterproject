@@ -77,6 +77,7 @@ flowchart TB
 | `Buyer` | `buyers` | self | Customer account (+ optional `avatarUrl`, `googleSub`, `mfaSecret` / `mfaEnabled` authenticator) |
 | `BuyerDeviceToken` | `buyer_device_tokens` | `buyerId` → Buyer | FCM tokens |
 | `BuyerAddress` | `buyer_addresses` | `buyerId` → Buyer | Checkout addresses (+ lat/lng) |
+| `BuyerAiMemory` | `buyer_ai_memory` | `buyerId` → Buyer | Assistant budget, city, size, and brand notes |
 | `BuyerRefreshToken` | `buyer_refresh_tokens` | `buyerId` → Buyer | Session rotation |
 | `CartItem` | `cart_items` | `buyerId`; `productId`/`variantId` **no FK** | Cart line (SKU) |
 | `WishlistItem` | `wishlist_items` | `buyerId`; `productId` **no FK** | Wishlist |

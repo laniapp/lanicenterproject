@@ -4018,7 +4018,15 @@ export class StorefrontController {
       const result = await runShoppingAssistant({
         message: body.message ?? body.q ?? '',
         history: body.history,
-        locale: body.locale || req.headers['accept-language']
+        locale: body.locale || req.headers['accept-language'],
+        buyerId,
+        focusProductIds: Array.isArray(body.focusProductIds) ? body.focusProductIds : [],
+        variantId: body.variantId,
+        orderId: body.orderId,
+        command: body.command && typeof body.command === 'object' ? body.command : null,
+        imageBase64: typeof body.imageBase64 === 'string' && body.imageBase64.length < 2_500_000
+          ? body.imageBase64
+          : null,
       });
 
       // Charge only when the model actually answered.
@@ -4047,23 +4055,6 @@ export class StorefrontController {
         plusActive: quota.plusActive,
         dialect: result.dialectDetected?.family || null
       });
-
-      // Soft fallback must not look like a successful billed turn.
-      if (!result.modelUsed) {
-        return res.status(503).json({
-          error: 'AI assistant is temporarily unavailable',
-          errorKey: 'err_ai_unavailable',
-          reply: result.reply,
-          suggestions: result.suggestions,
-          actions: result.actions,
-          productIds: result.productIds,
-          searchQuery: result.searchQuery,
-          remaining: quota.remaining,
-          limit: quota.limit,
-          plusActive: quota.plusActive,
-          modelUsed: false
-        });
-      }
 
       return res.json({
         ...result,

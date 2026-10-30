@@ -30,7 +30,8 @@
     "test:pos-proxy": "tsx --test src/middleware/posProxy.test.ts",
     "test:ops-principals": "tsx --test src/modules/opsPrincipals.test.ts",
     "test:pos-entitlement": "tsx --test src/services/posEntitlement.test.ts",
-    "test:kurdish-normalize": "tsx --test src/services/kurdishNormalize.test.ts"
+    "test:kurdish-normalize": "tsx --test src/services/kurdishNormalize.test.ts",
+    "test:ai-shop": "tsx --test src/services/aiShopIntent.test.ts"
   },
   "engines": {
     "node": ">=20"

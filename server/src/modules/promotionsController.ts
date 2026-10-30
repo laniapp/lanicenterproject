@@ -126,8 +126,12 @@ export class PromotionsController {
       const catalog = await getMonetizationCatalog();
       const active = await activeBuyerPlus(buyerId);
       const membership = await (prisma as any).buyerMembership.findFirst({
-        where: { buyerId, plan: 'PLUS' },
-        orderBy: { endsAt: 'desc' }
+        where: {
+          buyerId,
+          plan: { in: ['PLUS', 'PRO'] },
+          isActive: true,
+        },
+        orderBy: { endsAt: 'desc' },
       });
       const pendingPurchase = await (prisma as any).membershipPurchase.findFirst({
         where: { buyerId, paymentStatus: 'PENDING' },
@@ -170,41 +174,17 @@ export class PromotionsController {
 
       // Renew is allowed — activateMarketPlus extends endsAt when already active.
 
-      const existingPending = await (prisma as any).membershipPurchase.findFirst({
+      // A new checkout replaces an unfinished attempt. The old one never captured money.
+      await (prisma as any).membershipPurchase.updateMany({
         where: { buyerId, paymentStatus: 'PENDING' },
-        orderBy: { createdAt: 'desc' }
+        data: { paymentStatus: 'CANCELLED' },
       });
-      if (existingPending) {
-        return res.status(409).json({
-          error: 'You already have a pending Market Plus payment. Restore or wait for it to expire.',
-          errorKey: 'err_market_plus_pending',
-          purchase: publicPurchase(existingPending)
-        });
-      }
 
       if (paymentMethod === 'COD') {
-        const purchase = await (prisma as any).membershipPurchase.create({
-          data: {
-            buyerId,
-            planId: plan.id,
-            planDays: plan.days,
-            amountIqd: plan.priceIqd,
-            paymentMethod: 'COD',
-            paymentStatus: 'PAID',
-            refundable: false
-          }
+        return res.status(400).json({
+          error: 'Market Plus requires a real online payment.',
+          errorKey: 'err_payment_unavailable',
         });
-        const membership = await activateMarketPlus({
-          buyerId,
-          amountIqd: plan.priceIqd,
-          days: plan.days,
-          plan: String(plan.id).startsWith('pro') ? 'PRO' : 'PLUS',
-        });
-        const updated = await (prisma as any).membershipPurchase.update({
-          where: { id: purchase.id },
-          data: { membershipId: membership.id }
-        });
-        return res.json({ ok: true, purchase: publicPurchase(updated), membership });
       }
 
       // Online method — use storefront org credentials, same as checkout.

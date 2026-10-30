@@ -37,9 +37,24 @@ model Buyer {
   rfqs          Rfq[]
   memberships   BuyerMembership[]
   membershipPurchases MembershipPurchase[]
+  aiMemory      BuyerAiMemory?
 
   @@index([dataLane])
   @@map("buyers")
+}
+
+/// Shopping preferences the assistant may reuse on the next turn.
+model BuyerAiMemory {
+  buyerId        String   @id
+  buyer          Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  budgetIqd      Int?
+  city           String?
+  sizes          String[] @default([])
+  likedBrands    String[] @default([])
+  rejectedBrands String[] @default([])
+  updatedAt      DateTime @updatedAt
+
+  @@map("buyer_ai_memory")
 }
 
 /// Paid buyer plans (Market Plus = free ship + early deals).
