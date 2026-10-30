@@ -1,7 +1,7 @@
 name: lanicenter_admin
 description: Lani Center platform ops app (Android / Windows / macOS / Linux)
 publish_to: 'none'
-version: 1.0.43+48
+version: 1.0.44+49
 
 environment:
   sdk: ^3.12.0

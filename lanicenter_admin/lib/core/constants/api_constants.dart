@@ -7,7 +7,7 @@ class ApiConstants {
   ApiConstants._();
 
   /// Shown in User-Agent / update checks. Keep in sync with pubspec.
-  static const String appVersion = '1.0.41+46';
+  static const String appVersion = '1.0.44+49';
 
   static const String health = '/api/health';
 
