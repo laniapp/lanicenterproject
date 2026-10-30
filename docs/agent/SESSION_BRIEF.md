@@ -1,7 +1,7 @@
 # Session brief (rolling)
 
 - **area/supplier:** `7857a26` — login wordmark keeps its real size, Iraq phone field, method icons, create-account request.
-- **area/admin:** login wordmark, Iraq phone field, method icons, create-account request. SHA updated when this commit lands.
+- **area/admin:** `f33b980` — login wordmark keeps its real size, Iraq phone field, method icons, create-account request.
 - **main:** includes `area/server` (shopping assistant, Badini, real Plus payment, buyer memory) and `area/buyer` (chat cards, light mode, profile photo, map credit). Supplier and admin login work is not on `main`.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`. SSH: `ssh lanicenter` (classic keys, Tailscale SSH off).
