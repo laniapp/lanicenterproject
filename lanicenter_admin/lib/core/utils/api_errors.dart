@@ -9,6 +9,7 @@ class ApiErrors {
 
   static const _fallback = {
     'err_network': 'Network problem. Please try again.',
+    'err_timeout': 'The server took too long. Please try again.',
     'err_unauthorized': 'Please sign in again.',
     'err_forbidden': 'You do not have permission for this action.',
     'err_generic': 'Something went wrong. Try again.',
@@ -44,6 +45,40 @@ class ApiErrors {
     return _fallback[key] ?? key;
   }
 
+  static bool _isConnectivityFailure(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionError:
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.sendTimeout:
+        return true;
+      case DioExceptionType.cancel:
+        return false;
+      case DioExceptionType.unknown:
+        final blob = '${error.message ?? ''} ${error.error ?? ''}'.toLowerCase();
+        return blob.contains('socketexception') ||
+            blob.contains('failed host lookup') ||
+            blob.contains('network is unreachable') ||
+            blob.contains('connection refused') ||
+            blob.contains('connection reset') ||
+            blob.contains('software caused connection abort') ||
+            blob.contains('broken pipe') ||
+            blob.contains('timed out') ||
+            blob.contains('os error');
+      default:
+        return false;
+    }
+  }
+
+  static bool _isTimeout(DioException error) {
+    return error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        '${error.message ?? ''} ${error.error ?? ''}'
+            .toLowerCase()
+            .contains('timed out');
+  }
+
   static String message(Object error, [AppStrings? s]) {
     if (error is DioException) {
       final status = error.response?.statusCode;
@@ -69,11 +104,11 @@ class ApiErrors {
         return _t(s, 'err_forbidden');
       }
 
-      if (error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.connectionTimeout ||
-          error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.sendTimeout ||
-          error.type == DioExceptionType.unknown) {
+      if (error.type == DioExceptionType.cancel) {
+        return _t(s, 'err_generic');
+      }
+      if (_isConnectivityFailure(error)) {
+        if (_isTimeout(error)) return _t(s, 'err_timeout');
         return _t(s, 'err_network');
       }
 
