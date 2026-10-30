@@ -5,6 +5,31 @@ import 'package:lanicenter_admin/core/network/token_storage.dart';
 typedef LanguageCodeGetter = String Function();
 typedef UnauthorizedHandler = void Function();
 
+bool _isTransientDioError(DioException e) {
+  switch (e.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+    case DioExceptionType.connectionError:
+      return true;
+    case DioExceptionType.unknown:
+      final blob = '${e.message ?? ''} ${e.error ?? ''}'.toLowerCase();
+      return blob.contains('socketexception') ||
+          blob.contains('failed host lookup') ||
+          blob.contains('network is unreachable') ||
+          blob.contains('connection refused') ||
+          blob.contains('connection reset') ||
+          blob.contains('software caused connection abort') ||
+          blob.contains('broken pipe') ||
+          blob.contains('timed out');
+    case DioExceptionType.badResponse:
+      final code = e.response?.statusCode ?? 0;
+      return code == 408 || code == 429 || code >= 500;
+    default:
+      return false;
+  }
+}
+
 class ApiClient {
   ApiClient(
     this._tokenStorage, {
@@ -14,12 +39,11 @@ class ApiClient {
     _dio = Dio(
       BaseOptions(
         baseUrl: ApiConstants.baseUrl,
-        connectTimeout: const Duration(seconds: 20),
+        connectTimeout: const Duration(seconds: 45),
         receiveTimeout: const Duration(seconds: 60),
-        sendTimeout: const Duration(seconds: 60),
+        sendTimeout: const Duration(seconds: 45),
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
           'X-Client': 'lanicenter-admin-flutter',
         },
       ),
@@ -28,6 +52,16 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          final m = options.method.toUpperCase();
+          if (m == 'GET' || m == 'HEAD' || m == 'DELETE') {
+            options.headers.remove(Headers.contentTypeHeader);
+            options.contentType = null;
+          } else {
+            options.headers.putIfAbsent(
+              Headers.contentTypeHeader,
+              () => 'application/json',
+            );
+          }
           final token = await _tokenStorage.accessToken;
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -42,6 +76,32 @@ class ApiClient {
           final status = error.response?.statusCode;
           final path = error.requestOptions.path;
           final isAuthEndpoint = path.contains('/api/platform/login');
+
+          final attempt =
+              (error.requestOptions.extra['lani_retry'] as int?) ?? 0;
+          final maxAttempts = status == 429 ? 2 : 3;
+          if (attempt < maxAttempts &&
+              _isTransientDioError(error) &&
+              !isAuthEndpoint) {
+            var waitMs = status == 429
+                ? 1200 * (attempt + 1)
+                : 450 * (attempt + 1);
+            final ra = error.response?.headers.value('retry-after');
+            final raSec = int.tryParse(ra ?? '');
+            if (status == 429 && raSec != null && raSec > 0) {
+              waitMs = (raSec * 1000).clamp(800, 8000);
+            }
+            await Future<void>.delayed(Duration(milliseconds: waitMs));
+            try {
+              final opts = error.requestOptions;
+              opts.extra['lani_retry'] = attempt + 1;
+              final clone = await _dio.fetch(opts);
+              return handler.resolve(clone);
+            } catch (_) {
+              /* fall through */
+            }
+          }
+
           if (status == 401 && !isAuthEndpoint) {
             await _tokenStorage.clear();
             onUnauthorized?.call();
