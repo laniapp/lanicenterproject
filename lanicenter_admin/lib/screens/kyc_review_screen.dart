@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/kyc/kyc_fix_issues.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
+import 'package:lanicenter_admin/features/kyc/kyc_supplier_dossier_pdf.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
@@ -184,6 +185,28 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       if (mounted) setState(() => _data = data);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _printDossier({required bool share}) async {
+    final strings = ref.read(stringsProvider);
+    final data = _data;
+    if (data == null) return;
+    setState(() => _busy = true);
+    try {
+      ApiErrors.showMessage(context, strings.tr('kyc_dossier_busy'));
+      if (share) {
+        await KycSupplierDossierPdf.share(data);
+      } else {
+        await KycSupplierDossierPdf.printOrShare(data);
+      }
+    } catch (e) {
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('kyc_dossier_failed'));
+        ApiErrors.showSnack(context, ref, e);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -425,6 +448,20 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
           profile?['legalFullName']?.toString() ??
               strings.tr('kyc_review_title'),
         ),
+        actions: [
+          if (data != null)
+            IconButton(
+              tooltip: strings.tr('kyc_print_dossier'),
+              onPressed: _busy ? null : () => _printDossier(share: false),
+              icon: const Icon(Icons.print_outlined),
+            ),
+          if (data != null)
+            IconButton(
+              tooltip: strings.tr('kyc_share_dossier'),
+              onPressed: _busy ? null : () => _printDossier(share: true),
+              icon: const Icon(Icons.ios_share_outlined),
+            ),
+        ],
       ),
       body: _busy && data == null
           ? const Center(child: CircularProgressIndicator())
@@ -567,6 +604,18 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                         ],
+                        LaniOutlineButton(
+                          label: strings.tr('kyc_print_dossier'),
+                          onPress:
+                              _busy ? null : () => _printDossier(share: false),
+                        ),
+                        const SizedBox(height: 8),
+                        LaniOutlineButton(
+                          label: strings.tr('kyc_share_dossier'),
+                          onPress:
+                              _busy ? null : () => _printDossier(share: true),
+                        ),
+                        const SizedBox(height: 12),
                         LaniPrimaryButton(
                           label: strings.tr('kyc_approve'),
                           onPress: _busy ? null : _approve,

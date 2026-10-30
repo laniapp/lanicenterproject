@@ -28,6 +28,8 @@ dependencies:
   lani_design:
     path: ../packages/lani_design
   qr_flutter: ^4.1.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
 
 dev_dependencies:
   flutter_test:
@@ -44,3 +46,11 @@ flutter:
     - assets/brand/logo-mark-sm-on-dark.png
     - assets/brand/logo-app-icon.png
     - assets/l10n/
+    - assets/fonts/Ubuntu-R.ttf
+    - assets/fonts/Ubuntu-B.ttf
+    - assets/fonts/NotoSansArabic-Regular.ttf
+    - assets/fonts/NotoSansArabic-Bold.ttf
+    - assets/fonts/NRT-Reg.ttf
+
+dependency_overrides:
+  image: 4.10.1
