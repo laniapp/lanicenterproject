@@ -397,17 +397,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             .fetchProduct(line.productId);
         final variant = p.findVariant(id: line.variantId);
         final priced = p.pricedFor(variant);
-        final avail = variant?.availableStock ??
-            (priced.inStock ? priced.stockTotal : 0);
-        if (!priced.isAvailable || avail <= 0) {
+        if (!priced.isAvailable || !priced.inStock) {
           if (!mounted) return false;
           showLaniErrorToast(context, s.tr('err_out_of_stock'));
           return false;
         }
-        if (line.quantity > avail) {
-          if (!mounted) return false;
-          showLaniErrorToast(context, s.tr('err_insufficient_stock'));
-          return false;
+        if (p.tracksInventory) {
+          final avail = variant?.availableStock ??
+              (priced.inStock ? priced.stockTotal : 0);
+          if (avail <= 0) {
+            if (!mounted) return false;
+            showLaniErrorToast(context, s.tr('err_out_of_stock'));
+            return false;
+          }
+          if (line.quantity > avail) {
+            if (!mounted) return false;
+            showLaniErrorToast(context, s.tr('err_insufficient_stock'));
+            return false;
+          }
         }
       }
       return true;

@@ -43,6 +43,8 @@ Product _miniProduct(Map<String, dynamic> raw, String sellerId) {
   final stockTotal = raw['stockTotal'] is num
       ? (raw['stockTotal'] as num).toInt()
       : int.tryParse('${raw['stockTotal'] ?? raw['stock'] ?? ''}') ?? -1;
+  final trackInventory = raw['trackInventory'] != false &&
+      '${raw['fulfillmentMode'] ?? 'STOCK'}'.toUpperCase() != 'DROPSHIP';
   final explicitIn = raw['inStock'] == true || raw['isAvailable'] == true;
   final explicitOut = raw['inStock'] == false || raw['isAvailable'] == false;
   // Supplier mini payloads omit stock fields — treat as in-stock (API already
@@ -52,7 +54,9 @@ Product _miniProduct(Map<String, dynamic> raw, String sellerId) {
       stockTotal >= 0;
   final inStock = explicitOut
       ? false
-      : (explicitIn || stockTotal > 0 || !hasStockSignal);
+      : (!trackInventory
+          ? (explicitIn || !hasStockSignal || raw['isAvailable'] != false)
+          : (explicitIn || stockTotal > 0 || !hasStockSignal));
   return Product.fromJson({
     'id': raw['id'],
     'sellerId': sellerId,
@@ -70,6 +74,7 @@ Product _miniProduct(Map<String, dynamic> raw, String sellerId) {
     'priceUnit': 'IQD',
     'isAvailable': inStock,
     'inStock': inStock,
+    'trackInventory': trackInventory,
     'stockTotal': stockTotal < 0 ? (inStock ? 1 : 0) : stockTotal,
     'image': image.isEmpty ? null : image,
     'images': image.isEmpty ? const [] : [image],

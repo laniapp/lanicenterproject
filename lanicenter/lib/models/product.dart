@@ -38,6 +38,7 @@ class Product {
     required this.isAvailable,
     required this.inStock,
     required this.stockTotal,
+    this.trackInventory = true,
     this.image,
     required this.images,
     this.videoUrl,
@@ -80,6 +81,8 @@ class Product {
   final bool isAvailable;
   final bool inStock;
   final int stockTotal;
+  /// Mode A (`true`) = enforce qty; Mode B (`false`) = status-only / unlimited.
+  final bool trackInventory;
   final String? image;
   final List<String> images;
   final String? videoUrl;
@@ -94,6 +97,15 @@ class Product {
   bool get isDropship =>
       fulfillmentMode.toUpperCase() == 'DROPSHIP' &&
       (sourceStore?.trim().isNotEmpty ?? false);
+
+  /// Enforce numeric stock (Mode A). False for Mode B / dropship.
+  bool get tracksInventory {
+    if (fulfillmentMode.toUpperCase() == 'DROPSHIP') return false;
+    return trackInventory;
+  }
+
+  /// Can buy right now (status + qty when tracked).
+  bool get canPurchase => isAvailable && inStock;
 
   Product copyWith({
     String? id,
@@ -126,6 +138,7 @@ class Product {
     bool? isAvailable,
     bool? inStock,
     int? stockTotal,
+    bool? trackInventory,
     String? image,
     List<String>? images,
     String? videoUrl,
@@ -168,6 +181,7 @@ class Product {
       isAvailable: isAvailable ?? this.isAvailable,
       inStock: inStock ?? this.inStock,
       stockTotal: stockTotal ?? this.stockTotal,
+      trackInventory: trackInventory ?? this.trackInventory,
       image: image ?? this.image,
       images: images ?? this.images,
       videoUrl: videoUrl ?? this.videoUrl,
@@ -282,7 +296,7 @@ class Product {
         if (!test(v)) continue;
         // Prefer an in-stock match so PDP doesn't open on a red OOS
         // badge when other models of the same color are sellable.
-        if (v.availableStock > 0) return v;
+        if (!tracksInventory || v.availableStock > 0) return v;
         oosFallback ??= v;
       }
       return oosFallback;
@@ -319,7 +333,10 @@ class Product {
       }
     }
     for (final v in variants) {
-      if (v.isAvailable != false && v.availableStock > 0) return v;
+      if (v.isAvailable != false &&
+          (!tracksInventory || v.availableStock > 0)) {
+        return v;
+      }
     }
     for (final v in variants) {
       if (v.isAvailable != false) return v;
@@ -411,8 +428,11 @@ class Product {
       priceTiers: inheritTiers,
       priceUnit: priceUnit,
       isAvailable: isAvailable && variant.isAvailable,
-      inStock: variant.availableStock > 0 && variant.isAvailable,
-      stockTotal: variant.availableStock,
+      inStock: tracksInventory
+          ? (variant.availableStock > 0 && variant.isAvailable)
+          : (isAvailable && variant.isAvailable),
+      stockTotal: tracksInventory ? variant.availableStock : stockTotal,
+      trackInventory: trackInventory,
       image: gallery.isNotEmpty ? gallery.first : image,
       images: gallery,
       videoUrl: videoUrl,
@@ -600,7 +620,8 @@ class Product {
       priceTiers: tiers,
       priceUnit: json['priceUnit']?.toString() ?? 'IQD',
       isAvailable: json['isAvailable'] != false,
-      inStock: json['inStock'] == true || _toInt(json['stockTotal']) > 0,
+      trackInventory: _parseTracksInventory(json),
+      inStock: _parseInStock(json),
       stockTotal: _toInt(json['stockTotal']),
       image: image,
       images: images,
@@ -631,19 +652,26 @@ class Product {
     final m = Map<String, dynamic>.from(json);
     m['compareAtPrice'] ??= m['listPrice'];
     m['isAvailable'] ??= true;
+    m['trackInventory'] ??= true;
     // Prefer explicit stock flags from API; only invent zeros when absent.
     if (m['inStock'] == null) {
-      final stock = m['stockTotal'] ?? m['stock'] ?? m['availableStock'];
-      if (stock is num) {
-        m['inStock'] = stock > 0 && m['isAvailable'] != false;
-        m['stockTotal'] ??= stock.toInt();
-      } else if (m['isAvailable'] == false) {
-        m['inStock'] = false;
+      final tracks = _parseTracksInventory(m);
+      if (!tracks) {
+        m['inStock'] = m['isAvailable'] != false;
         m['stockTotal'] ??= 0;
       } else {
-        // Unknown — don't paint every reco card as sold out.
-        m['inStock'] = true;
-        m['stockTotal'] ??= 1;
+        final stock = m['stockTotal'] ?? m['stock'] ?? m['availableStock'];
+        if (stock is num) {
+          m['inStock'] = stock > 0 && m['isAvailable'] != false;
+          m['stockTotal'] ??= stock.toInt();
+        } else if (m['isAvailable'] == false) {
+          m['inStock'] = false;
+          m['stockTotal'] ??= 0;
+        } else {
+          // Unknown — don't paint every reco card as sold out.
+          m['inStock'] = true;
+          m['stockTotal'] ??= 1;
+        }
       }
     }
     m['stockTotal'] ??= 0;
@@ -727,6 +755,7 @@ class Product {
     'isAvailable': isAvailable,
     'inStock': inStock,
     'stockTotal': stockTotal,
+    'trackInventory': trackInventory,
     'image': image,
     'images': images,
     'videoUrl': videoUrl,
@@ -830,6 +859,25 @@ class Product {
       return s;
     }
     return null;
+  }
+
+  static bool _parseTracksInventory(Map<String, dynamic> json) {
+    if ('${json['fulfillmentMode'] ?? ''}'.toUpperCase() == 'DROPSHIP') {
+      return false;
+    }
+    return json['trackInventory'] != false;
+  }
+
+  static bool _parseInStock(Map<String, dynamic> json) {
+    if (json['isAvailable'] == false) return false;
+    if (!_parseTracksInventory(json)) {
+      // Mode B / dropship: status only — never treat null/0 qty as OOS.
+      if (json['inStock'] == false) return false;
+      return true;
+    }
+    if (json['inStock'] == true) return true;
+    if (json['inStock'] == false) return false;
+    return _toInt(json['stockTotal']) > 0;
   }
 
   static double _toDouble(dynamic v) {

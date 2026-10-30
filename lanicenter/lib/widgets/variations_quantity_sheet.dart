@@ -273,13 +273,20 @@ class _VariationsQuantitySheetState
   Future<void> _submit({required bool goToCart}) async {
     // Skip OOS variants; clamp any qty above the variant's available stock.
     final selected = <String, int>{};
+    final tracks = widget.product.tracksInventory;
     for (final e in _qtys.entries) {
       final v = widget.product.findVariant(id: e.key);
       if (v == null) continue;
-      final avail = v.availableStock;
-      if (!v.isAvailable || avail <= 0) continue;
-      final qty = e.value.clamp(0, avail);
-      if (qty > 0) selected[e.key] = qty;
+      if (!v.isAvailable) continue;
+      if (tracks) {
+        final avail = v.availableStock;
+        if (avail <= 0) continue;
+        final qty = e.value.clamp(0, avail);
+        if (qty > 0) selected[e.key] = qty;
+      } else {
+        final qty = e.value.clamp(0, kMaxBuyQuantity);
+        if (qty > 0) selected[e.key] = qty;
+      }
     }
     if (selected.isEmpty) return;
     setState(() => _busy = true);
@@ -515,11 +522,15 @@ class _VariationsQuantitySheetState
                 final q = _qtys[v.id] ?? 0;
                 final unit = _unitFor(v, total < 1 ? 1 : total);
                 final selected = _previewId == v.id;
+                final tracks = widget.product.tracksInventory;
                 final avail = v.availableStock;
-                final disabled = !v.isAvailable || avail <= 0;
+                final disabled =
+                    !v.isAvailable || (tracks && avail <= 0);
                 final rowMax = disabled
                     ? 0
-                    : avail.clamp(0, kMaxBuyQuantity);
+                    : (tracks
+                        ? avail.clamp(0, kMaxBuyQuantity)
+                        : kMaxBuyQuantity);
                 return DecoratedBox(
                   decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme, selected: selected),
                   child: ClipRRect(
