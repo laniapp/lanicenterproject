@@ -176,6 +176,7 @@
   "err_market_plus_active": "Market Plus is already active.",
   "err_market_plus_pending": "You already have a pending Market Plus payment.",
   "err_network": "Network problem. Please try again.",
+  "err_timeout": "The server took too long. Please try again.",
   "err_order_cancel_blocked": "This order can no longer be cancelled",
   "err_order_return_blocked": "Returns are only for delivered orders",
   "err_otp_invalid": "Invalid or expired code.",

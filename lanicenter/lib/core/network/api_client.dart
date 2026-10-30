@@ -13,6 +13,17 @@ bool _isTransientDioError(DioException e) {
     case DioExceptionType.receiveTimeout:
     case DioExceptionType.connectionError:
       return true;
+    case DioExceptionType.unknown:
+      // DNS blips / socket drops often arrive as unknown + SocketException.
+      final blob = '${e.message ?? ''} ${e.error ?? ''}'.toLowerCase();
+      return blob.contains('socketexception') ||
+          blob.contains('failed host lookup') ||
+          blob.contains('network is unreachable') ||
+          blob.contains('connection refused') ||
+          blob.contains('connection reset') ||
+          blob.contains('software caused connection abort') ||
+          blob.contains('broken pipe') ||
+          blob.contains('timed out');
     case DioExceptionType.badResponse:
       final code = e.response?.statusCode ?? 0;
       return code == 408 || code == 429 || code >= 500;

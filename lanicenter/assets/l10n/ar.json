@@ -180,6 +180,7 @@
   "err_market_plus_active": "اشتراك Market Plus نشط بالفعل.",
   "err_market_plus_pending": "لديك بالفعل عملية دفع معلقة لاشتراك Market Plus.",
   "err_network": "مشكلة في الاتصال بالشبكة. يرجى المحاولة مجدداً.",
+  "err_timeout": "استغرق الخادم وقتاً طويلاً. يرجى المحاولة مجدداً.",
   "err_order_cancel_blocked": "لم يعد بالإمكان إلغاء هذا الطلب",
   "err_order_return_blocked": "طلب الإرجاع متاح فقط للطلبات المُسلَّمة",
   "err_otp_invalid": "رمز التحقق غير صالح أو منتهي الصلاحية.",
