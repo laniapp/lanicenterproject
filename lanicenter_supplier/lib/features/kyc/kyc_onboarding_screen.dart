@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
+import 'package:lanicenter_supplier/features/id_scan/supplier_verification_scanner.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_checklist.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_document_capture_screen.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_fix_issues_banner.dart';
@@ -402,41 +403,59 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
   }
 
   Future<void> _scanNationalId() async {
-    final photos = await openIdCardScanner(context);
-    if (photos == null || !mounted) return;
+    final pack = await openSupplierVerificationScanner(context);
+    if (pack == null || !mounted) return;
     await _uploadBytes(
       'NATIONAL_ID_FRONT',
-      photos.frontBytes,
+      pack.idFrontBytes,
       cameraCapture: true,
       qualityKind: KycCaptureKind.idCard,
     );
     if (!mounted) return;
+    if (pack.hasBack) {
+      await _uploadBytes(
+        'NATIONAL_ID_BACK',
+        pack.idBackBytes,
+        cameraCapture: true,
+        qualityKind: KycCaptureKind.idCard,
+      );
+      if (!mounted) return;
+    }
     await _uploadBytes(
-      'NATIONAL_ID_BACK',
-      photos.backBytes,
+      'SELFIE_WITH_ID',
+      pack.selfieBytes,
       cameraCapture: true,
-      qualityKind: KycCaptureKind.idCard,
+      qualityKind: KycCaptureKind.selfie,
     );
   }
 
   Future<void> _scanResidence() async {
-    final photos = await openIdCardScanner(
+    final pack = await openSupplierVerificationScanner(
       context,
       mode: IdScanCardMode.residence,
     );
-    if (photos == null || !mounted) return;
+    if (pack == null || !mounted) return;
     await _uploadBytes(
       'RESIDENCE_CARD_FRONT',
-      photos.frontBytes,
+      pack.idFrontBytes,
       cameraCapture: true,
       qualityKind: KycCaptureKind.idCard,
     );
     if (!mounted) return;
+    if (pack.hasBack) {
+      await _uploadBytes(
+        'RESIDENCE_CARD_BACK',
+        pack.idBackBytes,
+        cameraCapture: true,
+        qualityKind: KycCaptureKind.idCard,
+      );
+      if (!mounted) return;
+    }
     await _uploadBytes(
-      'RESIDENCE_CARD_BACK',
-      photos.backBytes,
+      'SELFIE_WITH_ID',
+      pack.selfieBytes,
       cameraCapture: true,
-      qualityKind: KycCaptureKind.idCard,
+      qualityKind: KycCaptureKind.selfie,
     );
   }
 

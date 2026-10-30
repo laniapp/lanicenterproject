@@ -7,6 +7,7 @@ import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/staff_user.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
+import 'package:lanicenter_supplier/widgets/intl_phone_field.dart';
 
 /// Sign-in layout mirrors admin. Phone uses OTPIQ codes (no VerifySpeed).
 class LoginScreen extends ConsumerStatefulWidget {
@@ -19,7 +20,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _id = TextEditingController();
   final _pass = TextEditingController();
-  final _phone = TextEditingController();
+  final _phoneCtrl = IntlPhoneController()..lockIraq();
   final _otp = TextEditingController();
   final _totp = TextEditingController();
   final _device = TextEditingController();
@@ -37,7 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _id.dispose();
     _pass.dispose();
-    _phone.dispose();
+    _phoneCtrl.dispose();
     _otp.dispose();
     _totp.dispose();
     _device.dispose();
@@ -148,10 +149,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  bool _iraqPhoneOk() {
+    final national = _phoneCtrl.national;
+    return national.length == 10 && national.startsWith('7');
+  }
+
   Future<void> _submitPhone() async {
     final s = ref.read(stringsProvider).valueOrNull;
-    final phone = _phone.text.trim();
-    if (phone.length < 8) {
+    final phone = _phoneCtrl.fullDigits;
+    if (!_iraqPhoneOk()) {
       setState(() => _error = s?.tr('err_phone_required') ?? 'Phone required');
       return;
     }
@@ -227,90 +233,90 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final lang = ref.watch(localeProvider);
     final theme = Theme.of(context);
     final challenge = _mfaStep || _deviceStep;
+    final showMethods = !challenge;
+    final pendingError = _error;
+    if (pendingError != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _error != pendingError) return;
+        showLaniErrorToast(context, pendingError);
+        setState(() => _error = null);
+      });
+    }
 
     return FScaffold(
       childPad: false,
       child: ColoredBox(
         color: context.theme.colors.background,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(LaniSpace.space6),
-              child: LaniFadeRise(
-                child: Column(
-                  children: [
-                    const LaniBrandWordmark(
-                      height: 44,
-                      maxWidth: 220,
-                      brand: LaniAppBrand.supplier,
-                      color: LaniSupplier.primary,
-                    ),
-                    const SizedBox(height: LaniSpace.space3),
-                    Text(
-                      stringsAsync.tr('app_name'),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: context.theme.colors.foreground,
-                        fontWeight: FontWeight.w700,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: LaniBrandWordmark(
+                    height: 32,
+                    maxWidth: 180,
+                    brand: LaniAppBrand.supplier,
+                    color: LaniSupplier.primary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  stringsAsync.tr('tagline'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: context.theme.colors.mutedForeground,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (showMethods) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: LaniSelectChip(
+                          expand: true,
+                          label: stringsAsync.tr('password'),
+                          selected: !_phoneMode,
+                          leading: const Icon(FLucideIcons.keyRound),
+                          onTap: () {
+                            if (_busy) return;
+                            setState(() {
+                              _phoneMode = false;
+                              _otpSent = false;
+                              _error = null;
+                            });
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      stringsAsync.tr('tagline'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: context.theme.colors.mutedForeground,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: LaniSelectChip(
+                          expand: true,
+                          label: stringsAsync.tr('phone'),
+                          selected: _phoneMode,
+                          leading: const Icon(FLucideIcons.smartphone),
+                          onTap: () {
+                            if (_busy) return;
+                            setState(() {
+                              _phoneMode = true;
+                              _otpSent = false;
+                              _error = null;
+                            });
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: LaniSpace.space8),
-                    LaniPanel(
-                      padding: const EdgeInsets.all(LaniSpace.space6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            stringsAsync.tr('sign_in'),
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            stringsAsync.tr('login_ops_subtitle'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: context.theme.colors.mutedForeground,
-                            ),
-                          ),
-                          if (!challenge) ...[
-                            const SizedBox(height: LaniSpace.space4),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                LaniFilterChip(
-                                  label: stringsAsync.tr('password'),
-                                  selected: !_phoneMode,
-                                  onSelected: (_) {
-                                    if (_busy) return;
-                                    setState(() {
-                                      _phoneMode = false;
-                                      _otpSent = false;
-                                      _error = null;
-                                    });
-                                  },
-                                ),
-                                LaniFilterChip(
-                                  label: stringsAsync.tr('sign_in_with_phone'),
-                                  selected: _phoneMode,
-                                  onSelected: (_) {
-                                    if (_busy) return;
-                                    setState(() {
-                                      _phoneMode = true;
-                                      _error = null;
-                                    });
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: LaniSpace.space5),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Expanded(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                           if (_deviceStep) ...[
                             Text(
                               stringsAsync.tr('device_verify_hint'),
@@ -334,9 +340,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               label: stringsAsync.tr('verify_2fa'),
                             ),
                           ] else if (_phoneMode) ...[
-                            LaniTextField(
-                              controller: _phone,
-                              keyboardType: TextInputType.phone,
+                            IntlPhoneField(
+                              controller: _phoneCtrl,
+                              iraqOnly: true,
                               enabled: !_otpSent,
                               label: stringsAsync.tr('phone'),
                             ),
@@ -362,6 +368,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                             : 'otp_channel_whatsapp',
                                       ),
                                       selected: _channel == id,
+                                      avatar: Image.asset(
+                                        id == 'telegram'
+                                            ? 'assets/icons/otp-telegram.png'
+                                            : 'assets/icons/otp-whatsapp.png',
+                                        width: 18,
+                                        height: 18,
+                                      ),
                                       onSelected: (_) {
                                         if (_busy) return;
                                         setState(() => _channel = id);
@@ -399,62 +412,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               label: stringsAsync.tr('password'),
                             ),
                           ],
-                          if (_error != null) ...[
-                            const SizedBox(height: LaniSpace.space3),
-                            Text(
-                              _error!,
-                              style: TextStyle(
-                                color: context.theme.colors.destructive,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: LaniSpace.space5),
-                          LaniPrimaryButton(
-                            onPress: _busy
-                                ? null
-                                : (_phoneMode && !challenge
-                                    ? _submitPhone
-                                    : _submitPassword),
-                            label: challenge
-                                ? stringsAsync.tr('verify')
-                                : (_phoneMode && !_otpSent
-                                    ? stringsAsync.tr('continue_with_messenger')
-                                    : stringsAsync.tr('continue_btn')),
-                          ),
-                          if (challenge || (_phoneMode && _otpSent)) ...[
-                            const SizedBox(height: 8),
-                            LaniOutlineButton(
-                              label: stringsAsync.tr('back'),
-                              onPress: _busy ? null : _resetChallenge,
-                            ),
-                          ],
-                          const SizedBox(height: LaniSpace.space5),
-                          Text(
-                            stringsAsync.tr('language'),
-                            style: theme.textTheme.labelMedium,
-                          ),
-                          const SizedBox(height: LaniSpace.space2),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final l in AppLang.picker)
-                                LaniSelectChip(
-                                  label: l.nativeLabel,
-                                  selected: lang == l,
-                                  onTap: () => ref
-                                      .read(localeProvider.notifier)
-                                      .setLang(l),
-                                ),
-                            ],
-                          ),
                         ],
                       ),
                     ),
+                  ),
+                const SizedBox(height: 12),
+                LaniPrimaryButton(
+                  onPress: _busy
+                      ? null
+                      : (_phoneMode && !challenge
+                          ? _submitPhone
+                          : _submitPassword),
+                  label: challenge
+                      ? stringsAsync.tr('verify')
+                      : (_phoneMode && !_otpSent
+                          ? stringsAsync.tr('continue_with_messenger')
+                          : stringsAsync.tr('continue_btn')),
+                ),
+                if (challenge || (_phoneMode && _otpSent)) ...[
+                  const SizedBox(height: 8),
+                  LaniOutlineButton(
+                    label: stringsAsync.tr('back'),
+                    onPress: _busy ? null : _resetChallenge,
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final l in AppLang.picker)
+                      LaniSelectChip(
+                        label: l.nativeLabel,
+                        selected: lang == l,
+                        onTap: () =>
+                            ref.read(localeProvider.notifier).setLang(l),
+                      ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
         ),

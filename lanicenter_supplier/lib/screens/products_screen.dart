@@ -21,6 +21,7 @@ import 'package:lanicenter_supplier/providers/live_alarm_provider.dart';
 import 'package:lanicenter_supplier/providers/shell_fab_provider.dart';
 import 'package:lanicenter_supplier/screens/barcode_scanner_screen.dart';
 import 'package:lanicenter_supplier/screens/product_image_editor_screen.dart';
+import 'package:lanicenter_supplier/screens/product_images_batch_editor_screen.dart';
 import 'package:lanicenter_supplier/services/product_media_recovery.dart';
 import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/category_tree_view.dart';
@@ -299,11 +300,16 @@ class ProductsScreen extends ConsumerWidget {
                   var pageItems = List<ProductItem>.from(pageData.items);
                   if (availability == 'IN_STOCK') {
                     pageItems = pageItems
-                        .where((p) => p.isAvailable && p.totalStock > 0)
+                        .where((p) => p.effectivelyInStock)
                         .toList();
                   } else if (availability == 'OUT') {
                     pageItems = pageItems
-                        .where((p) => p.isAvailable && p.totalStock <= 0)
+                        .where(
+                          (p) =>
+                              p.isAvailable &&
+                              p.trackInventory &&
+                              p.totalStock <= 0,
+                        )
                         .toList();
                   } else if (availability == 'HIDDEN') {
                     pageItems =
@@ -1397,6 +1403,8 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
   final GlobalKey<DynamicAttributeFormState> _attrFormKey =
       GlobalKey<DynamicAttributeFormState>();
   late bool _available;
+  /// Mode A (`true`) numeric qty; Mode B (`false`) status toggle only.
+  late bool _trackInventory;
   bool _busy = false;
   bool _translating = false;
   String? _videoStatus;
@@ -1469,6 +1477,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
         if (a.attributeId.isNotEmpty) a.attributeId: a.value,
     };
     _available = p?.isAvailable ?? true;
+    _trackInventory = p?.trackInventory ?? true;
     // Dropship is platform/admin-only — suppliers do not edit those fields.
     final existingVideo = (p?.videoUrl ?? '').trim();
     _remoteVideoUrl = existingVideo.isEmpty ? null : existingVideo;
@@ -1512,6 +1521,9 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
       final catId = draft['categoryId']?.toString().trim();
       if (catId != null && catId.isNotEmpty) _categoryId = catId;
       if (draft['available'] is bool) _available = draft['available'] as bool;
+      if (draft['trackInventory'] is bool) {
+        _trackInventory = draft['trackInventory'] as bool;
+      }
     }
     final images = widget.restoreLocalImages;
     if (images != null) {
@@ -1549,6 +1561,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
       'category': _category,
       'categoryId': _categoryId,
       'available': _available,
+      'trackInventory': _trackInventory,
     };
   }
 
@@ -1653,27 +1666,59 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
     return out;
   }
 
+  Future<void> _attachEditedImages(List<Uint8List> edited) async {
+    if (edited.isEmpty || !mounted) return;
+    final room = _maxImages - _slots.length;
+    if (room <= 0) return;
+    setState(() {
+      for (final bytes in edited.take(room)) {
+        _slots.add(_GallerySlot.local(bytes, 'image/jpeg'));
+      }
+    });
+  }
+
+  Future<void> _reviewAndAttach(List<Uint8List> rawImages) async {
+    if (rawImages.isEmpty || !mounted) return;
+    final strings = ref.read(stringsProvider).valueOrNull;
+    if (strings == null) return;
+    final reviewed = await openProductImagesBatchEditor(
+      context,
+      images: rawImages,
+      strings: strings,
+      removeBackground: (jpeg) =>
+          ref.read(sellerApiProvider).removeProductBackground(jpeg),
+    );
+    if (reviewed == null || !mounted) return;
+    await _attachEditedImages(reviewed);
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     if (_slots.length >= _maxImages) return;
     try {
+      if (source == ImageSource.gallery) {
+        final room = _maxImages - _slots.length;
+        final files = await ProductMediaRecovery.pickImages(
+          draft: _draftSnapshot(),
+          limit: room,
+        );
+        if (files.isEmpty || !mounted) return;
+        final raw = <Uint8List>[];
+        for (final file in files) {
+          raw.add(await file.readAsBytes());
+        }
+        if (!mounted) return;
+        await _reviewAndAttach(raw);
+        return;
+      }
+
       final file = await ProductMediaRecovery.pickImage(
         source: source,
         draft: _draftSnapshot(),
       );
       if (file == null || !mounted) return;
       final bytes = await file.readAsBytes();
-      final stringsAsync = ref.read(stringsProvider);
-      final strings = stringsAsync.valueOrNull;
-      if (strings == null || !mounted) return;
-      final edited = await openProductImageEditor(
-        context,
-        bytes: bytes,
-        strings: strings,
-        removeBackground: (jpeg) =>
-            ref.read(sellerApiProvider).removeProductBackground(jpeg),
-      );
-      if (edited == null || !mounted) return;
-      setState(() => _slots.add(_GallerySlot.local(edited, 'image/jpeg')));
+      if (!mounted) return;
+      await _reviewAndAttach([bytes]);
     } catch (e) {
       if (!mounted) return;
       ApiErrors.showSnack(context, ref, e);
@@ -1963,8 +2008,9 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
       'dividerPriceUsd': legacyDivider > 0 ? legacyDivider : null,
       'dividerMoq': dividerMoq,
       'priceTiers': productTiers.map((t) => t.toJson()).toList(),
-      'stock': stock,
+      'stock': _trackInventory ? stock : 0,
       'isAvailable': _available,
+      'trackInventory': _trackInventory,
       'skipAiLocalize': true,
       'images': imagePayloads,
       if (imagePayloads.isNotEmpty) 'image': imagePayloads.first,
@@ -2520,6 +2566,44 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
               hint: strings.tr('price_stored_iqd_hint'),
             ),
             const LaniFieldGap(),
+            Text(
+              strings.tr('stock_mode_label'),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: LaniColors.text,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              strings.tr('stock_mode_hint'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: LaniColors.textSecondary,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                LaniFilterChip(
+                  label: strings.tr('stock_mode_quantity'),
+                  selected: _trackInventory,
+                  onSelected: (_) {
+                    if (_busy) return;
+                    setState(() => _trackInventory = true);
+                  },
+                ),
+                LaniFilterChip(
+                  label: strings.tr('stock_mode_status'),
+                  selected: !_trackInventory,
+                  onSelected: (_) {
+                    if (_busy) return;
+                    setState(() => _trackInventory = false);
+                  },
+                ),
+              ],
+            ),
+            const LaniFieldGap(),
             ProductPricesAndItemsEditor(
               tierMoq: _tierMoq,
               tierPrice: _tierPrice,
@@ -2527,14 +2611,29 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
               selectedColors: _selectedColors,
               colorOptions: _colorCatalog,
               enabled: !_busy,
+              trackInventory: _trackInventory,
               onColorsChanged: (next) => setState(() => _selectedColors = next),
               onItemsChanged: (next) => setState(() => _items = next),
             ),
             LaniSwitchTile(
-              title: strings.tr('available'),
+              title: _trackInventory
+                  ? strings.tr('available')
+                  : strings.tr('stock_status_in_stock'),
               value: _available,
               onChange: (v) => setState(() => _available = v),
             ),
+            if (!_trackInventory)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  _available
+                      ? strings.tr('stock_status_in_stock_hint')
+                      : strings.tr('stock_status_out_hint'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: LaniColors.textSecondary,
+                      ),
+                ),
+              ),
             const SizedBox(height: 8),
             LaniPrimaryButton(
               label: strings.tr('save'),

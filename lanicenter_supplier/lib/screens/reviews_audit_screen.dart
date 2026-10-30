@@ -343,12 +343,11 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                   : _error != null
                       ? ListView(
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                _error!,
-                                style: TextStyle(color: LaniColors.danger),
-                              ),
+                            const SizedBox(height: 48),
+                            LaniErrorBody(
+                              message: _error!,
+                              retryLabel: strings.tr('retry'),
+                              onRetry: () => _reload(page: _page),
                             ),
                           ],
                         )

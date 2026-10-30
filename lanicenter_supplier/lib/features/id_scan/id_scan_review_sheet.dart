@@ -125,7 +125,9 @@ class _SidePreview extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           child: AspectRatio(
             aspectRatio: 85.6 / 54,
-            child: Image.memory(bytes, fit: BoxFit.cover),
+            child: bytes.isEmpty
+                ? const ColoredBox(color: Color(0x11000000))
+                : Image.memory(bytes, fit: BoxFit.cover),
           ),
         ),
       ],

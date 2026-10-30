@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_perspective.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_image_quality.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -31,6 +32,7 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
   bool _ready = false;
   bool _busy = false;
   String? _error;
+  bool _frontLens = true;
 
   @override
   void initState() {
@@ -52,11 +54,15 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
         setState(() => _error = 'id_scan_no_camera');
         return;
       }
-      // Plan: rear camera default for selfie-with-ID.
+      // Prefer front camera for guided selfie; fall back to rear.
       final cam = cams.firstWhere(
-        (c) => c.lensDirection == CameraLensDirection.back,
-        orElse: () => cams.first,
+        (c) => c.lensDirection == CameraLensDirection.front,
+        orElse: () => cams.firstWhere(
+          (c) => c.lensDirection == CameraLensDirection.back,
+          orElse: () => cams.first,
+        ),
       );
+      _frontLens = cam.lensDirection == CameraLensDirection.front;
       final c = CameraController(
         cam,
         ResolutionPreset.high,
@@ -85,7 +91,11 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
     try {
       HapticFeedback.mediumImpact();
       final shot = await cam.takePicture();
-      final bytes = await File(shot.path).readAsBytes();
+      var bytes = await File(shot.path).readAsBytes();
+      // Front-camera previews are mirrored for UX; file bytes are already
+      // true orientation on most devices. Do NOT flip horizontally so text/ID
+      // held beside the face stays readable (anti-mirroring).
+      bytes = await prepareSelfiePortrait(bytes);
       final q = assessKycImage(bytes, kind: KycCaptureKind.selfie);
       if (!q.passed) {
         kycLog('kyc_capture_fail_quality', extras: {
@@ -118,7 +128,12 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
         fit: StackFit.expand,
         children: [
           if (_ready && cam != null)
-            CameraPreview(cam)
+            // Mirror preview only for front lens comfort; capture stays true.
+            Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.diagonal3Values(_frontLens ? -1.0 : 1.0, 1, 1),
+              child: CameraPreview(cam),
+            )
           else
             Center(
               child: _error != null
@@ -128,9 +143,7 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
                     )
                   : const CircularProgressIndicator(color: Colors.white),
             ),
-          IgnorePointer(
-            child: CustomPaint(painter: _SelfieGuidePainter()),
-          ),
+          const IgnorePointer(child: CustomPaint(painter: _SelfieOvalPainter())),
           SafeArea(
             child: Column(
               children: [
@@ -157,9 +170,23 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: Text(
+                    strings.tr('kyc_selfie_center_oval'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Text(
                     strings.tr('kyc_selfie_guide'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, height: 1.35),
+                    style: const TextStyle(color: Colors.white70, height: 1.35),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -169,7 +196,7 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
                     strings.tr('kyc_selfie_trust'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Colors.white70,
+                      color: Colors.white60,
                       fontSize: 12,
                       height: 1.35,
                     ),
@@ -192,29 +219,39 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
   }
 }
 
-class _SelfieGuidePainter extends CustomPainter {
+class _SelfieOvalPainter extends CustomPainter {
+  const _SelfieOvalPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final overlay = Paint()..color = Colors.black.withValues(alpha: 0.45);
-    final hole = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(size.width / 2, size.height * 0.38),
-        width: size.width * 0.72,
-        height: size.height * 0.42,
-      ),
-      const Radius.circular(28),
+    final oval = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height * 0.40),
+      width: size.width * 0.70,
+      height: size.height * 0.46,
     );
     final path = Path()
       ..addRect(Offset.zero & size)
-      ..addRRect(hole)
+      ..addOval(oval)
       ..fillType = PathFillType.evenOdd;
-    canvas.drawPath(path, overlay);
-    canvas.drawRRect(
-      hole,
+    canvas.drawPath(
+      path,
+      Paint()..color = Colors.black.withValues(alpha: 0.52),
+    );
+    canvas.drawOval(
+      oval,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
+        ..strokeWidth = 3
         ..color = LaniColors.primary,
+    );
+    // Soft corner glow.
+    canvas.drawOval(
+      oval.inflate(2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..color = LaniColors.primary.withValues(alpha: 0.28)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
   }
 
