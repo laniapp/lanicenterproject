@@ -5,4 +5,5 @@
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`. SSH: `ssh lanicenter` (classic keys, Tailscale SSH off).
 - **Plans:** Free AI 8/day. Plus 80/day and photo search. Pro 200/day (`pro_30`).
 - **Deletion:** 30 days, type DELETE, login can cancel. Migration `20261030180000_buyer_deletion_grace`.
+- **Supplier products:** multi-photo pick + Edit Images batch (crop / rotate / remove) on Add product — `area/supplier` (this turn).
 - Never commit secrets. Never force-push `main`.

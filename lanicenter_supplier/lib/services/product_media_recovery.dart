@@ -102,6 +102,36 @@ class ProductMediaRecovery {
     }
   }
 
+  /// Gallery multi-select. Caps at [limit] (remaining product slots).
+  static Future<List<XFile>> pickImages({
+    required Map<String, dynamic> draft,
+    required int limit,
+  }) async {
+    if (limit <= 0) return const [];
+    await markPending({...draft, 'mediaKind': 'images'});
+    try {
+      final files = await _picker.pickMultiImage(
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
+        limit: limit,
+      );
+      if (files.isEmpty) {
+        await clear();
+        return const [];
+      }
+      final out = <XFile>[];
+      for (final file in files.take(limit)) {
+        final persisted = await persistPickedFile(file);
+        out.add(persisted != null ? XFile(persisted.path) : file);
+      }
+      await clear();
+      return out;
+    } catch (_) {
+      rethrow;
+    }
+  }
+
   static Future<XFile?> pickVideo({
     required ImageSource source,
     required Map<String, dynamic> draft,

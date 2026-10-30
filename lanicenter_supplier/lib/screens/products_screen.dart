@@ -21,6 +21,7 @@ import 'package:lanicenter_supplier/providers/live_alarm_provider.dart';
 import 'package:lanicenter_supplier/providers/shell_fab_provider.dart';
 import 'package:lanicenter_supplier/screens/barcode_scanner_screen.dart';
 import 'package:lanicenter_supplier/screens/product_image_editor_screen.dart';
+import 'package:lanicenter_supplier/screens/product_images_batch_editor_screen.dart';
 import 'package:lanicenter_supplier/services/product_media_recovery.dart';
 import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/category_tree_view.dart';
@@ -1653,27 +1654,59 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
     return out;
   }
 
+  Future<void> _attachEditedImages(List<Uint8List> edited) async {
+    if (edited.isEmpty || !mounted) return;
+    final room = _maxImages - _slots.length;
+    if (room <= 0) return;
+    setState(() {
+      for (final bytes in edited.take(room)) {
+        _slots.add(_GallerySlot.local(bytes, 'image/jpeg'));
+      }
+    });
+  }
+
+  Future<void> _reviewAndAttach(List<Uint8List> rawImages) async {
+    if (rawImages.isEmpty || !mounted) return;
+    final strings = ref.read(stringsProvider).valueOrNull;
+    if (strings == null) return;
+    final reviewed = await openProductImagesBatchEditor(
+      context,
+      images: rawImages,
+      strings: strings,
+      removeBackground: (jpeg) =>
+          ref.read(sellerApiProvider).removeProductBackground(jpeg),
+    );
+    if (reviewed == null || !mounted) return;
+    await _attachEditedImages(reviewed);
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     if (_slots.length >= _maxImages) return;
     try {
+      if (source == ImageSource.gallery) {
+        final room = _maxImages - _slots.length;
+        final files = await ProductMediaRecovery.pickImages(
+          draft: _draftSnapshot(),
+          limit: room,
+        );
+        if (files.isEmpty || !mounted) return;
+        final raw = <Uint8List>[];
+        for (final file in files) {
+          raw.add(await file.readAsBytes());
+        }
+        if (!mounted) return;
+        await _reviewAndAttach(raw);
+        return;
+      }
+
       final file = await ProductMediaRecovery.pickImage(
         source: source,
         draft: _draftSnapshot(),
       );
       if (file == null || !mounted) return;
       final bytes = await file.readAsBytes();
-      final stringsAsync = ref.read(stringsProvider);
-      final strings = stringsAsync.valueOrNull;
-      if (strings == null || !mounted) return;
-      final edited = await openProductImageEditor(
-        context,
-        bytes: bytes,
-        strings: strings,
-        removeBackground: (jpeg) =>
-            ref.read(sellerApiProvider).removeProductBackground(jpeg),
-      );
-      if (edited == null || !mounted) return;
-      setState(() => _slots.add(_GallerySlot.local(edited, 'image/jpeg')));
+      if (!mounted) return;
+      await _reviewAndAttach([bytes]);
     } catch (e) {
       if (!mounted) return;
       ApiErrors.showSnack(context, ref, e);
