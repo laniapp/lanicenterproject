@@ -2,6 +2,26 @@ import { prisma } from '../db.js';
 import { buyerMembershipTier } from './promotions.js';
 import { publicProductId } from '../utils/productVariants.js';
 
+export type AssistantCartLine = {
+  name: string;
+  qty: number;
+  price: number;
+  id: string;
+};
+
+export type AssistantOrderSnap = {
+  day: string;
+  status: string;
+  items: string;
+};
+
+export type AssistantFacts = {
+  text: string;
+  productIds: string[];
+  cart: AssistantCartLine[];
+  orders: AssistantOrderSnap[];
+};
+
 /**
  * Buyer-scoped facts for the shopping assistant.
  * Orders, cart, wishlist, and addresses are this buyer only.
@@ -9,10 +29,12 @@ import { publicProductId } from '../utils/productVariants.js';
  */
 export async function loadAssistantFacts(
   buyerId: string,
-  message: string
-): Promise<{ text: string; productIds: string[] }> {
+  catalogQuery: string | null
+): Promise<AssistantFacts> {
   const lines: string[] = [];
   const productIds: string[] = [];
+  const cart: AssistantCartLine[] = [];
+  const orders: AssistantOrderSnap[] = [];
 
   try {
     const buyer = await prisma.buyer.findUnique({
@@ -28,7 +50,7 @@ export async function loadAssistantFacts(
   }
 
   try {
-    const orders = await prisma.order.findMany({
+    const orderRows = await prisma.order.findMany({
       where: { buyerId },
       orderBy: { createdAt: 'desc' },
       take: 8,
@@ -43,19 +65,23 @@ export async function loadAssistantFacts(
         lines: { take: 3, select: { name: true, quantity: true } },
       },
     });
-    if (!orders.length) {
+    if (!orderRows.length) {
       lines.push('ORDERS none');
     } else {
+      for (const o of orderRows) {
+        orders.push({
+          day: o.createdAt.toISOString().slice(0, 10),
+          status: String(o.status || ''),
+          items: o.lines.map((l) => `${l.quantity}x ${l.name}`).join(', '),
+        });
+      }
       lines.push(
         'ORDERS ' +
-          orders
-            .map((o) => {
-              const items = o.lines
-                .map((l) => `${l.quantity}x ${l.name}`)
-                .join(', ');
+          orderRows
+            .map((o, i) => {
+              const snap = orders[i];
               const iqd = Number(o.codAmountIqd || 0);
-              const day = o.createdAt.toISOString().slice(0, 10);
-              return `${day} ${o.status} ${o.paymentMethod}/${o.paymentStatus} ${iqd} IQD ${o.governorate}/${o.district} [${items}]`;
+              return `${snap?.day} ${snap?.status} ${o.paymentMethod}/${o.paymentStatus} ${iqd} IQD ${o.governorate}/${o.district} [${snap?.items}]`;
             })
             .join(' || ')
       );
@@ -65,7 +91,7 @@ export async function loadAssistantFacts(
   }
 
   try {
-    const cart = await prisma.cartItem.findMany({
+    const cartRows = await prisma.cartItem.findMany({
       where: { buyerId },
       take: 12,
       include: {
@@ -73,18 +99,19 @@ export async function loadAssistantFacts(
         variant: { select: { sku: true, retailPrice: true } },
       },
     });
-    if (!cart.length) lines.push('CART empty');
+    if (!cartRows.length) lines.push('CART empty');
     else {
+      for (const c of cartRows) {
+        const p = c.product as any;
+        const name = p?.nameCkb || p?.nameEn || p?.nameAr || 'item';
+        const price = Number(c.variant?.retailPrice ?? p?.salePrice ?? 0);
+        const id = publicProductId(p) || c.productId;
+        cart.push({ name, qty: c.quantity, price, id });
+      }
       lines.push(
         'CART ' +
           cart
-            .map((c) => {
-              const p = c.product as any;
-              const name = p?.nameCkb || p?.nameEn || p?.nameAr || 'item';
-              const price = Number(c.variant?.retailPrice ?? p?.salePrice ?? 0);
-              const id = publicProductId(p) || c.productId;
-              return `${c.quantity}x ${name} ${price} IQD id=${id}`;
-            })
+            .map((c) => `${c.qty}x ${c.name} ${c.price} IQD id=${c.id}`)
             .join(' | ')
       );
     }
@@ -141,7 +168,7 @@ export async function loadAssistantFacts(
   try {
     const { MARKETPLACE_SEARCH_SCOPE, getSearchIndex } = await import('./searchIndex.js');
     const { aiRankProducts } = await import('./productI18n.js');
-    const needle = String(message || '').trim();
+    const needle = String(catalogQuery || '').trim();
     if (needle.length >= 2) {
       const indexRows = await getSearchIndex(MARKETPLACE_SEARCH_SCOPE);
       const catalog = indexRows.map((p) => ({
@@ -176,5 +203,5 @@ export async function loadAssistantFacts(
   }
 
   const text = lines.join('\n').slice(0, 3800);
-  return { text, productIds };
+  return { text, productIds, cart, orders };
 }

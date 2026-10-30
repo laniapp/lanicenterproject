@@ -82,9 +82,54 @@ export function messageLooksBadini(text: string): boolean {
   );
 }
 
-export function resolveChatLocale(ui: UiLocale, message: string): UiLocale {
-  if (ui === 'bad' || ui === 'hac') return ui;
+/** The whole message is a request to switch language, such as "badini". */
+export function explicitChatLocale(text: string): UiLocale | null {
+  const t = String(text || '')
+    .trim()
+    .replace(/[!?.؟]+$/g, '')
+    .trim();
+  if (!t || t.length > 48) return null;
+  if (/^(please\s+|تکایە\s+|بڕێ\s+)?(speak|talk|answer|reply|in|ب|بە|بە\s+زمانی)?\s*(badini|badînî|badinî|bahdini|بادینی)$/i.test(t)) {
+    return 'bad';
+  }
+  if (/^(please\s+|تکایە\s+)?(speak|talk|answer|reply|in|ب|بە)?\s*(hawrami|hewrami|horami|هەورامی|هورامی)$/i.test(t)) {
+    return 'hac';
+  }
+  if (/^(please\s+|تکایە\s+)?(speak|talk|answer|reply|in|ب|بە)?\s*(sorani|soranî|سۆرانی)$/i.test(t)) {
+    return 'ckb';
+  }
+  if (/^(please\s+|تکایە\s+)?(speak|talk|answer|reply|in|ب|بە)?\s*(kurmanji|kurmanc[iî]|کرمانجی)$/i.test(t)) {
+    return 'kmr';
+  }
+  if (/^(please\s+)?(speak|talk|answer|reply|in|ب)?\s*(arabic|عربي|عربی|بالعربي)$/i.test(t)) {
+    return 'ar';
+  }
+  if (/^(please\s+|تکایە\s+)?(speak|talk|answer|reply|in|ب|بە)?\s*(english|ئینگلیزی)$/i.test(t)) {
+    return 'en';
+  }
+  return null;
+}
+
+/**
+ * UI locale, unless this message or an earlier user message asked for a language.
+ * A Sorani screen still stays in Badini after the user writes "badini".
+ */
+export function resolveChatLocale(
+  ui: UiLocale,
+  message: string,
+  earlierUserMessages: string[] = []
+): UiLocale {
+  const direct = explicitChatLocale(message);
+  if (direct) return direct;
+  for (let i = earlierUserMessages.length - 1; i >= 0; i--) {
+    const locked = explicitChatLocale(earlierUserMessages[i] || '');
+    if (locked) return locked;
+  }
   if (messageLooksBadini(message)) return 'bad';
+  for (let i = earlierUserMessages.length - 1; i >= 0; i--) {
+    if (messageLooksBadini(earlierUserMessages[i] || '')) return 'bad';
+  }
+  if (ui === 'bad' || ui === 'hac') return ui;
   return ui;
 }
 
