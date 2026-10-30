@@ -1,7 +1,7 @@
 name: lanicenter_supplier
 description: Lani Center supplier (seller staff) app â€” connected to the shared Node API
 publish_to: 'none'
-version: 1.0.46+51
+version: 1.0.47+52
 
 environment:
   sdk: ^3.12.0
