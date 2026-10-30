@@ -3,7 +3,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/network_image_headers.dart';
-import 'package:shimmer/shimmer.dart';
 
 /// Consistent product/store image — shimmer → soft fade-in, no hard pop.
 class AppNetworkImage extends StatelessWidget {
@@ -44,14 +43,7 @@ class AppNetworkImage extends StatelessWidget {
             fadeOutDuration: _fadeOut,
             fadeInCurve: Curves.easeOutCubic,
             fadeOutCurve: Curves.easeOut,
-            placeholder: (_, _) {
-              final scheme = Theme.of(context).colorScheme;
-              return Shimmer.fromColors(
-                baseColor: scheme.surfaceContainerHighest,
-                highlightColor: scheme.surfaceContainerLowest,
-                child: Container(color: scheme.surfaceContainerHighest),
-              );
-            },
+            placeholder: (_, _) => _fallback(context),
             errorWidget: (_, _, _) => _fallback(context),
           );
 
@@ -62,15 +54,14 @@ class AppNetworkImage extends StatelessWidget {
   }
 
   Widget _fallback(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: width,
       height: height,
-      color: scheme.surfaceContainerHighest,
+      color: LaniOcean.primary.withValues(alpha: 0.12),
       alignment: Alignment.center,
       child: Icon(
         FLucideIcons.shoppingBag,
-        color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+        color: LaniOcean.primary.withValues(alpha: 0.85),
         size: 32,
       ),
     );
