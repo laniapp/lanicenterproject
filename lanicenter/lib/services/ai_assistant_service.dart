@@ -11,6 +11,76 @@ class AiChatTurn {
   Map<String, dynamic> toJson() => {'role': role, 'content': content};
 }
 
+class AiShopCard {
+  AiShopCard({
+    required this.type,
+    this.id = '',
+    this.name = '',
+    this.price = 0,
+    this.image,
+    this.total = 0,
+    this.count = 0,
+    this.day = '',
+    this.status = '',
+    this.items = '',
+    this.lines = const [],
+  });
+
+  final String type;
+  final String id;
+  final String name;
+  final num price;
+  final String? image;
+  final num total;
+  final int count;
+  final String day;
+  final String status;
+  final String items;
+  final List<AiShopLine> lines;
+
+  factory AiShopCard.fromJson(Map<String, dynamic> json) {
+    final type = (json['type'] ?? '').toString();
+    final rawLines = json['lines'];
+    final lines = rawLines is List
+        ? rawLines
+            .whereType<Map>()
+            .map((e) => AiShopLine.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+        : const <AiShopLine>[];
+    return AiShopCard(
+      type: type,
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      price: json['price'] is num ? json['price'] as num : num.tryParse('${json['price']}') ?? 0,
+      image: json['image']?.toString(),
+      total: json['total'] is num ? json['total'] as num : num.tryParse('${json['total']}') ?? 0,
+      count: json['count'] is num ? (json['count'] as num).toInt() : int.tryParse('${json['count']}') ?? 0,
+      day: (json['day'] ?? '').toString(),
+      status: (json['status'] ?? '').toString(),
+      items: (json['items'] ?? '').toString(),
+      lines: lines,
+    );
+  }
+}
+
+class AiShopLine {
+  AiShopLine({required this.name, required this.qty, required this.price, this.id = ''});
+
+  final String id;
+  final String name;
+  final int qty;
+  final num price;
+
+  factory AiShopLine.fromJson(Map<String, dynamic> json) {
+    return AiShopLine(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      qty: json['qty'] is num ? (json['qty'] as num).toInt() : int.tryParse('${json['qty']}') ?? 0,
+      price: json['price'] is num ? json['price'] as num : num.tryParse('${json['price']}') ?? 0,
+    );
+  }
+}
+
 class AiChatAction {
   AiChatAction({required this.type, this.query, this.productId});
 
@@ -41,6 +111,8 @@ class AiChatReply {
     this.plusActive = false,
     this.dialectFamily,
     this.subDialect,
+    this.cards = const [],
+    this.openCheckout = false,
   });
 
   final String reply;
@@ -48,6 +120,8 @@ class AiChatReply {
   final List<String> productIds;
   final List<String> suggestions;
   final List<AiChatAction> actions;
+  final List<AiShopCard> cards;
+  final bool openCheckout;
   final int tookMs;
   final bool modelUsed;
   final int? remaining;
@@ -68,6 +142,11 @@ class AiChatReply {
     final actions = (json['actions'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => AiChatAction.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final cards = (json['cards'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AiShopCard.fromJson(Map<String, dynamic>.from(e)))
+        .where((c) => c.type == 'product' || c.type == 'cart' || c.type == 'order')
         .toList();
     final tookRaw = json['tookMs'];
     final dialect = json['dialectDetected'];
@@ -94,6 +173,8 @@ class AiChatReply {
       plusActive: json['plusActive'] == true,
       dialectFamily: dialectMap?['family']?.toString(),
       subDialect: dialectMap?['subDialect']?.toString(),
+      cards: cards,
+      openCheckout: json['openCheckout'] == true,
     );
   }
 }
@@ -107,6 +188,7 @@ class AiAssistantService {
     required String message,
     required String locale,
     List<AiChatTurn> history = const [],
+    List<String> focusProductIds = const [],
     CancelToken? cancelToken,
   }) async {
     final res = await _client.dio.post(
@@ -115,6 +197,7 @@ class AiAssistantService {
         'message': message.trim(),
         'locale': locale,
         'history': history.map((e) => e.toJson()).toList(),
+        if (focusProductIds.isNotEmpty) 'focusProductIds': focusProductIds,
       },
       cancelToken: cancelToken,
       options: Options(
