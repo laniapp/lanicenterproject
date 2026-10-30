@@ -253,11 +253,31 @@ export class MarketplaceRoadmapController {
       if (!imageBase64 && !imageUrl) {
         return res.status(400).json({ error: 'imageBase64 or imageUrl required' });
       }
-      // Text embeddings cannot match a photo. Do not return unrelated top sellers.
+      let buf: Buffer | null = null;
+      if (imageBase64) {
+        const raw = String(imageBase64);
+        const b64 = raw.includes(',') ? raw.split(',').pop() || '' : raw;
+        buf = Buffer.from(b64, 'base64');
+      }
+      if (!buf || buf.length < 64) {
+        return res.status(400).json({
+          error: 'Image could not be read.',
+          errorKey: 'err_image_search_index',
+        });
+      }
+      const { rankProductsByPhoto } = await import('../services/visualHashSearch.js');
+      const lane = requestDataLane(req as any);
+      const rows = await rankProductsByPhoto({ image: buf, lane, take: 12 });
+      if (!rows.length) {
+        return res.json({
+          mode: 'visual',
+          items: [],
+          errorKey: 'err_image_search_index',
+        });
+      }
       res.json({
         mode: 'visual',
-        items: [],
-        errorKey: 'err_image_search_index',
+        items: rows.map(productMiniCard),
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;

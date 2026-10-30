@@ -224,6 +224,8 @@ export const ENV = {
   AI_CHAT_FREE_DAILY: String(process.env.AI_CHAT_FREE_DAILY ?? '8').trim(),
   /** Market Plus AI chat messages per day (default 80). */
   AI_CHAT_PLUS_DAILY: String(process.env.AI_CHAT_PLUS_DAILY ?? '80').trim(),
+  /** Pro AI chat messages per day (default 200). */
+  AI_CHAT_PRO_DAILY: String(process.env.AI_CHAT_PRO_DAILY ?? '200').trim(),
   /** Plus-only Gemini dialect normalize before classical search (default 0). */
   SEARCH_DIALECT_NORMALIZE: String(process.env.SEARCH_DIALECT_NORMALIZE ?? '0').trim(),
   /**
