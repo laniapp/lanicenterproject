@@ -302,7 +302,10 @@ class AuthService {
   }
 
   Future<void> deleteAccount() async {
-    await _api.dio.delete(ApiConstants.me);
+    await _api.dio.delete(
+      ApiConstants.me,
+      data: {'confirm': 'DELETE'},
+    );
     await _tokens.clear();
     await _profileCache.clear();
   }

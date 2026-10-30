@@ -183,6 +183,7 @@
   "err_daily_limit": "تم الوصول إلى الحد اليومي الأقصى. حاول مجدداً غداً.",
   "err_email_registered": "البريد الإلكتروني مسجّل مسبقاً.",
   "err_generic": "حدث خطأ غير متوقع. يرجى المحاولة مجدداً.",
+  "err_open_orders": "أنهِ الطلبات المفتوحة قبل إغلاق الحساب.",
   "err_google_login_disabled": "تسجيل الدخول عبر Google غير متاح.",
   "err_google_sign_in_cancelled": "تم إلغاء تسجيل الدخول عبر Google.",
   "err_google_token_invalid": "فشل تسجيل الدخول عبر Google. حاول مرة أخرى.",

@@ -10,6 +10,7 @@ class ApiErrors {
     'err_timeout': 'The server took too long. Please try again.',
     'err_unauthorized': 'Please sign in again.',
     'err_generic': 'Something went wrong. Try again.',
+    'err_open_orders': 'Finish open orders before closing the account.',
     'err_otp_invalid': 'Invalid or expired code.',
     'err_phone_verify_required':
         'Verify your phone number before continuing.',

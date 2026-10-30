@@ -183,6 +183,7 @@
   "err_daily_limit": "سنووری بەکارهێنانی ڕۆژانە گەیشتە کۆتایی. بەیانی ژنوو هەول بدەڤە.",
   "err_email_registered": "ئیمەیڵ پێشتر تۆمارکراوە.",
   "err_generic": "هەڵەیەک ڕوویدا. ژنوو هەول بدەڤە.",
+  "err_open_orders": "سەرەتا داواکاریێت کراوە تەمام بکە، پاشی هەژمارێ بگرە.",
   "err_google_login_disabled": "چوونە ژوورێ بە Google بەردەست نینە.",
   "err_google_sign_in_cancelled": "چوونە ژوورێ بە Google هەڵوەشا.",
   "err_google_token_invalid": "چوونە ژوورێ بە Google سەرکەوتوو نەبوو. ژنوو هەول بدەڤە.",

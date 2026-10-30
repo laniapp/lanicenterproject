@@ -183,6 +183,7 @@
   "err_daily_limit": "Daily limit reached. Try again tomorrow.",
   "err_email_registered": "Email already registered.",
   "err_generic": "Something went wrong. Try again.",
+  "err_open_orders": "Finish open orders before closing the account.",
   "err_google_login_disabled": "Google Sign-In is not available.",
   "err_google_sign_in_cancelled": "Google sign-in was cancelled.",
   "err_google_token_invalid": "Google sign-in failed. Try again.",
