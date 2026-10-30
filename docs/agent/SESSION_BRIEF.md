@@ -1,7 +1,7 @@
 # Session brief (rolling)
 
-- **area/server:** `db053c9` — assistant adds the named product to this buyer's cart and returns product, cart, and order cards. Live on the API.
-- **area/buyer:** chat shows those cards and opens checkout after a buy.
+- **area/server:** `496a6fe` — greetings and “what can you do” stay chat. Catalog cards only when shopping. 20 turns of history. Live on the API.
+- **area/buyer:** assistant thread is saved on the phone and restored when the chat opens.
 - **Full-match:** `main` is behind both area branches. Fast-forward only after a real merge.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`. SSH: `ssh lanicenter` (classic keys, Tailscale SSH off).

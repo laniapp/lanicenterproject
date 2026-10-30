@@ -10,6 +10,7 @@ import 'package:lanicenter/core/utils/media_url.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/ai_assistant_service.dart';
+import 'package:lanicenter/services/ai_chat_history.dart';
 import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/price_text.dart';
@@ -55,8 +56,19 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final saved = await AiChatHistory.load();
+      if (!mounted) return;
+      if (saved.isNotEmpty) {
+        setState(() {
+          _messages
+            ..clear()
+            ..addAll(saved.map(_bubbleFromMap));
+        });
+        _scrollToEnd();
+        return;
+      }
       final s = ref.read(stringsProvider);
       setState(() {
         _messages.add(
@@ -71,7 +83,54 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           ),
         );
       });
+      unawaited(_persist());
     });
+  }
+
+  _Bubble _bubbleFromMap(Map<String, dynamic> json) {
+    final actions = (json['actions'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AiChatAction.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final cards = (json['cards'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => AiShopCard.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final ids = (json['productIds'] as List? ?? const [])
+        .map((e) => '$e')
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final suggestions = (json['suggestions'] as List? ?? const [])
+        .map((e) => '$e'.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return _Bubble(
+      role: (json['role'] ?? 'assistant').toString(),
+      text: (json['text'] ?? '').toString(),
+      productIds: ids,
+      suggestions: suggestions,
+      actions: actions,
+      cards: cards,
+      searchQuery: json['searchQuery']?.toString(),
+    );
+  }
+
+  Future<void> _persist() {
+    return AiChatHistory.save(
+      _messages
+          .map(
+            (m) => {
+              'role': m.role,
+              'text': m.text,
+              'productIds': m.productIds,
+              'suggestions': m.suggestions,
+              'searchQuery': m.searchQuery,
+              'actions': m.actions.map((a) => a.toJson()).toList(),
+              'cards': m.cards.map((c) => c.toJson()).toList(),
+            },
+          )
+          .toList(),
+    );
   }
 
   @override
@@ -127,6 +186,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     });
     _composer.clear();
     _scrollToEnd();
+    unawaited(_persist());
 
     _cancel?.cancel('superseded');
     final token = CancelToken();
@@ -166,6 +226,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         _sending = false;
       });
       _scrollToEnd();
+      unawaited(_persist());
       if (reply.openCheckout && mounted) {
         await ref.read(cartProvider.notifier).refresh(showLoading: false);
         if (!mounted) return;
@@ -244,6 +305,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         _sending = false;
       });
       _scrollToEnd();
+      unawaited(_persist());
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -257,6 +319,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         _sending = false;
       });
       _scrollToEnd();
+      unawaited(_persist());
     }
   }
 

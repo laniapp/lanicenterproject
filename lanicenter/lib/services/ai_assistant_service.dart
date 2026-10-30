@@ -61,6 +61,20 @@ class AiShopCard {
       lines: lines,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'id': id,
+        'name': name,
+        'price': price,
+        'image': image,
+        'total': total,
+        'count': count,
+        'day': day,
+        'status': status,
+        'items': items,
+        'lines': lines.map((e) => e.toJson()).toList(),
+      };
 }
 
 class AiShopLine {
@@ -79,6 +93,13 @@ class AiShopLine {
       price: json['price'] is num ? json['price'] as num : num.tryParse('${json['price']}') ?? 0,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'qty': qty,
+        'price': price,
+      };
 }
 
 class AiChatAction {
@@ -95,6 +116,12 @@ class AiChatAction {
       productId: json['productId']?.toString(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        if (query != null) 'query': query,
+        if (productId != null) 'productId': productId,
+      };
 }
 
 class AiChatReply {
