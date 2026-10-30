@@ -126,8 +126,12 @@ export class PromotionsController {
       const catalog = await getMonetizationCatalog();
       const active = await activeBuyerPlus(buyerId);
       const membership = await (prisma as any).buyerMembership.findFirst({
-        where: { buyerId, plan: 'PLUS' },
-        orderBy: { endsAt: 'desc' }
+        where: {
+          buyerId,
+          plan: { in: ['PLUS', 'PRO'] },
+          isActive: true,
+        },
+        orderBy: { endsAt: 'desc' },
       });
       const pendingPurchase = await (prisma as any).membershipPurchase.findFirst({
         where: { buyerId, paymentStatus: 'PENDING' },
