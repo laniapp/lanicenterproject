@@ -104,6 +104,7 @@ class ApiConstants {
   static String get totpDisable => '$storefront/auth/totp/disable';
   static String get login => '$storefront/auth/login';
   static String get googleLogin => '$storefront/auth/google';
+  static String get cancelDeletion => '$storefront/auth/deletion/cancel';
   static String get refresh => '$storefront/auth/refresh';
   static String get logout => '$storefront/auth/logout';
   static String get forgotPassword => '$storefront/auth/forgot-password';

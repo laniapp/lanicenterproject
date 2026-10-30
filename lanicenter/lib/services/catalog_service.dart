@@ -36,9 +36,8 @@ class CatalogService {
       hideTestFixtures() ? omitTestProductPage(page) : page;
 
   Product _gateProduct(Product product) {
-    if (hideTestFixtures() && isTestFixtureBrand(product.brand)) {
-      throw StateError('Product is not available.');
-    }
+    // The server already decided this id is visible. Throwing here turned a
+    // successful fetch of a listed deal into the generic error screen.
     return product;
   }
 

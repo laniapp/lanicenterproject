@@ -96,9 +96,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _imageSearch() async {
     final s = ref.read(stringsProvider);
+    final source = await showLaniOptionSheet<ImageSource>(
+      context: context,
+      title: s.tr('image_search'),
+      options: [
+        (value: ImageSource.camera, label: s.tr('image_search_camera')),
+        (value: ImageSource.gallery, label: s.tr('image_search_gallery')),
+      ],
+    );
+    if (source == null || !mounted) return;
     try {
       final shot = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
+        source: source,
         maxWidth: 1280,
         imageQuality: 75,
       );
@@ -121,7 +130,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         _mode = 'visual';
       });
       if (products.isEmpty) {
-        showLaniErrorToast(context, s.tr('image_search_fail'));
+        final key = data['errorKey']?.toString() ?? '';
+        showLaniErrorToast(
+          context,
+          s.tr(key.isNotEmpty ? key : 'err_image_search_index'),
+        );
         return;
       }
       unawaited(
@@ -140,6 +153,36 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _aiSearching = false);
+      final denied = e is DioException && e.response?.statusCode == 403;
+      if (denied) {
+        final planId = await showLaniOptionSheet<String>(
+          context: context,
+          title: s.tr('image_search_plus_body'),
+          options: [
+            (value: 'plus_30', label: s.tr('plan_plus_30')),
+            (value: 'pro_30', label: s.tr('plan_pro_30')),
+          ],
+        );
+        if (planId != null && mounted) {
+          try {
+            await MarketplaceApi(ref.read(apiClientProvider).dio).checkoutPlus(
+              planId: planId,
+              paymentMethod: 'COD',
+            );
+            if (mounted) {
+              showLaniToast(context, title: s.tr('market_plus_activated'));
+            }
+          } catch (err) {
+            if (mounted) {
+              showLaniErrorToast(
+                context,
+                ApiErrors.message(err, s.valueOrNull),
+              );
+            }
+          }
+        }
+        return;
+      }
       showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));
     }
   }

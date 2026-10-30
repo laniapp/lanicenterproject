@@ -120,11 +120,25 @@ class AuthSession {
 
 /// Password / phone sign-in may require authenticator before issuing tokens.
 class BuyerLoginResult {
-  const BuyerLoginResult.session(this.session) : mfaToken = null;
-  const BuyerLoginResult.mfa(this.mfaToken) : session = null;
+  const BuyerLoginResult.session(this.session)
+      : mfaToken = null,
+        resumeToken = null,
+        deletionEffectiveAt = null;
+  const BuyerLoginResult.mfa(this.mfaToken)
+      : session = null,
+        resumeToken = null,
+        deletionEffectiveAt = null;
+  const BuyerLoginResult.deletion({
+    required this.resumeToken,
+    this.deletionEffectiveAt,
+  }) : session = null,
+       mfaToken = null;
 
   final AuthSession? session;
   final String? mfaToken;
+  final String? resumeToken;
+  final String? deletionEffectiveAt;
 
   bool get requires2FA => mfaToken != null && mfaToken!.isNotEmpty;
+  bool get deletionPending => resumeToken != null && resumeToken!.isNotEmpty;
 }

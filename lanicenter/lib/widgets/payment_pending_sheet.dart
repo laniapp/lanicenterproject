@@ -860,14 +860,12 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
         if (didPop) return;
         unawaited(_cancelAndRechoose());
       },
-      child: AnimatedPadding(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SizedBox(
-          height: (maxH * 0.78).clamp(320.0, maxH * 0.88),
+      child: Builder(
+          builder: (context) {
+          final kb = MediaQuery.viewInsetsOf(context).bottom;
+          final avail = (maxH - kb).clamp(320.0, maxH);
+          return SizedBox(
+          height: (avail * 0.88).clamp(280.0, avail),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
               20,
@@ -1104,8 +1102,9 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
               ],
             ),
           ),
+        );
+          },
         ),
-      ),
     );
   }
 }

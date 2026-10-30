@@ -15,6 +15,8 @@ class AuthState {
     this.loading = true,
     this.error,
     this.mfaToken,
+    this.deletionResumeToken,
+    this.deletionEffectiveAt,
   });
 
   final Buyer? buyer;
@@ -22,24 +24,37 @@ class AuthState {
   final String? error;
   /// Pending authenticator challenge after password/phone step.
   final String? mfaToken;
+  final String? deletionResumeToken;
+  final String? deletionEffectiveAt;
 
   bool get isAuthenticated => buyer != null;
   bool get requires2FA => mfaToken != null && mfaToken!.isNotEmpty;
+  bool get deletionPending =>
+      deletionResumeToken != null && deletionResumeToken!.isNotEmpty;
 
   AuthState copyWith({
     Buyer? buyer,
     bool? loading,
     String? error,
     String? mfaToken,
+    String? deletionResumeToken,
+    String? deletionEffectiveAt,
     bool clearBuyer = false,
     bool clearError = false,
     bool clearMfa = false,
+    bool clearDeletion = false,
   }) {
     return AuthState(
       buyer: clearBuyer ? null : (buyer ?? this.buyer),
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
       mfaToken: clearMfa ? null : (mfaToken ?? this.mfaToken),
+      deletionResumeToken: clearDeletion
+          ? null
+          : (deletionResumeToken ?? this.deletionResumeToken),
+      deletionEffectiveAt: clearDeletion
+          ? null
+          : (deletionEffectiveAt ?? this.deletionEffectiveAt),
     );
   }
 }
@@ -92,15 +107,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         identifier: identifier,
         password: password,
       );
-      if (result.requires2FA) {
-        _commit(AuthState(
-          buyer: null,
-          loading: false,
-          error: null,
-          mfaToken: result.mfaToken,
-        ));
-        return false;
-      }
+      if (_holdSpecialLogin(result)) return false;
       if (guest.isNotEmpty) {
         await _cart.syncGuestCartToServer(guest);
       }
@@ -117,6 +124,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
       ));
       return false;
     }
+  }
+
+  bool _holdSpecialLogin(BuyerLoginResult result) {
+    if (result.requires2FA) {
+      _commit(AuthState(
+        buyer: null,
+        loading: false,
+        error: null,
+        mfaToken: result.mfaToken,
+      ));
+      return true;
+    }
+    if (result.deletionPending) {
+      _commit(AuthState(
+        buyer: null,
+        loading: false,
+        deletionResumeToken: result.resumeToken,
+        deletionEffectiveAt: result.deletionEffectiveAt,
+      ));
+      return true;
+    }
+    return false;
   }
 
   /// Google ID-token sign-in. Returns true on success; false on MFA, cancel, or error.
@@ -142,15 +171,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final guest = await _cart.loadGuestCart();
       final guestWish = await _cart.loadGuestWishlist();
       final result = await _auth.loginWithGoogle(idToken: signed.idToken);
-      if (result.requires2FA) {
-        _commit(AuthState(
-          buyer: null,
-          loading: false,
-          error: null,
-          mfaToken: result.mfaToken,
-        ));
-        return false;
-      }
+      if (_holdSpecialLogin(result)) return false;
       if (guest.isNotEmpty) {
         await _cart.syncGuestCartToServer(guest);
       }
@@ -216,14 +237,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final guest = await _cart.loadGuestCart();
       final guestWish = await _cart.loadGuestWishlist();
       final result = await _auth.verifyLoginOtp(phone: phone, code: code);
-      if (result.requires2FA) {
-        _commit(AuthState(
-          buyer: null,
-          loading: false,
-          mfaToken: result.mfaToken,
-        ));
-        return false;
-      }
+      if (_holdSpecialLogin(result)) return false;
       if (guest.isNotEmpty) {
         await _cart.syncGuestCartToServer(guest);
       }
@@ -310,6 +324,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } catch (e) {
       _commit(AuthState(
         buyer: null,
+        loading: false,
+        error: _auth.messageFromError(e, _strings),
+      ));
+      return false;
+    }
+  }
+
+  void clearDeletionPrompt() {
+    _commit(state.copyWith(loading: false, clearDeletion: true));
+  }
+
+  Future<bool> cancelDeletion() async {
+    final token = state.deletionResumeToken;
+    if (token == null || token.isEmpty) return false;
+    _commit(state.copyWith(loading: true, clearError: true));
+    try {
+      final session = await _auth.cancelDeletion(resumeToken: token);
+      _commit(AuthState(buyer: session.buyer, loading: false));
+      return true;
+    } catch (e) {
+      _commit(state.copyWith(
         loading: false,
         error: _auth.messageFromError(e, _strings),
       ));

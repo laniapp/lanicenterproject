@@ -44,10 +44,16 @@ class GoogleSignInService {
         photoUrl: (photo != null && photo.isNotEmpty) ? photo : null,
       );
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled ||
-          e.code == GoogleSignInExceptionCode.interrupted ||
-          e.code == GoogleSignInExceptionCode.uiUnavailable) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
         return null;
+      }
+      if (e.code == GoogleSignInExceptionCode.interrupted ||
+          e.code == GoogleSignInExceptionCode.uiUnavailable) {
+        throw StateError(
+          'Google Sign-In did not finish. If this is a debug install, '
+          'Firebase needs SHA-1 12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
+          'for com.lanicenter.app, or install the release-signed APK.',
+        );
       }
       if (e.code == GoogleSignInExceptionCode.clientConfigurationError ||
           e.code == GoogleSignInExceptionCode.providerConfigurationError) {

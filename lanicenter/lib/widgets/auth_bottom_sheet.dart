@@ -237,7 +237,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
           _mfaStep = true;
           _loginError = null;
         });
-      } else {
+      } else if (!await _resumeIfDeletionPending()) {
         _alertError(ref.read(authProvider).error ?? s.tr('login_failed'));
       }
       return;
@@ -294,7 +294,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
         _mfaStep = true;
         _loginError = null;
       });
-    } else {
+    } else if (!await _resumeIfDeletionPending()) {
       _alertError(ref.read(authProvider).error ?? s.tr('login_failed'));
     }
   }
@@ -321,6 +321,32 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     }
   }
 
+  Future<bool> _resumeIfDeletionPending() async {
+    final auth = ref.read(authProvider);
+    if (!auth.deletionPending) return false;
+    final s = ref.read(stringsProvider);
+    final choice = await showLaniConfirmDialog(
+      context,
+      title: s.tr('deletion_pending_title'),
+      message: s.tr('deletion_pending_body'),
+      confirmLabel: s.tr('deletion_cancel_login'),
+      cancelLabel: s.tr('deletion_stay_out'),
+    );
+    if (!mounted) return true;
+    if (choice == true) {
+      final ok = await ref.read(authProvider.notifier).cancelDeletion();
+      if (!mounted) return true;
+      if (ok) {
+        Navigator.of(context).pop(true);
+      } else {
+        _alertError(ref.read(authProvider).error ?? s.tr('login_failed'));
+      }
+    } else {
+      ref.read(authProvider.notifier).clearDeletionPrompt();
+    }
+    return true;
+  }
+
   Future<void> _loginWithGoogle() async {
     setState(() {
       _busy = true;
@@ -339,7 +365,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
         _tabIndex = 0;
         _loginError = null;
       });
-    } else {
+    } else if (!await _resumeIfDeletionPending()) {
       final err = ref.read(authProvider).error;
       if (err != null && err.isNotEmpty) {
         _alertError(err);
@@ -528,9 +554,15 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     final colors = context.theme.colors;
     final bottomInset = laniSheetBottomInset(context, breath: 2);
 
-    return _KeyboardBottomInset(
-      child: SizedBox(
-        height: sheetH,
+    // Parent sheet already shrinks for the keypad. A second inset overflowed ~25px.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cap = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : sheetH;
+        final h = cap < sheetH ? cap : sheetH;
+        return SizedBox(
+        height: h,
         width: double.infinity,
         child: Material(
           type: MaterialType.transparency,
@@ -588,7 +620,8 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
             ],
           ),
         ),
-      ),
+      );
+      },
     );
   }
 
@@ -1084,20 +1117,6 @@ class _KeepAlivePageState extends State<_KeepAlivePage>
   Widget build(BuildContext context) {
     super.build(context);
     return RepaintBoundary(child: widget.child);
-  }
-}
-
-class _KeyboardBottomInset extends StatelessWidget {
-  const _KeyboardBottomInset({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final kb = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: kb),
-      child: child,
-    );
   }
 }
 

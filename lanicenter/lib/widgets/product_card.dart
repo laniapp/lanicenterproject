@@ -12,8 +12,6 @@ import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_pane.dart';
 import 'package:lanicenter/widgets/price_text.dart';
-import 'package:lanicenter/widgets/shimmer_box.dart';
-
 /// Image on top (heart/badges only). Price + add button live in the bottom bar.
 class ProductCard extends ConsumerWidget {
   const ProductCard({
@@ -262,7 +260,7 @@ class ProductCard extends ConsumerWidget {
             fadeInDuration: const Duration(milliseconds: 180),
             fadeOutDuration: const Duration(milliseconds: 120),
             fadeInCurve: Curves.easeOutCubic,
-            placeholder: (_, _) => const ShimmerBox(height: double.infinity),
+            placeholder: (_, _) => placeholder,
             errorWidget: (_, _, _) => placeholder,
           )
         : placeholder;

@@ -7,8 +7,10 @@ class ApiErrors {
 
   static const _fallback = {
     'err_network': 'Network problem. Please try again.',
+    'err_timeout': 'The server took too long. Please try again.',
     'err_unauthorized': 'Please sign in again.',
     'err_generic': 'Something went wrong. Try again.',
+    'err_open_orders': 'Finish open orders before closing the account.',
     'err_otp_invalid': 'Invalid or expired code.',
     'err_phone_verify_required':
         'Verify your phone number before continuing.',
@@ -52,6 +54,41 @@ class ApiErrors {
       if (v != key) return v;
     }
     return _fallback[key] ?? key;
+  }
+
+  /// True only for real connectivity failures — not cancel, not generic unknown.
+  static bool _isConnectivityFailure(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionError:
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.sendTimeout:
+        return true;
+      case DioExceptionType.cancel:
+        return false;
+      case DioExceptionType.unknown:
+        final blob = '${error.message ?? ''} ${error.error ?? ''}'.toLowerCase();
+        return blob.contains('socketexception') ||
+            blob.contains('failed host lookup') ||
+            blob.contains('network is unreachable') ||
+            blob.contains('connection refused') ||
+            blob.contains('connection reset') ||
+            blob.contains('software caused connection abort') ||
+            blob.contains('broken pipe') ||
+            blob.contains('timed out') ||
+            blob.contains('os error');
+      default:
+        return false;
+    }
+  }
+
+  static bool _isTimeout(DioException error) {
+    return error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        '${error.message ?? ''} ${error.error ?? ''}'
+            .toLowerCase()
+            .contains('timed out');
   }
 
   static String? _keyFromMap(Map data) {
@@ -112,6 +149,15 @@ class ApiErrors {
   }
 
   static String message(Object error, [AppStrings? s]) {
+    if (error is StateError) {
+      final m = error.message.toLowerCase();
+      if (m.contains('not available') || m.contains('product')) {
+        return _t(s, 'err_product_not_found');
+      }
+      if (m.contains('google') || m.contains('sha-1') || m.contains('sha1')) {
+        return _t(s, 'err_google_signin_interrupted');
+      }
+    }
     if (error is DioException) {
       final status = error.response?.statusCode;
       final data = error.response?.data;
@@ -137,10 +183,11 @@ class ApiErrors {
       if (status == 401) return _t(s, 'err_unauthorized');
       if (status == 403) return _t(s, 'err_unauthorized');
       if (status == 402) return _t(s, 'err_qi_card_declined');
-      if (error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.connectionTimeout ||
-          error.type == DioExceptionType.receiveTimeout ||
-          error.type == DioExceptionType.unknown) {
+      if (error.type == DioExceptionType.cancel) {
+        return _t(s, 'err_generic');
+      }
+      if (_isConnectivityFailure(error)) {
+        if (_isTimeout(error)) return _t(s, 'err_timeout');
         return _t(s, 'err_network');
       }
       if (serverMsg != null && serverMsg.trim().isNotEmpty) {
