@@ -84,31 +84,49 @@ class KycStepIdentity extends StatelessWidget {
             ),
             kycFieldHint(fieldHints['dateOfBirth']),
             const LaniFieldGap(),
-            LaniTextField(
-              controller: phone,
-              label: strings.tr('kyc_phone'),
-              enabled: false,
-              keyboardType: TextInputType.phone,
-            ),
+            // Phone is locked to verified account number — when flagged, tap opens editor.
+            if (onUpdateAccountPhone != null)
+              LaniSpringTap(
+                onTap: onUpdateAccountPhone,
+                child: IgnorePointer(
+                  child: LaniTextField(
+                    controller: phone,
+                    label: strings.tr('kyc_phone'),
+                    enabled: false,
+                    keyboardType: TextInputType.phone,
+                    suffix: Icon(
+                      FLucideIcons.pencil,
+                      size: 18,
+                      color: LaniColors.primary,
+                    ),
+                  ),
+                ),
+              )
+            else
+              LaniTextField(
+                controller: phone,
+                label: strings.tr('kyc_phone'),
+                enabled: false,
+                keyboardType: TextInputType.phone,
+              ),
             const SizedBox(height: 6),
             Text(
               strings.tr(
-                fieldHints['phoneE164'] != null
-                    ? 'kyc_phone_fix_locked'
+                onUpdateAccountPhone != null
+                    ? 'kyc_phone_tap_to_change'
                     : 'kyc_phone_locked',
               ),
               style: TextStyle(
                 fontSize: 12,
-                color: fieldHints['phoneE164'] != null
+                color: onUpdateAccountPhone != null
                     ? LaniColors.danger
                     : LaniColors.textSecondary,
               ),
             ),
             kycFieldHint(fieldHints['phoneE164']),
-            if (fieldHints['phoneE164'] != null &&
-                onUpdateAccountPhone != null) ...[
+            if (onUpdateAccountPhone != null) ...[
               const SizedBox(height: 10),
-              LaniOutlineButton(
+              LaniPrimaryButton(
                 label: strings.tr('kyc_update_account_phone'),
                 onPress: onUpdateAccountPhone,
               ),

@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
@@ -24,6 +23,8 @@ import 'package:lanicenter_supplier/features/kyc/kyc_step_terms.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
+import 'package:lanicenter_supplier/widgets/intl_phone_field.dart';
+import 'package:lanicenter_supplier/widgets/otp_channel_picker.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 import 'package:lani_map/lani_map.dart';
 
@@ -171,15 +172,104 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     return _digitsOnly(_phone.text) == rejected;
   }
 
-  Future<void> _openAccountPhoneFix() async {
-    await context.push('/account');
-    if (!mounted) return;
-    final user = ref.read(authProvider).user;
-    final staffPhone = user?.phoneNumber ?? '';
-    setState(() {
-      if (staffPhone.isNotEmpty) _phone.text = staffPhone;
-    });
-    ref.invalidate(sellerKycProvider);
+  Future<void> _editPhoneInline() async {
+    final strings = ref.read(stringsProvider);
+    final phoneCtrl = IntlPhoneController(initialFull: _phone.text);
+    final ok = await showAppFormSheetSave(
+      context: context,
+      title: Text(strings.tr('kyc_update_account_phone')),
+      cancelLabel: strings.tr('cancel'),
+      saveLabel: strings.tr('save'),
+      body: (ctx, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            strings.tr('kyc_phone_fix_locked'),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: LaniColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          IntlPhoneField(
+            controller: phoneCtrl,
+            label: strings.tr('kyc_phone'),
+          ),
+          const SizedBox(height: 12),
+          const OtpChannelPicker(),
+          const SizedBox(height: 8),
+          Text(
+            strings.tr('account_save_hint'),
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: LaniColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    final nextDigits = phoneCtrl.fullDigits.replaceAll(RegExp(r'\D'), '');
+    if (nextDigits.length < 10) {
+      ApiErrors.showMessage(context, strings.tr('err_phone_required'));
+      return;
+    }
+    final currentDigits = _digitsOnly(_phone.text);
+    if (nextDigits == currentDigits) {
+      ApiErrors.showMessage(context, strings.tr('err_phone_same_account'));
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final channel = ref.read(otpChannelProvider);
+      final result = await ref.read(authServiceProvider).requestPhoneChange(
+            nextDigits,
+            provider: channel,
+          );
+      if (!mounted) return;
+      final codeCtrl = TextEditingController();
+      final code = await showAppFormSheetValue(
+        context: context,
+        title: Text(strings.tr('verify_phone')),
+        cancelLabel: strings.tr('cancel'),
+        saveLabel: strings.tr('verify'),
+        value: () => codeCtrl.text.trim(),
+        body: (ctx, _) => LaniTextField(
+          controller: codeCtrl,
+          keyboardType: TextInputType.number,
+          label: strings.tr('otp_code'),
+        ),
+      );
+      if (code == null || code.isEmpty || !mounted) return;
+
+      final user = await ref.read(authServiceProvider).updateAccount(
+            name: ref.read(authProvider).user?.name ?? '',
+            email: ref.read(authProvider).user?.email ?? '',
+            phoneNumber: nextDigits,
+            phoneChallengeId: result.challengeId,
+            phoneCode: code,
+          );
+      ref.read(authProvider.notifier).setUser(user);
+      final e164 = nextDigits.startsWith('+') ? nextDigits : '+$nextDigits';
+      setState(() {
+        _phone.text = user.phoneNumber.isNotEmpty ? user.phoneNumber : e164;
+      });
+      // Persist into KYC profile so review sees the new number.
+      await _saveProfile(onboardingStep: 1);
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('saved'));
+      }
+      ref.invalidate(sellerKycProvider);
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   bool get _isCompany => _accountType == 'COMPANY';
@@ -672,8 +762,9 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         walletNumber: _walletNumber,
         onPickDob: _pickDob,
         fieldHints: hints,
-        onUpdateAccountPhone:
-            hints['phoneE164'] != null ? _openAccountPhoneFix : null,
+        onUpdateAccountPhone: (hints['phoneE164'] != null || _phoneFixPending)
+            ? (_busy ? null : _editPhoneInline)
+            : null,
       );
     }
     if (_step == 1) {
