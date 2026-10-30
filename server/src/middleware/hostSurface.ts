@@ -555,6 +555,14 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       return next();
     }
 
+    // Signed KYC media — ops open these in a browser tab (Accept: text/html).
+    // HMAC exp+sig already gate the file; do not blank-404 document navigations.
+    const isKycPrivate =
+      req.method === 'GET' && path.startsWith('/api/kyc-private/');
+    if (isKycPrivate) {
+      return next();
+    }
+
     // Browsers opening the URL in a tab → hide the API surface
     if (isBrowserDocumentNav(req)) {
       return hideApiSurface(res);
