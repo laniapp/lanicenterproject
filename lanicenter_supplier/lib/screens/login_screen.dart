@@ -232,85 +232,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       childPad: false,
       child: ColoredBox(
         color: context.theme.colors.background,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(LaniSpace.space6),
-              child: LaniFadeRise(
-                child: Column(
-                  children: [
-                    const LaniBrandWordmark(
-                      height: 44,
-                      maxWidth: 220,
-                      brand: LaniAppBrand.supplier,
-                      color: LaniSupplier.primary,
-                    ),
-                    const SizedBox(height: LaniSpace.space3),
-                    Text(
-                      stringsAsync.tr('app_name'),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: context.theme.colors.foreground,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      stringsAsync.tr('tagline'),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: context.theme.colors.mutedForeground,
-                      ),
-                    ),
-                    const SizedBox(height: LaniSpace.space8),
-                    LaniPanel(
-                      padding: const EdgeInsets.all(LaniSpace.space6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            stringsAsync.tr('sign_in'),
-                            style: theme.textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            stringsAsync.tr('login_ops_subtitle'),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: context.theme.colors.mutedForeground,
-                            ),
-                          ),
-                          if (!challenge) ...[
-                            const SizedBox(height: LaniSpace.space4),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                LaniFilterChip(
-                                  label: stringsAsync.tr('password'),
-                                  selected: !_phoneMode,
-                                  onSelected: (_) {
-                                    if (_busy) return;
-                                    setState(() {
-                                      _phoneMode = false;
-                                      _otpSent = false;
-                                      _error = null;
-                                    });
-                                  },
-                                ),
-                                LaniFilterChip(
-                                  label: stringsAsync.tr('sign_in_with_phone'),
-                                  selected: _phoneMode,
-                                  onSelected: (_) {
-                                    if (_busy) return;
-                                    setState(() {
-                                      _phoneMode = true;
-                                      _error = null;
-                                    });
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: LaniSpace.space5),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const LaniBrandWordmark(
+                  height: 32,
+                  maxWidth: 180,
+                  brand: LaniAppBrand.supplier,
+                  color: LaniSupplier.primary,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  stringsAsync.tr('tagline'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: context.theme.colors.mutedForeground,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (!challenge)
+                  LaniAppleSegmented(
+                    selectedIndex: _phoneMode ? 1 : 0,
+                    labels: [
+                      stringsAsync.tr('password'),
+                      stringsAsync.tr('sign_in_with_phone'),
+                    ],
+                    onChanged: (index) {
+                      if (_busy) return;
+                      setState(() {
+                        _phoneMode = index == 1;
+                        _otpSent = false;
+                        _error = null;
+                      });
+                    },
+                  ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                           if (_deviceStep) ...[
                             Text(
                               stringsAsync.tr('device_verify_hint'),
@@ -400,7 +365,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ],
                           if (_error != null) ...[
-                            const SizedBox(height: LaniSpace.space3),
+                            const SizedBox(height: 12),
                             Text(
                               _error!,
                               style: TextStyle(
@@ -409,52 +374,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: LaniSpace.space5),
-                          LaniPrimaryButton(
-                            onPress: _busy
-                                ? null
-                                : (_phoneMode && !challenge
-                                    ? _submitPhone
-                                    : _submitPassword),
-                            label: challenge
-                                ? stringsAsync.tr('verify')
-                                : (_phoneMode && !_otpSent
-                                    ? stringsAsync.tr('continue_with_messenger')
-                                    : stringsAsync.tr('continue_btn')),
-                          ),
-                          if (challenge || (_phoneMode && _otpSent)) ...[
-                            const SizedBox(height: 8),
-                            LaniOutlineButton(
-                              label: stringsAsync.tr('back'),
-                              onPress: _busy ? null : _resetChallenge,
-                            ),
-                          ],
-                          const SizedBox(height: LaniSpace.space5),
-                          Text(
-                            stringsAsync.tr('language'),
-                            style: theme.textTheme.labelMedium,
-                          ),
-                          const SizedBox(height: LaniSpace.space2),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final l in AppLang.picker)
-                                LaniSelectChip(
-                                  label: l.nativeLabel,
-                                  selected: lang == l,
-                                  onTap: () => ref
-                                      .read(localeProvider.notifier)
-                                      .setLang(l),
-                                ),
-                            ],
-                          ),
                         ],
                       ),
                     ),
+                  ),
+                const SizedBox(height: 12),
+                LaniPrimaryButton(
+                  onPress: _busy
+                      ? null
+                      : (_phoneMode && !challenge
+                          ? _submitPhone
+                          : _submitPassword),
+                  label: challenge
+                      ? stringsAsync.tr('verify')
+                      : (_phoneMode && !_otpSent
+                          ? stringsAsync.tr('continue_with_messenger')
+                          : stringsAsync.tr('continue_btn')),
+                ),
+                if (challenge || (_phoneMode && _otpSent)) ...[
+                  const SizedBox(height: 8),
+                  LaniOutlineButton(
+                    label: stringsAsync.tr('back'),
+                    onPress: _busy ? null : _resetChallenge,
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final l in AppLang.picker)
+                      LaniSelectChip(
+                        label: l.nativeLabel,
+                        selected: lang == l,
+                        onTap: () =>
+                            ref.read(localeProvider.notifier).setLang(l),
+                      ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
         ),
