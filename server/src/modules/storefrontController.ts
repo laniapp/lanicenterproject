@@ -2918,6 +2918,8 @@ export class StorefrontController {
           });
         }
 
+        const isDropship =
+          String(p.fulfillmentMode || '').toUpperCase() === 'DROPSHIP';
         if (variant.isAvailable === false || p.isAvailable === false) {
           return res.status(400).json({
             error: `Insufficient stock for ${p.nameCkb || p.nameEn}.`,
