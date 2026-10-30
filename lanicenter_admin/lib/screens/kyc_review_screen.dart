@@ -587,13 +587,16 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     );
   }
 
-  List<Widget> _fixIssueRows(dynamic strings, Map<String, dynamic>? profile) {
+  List<Widget> _fixIssueRows(
+    AsyncValue<AppStrings> strings,
+    Map<String, dynamic>? profile,
+  ) {
     final raw = profile?['fixIssues'];
     if (raw is! List || raw.isEmpty) return const [];
     final out = <Widget>[
       const SizedBox(height: 8),
       Text(
-        strings.tr('kyc_fix_issues_heading') as String,
+        strings.tr('kyc_fix_issues_heading'),
         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
       ),
       const SizedBox(height: 6),
@@ -602,7 +605,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       final code = '${row['code'] ?? ''}';
       final target = '${row['target'] ?? ''}';
       final note = '${row['note'] ?? ''}'.trim();
-      final label = strings.tr('kyc_issue_$code') as String;
+      final label = strings.tr('kyc_issue_$code');
       final line = note.isEmpty ? '$label · $target' : '$label · $target — $note';
       out.add(
         Padding(
