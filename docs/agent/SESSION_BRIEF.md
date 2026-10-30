@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- **Linux 2026-10-30 KYC 403:** `area/server` @ `54296a5` — `operatorCanReview` uses `PlatformOperator` (Forgejo + github-backup). Live `/opt` restarted with same fix; KYC list 200 for OWNER.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit. Both folders must match.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server` (SSH as **root** from this Mac; `shankar` Tailscale SSH still blocked).
 - Primary git: Forgejo `origin`, then `github-backup`.
