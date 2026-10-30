@@ -22,6 +22,7 @@ import 'package:lanicenter/services/recent_search_service.dart';
 import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/filter_bottom_sheet.dart';
 import 'package:lanicenter/widgets/home/catalog_grid.dart';
+import 'package:lanicenter/widgets/profile/subscription_card.dart';
 import 'package:lanicenter/widgets/search/search_discover_section.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
@@ -155,32 +156,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       setState(() => _aiSearching = false);
       final denied = e is DioException && e.response?.statusCode == 403;
       if (denied) {
-        final planId = await showLaniOptionSheet<String>(
-          context: context,
-          title: s.tr('image_search_plus_body'),
-          options: [
-            (value: 'plus_30', label: s.tr('plan_plus_30')),
-            (value: 'pro_30', label: s.tr('plan_pro_30')),
-          ],
-        );
-        if (planId != null && mounted) {
-          try {
-            await MarketplaceApi(ref.read(apiClientProvider).dio).checkoutPlus(
-              planId: planId,
-              paymentMethod: 'COD',
-            );
-            if (mounted) {
-              showLaniToast(context, title: s.tr('market_plus_activated'));
-            }
-          } catch (err) {
-            if (mounted) {
-              showLaniErrorToast(
-                context,
-                ApiErrors.message(err, s.valueOrNull),
-              );
-            }
-          }
-        }
+        if (!mounted) return;
+        await showSubscriptionPlans(context, ref);
         return;
       }
       showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));

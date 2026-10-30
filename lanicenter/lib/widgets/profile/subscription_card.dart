@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/formatters.dart';
@@ -13,6 +14,16 @@ final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async
   final dio = ref.watch(apiClientProvider).dio;
   return MarketplaceApi(dio).getPlus();
 });
+
+Future<void> showSubscriptionPlans(BuildContext context, WidgetRef ref) {
+  return showLaniSheet<void>(
+    context: context,
+    title: ref.read(stringsProvider).tr('market_plus_title'),
+    expandBody: true,
+    mainAxisMaxRatio: 0.92,
+    builder: (ctx) => const _PlanSheet(),
+  );
+}
 
 /// Profile subscription: current plan, then Plus / Pro options and features.
 class SubscriptionCard extends ConsumerWidget {
@@ -107,13 +118,8 @@ class SubscriptionCard extends ConsumerWidget {
 
   Future<void> _openPlans(BuildContext context, WidgetRef ref) async {
     ref.invalidate(membershipPlusProvider);
-    await showLaniSheet<void>(
-      context: context,
-      title: ref.read(stringsProvider).tr('market_plus_title'),
-      expandBody: true,
-      mainAxisMaxRatio: 0.92,
-      builder: (ctx) => const _PlanSheet(),
-    );
+    if (!context.mounted) return;
+    await showSubscriptionPlans(context, ref);
   }
 }
 
@@ -126,6 +132,7 @@ class _PlanSheet extends ConsumerStatefulWidget {
 
 class _PlanSheetState extends ConsumerState<_PlanSheet> {
   String? _planId;
+  String? _methodId;
   bool _busy = false;
 
   @override
@@ -143,6 +150,8 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
         final plus = plans.where((p) => !p.id.startsWith('pro')).toList();
         final pro = plans.where((p) => p.id.startsWith('pro')).toList();
         _planId ??= (pro.isNotEmpty ? pro.first.id : plus.firstOrNull?.id);
+        final methods = _methodsOf(data);
+        _methodId ??= methods.isEmpty ? null : methods.first.id;
         final selected = plans.cast<_Plan?>().firstWhere(
           (p) => p?.id == _planId,
           orElse: () => plans.isEmpty ? null : plans.first,
@@ -190,6 +199,19 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
             ],
             const SizedBox(height: 8),
             Text(
+              s.tr('market_plus_choose_payment'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            if (methods.isEmpty)
+              Text(
+                s.tr('err_payment_unavailable'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              )
+            else
+              for (final method in methods) _methodTile(context, method),
+            const SizedBox(height: 8),
+            Text(
               s.tr('market_plus_no_refund'),
               style: TextStyle(
                 fontSize: 12,
@@ -198,10 +220,10 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
             ),
             const SizedBox(height: 12),
             LaniPrimaryButton(
-              label: _busy ? s.tr('saving') : s.tr('market_plus_pay_cod'),
-              onPress: _busy || selected == null
+              label: _busy ? s.tr('saving') : s.tr('market_plus_pay'),
+              onPress: _busy || selected == null || _methodId == null
                   ? null
-                  : () => _buy(context, selected.id),
+                  : () => _buy(context, selected.id, _methodId!),
             ),
           ],
         );
@@ -253,18 +275,84 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
     );
   }
 
-  Future<void> _buy(BuildContext context, String planId) async {
+  Widget _methodTile(BuildContext context, _PayMethod method) {
+    final selected = method.id == _methodId;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: selected
+            ? scheme.primary.withValues(alpha: 0.12)
+            : scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _methodId = method.id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
+                  color: scheme.primary,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(method.label)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _buy(BuildContext context, String planId, String methodId) async {
     final s = ref.read(stringsProvider);
+    final api = MarketplaceApi(ref.read(apiClientProvider).dio);
     setState(() => _busy = true);
     try {
-      await MarketplaceApi(ref.read(apiClientProvider).dio).checkoutPlus(
+      final data = await api.checkoutPlus(
         planId: planId,
-        paymentMethod: 'COD',
+        paymentMethod: methodId,
       );
-      ref.invalidate(membershipPlusProvider);
+      final purchase = data['purchase'];
+      final purchaseMap = purchase is Map
+          ? Map<String, dynamic>.from(purchase)
+          : <String, dynamic>{};
+      final rawPay = data['payment'] ?? purchaseMap['payment'];
+      final pay = rawPay is Map ? Map<String, dynamic>.from(rawPay) : null;
+      final id = '${purchaseMap['id'] ?? ''}'.trim();
+      final url = '${pay?['payUrl'] ?? pay?['personalAppLink'] ?? ''}'.trim();
+      if (url.isNotEmpty) {
+        final uri = Uri.tryParse(url);
+        if (uri != null) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      }
+      if (id.isEmpty) {
+        throw StateError('payment');
+      }
+      for (var i = 0; i < 40; i++) {
+        await Future<void>.delayed(const Duration(seconds: 3));
+        if (!mounted) return;
+        final status = await api.getPlusPurchase(id);
+        final state = '${status['paymentStatus'] ?? ''}'.toUpperCase();
+        if (state == 'PAID') {
+          ref.invalidate(membershipPlusProvider);
+          if (!context.mounted) return;
+          showLaniToast(context, title: s.tr('market_plus_activated'));
+          Navigator.of(context).pop();
+          return;
+        }
+        if (state == 'FAILED' || state == 'EXPIRED' || state == 'CANCELLED') {
+          if (!context.mounted) return;
+          showLaniErrorToast(context, s.tr('market_plus_status_failed'));
+          return;
+        }
+      }
       if (!context.mounted) return;
-      showLaniToast(context, title: s.tr('market_plus_activated'));
-      Navigator.of(context).pop();
+      showLaniErrorToast(context, s.tr('market_plus_pay_later'));
     } catch (e) {
       if (!context.mounted) return;
       showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));
@@ -297,6 +385,27 @@ class _TierBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PayMethod {
+  const _PayMethod({required this.id, required this.label});
+  final String id;
+  final String label;
+}
+
+List<_PayMethod> _methodsOf(Map<String, dynamic>? data) {
+  final raw = data?['paymentMethods'];
+  if (raw is! List) return const [];
+  final out = <_PayMethod>[];
+  for (final row in raw) {
+    if (row is! Map) continue;
+    final id = '${row['id'] ?? ''}'.trim().toUpperCase();
+    final type = '${row['type'] ?? ''}'.trim().toLowerCase();
+    if (id.isEmpty || id == 'COD' || type == 'cod') continue;
+    final label = '${row['label'] ?? id}'.trim();
+    out.add(_PayMethod(id: id, label: label.isEmpty ? id : label));
+  }
+  return out;
 }
 
 class _Plan {

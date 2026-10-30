@@ -9,8 +9,8 @@ import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/ai_assistant_service.dart';
-import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/services/telemetry.dart';
+import 'package:lanicenter/widgets/profile/subscription_card.dart';
 class _Bubble {
   _Bubble({
     required this.role,
@@ -272,26 +272,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   }
 
   Future<void> _buyPlus() async {
-    final s = ref.read(stringsProvider);
-    try {
-      final api = MarketplaceApi(ref.read(apiClientProvider).dio);
-      final data = await api.checkoutPlus(
-        planId: 'plus_30',
-        paymentMethod: 'COD',
-      );
-      if (!mounted) return;
-      final ok = data['ok'] == true || data['membership'] != null;
-      showLaniToast(
-        context,
-        title: ok
-            ? s.tr('ai_assistant_plus_started')
-            : s.tr('ai_assistant_plus_failed'),
-      );
-      if (ok) setState(() => _plusActive = true);
-    } catch (e) {
-      if (!mounted) return;
-      showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));
-    }
+    await showSubscriptionPlans(context, ref);
   }
 
   void _openProducts(List<String> ids, String? searchQuery) {
