@@ -86,26 +86,10 @@ class _OrderDetailLoaderState extends ConsumerState<OrderDetailLoader> {
           title: strings.tr('order_detail'),
         ),
         childPad: false,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  ApiErrors.message(_error!, strings.valueOrNull),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: LaniColors.text),
-                ),
-                const SizedBox(height: 12),
-                LaniPrimaryButton(
-                  label: strings.tr('retry'),
-                  expand: false,
-                  onPress: _load,
-                ),
-              ],
-            ),
-          ),
+        child: LaniErrorBody(
+          message: ApiErrors.message(_error!, strings.valueOrNull),
+          retryLabel: strings.tr('retry'),
+          onRetry: _load,
         ),
       );
     }

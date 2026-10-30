@@ -227,6 +227,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final lang = ref.watch(localeProvider);
     final theme = Theme.of(context);
     final challenge = _mfaStep || _deviceStep;
+    final pendingError = _error;
+    if (pendingError != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _error != pendingError) return;
+        showLaniErrorToast(context, pendingError);
+        setState(() => _error = null);
+      });
+    }
 
     return FScaffold(
       childPad: false,
@@ -362,16 +370,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               controller: _pass,
                               obscure: true,
                               label: stringsAsync.tr('password'),
-                            ),
-                          ],
-                          if (_error != null) ...[
-                            const SizedBox(height: 12),
-                            Text(
-                              _error!,
-                              style: TextStyle(
-                                color: context.theme.colors.destructive,
-                                fontSize: 13,
-                              ),
                             ),
                           ],
                         ],

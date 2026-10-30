@@ -146,61 +146,9 @@ class ApiErrors {
   static bool isUnauthorized(Object error) =>
       error is DioException && error.response?.statusCode == 401;
 
-  static Future<void> _showErrorSheet(
-    BuildContext context, {
-    required String title,
-    required String text,
-    required String okLabel,
-  }) {
-    return showLaniSheet<void>(
-      context: context,
-      title: title,
-      mainAxisMaxRatio: 0.45,
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SelectableText(
-                text,
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.4,
-                  color: LaniOcean.muted,
-                ),
-              ),
-              const SizedBox(height: 20),
-              LaniSpringButton(
-                label: okLabel,
-                onPress: () => Navigator.of(ctx).pop(),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   static void showSnack(BuildContext context, WidgetRef ref, Object error) {
     final s = ref.read(stringsProvider).valueOrNull;
-    final text = message(error, s);
-    showLaniToast(
-      context,
-      title: text,
-      variant: FToastVariant.destructive,
-      icon: const Icon(FLucideIcons.circleAlert),
-      actionLabel: s?.tr('details') ?? 'Details',
-      onAction: () {
-        _showErrorSheet(
-          context,
-          title: s?.tr('error') ?? 'Error',
-          text: text,
-          okLabel: s?.tr('cancel') ?? 'OK',
-        );
-      },
-    );
+    showLaniErrorToast(context, message(error, s));
   }
 
   static Future<void> showErrorDialog(
@@ -208,14 +156,7 @@ class ApiErrors {
     WidgetRef ref,
     Object error,
   ) async {
-    final s = ref.read(stringsProvider).valueOrNull;
-    final text = message(error, s);
-    await _showErrorSheet(
-      context,
-      title: s?.tr('error') ?? 'Error',
-      text: text,
-      okLabel: s?.tr('cancel') ?? 'OK',
-    );
+    showSnack(context, ref, error);
   }
 
   static void showMessage(BuildContext context, String text) {
