@@ -166,9 +166,16 @@ class CartNotifier extends StateNotifier<AsyncValue<CartSnapshot>> {
     if (qty > kMaxBuyQuantity) qty = kMaxBuyQuantity;
 
     final vid = _resolveVariantId(product, variantId);
-    // Clamp against real availability (`stock - stockReserved`).
+    // Clamp against real availability (`stock - stockReserved`) when Mode A.
     final variant = product.findVariant(id: vid);
-    if (variant != null && qty > 0) {
+    if (qty > 0 && !product.tracksInventory) {
+      if (!product.isAvailable ||
+          (variant != null && !variant.isAvailable) ||
+          !product.inStock) {
+        qty = 0;
+      }
+      // Mode B: no numeric cap beyond kMaxBuyQuantity.
+    } else if (variant != null && qty > 0) {
       final avail = variant.availableStock;
       if (!variant.isAvailable || avail <= 0) {
         qty = 0;

@@ -47,11 +47,16 @@ class ProductVariantPicker extends StatelessWidget {
     return null;
   }
 
+  bool _skuSellable(ProductVariant v) {
+    if (!v.isAvailable) return false;
+    if (!product.tracksInventory) return true;
+    return v.availableStock > 0;
+  }
+
   bool _colorInStock(String color) {
     return product.variants.any(
       (v) =>
-          v.isAvailable &&
-          v.stock > 0 &&
+          _skuSellable(v) &&
           (selectedSize == null ||
               selectedSize!.isEmpty ||
               v.size.toLowerCase() == selectedSize!.toLowerCase()) &&
@@ -62,8 +67,7 @@ class ProductVariantPicker extends StatelessWidget {
   bool _sizeInStock(String size) {
     return product.variants.any(
       (v) =>
-          v.isAvailable &&
-          v.stock > 0 &&
+          _skuSellable(v) &&
           (selectedColor == null ||
               selectedColor!.isEmpty ||
               v.color.toLowerCase() == selectedColor!.toLowerCase()) &&

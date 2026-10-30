@@ -127,12 +127,20 @@ class CartScreen extends ConsumerWidget {
                       if (index < cursor + lines.length) {
                         final line = lines[index - cursor];
                         final p = line.product;
-                        final stockCap = line.variant?.availableStock ??
-                            (p.inStock ? p.stockTotal : 0);
-                        // OOS / unknown stock must not unlock qty+ to 9999.
-                        final maxQty = stockCap > 0
-                            ? stockCap.clamp(1, kMaxBuyQuantity)
-                            : 0;
+                        // Mode B: status-only — allow buy up to kMaxBuyQuantity.
+                        // Mode A: clamp to availableStock / stockTotal.
+                        final int maxQty;
+                        if (!p.tracksInventory) {
+                          maxQty = (p.isAvailable && p.inStock)
+                              ? kMaxBuyQuantity
+                              : 0;
+                        } else {
+                          final stockCap = line.variant?.availableStock ??
+                              (p.inStock ? p.stockTotal : 0);
+                          maxQty = stockCap > 0
+                              ? stockCap.clamp(1, kMaxBuyQuantity)
+                              : 0;
+                        }
                         return LaniFadeRise(
                           delay: Duration(milliseconds: 35 + index * 22),
                           child: Padding(
