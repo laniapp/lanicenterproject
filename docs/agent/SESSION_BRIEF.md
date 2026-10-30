@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- **area/server:** `b5b43ef` — shopping assistant stays in Badini after the user writes "badini", and answers order/product lines from this buyer's cart and the catalog.
+- **area/server:** shopping chat keeps 20 turns, answers greetings and “what can you do” without a product card, and searches the catalog only when the buyer is shopping.
 - **Full-match:** `main` includes buyer phone trust, 30-day deletion, photo search, Plus/Pro, admin and supplier network fixes. Fast-forward every `area/*` after pull. Buyer and server have moved past that tip on their own branches.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`. SSH: `ssh lanicenter` (classic keys, Tailscale SSH off).
