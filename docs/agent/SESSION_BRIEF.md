@@ -2,7 +2,8 @@
 
 - **Linux 2026-10-30 KYC 403:** `area/server` @ `54296a5` — `operatorCanReview` uses `PlatformOperator` (Forgejo + github-backup). Live `/opt` restarted with same fix; KYC list 200 for OWNER.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit. Both folders must match.
-- Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server` (SSH as **root** from this Mac; `shankar` Tailscale SSH still blocked).
+- Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`.
+- **SSH fixed:** Tailscale SSH **off** (`RunSSH=false`); classic OpenSSH + Mac `~/.ssh/id_ed25519` → `ssh lanicenter`. Never re-enable Tailscale SSH (browser checkauth). Linux `/opt/lanicenter/repo` `origin` = Forgejo bare (not GitHub HTTPS).
 - Primary git: Forgejo `origin`, then `github-backup`.
 - **Full-match:** all areas merged into `main` this turn (buyer phone verify + Ocean PFP, supplier/admin KYC fixes, economy stack). Fast-forward every `area/*` from `main` after pull.
 - **Linux:** checkout/pull `main` under `/opt/lanicenter/repo` (or linked tree), run Prisma migrate `20261030020000_buyer_phone_verified`, restart API.
