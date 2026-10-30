@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
-
+import 'package:flutter/material.dart' show Color, FontWeight;
+import 'package:flutter/services.dart' show rootBundle, Uint8List;
 import 'package:intl/intl.dart';
+import 'package:lanicenter_admin/features/kyc/pdf_shaped_text.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -65,7 +66,113 @@ class KycSupplierDossierPdf {
     final tb = fonts.bold;
     final ar = fonts.arabic;
     final arb = fonts.arabicBold;
-    final ku = fonts.kurdish;
+
+    const slateUi = Color(0xFF334155);
+    const mutedUi = Color(0xFF64748B);
+    const navyUi = Color(0xFF0B1F3A);
+    const dangerUi = Color(0xFFB91C1C);
+
+    // Skia-shape every ckb/ar string — pdf package cannot join Arabic glyphs.
+    final rtlWarm = <String>[
+      'پەڕەی پشتڕاستکردنەوەی فرۆشیار',
+      '١. ناسنامە',
+      '٢. ناونیشان و دووکان',
+      '٣. بەڵگەنامەکان',
+      '٤. وێنەی بەڵگەنامەکان',
+      '٥. ڕەزامەندی یاسایی',
+      'ناوی یاسایی',
+      'ناوی فرۆشگا',
+      'جۆری هەژمار',
+      'ژمارەی ناسنامە',
+      'بەرواری لەدایکبوون',
+      'ژمارەی مۆبایل',
+      'جزدان',
+      'پارێزگا',
+      'شار',
+      'ناوچە',
+      'ناونیشان',
+      'ناوی بازرگانی',
+      'ناونیشانی دووکان',
+      'کۆئۆردینات',
+      'پشتڕاستکردنەوە',
+      legalName,
+      storeName,
+      '${profile['governorate'] ?? ''}',
+      '${profile['city'] ?? ''}',
+      '${profile['district'] ?? ''}',
+      '${profile['addressDetail'] ?? ''}',
+      '${profile['tradeName'] ?? ''}',
+      '${profile['storeAddress'] ?? ''}',
+      '${seller['rejectionReason'] ?? ''}',
+    ];
+    await PdfShapedText.warm(rtlWarm, fontSize: 10, color: slateUi);
+    await PdfShapedText.warm(rtlWarm, fontSize: 7.5, color: mutedUi);
+    await PdfShapedText.warm(rtlWarm, fontSize: 9, color: mutedUi);
+    await PdfShapedText.warm(
+      [legalName, '${seller['rejectionReason'] ?? ''}'],
+      fontSize: 16,
+      weight: FontWeight.w700,
+      color: navyUi,
+    );
+    await PdfShapedText.warm(
+      ['${seller['rejectionReason'] ?? ''}'],
+      fontSize: 9,
+      color: dangerUi,
+    );
+    await PdfShapedText.warm(
+      ['پەڕەی پشتڕاستکردنەوەی فرۆشیار'],
+      fontSize: 9,
+      color: mutedUi,
+    );
+    await PdfShapedText.warm(
+      [
+        '١. ناسنامە',
+        '٢. ناونیشان و دووکان',
+        '٣. بەڵگەنامەکان',
+        '٤. وێنەی بەڵگەنامەکان',
+        '٥. ڕەزامەندی یاسایی',
+        'پشتڕاستکردنەوە',
+      ],
+      fontSize: 10,
+      color: mutedUi,
+    );
+    await PdfShapedText.warm(
+      ['پشتڕاستکردنەوە'],
+      fontSize: 9,
+      weight: FontWeight.w700,
+      color: navyUi,
+    );
+
+    pw.Widget shaped(
+      String text, {
+      double fontSize = 10,
+      FontWeight weight = FontWeight.w400,
+      Color color = slateUi,
+      double maxWidth = 460,
+    }) {
+      if (!PdfShapedText.needsShaping(text)) {
+        return pw.Text(
+          text.isEmpty ? '—' : text,
+          style: pw.TextStyle(
+            font: weight == FontWeight.w700 ? tb : t,
+            fontSize: fontSize,
+            color: PdfColor(
+              color.r,
+              color.g,
+              color.b,
+              color.a,
+            ),
+          ),
+        );
+      }
+      return PdfShapedText.widget(
+        text,
+        fontSize: fontSize,
+        weight: weight,
+        color: color,
+        maxWidth: maxWidth,
+      );
+    }
 
     pw.Widget sectionTitle(String en, String kuLabel) {
       return pw.Container(
@@ -88,11 +195,7 @@ class KycSupplierDossierPdf {
                 color: _navy,
               ),
             ),
-            pw.Text(
-              kuLabel,
-              textDirection: pw.TextDirection.rtl,
-              style: pw.TextStyle(font: ku, fontSize: 10, color: _muted),
-            ),
+            shaped(kuLabel, fontSize: 10, color: mutedUi, maxWidth: 220),
           ],
         ),
       );
@@ -115,32 +218,22 @@ class KycSupplierDossierPdf {
                     style: pw.TextStyle(font: tb, fontSize: 8.5, color: _muted),
                   ),
                   if (kuLabel != null)
-                    pw.Text(
+                    shaped(
                       kuLabel,
-                      textDirection: pw.TextDirection.rtl,
-                      style: pw.TextStyle(
-                        font: ku,
-                        fontSize: 7.5,
-                        color: _muted,
-                      ),
+                      fontSize: 7.5,
+                      color: mutedUi,
+                      maxWidth: 120,
                     ),
                 ],
               ),
             ),
             pw.Expanded(
-              child: pw.Text(
-                v.isEmpty ? '—' : v,
-                textDirection: _looksRtl(v)
-                    ? pw.TextDirection.rtl
-                    : pw.TextDirection.ltr,
-                style: pw.TextStyle(
-                  font: _looksRtl(v) ? ar : t,
-                  fontFallback: [t, ar, ku],
-                  fontSize: 10,
-                  color: _slate,
-                  lineSpacing: 1.25,
-                ),
-              ),
+              child: v.isEmpty
+                  ? pw.Text(
+                      '—',
+                      style: pw.TextStyle(font: t, fontSize: 10, color: _slate),
+                    )
+                  : shaped(v, fontSize: 10, color: slateUi, maxWidth: 360),
             ),
           ],
         ),
@@ -213,7 +306,7 @@ class KycSupplierDossierPdf {
           theme: pw.ThemeData.withFont(
             base: t,
             bold: tb,
-            fontFallback: [ar, arb, ku],
+            fontFallback: [ar, arb],
           ),
           buildBackground: (context) => pw.FullPage(
             ignoreMargins: true,
@@ -288,14 +381,11 @@ class KycSupplierDossierPdf {
                           color: _slate,
                         ),
                       ),
-                      pw.Text(
+                      shaped(
                         'پەڕەی پشتڕاستکردنەوەی فرۆشیار',
-                        textDirection: pw.TextDirection.rtl,
-                        style: pw.TextStyle(
-                          font: ku,
-                          fontSize: 9,
-                          color: _muted,
-                        ),
+                        fontSize: 9,
+                        color: mutedUi,
+                        maxWidth: 280,
                       ),
                     ],
                   ),
@@ -376,16 +466,12 @@ class KycSupplierDossierPdf {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text(
+                shaped(
                   legalName,
-                  textDirection: _looksRtl(legalName)
-                      ? pw.TextDirection.rtl
-                      : pw.TextDirection.ltr,
-                  style: pw.TextStyle(
-                    font: _looksRtl(legalName) ? arb : tb,
-                    fontSize: 16,
-                    color: _navy,
-                  ),
+                  fontSize: 16,
+                  weight: FontWeight.w700,
+                  color: navyUi,
+                  maxWidth: 480,
                 ),
                 pw.SizedBox(height: 4),
                 pw.Text(
@@ -399,28 +485,26 @@ class KycSupplierDossierPdf {
                   ),
                 if ('${seller['rejectionReason'] ?? ''}'.trim().isNotEmpty) ...[
                   pw.SizedBox(height: 6),
-                  pw.RichText(
-                    text: pw.TextSpan(
-                      children: [
-                        pw.TextSpan(
-                          text: 'Review note: ',
-                          style: pw.TextStyle(
-                            font: tb,
-                            fontSize: 9,
-                            color: _stampDanger,
-                          ),
+                  pw.Row(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'Review note: ',
+                        style: pw.TextStyle(
+                          font: tb,
+                          fontSize: 9,
+                          color: _stampDanger,
                         ),
-                        pw.TextSpan(
-                          text: '${seller['rejectionReason']}',
-                          style: pw.TextStyle(
-                            font: ar,
-                            fontFallback: [t, ku],
-                            fontSize: 9,
-                            color: _stampDanger,
-                          ),
+                      ),
+                      pw.Expanded(
+                        child: shaped(
+                          '${seller['rejectionReason']}',
+                          fontSize: 9,
+                          color: dangerUi,
+                          maxWidth: 400,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ],
@@ -527,14 +611,25 @@ class KycSupplierDossierPdf {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text(
-                  'ATTESTATION / پشتڕاستکردنەوە',
-                  style: pw.TextStyle(
-                    font: tb,
-                    fontSize: 9,
-                    color: _navy,
-                    letterSpacing: 0.6,
-                  ),
+                pw.Row(
+                  children: [
+                    pw.Text(
+                      'ATTESTATION / ',
+                      style: pw.TextStyle(
+                        font: tb,
+                        fontSize: 9,
+                        color: _navy,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    shaped(
+                      'پشتڕاستکردنەوە',
+                      fontSize: 9,
+                      weight: FontWeight.w700,
+                      color: navyUi,
+                      maxWidth: 200,
+                    ),
+                  ],
                 ),
                 pw.SizedBox(height: 6),
                 pw.Text(
@@ -658,29 +753,22 @@ class KycSupplierDossierPdf {
     return '${id.substring(0, 8)}…';
   }
 
-  static bool _looksRtl(String s) {
-    return RegExp(r'[\u0600-\u06FF]').hasMatch(s);
-  }
-
   static Future<_Fonts> _loadFonts() async {
     final regular =
         pw.Font.ttf(await rootBundle.load('assets/fonts/Ubuntu-R.ttf'));
     final bold =
         pw.Font.ttf(await rootBundle.load('assets/fonts/Ubuntu-B.ttf'));
     final arabic = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/NotoSansArabic-Regular.ttf'),
+      await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf'),
     );
     final arabicBold = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/NotoSansArabic-Bold.ttf'),
+      await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf'),
     );
-    final kurdish =
-        pw.Font.ttf(await rootBundle.load('assets/fonts/NRT-Reg.ttf'));
     return _Fonts(
       regular: regular,
       bold: bold,
       arabic: arabic,
       arabicBold: arabicBold,
-      kurdish: kurdish,
     );
   }
 
@@ -714,12 +802,10 @@ class _Fonts {
     required this.bold,
     required this.arabic,
     required this.arabicBold,
-    required this.kurdish,
   });
 
   final pw.Font regular;
   final pw.Font bold;
   final pw.Font arabic;
   final pw.Font arabicBold;
-  final pw.Font kurdish;
 }

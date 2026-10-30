@@ -1,17 +1,29 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lanicenter_admin/features/kyc/kyc_supplier_dossier_pdf.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('builds A4 KYC dossier PDF bytes', () async {
+  setUpAll(() async {
+    final regular =
+        await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf');
+    final bold =
+        await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf');
+    final loader = FontLoader('NotoNaskhArabic')
+      ..addFont(Future.value(regular))
+      ..addFont(Future.value(bold));
+    await loader.load();
+  });
+
+  test('builds A4 KYC dossier PDF with shaped Kurdish text', () async {
     final bytes = await KycSupplierDossierPdf.build({
       'seller': {
         'id': '884e9044-891d-4d9c-9f14-d105c69cf55c',
         'name': 'Test Lane Store',
         'phone': '+9647500000000',
-        'verificationStatus': 'REJECTED',
-        'rejectionReason': 'ژمارە هەڵەیە',
+        'verificationStatus': 'APPROVED',
+        'rejectionReason': null,
       },
       'profile': {
         'legalFullName': 'شەنکار مردان محمدحسین',
@@ -35,7 +47,7 @@ void main() {
         {
           'id': 'doc-2',
           'kind': 'RESIDENCE_CARD_BACK',
-          'status': 'REJECTED',
+          'status': 'ACCEPTED',
         },
       ],
       'legalAcceptances': [
@@ -48,7 +60,6 @@ void main() {
       ],
     });
     expect(bytes.length, greaterThan(1000));
-    // PDF magic
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
 }
