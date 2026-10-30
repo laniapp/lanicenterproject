@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_fix_issues_banner.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycStepIdentity extends StatelessWidget {
@@ -16,6 +17,8 @@ class KycStepIdentity extends StatelessWidget {
     required this.onWalletRail,
     required this.walletNumber,
     required this.onPickDob,
+    this.fieldHints = const {},
+    this.onUpdateAccountPhone,
   });
 
   final AsyncValue<AppStrings> strings;
@@ -28,6 +31,8 @@ class KycStepIdentity extends StatelessWidget {
   final ValueChanged<String> onWalletRail;
   final TextEditingController walletNumber;
   final VoidCallback onPickDob;
+  final Map<String, String> fieldHints;
+  final VoidCallback? onUpdateAccountPhone;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +70,7 @@ class KycStepIdentity extends StatelessWidget {
               controller: legalName,
               label: strings.tr('kyc_legal_name'),
             ),
+            kycFieldHint(fieldHints['legalFullName']),
             const LaniFieldGap(),
             LaniSpringTap(
               onTap: onPickDob,
@@ -76,21 +82,55 @@ class KycStepIdentity extends StatelessWidget {
                 ),
               ),
             ),
+            kycFieldHint(fieldHints['dateOfBirth']),
             const LaniFieldGap(),
-            LaniTextField(
-              controller: phone,
-              label: strings.tr('kyc_phone'),
-              enabled: false,
-              keyboardType: TextInputType.phone,
-            ),
+            // Phone is locked to verified account number — when flagged, tap opens editor.
+            if (onUpdateAccountPhone != null)
+              LaniSpringTap(
+                onTap: onUpdateAccountPhone,
+                child: IgnorePointer(
+                  child: LaniTextField(
+                    controller: phone,
+                    label: strings.tr('kyc_phone'),
+                    enabled: false,
+                    keyboardType: TextInputType.phone,
+                    suffix: Icon(
+                      FLucideIcons.pencil,
+                      size: 18,
+                      color: LaniColors.primary,
+                    ),
+                  ),
+                ),
+              )
+            else
+              LaniTextField(
+                controller: phone,
+                label: strings.tr('kyc_phone'),
+                enabled: false,
+                keyboardType: TextInputType.phone,
+              ),
             const SizedBox(height: 6),
             Text(
-              strings.tr('kyc_phone_locked'),
+              strings.tr(
+                onUpdateAccountPhone != null
+                    ? 'kyc_phone_tap_to_change'
+                    : 'kyc_phone_locked',
+              ),
               style: TextStyle(
                 fontSize: 12,
-                color: LaniColors.textSecondary,
+                color: onUpdateAccountPhone != null
+                    ? LaniColors.danger
+                    : LaniColors.textSecondary,
               ),
             ),
+            kycFieldHint(fieldHints['phoneE164']),
+            if (onUpdateAccountPhone != null) ...[
+              const SizedBox(height: 10),
+              LaniPrimaryButton(
+                label: strings.tr('kyc_update_account_phone'),
+                onPress: onUpdateAccountPhone,
+              ),
+            ],
             const LaniFieldGap(),
             Text(
               strings.tr('kyc_wallet_rail'),
@@ -108,12 +148,14 @@ class KycStepIdentity extends StatelessWidget {
                   ),
               ],
             ),
+            kycFieldHint(fieldHints['walletRail'] ?? fieldHints['walletNumber']),
             const LaniFieldGap(),
             LaniTextField(
               controller: walletNumber,
               label: strings.tr('kyc_wallet_number'),
               keyboardType: TextInputType.phone,
             ),
+            kycFieldHint(fieldHints['walletNumber']),
           ],
         ),
       ),

@@ -10,6 +10,7 @@ import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_checklist.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_document_capture_screen.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_fix_issues_banner.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_image_quality.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_models.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
@@ -22,13 +23,18 @@ import 'package:lanicenter_supplier/features/kyc/kyc_step_terms.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
+import 'package:lanicenter_supplier/widgets/intl_phone_field.dart';
+import 'package:lanicenter_supplier/widgets/otp_channel_picker.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 import 'package:lani_map/lani_map.dart';
 
 const _termsVersionFallback = 'v1.0-2026';
 
 class KycOnboardingScreen extends ConsumerStatefulWidget {
-  const KycOnboardingScreen({super.key});
+  const KycOnboardingScreen({super.key, this.openFix = false});
+
+  /// When true (e.g. `/kyc?fix=1`), skip the rejected hub and open the wizard.
+  final bool openFix;
 
   @override
   ConsumerState<KycOnboardingScreen> createState() =>
@@ -67,11 +73,14 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
   bool _liabilityOk = false;
   bool _hydrated = false;
   String _termsVersion = _termsVersionFallback;
+  /// Digits of KYC phone when admin flagged `phoneE164` — must change via Account.
+  String? _rejectedPhoneDigits;
 
   @override
   void initState() {
     super.initState();
-    kycLog('kyc_wizard_open');
+    _forceWizard = widget.openFix;
+    kycLog('kyc_wizard_open', extras: {'openFix': widget.openFix});
   }
 
   @override
@@ -131,12 +140,136 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         _uploadedKinds.add(d.kind);
       }
     }
+    for (final issue in snap.fixIssues.where((i) => i.scope == 'document')) {
+      final kind = issue.target.toUpperCase();
+      final label = ref.read(stringsProvider).tr(issue.l10nKey);
+      final note = (issue.note ?? '').trim();
+      _docRejectReasons[kind] =
+          note.isEmpty ? label : '$label — $note';
+      _uploadedKinds.remove(kind);
+    }
+    if (snap.fixIssues.any((i) => i.target == 'phoneE164')) {
+      _rejectedPhoneDigits = _digitsOnly(p?.phoneE164 ?? _phone.text);
+    } else {
+      _rejectedPhoneDigits = null;
+    }
     final user = ref.read(authProvider).user;
     final staffPhone = user?.phoneNumber ?? '';
     if (staffPhone.isNotEmpty) {
       _phone.text = staffPhone;
     }
-    _step = snap.firstIncompleteStep(localUploaded: _uploadedKinds);
+    _step = snap.hasFixIssues
+        ? snap.firstFixStep(localUploaded: _uploadedKinds)
+        : snap.firstIncompleteStep(localUploaded: _uploadedKinds);
+  }
+
+  static String _digitsOnly(String raw) =>
+      raw.replaceAll(RegExp(r'\D'), '');
+
+  bool get _phoneFixPending {
+    final rejected = _rejectedPhoneDigits;
+    if (rejected == null || rejected.isEmpty) return false;
+    return _digitsOnly(_phone.text) == rejected;
+  }
+
+  Future<void> _editPhoneInline() async {
+    final strings = ref.read(stringsProvider);
+    final phoneCtrl = IntlPhoneController(initialFull: _phone.text);
+    final ok = await showAppFormSheetSave(
+      context: context,
+      title: Text(strings.tr('kyc_update_account_phone')),
+      cancelLabel: strings.tr('cancel'),
+      saveLabel: strings.tr('save'),
+      body: (ctx, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            strings.tr('kyc_phone_fix_locked'),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: LaniColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          IntlPhoneField(
+            controller: phoneCtrl,
+            label: strings.tr('kyc_phone'),
+          ),
+          const SizedBox(height: 12),
+          const OtpChannelPicker(),
+          const SizedBox(height: 8),
+          Text(
+            strings.tr('account_save_hint'),
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: LaniColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    final nextDigits = phoneCtrl.fullDigits.replaceAll(RegExp(r'\D'), '');
+    if (nextDigits.length < 10) {
+      ApiErrors.showMessage(context, strings.tr('err_phone_required'));
+      return;
+    }
+    final currentDigits = _digitsOnly(_phone.text);
+    if (nextDigits == currentDigits) {
+      ApiErrors.showMessage(context, strings.tr('err_phone_same_account'));
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final channel = ref.read(otpChannelProvider);
+      final result = await ref.read(authServiceProvider).requestPhoneChange(
+            nextDigits,
+            provider: channel,
+          );
+      if (!mounted) return;
+      final codeCtrl = TextEditingController();
+      final code = await showAppFormSheetValue(
+        context: context,
+        title: Text(strings.tr('verify_phone')),
+        cancelLabel: strings.tr('cancel'),
+        saveLabel: strings.tr('verify'),
+        value: () => codeCtrl.text.trim(),
+        body: (ctx, _) => LaniTextField(
+          controller: codeCtrl,
+          keyboardType: TextInputType.number,
+          label: strings.tr('otp_code'),
+        ),
+      );
+      if (code == null || code.isEmpty || !mounted) return;
+
+      final user = await ref.read(authServiceProvider).updateAccount(
+            name: ref.read(authProvider).user?.name ?? '',
+            email: ref.read(authProvider).user?.email ?? '',
+            phoneNumber: nextDigits,
+            phoneChallengeId: result.challengeId,
+            phoneCode: code,
+          );
+      ref.read(authProvider.notifier).setUser(user);
+      final e164 = nextDigits.startsWith('+') ? nextDigits : '+$nextDigits';
+      setState(() {
+        _phone.text = user.phoneNumber.isNotEmpty ? user.phoneNumber : e164;
+      });
+      // Persist into KYC profile so review sees the new number.
+      await _saveProfile(onboardingStep: 1);
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('saved'));
+      }
+      ref.invalidate(sellerKycProvider);
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   bool get _isCompany => _accountType == 'COMPANY';
@@ -161,6 +294,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         liabilityOk: _liabilityOk,
         step: _step,
         isLastStep: _isLastStep,
+        phoneFixPending: _phoneFixPending,
       );
 
   Future<void> _saveProfile({required int onboardingStep}) async {
@@ -371,6 +505,13 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
           ApiErrors.showMessage(context, strings.tr('kyc_fill_step1'));
           return;
         }
+        if (_phoneFixPending) {
+          ApiErrors.showMessage(
+            context,
+            strings.tr('kyc_missing_phone_update'),
+          );
+          return;
+        }
         await _saveProfile(onboardingStep: 2);
         if (!mounted) return;
         setState(() => _step = 1);
@@ -421,6 +562,13 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
           ApiErrors.showMessage(context, strings.tr('kyc_terms_required'));
           return;
         }
+        if (_phoneFixPending) {
+          ApiErrors.showMessage(
+            context,
+            strings.tr('kyc_missing_phone_update'),
+          );
+          return;
+        }
         kycLog('kyc_submit_tap');
         final locale = ref.read(localeProvider).code;
         final device = await _deviceMeta();
@@ -469,10 +617,11 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     async.whenData(_hydrate);
 
     final snap = async.asData?.value;
-    // REJECTED: show hub until Fix; then wizard.
+    // REJECTED (or DRAFT with open fixIssues): show hub until Fix; then wizard.
     final rejectedHub = snap != null &&
-        snap.verificationStatus == 'REJECTED' &&
-        !_forceWizard;
+        !_forceWizard &&
+        (snap.verificationStatus == 'REJECTED' ||
+            (snap.verificationStatus == 'DRAFT' && snap.hasFixIssues));
     final pendingOrSuspended = snap != null &&
         (snap.isPending || snap.isSuspended) &&
         !_forceWizard;
@@ -500,10 +649,11 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
                   child: KycStatusHub(
                     snap: s,
                     strings: strings,
-                    onFix: s.verificationStatus == 'REJECTED'
+                    onFix: (s.verificationStatus == 'REJECTED' ||
+                            (s.verificationStatus == 'DRAFT' && s.hasFixIssues))
                         ? () => setState(() {
                               _forceWizard = true;
-                              _step = s.firstIncompleteStep(
+                              _step = s.firstFixStep(
                                 localUploaded: _uploadedKinds,
                               );
                             })
@@ -537,11 +687,15 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              if (s.hasFixIssues) ...[
+                KycFixIssuesBanner(issues: s.fixIssues, strings: strings),
+                const SizedBox(height: 12),
+              ],
               KycChecklist(missingKeys: _missing, strings: strings),
               if (_missing.isNotEmpty) const SizedBox(height: 12),
               LaniFadeRise(
                 key: ValueKey('kyc-step-$_step'),
-                child: _stepBody(strings),
+                child: _stepBody(strings, s),
               ),
               if (_retryQueue.isNotEmpty) ...[
                 const SizedBox(height: 10),
@@ -572,7 +726,29 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     );
   }
 
-  Widget _stepBody(AsyncValue<AppStrings> strings) {
+  Map<String, String> _fieldHints(SellerKycSnapshot s) {
+    final map = <String, String>{};
+    for (final issue in s.fixIssues.where((i) => i.scope == 'profile')) {
+      final label = ref.read(stringsProvider).tr(issue.l10nKey);
+      final note = (issue.note ?? '').trim();
+      final text = note.isEmpty ? label : '$label — $note';
+      map[issue.target] = text;
+      // Address preset targets addressDetail — surface on sibling fields too.
+      if (issue.target == 'addressDetail' || issue.code == 'profile_address') {
+        map.putIfAbsent('governorate', () => text);
+        map.putIfAbsent('city', () => text);
+        map.putIfAbsent('district', () => text);
+        map.putIfAbsent('addressDetail', () => text);
+      }
+      if (issue.target == 'storeLocation') {
+        map.putIfAbsent('storeAddress', () => text);
+      }
+    }
+    return map;
+  }
+
+  Widget _stepBody(AsyncValue<AppStrings> strings, SellerKycSnapshot s) {
+    final hints = _fieldHints(s);
     if (_step == 0) {
       return KycStepIdentity(
         strings: strings,
@@ -585,6 +761,10 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         onWalletRail: (v) => setState(() => _walletRail = v),
         walletNumber: _walletNumber,
         onPickDob: _pickDob,
+        fieldHints: hints,
+        onUpdateAccountPhone: (hints['phoneE164'] != null || _phoneFixPending)
+            ? (_busy ? null : _editPhoneInline)
+            : null,
       );
     }
     if (_step == 1) {
@@ -602,6 +782,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         onScanResidence: _scanResidence,
         onSelfie: _captureSelfie,
         busy: _busy,
+        fieldHints: hints,
       );
     }
     if (_step == 2 && _isCompany) {
@@ -621,6 +802,8 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         onCaptureLicense: () =>
             _captureCompany('COMMERCIAL_LICENSE', 'kyc_doc_license'),
         busy: _busy,
+        fieldHints: hints,
+        rejectReasons: _docRejectReasons,
       );
     }
     return KycStepTerms(

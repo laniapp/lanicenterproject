@@ -139,7 +139,12 @@ class MoreScreen extends ConsumerWidget {
                 tone: LaniTone.success,
               )
             : null,
-        onTap: () => context.push('/kyc'),
+        onTap: () {
+          final st = kycSnap?.verificationStatus;
+          final openFix = st == 'REJECTED' ||
+              (st == 'DRAFT' && (kycSnap?.hasFixIssues ?? false));
+          context.push(openFix ? '/kyc?fix=1' : '/kyc');
+        },
       ),
     ]);
 

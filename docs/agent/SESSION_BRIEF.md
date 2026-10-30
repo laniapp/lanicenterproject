@@ -1,9 +1,11 @@
-# Session brief
+# Session brief (rolling)
 
-- **Host:** lanicenter (Linux / Shankar owner)
-- **Branch:** `area/admin`
-- **SHA:** `58af152` on `origin` + `github-backup`
-- **Focus:** KYC PDF ckb visible again (raster cache key fix)
-- **Updated:** 2026-10-30
-
-Mac: `git fetch origin && git checkout area/admin && git pull --ff-only`
+- **Full-match tip:** all areas → `main` (this turn). Fast-forward every `area/*` from `main` after pull.
+- **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit. Both folders must match.
+- Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`.
+- **SSH fixed:** Tailscale SSH **off** (`RunSSH=false`); classic OpenSSH + Mac `~/.ssh/id_ed25519` → `ssh lanicenter`. Never re-enable Tailscale SSH. Linux `/opt/lanicenter/repo` `origin` = Forgejo bare (not GitHub HTTPS).
+- Primary git: Forgejo `origin`, then `github-backup`.
+- **AI cheap path:** local intents ($0); chat Haiku (`AI_CHAT_TASK=fast`); history 4; no false catalog search; dialect AI off; localize skip when trilingual.
+- **KYC:** platform operator review 403 fixed; send-back `fixIssues`; admin A4 dossier PDF; supplier tappable flagged phone + send-back UX.
+- **Google Sign-In:** release-signed APK for phone; debug Firebase SHA-1 `12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6`.
+- Never commit `secrets/` / `key.properties` / `MWAPI_API_KEY`. Never force-push `main`.

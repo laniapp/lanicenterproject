@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_doc_thumb.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_fix_issues_banner.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycStepDocuments extends StatelessWidget {
@@ -22,6 +23,7 @@ class KycStepDocuments extends StatelessWidget {
     required this.onScanResidence,
     required this.onSelfie,
     required this.busy,
+    this.fieldHints = const {},
   });
 
   final AsyncValue<AppStrings> strings;
@@ -37,6 +39,7 @@ class KycStepDocuments extends StatelessWidget {
   final VoidCallback? onScanResidence;
   final VoidCallback? onSelfie;
   final bool busy;
+  final Map<String, String> fieldHints;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +54,7 @@ class KycStepDocuments extends StatelessWidget {
             label: strings.tr('kyc_national_id'),
             keyboardType: TextInputType.number,
           ),
+          kycFieldHint(fieldHints['nationalIdNumber']),
           const LaniFieldGap(),
           LaniPrimaryButton(
             label: strings.tr('kyc_scan_national_id'),
@@ -107,19 +111,23 @@ class KycStepDocuments extends StatelessWidget {
             controller: governorate,
             label: strings.tr('kyc_governorate'),
           ),
+          kycFieldHint(fieldHints['governorate'] ?? fieldHints['addressDetail']),
           const LaniFieldGap(),
           LaniTextField(controller: city, label: strings.tr('kyc_city')),
+          kycFieldHint(fieldHints['city']),
           const LaniFieldGap(),
           LaniTextField(
             controller: district,
             label: strings.tr('kyc_district'),
           ),
+          kycFieldHint(fieldHints['district']),
           const LaniFieldGap(),
           LaniTextField(
             controller: address,
             label: strings.tr('kyc_address'),
             maxLines: 3,
           ),
+          kycFieldHint(fieldHints['addressDetail']),
         ],
       ),
     );

@@ -346,7 +346,13 @@ class ProductsScreen extends ConsumerWidget {
                         lottie: LaniLottieAsset.emptyBox,
                         messageKey: blockedKey,
                         actionLabel: strings.tr('kyc_open_verification'),
-                        onAction: () => context.push('/kyc'),
+                        onAction: () {
+                          final st = kycSnap?.verificationStatus;
+                          final openFix = st == 'REJECTED' ||
+                              (st == 'DRAFT' &&
+                                  (kycSnap?.hasFixIssues ?? false));
+                          context.push(openFix ? '/kyc?fix=1' : '/kyc');
+                        },
                       );
                     }
                     return EmptyState(
@@ -721,7 +727,9 @@ class ProductsScreen extends ConsumerWidget {
             compact: false,
             onFix: () {
               Navigator.of(sheetCtx).pop();
-              context.push('/kyc');
+              final openFix = snap.verificationStatus == 'REJECTED' ||
+                  (snap.verificationStatus == 'DRAFT' && snap.hasFixIssues);
+              context.push(openFix ? '/kyc?fix=1' : '/kyc');
             },
           ),
         ),

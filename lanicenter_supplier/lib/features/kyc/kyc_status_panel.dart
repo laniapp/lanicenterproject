@@ -24,7 +24,11 @@ class KycStatusPanel extends ConsumerWidget {
           snap: snap,
           strings: strings,
           compact: compact,
-          onFix: () => context.push('/kyc'),
+          onFix: () {
+            final openFix = snap.verificationStatus == 'REJECTED' ||
+                (snap.verificationStatus == 'DRAFT' && snap.hasFixIssues);
+            context.push(openFix ? '/kyc?fix=1' : '/kyc');
+          },
         );
       },
     );

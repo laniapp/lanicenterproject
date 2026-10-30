@@ -218,7 +218,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       _overlayRoute(
         path: '/kyc',
         name: 'kyc',
-        builder: (_, _) => const KycOnboardingScreen(),
+        builder: (_, state) => KycOnboardingScreen(
+          openFix: state.uri.queryParameters['fix'] == '1',
+        ),
       ),
       _overlayRoute(
         path: '/coupons',

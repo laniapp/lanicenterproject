@@ -69,11 +69,13 @@ List<String> kycMissingKeys({
   required bool liabilityOk,
   required int step,
   required bool isLastStep,
+  bool phoneFixPending = false,
 }) {
   final missing = <String>[];
   if (legalName.trim().length < 5) missing.add('kyc_missing_legal_name');
   if (dob.trim().isEmpty) missing.add('kyc_missing_dob');
   if (phone.trim().length < 10) missing.add('kyc_missing_phone');
+  if (phoneFixPending) missing.add('kyc_missing_phone_update');
   if (step >= 1) {
     if (!RegExp(r'^\d{12}$').hasMatch(nationalId.trim())) {
       missing.add('kyc_missing_national_id');
