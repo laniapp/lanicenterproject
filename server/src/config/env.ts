@@ -203,6 +203,14 @@ export const ENV = {
   AI_CHAT_DIALECT_NORMALIZE: String(
     process.env.AI_CHAT_DIALECT_NORMALIZE ?? '0'
   ).trim(),
+  /**
+   * Buyer chat model tier. Default `fast` (Haiku) — Kurdish laws stay in the
+   * system prompt. Set `kurdish` only if you need Sonnet for chat prose.
+   * Product localize still uses AI_MODEL_KURDISH.
+   */
+  AI_CHAT_TASK: String(process.env.AI_CHAT_TASK || 'fast').trim(),
+  /** Cap chat completion tokens (default 420). */
+  AI_CHAT_MAX_TOKENS: String(process.env.AI_CHAT_MAX_TOKENS || '420').trim(),
   /** Cap completion tokens unless caller overrides (saves $). */
   AI_MAX_TOKENS_DEFAULT: String(process.env.AI_MAX_TOKENS_DEFAULT || '280').trim(),
   /**

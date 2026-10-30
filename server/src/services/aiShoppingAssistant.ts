@@ -3,7 +3,6 @@ import { geminiConfigured, geminiGenerateJson } from './geminiClient.js';
 import {
   expandDialectSearchAliases,
   resolveUiLocale,
-  shoppingGlossaryPromptBlock,
   type UiLocale
 } from './kurdishDialects.js';
 import { geminiNormalizeDialectQuery } from './geminiDialectNormalize.js';
@@ -48,9 +47,11 @@ type ModelPayload = {
   subDialect?: string | null;
 };
 
-const MAX_HISTORY = 12;
-const MAX_MSG_LEN = 1200;
+/** Keep short — full history kills response-cache hits and burns input $. */
+const MAX_HISTORY = 4;
+const MAX_MSG_LEN = 800;
 const MAX_PRODUCTS = 8;
+const DEFAULT_CHAT_MAX_TOKENS = 420;
 
 function sanitizeTurns(raw: unknown): AssistantChatTurn[] {
   if (!Array.isArray(raw)) return [];
@@ -86,6 +87,23 @@ function replyLanguageName(locale: UiLocale): string {
   }
 }
 
+/** Tiny glossary — full SHOPPING_GLOSSARY dump was wasting input tokens every turn. */
+function compactGlossary(locale: UiLocale): string {
+  if (locale === 'ar') {
+    return 'Terms: cart=سلة, orders=طلبات, support=دعم, COD=دفع عند الاستلام, IQD.';
+  }
+  if (locale === 'kmr') {
+    return 'Terms: cart=sepet, orders=ferman, support=piştgirî, COD=drav li derî, IQD.';
+  }
+  if (locale === 'bad' || locale === 'hac') {
+    return 'Terms: cart=سەبەتا کڕینێ, orders=داواکاری, support=پشتگیری, COD=پارە ل دەری, IQD.';
+  }
+  if (locale === 'ckb') {
+    return 'Terms: cart=سەبەتەی کڕین, orders=داواکارییەکان, support=پشتگیری, COD=پارە لە بەردەرگا, IQD.';
+  }
+  return 'Terms: cart, orders, support, COD (cash on delivery), prices in IQD.';
+}
+
 function systemPrompt(locale: UiLocale): string {
   const kurdish =
     locale === 'ckb' || locale === 'bad' || locale === 'hac'
@@ -95,9 +113,9 @@ function systemPrompt(locale: UiLocale): string {
     kurdish,
     'Lani Assistant (Iraq/Kurdistan marketplace). Help find products, COD, orders, wallets.',
     `Reply in ${replyLanguageName(locale)}. Dialect-accurate. Prices IQD.`,
-    'Never invent order IDs/tracking/stock. searchQuery = short catalog keywords.',
+    'Never invent order IDs/tracking/stock. searchQuery = short catalog keywords only when shopping; else null.',
     'open_support only for humans; open_plus for Market Plus quota.',
-    shoppingGlossaryPromptBlock(locale),
+    compactGlossary(locale),
     'JSON only: reply, searchQuery|null, suggestions[<=4], actions[], dialectFamily, subDialect.',
     'actions: open_search|open_product|open_cart|open_orders|open_support|open_wishlist|open_plus.',
   ]
@@ -112,15 +130,30 @@ function chatDialectNormalizeEnabled(): boolean {
   return v === '1' || v === 'true' || v === 'on';
 }
 
+/** Chat defaults to fast (Haiku). Set AI_CHAT_TASK=kurdish for Sonnet. */
 function assistantTaskDialect(locale: UiLocale): {
   taskType: 'fast' | 'kurdish';
   dialect: string;
 } {
-  if (locale === 'ckb') return { taskType: 'kurdish', dialect: 'ckb' };
-  if (locale === 'bad' || locale === 'hac') {
-    return { taskType: 'kurdish', dialect: 'badini' };
+  const forced = String(ENV.AI_CHAT_TASK || 'fast')
+    .trim()
+    .toLowerCase();
+  const dialect =
+    locale === 'bad' || locale === 'hac'
+      ? 'badini'
+      : locale === 'ckb'
+        ? 'ckb'
+        : 'ckb';
+  if (forced === 'kurdish' || forced === 'sonnet') {
+    return { taskType: 'kurdish', dialect };
   }
-  return { taskType: 'fast', dialect: 'ckb' };
+  return { taskType: 'fast', dialect };
+}
+
+function chatMaxTokens(): number {
+  const n = Number(ENV.AI_CHAT_MAX_TOKENS || DEFAULT_CHAT_MAX_TOKENS);
+  if (!Number.isFinite(n) || n < 120) return DEFAULT_CHAT_MAX_TOKENS;
+  return Math.min(800, Math.floor(n));
 }
 
 function parseActions(raw: unknown): AssistantAction[] {
@@ -181,46 +214,329 @@ async function runCatalogSearch(q: string): Promise<string[]> {
   }
 }
 
+function looksLikeProductSearch(message: string): boolean {
+  return /find|search|گەڕان|بگەڕێ|ابحث|موبایل|phone|sofa|laptop|mobîl|telefon|buy|کڕین|کڕ|iphone|samsung|tv|لەپتۆپ|سۆفا/i.test(
+    message
+  );
+}
+
+type LocalIntent =
+  | 'greet'
+  | 'cart'
+  | 'orders'
+  | 'support'
+  | 'wishlist'
+  | 'plus'
+  | null;
+
+/** Zero-token routing for navigation / greetings (biggest chat $ saver). */
+function detectLocalIntent(message: string): LocalIntent {
+  const t = message.trim().toLowerCase();
+  if (!t || t.length > 80) return null;
+
+  if (
+    /^(hi|hello|hey|yo|سلام|سڵاو|سلاو|slaw|silav|مرحبا|هلا|أهلا|اهلا)[\s!?.]*$/i.test(
+      t
+    ) ||
+    /^(good\s*(morning|evening|afternoon)|بەیانی\s*باش|ئێوارە\s*باش)[\s!?.]*$/i.test(
+      t
+    )
+  ) {
+    return 'greet';
+  }
+
+  if (
+    /^(my\s*)?(cart|basket|سەبەت|سەبەتە|سەبەتا|السلة|السلة|سلة)[\s!?.]*$/i.test(
+      t
+    ) ||
+    /open\s*(my\s*)?cart|سەبەتەی\s*کڕین|سەبەتا\s*کڕین/i.test(t)
+  ) {
+    return 'cart';
+  }
+
+  if (
+    /^(my\s*)?(orders?|داواکار|فەرمان|طلبات|طلباتي|ferman)[\s!?.]*$/i.test(t) ||
+    /open\s*(my\s*)?orders|داواکارییەکانم|داواکاریێت\s*من/i.test(t)
+  ) {
+    return 'orders';
+  }
+
+  if (
+    /^(support|help|پشتگیری|یارمەتی|دعم|مساعدة|piştgirî)[\s!?.]*$/i.test(t) ||
+    /human\s*support|پشتگیری\s*مرۆیی|دعم\s*بشري/i.test(t)
+  ) {
+    return 'support';
+  }
+
+  if (
+    /^(wishlist|favorites?|دڵخواز|المفضلة|favorî)[\s!?.]*$/i.test(t)
+  ) {
+    return 'wishlist';
+  }
+
+  if (
+    /^(plus|market\s*plus|مارکێت\s*پڵەس|اشتراك)[\s!?.]*$/i.test(t)
+  ) {
+    return 'plus';
+  }
+
+  return null;
+}
+
+function localIntentReply(locale: UiLocale, intent: Exclude<LocalIntent, null>): ModelPayload {
+  const packs: Record<
+    Exclude<LocalIntent, null>,
+    Record<'ckb' | 'bad' | 'ar' | 'kmr' | 'en', ModelPayload>
+  > = {
+    greet: {
+      ckb: {
+        reply: 'بەخێربێیت بەڕێز، لە خزمەتداین. چی دەتەوێت بگەڕێیت یان بکڕیت؟',
+        searchQuery: null,
+        suggestions: ['گەڕان بۆ بەرهەم', 'داواکارییەکان', 'سەبەتەی کڕین', 'پشتگیری'],
+        actions: []
+      },
+      bad: {
+        reply: 'ب خێر هاتی بەرێز، ئەم د خزمەتا تە داینە. چ دکەی بگەڕی یان بکڕی؟',
+        searchQuery: null,
+        suggestions: ['گەڕان بۆ کاڵا', 'داواکاری', 'سەبەتا کڕینێ', 'پشتگیری'],
+        actions: []
+      },
+      ar: {
+        reply: 'أهلاً بك. كيف نقدر نساعدك؟ ابحث عن منتج أو افتح طلباتك.',
+        searchQuery: null,
+        suggestions: ['ابحث عن منتجات', 'الطلبات', 'السلة', 'الدعم'],
+        actions: []
+      },
+      kmr: {
+        reply: 'Bi xêr hatî. Tu dikarî hilberan bigere an jî fermanên xwe veke.',
+        searchQuery: null,
+        suggestions: ['Lêgerîn', 'Fermanên min', 'Sepet', 'Piştgirî'],
+        actions: []
+      },
+      en: {
+        reply: 'Welcome — how can we help? Search products or open your orders.',
+        searchQuery: null,
+        suggestions: ['Search products', 'My orders', 'Cart', 'Support'],
+        actions: []
+      }
+    },
+    cart: {
+      ckb: {
+        reply: 'سەبەتەی کڕینت دەکەمەوە.',
+        searchQuery: null,
+        suggestions: ['داواکارییەکان', 'گەڕان', 'پشتگیری'],
+        actions: [{ type: 'open_cart' }]
+      },
+      bad: {
+        reply: 'سەبەتا کڕینێ یا تە دڤەکمە.',
+        searchQuery: null,
+        suggestions: ['داواکاری', 'گەڕان', 'پشتگیری'],
+        actions: [{ type: 'open_cart' }]
+      },
+      ar: {
+        reply: 'افتح سلة التسوق.',
+        searchQuery: null,
+        suggestions: ['الطلبات', 'ابحث', 'الدعم'],
+        actions: [{ type: 'open_cart' }]
+      },
+      kmr: {
+        reply: 'Ez sepetê vedikim.',
+        searchQuery: null,
+        suggestions: ['Ferman', 'Lêgerîn', 'Piştgirî'],
+        actions: [{ type: 'open_cart' }]
+      },
+      en: {
+        reply: 'Opening your cart.',
+        searchQuery: null,
+        suggestions: ['Orders', 'Search', 'Support'],
+        actions: [{ type: 'open_cart' }]
+      }
+    },
+    orders: {
+      ckb: {
+        reply: 'داواکارییەکانت دەکەمەوە.',
+        searchQuery: null,
+        suggestions: ['سەبەتەی کڕین', 'پشتگیری', 'گەڕان'],
+        actions: [{ type: 'open_orders' }]
+      },
+      bad: {
+        reply: 'داواکاریێت تە دڤەکمە.',
+        searchQuery: null,
+        suggestions: ['سەبەتا کڕینێ', 'پشتگیری', 'گەڕان'],
+        actions: [{ type: 'open_orders' }]
+      },
+      ar: {
+        reply: 'افتح طلباتك.',
+        searchQuery: null,
+        suggestions: ['السلة', 'الدعم', 'ابحث'],
+        actions: [{ type: 'open_orders' }]
+      },
+      kmr: {
+        reply: 'Ez fermanên te vedikim.',
+        searchQuery: null,
+        suggestions: ['Sepet', 'Piştgirî', 'Lêgerîn'],
+        actions: [{ type: 'open_orders' }]
+      },
+      en: {
+        reply: 'Opening your orders.',
+        searchQuery: null,
+        suggestions: ['Cart', 'Support', 'Search'],
+        actions: [{ type: 'open_orders' }]
+      }
+    },
+    support: {
+      ckb: {
+        reply: 'پشتگیری مرۆیی دەکەمەوە.',
+        searchQuery: null,
+        suggestions: ['داواکارییەکان', 'سەبەتەی کڕین'],
+        actions: [{ type: 'open_support' }]
+      },
+      bad: {
+        reply: 'پشتگیرییا مرۆڤی دڤەکمە.',
+        searchQuery: null,
+        suggestions: ['داواکاری', 'سەبەتا کڕینێ'],
+        actions: [{ type: 'open_support' }]
+      },
+      ar: {
+        reply: 'افتح الدعم البشري.',
+        searchQuery: null,
+        suggestions: ['الطلبات', 'السلة'],
+        actions: [{ type: 'open_support' }]
+      },
+      kmr: {
+        reply: 'Ez piştgiriya mirovî vedikim.',
+        searchQuery: null,
+        suggestions: ['Ferman', 'Sepet'],
+        actions: [{ type: 'open_support' }]
+      },
+      en: {
+        reply: 'Opening human support.',
+        searchQuery: null,
+        suggestions: ['Orders', 'Cart'],
+        actions: [{ type: 'open_support' }]
+      }
+    },
+    wishlist: {
+      ckb: {
+        reply: 'لیستی دڵخواز دەکەمەوە.',
+        searchQuery: null,
+        suggestions: ['گەڕان', 'سەبەتەی کڕین'],
+        actions: [{ type: 'open_wishlist' }]
+      },
+      bad: {
+        reply: 'لیستا دڵخواز دڤەکمە.',
+        searchQuery: null,
+        suggestions: ['گەڕان', 'سەبەتا کڕینێ'],
+        actions: [{ type: 'open_wishlist' }]
+      },
+      ar: {
+        reply: 'افتح المفضلة.',
+        searchQuery: null,
+        suggestions: ['ابحث', 'السلة'],
+        actions: [{ type: 'open_wishlist' }]
+      },
+      kmr: {
+        reply: 'Ez lîsteya favorî vedikim.',
+        searchQuery: null,
+        suggestions: ['Lêgerîn', 'Sepet'],
+        actions: [{ type: 'open_wishlist' }]
+      },
+      en: {
+        reply: 'Opening your wishlist.',
+        searchQuery: null,
+        suggestions: ['Search', 'Cart'],
+        actions: [{ type: 'open_wishlist' }]
+      }
+    },
+    plus: {
+      ckb: {
+        reply: 'مارکێت پڵەس دەکەمەوە.',
+        searchQuery: null,
+        suggestions: ['گەڕان', 'پشتگیری'],
+        actions: [{ type: 'open_plus' }]
+      },
+      bad: {
+        reply: 'مارکێت پڵەس دڤەکمە.',
+        searchQuery: null,
+        suggestions: ['گەڕان', 'پشتگیری'],
+        actions: [{ type: 'open_plus' }]
+      },
+      ar: {
+        reply: 'افتح Market Plus.',
+        searchQuery: null,
+        suggestions: ['ابحث', 'الدعم'],
+        actions: [{ type: 'open_plus' }]
+      },
+      kmr: {
+        reply: 'Ez Market Plus vedikim.',
+        searchQuery: null,
+        suggestions: ['Lêgerîn', 'Piştgirî'],
+        actions: [{ type: 'open_plus' }]
+      },
+      en: {
+        reply: 'Opening Market Plus.',
+        searchQuery: null,
+        suggestions: ['Search', 'Support'],
+        actions: [{ type: 'open_plus' }]
+      }
+    }
+  };
+
+  const key =
+    locale === 'bad' || locale === 'hac'
+      ? 'bad'
+      : locale === 'ar'
+        ? 'ar'
+        : locale === 'kmr'
+          ? 'kmr'
+          : locale === 'en'
+            ? 'en'
+            : 'ckb';
+  return packs[intent][key];
+}
+
 function fallbackReply(locale: UiLocale, userText: string): ModelPayload {
   const q = userText.trim().slice(0, 80);
+  const wantSearch = looksLikeProductSearch(userText) && q.length >= 2;
   if (locale === 'kmr') {
     return {
       reply:
         'Alîkarê AI niha berdest nîne. Tu dikarî rasterast li hilberan bigere an jî piştgiriya mirovî veke.',
-      searchQuery: q.length >= 2 ? q : null,
+      searchQuery: wantSearch ? q : null,
       suggestions: ['Lêgerîna hilberan', 'Fermanên min', 'Piştgirî'],
-      actions: q.length >= 2 ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
+      actions: wantSearch ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
     };
   }
   if (locale === 'bad' || locale === 'hac' || locale === 'ckb') {
     return {
       reply:
         'یاریدەدەری زیرەک ئێستا بەردەست نییە. دەتوانیت ڕاستەوخۆ بگەڕێیت یان پشتگیری مرۆیی بکەیتەوە.',
-      searchQuery: q.length >= 2 ? q : null,
+      searchQuery: wantSearch ? q : null,
       suggestions: ['گەڕان بۆ بەرهەم', 'داواکارییەکان', 'پشتگیری'],
-      actions: q.length >= 2 ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
+      actions: wantSearch ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
     };
   }
   if (locale === 'ar') {
     return {
       reply:
         'المساعد الذكي غير متاح مؤقتاً. يمكنك البحث مباشرة عن المنتجات أو فتح الدعم البشري.',
-      searchQuery: q.length >= 2 ? q : null,
+      searchQuery: wantSearch ? q : null,
       suggestions: ['ابحث عن منتجات', 'الطلبات', 'الدعم'],
-      actions: q.length >= 2 ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
+      actions: wantSearch ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
     };
   }
   return {
     reply:
       'AI assistant is temporarily unavailable. You can search products directly or open human support.',
-    searchQuery: q.length >= 2 ? q : null,
+    searchQuery: wantSearch ? q : null,
     suggestions: ['Search products', 'My orders', 'Support'],
-    actions: q.length >= 2 ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
+    actions: wantSearch ? [{ type: 'open_search', query: q }] : [{ type: 'open_support' }]
   };
 }
 
 /**
- * Shopping AI chatbot — dialect-aware (Gemini), classical catalog search.
+ * Shopping AI chatbot — dialect-aware, classical catalog search.
+ * Cheap path: local intents → $0; Haiku chat; Sonnet only if AI_CHAT_TASK=kurdish.
  */
 export async function runShoppingAssistant(opts: {
   message: string;
@@ -238,6 +554,30 @@ export async function runShoppingAssistant(opts: {
   }
 
   const history = sanitizeTurns(opts.history);
+  const localIntent = history.length === 0 ? detectLocalIntent(message) : null;
+  if (localIntent) {
+    const payload = localIntentReply(locale, localIntent);
+    const replyRaw = String(payload.reply || '').trim();
+    const reply =
+      locale === 'ckb' || locale === 'bad' || locale === 'hac'
+        ? normalizeKurdishText(replyRaw)
+        : replyRaw;
+    return {
+      reply,
+      searchQuery: null,
+      productIds: [],
+      suggestions: (payload.suggestions || []).slice(0, 4),
+      actions: parseActions(payload.actions),
+      tookMs: Date.now() - started,
+      modelUsed: false,
+      dialectDetected: {
+        family: null,
+        subDialect: null,
+        uiLocale: locale
+      }
+    };
+  }
+
   // Cheap path: local lexicon only (skips a full AI round-trip per chat turn).
   const normalized = chatDialectNormalizeEnabled()
     ? await geminiNormalizeDialectQuery(message, locale)
@@ -246,7 +586,7 @@ export async function runShoppingAssistant(opts: {
         subDialect: null as string | null,
         uiLocale: locale,
         searchTokens: expandDialectSearchAliases(message),
-        rewrittenQuery: message,
+        rewrittenQuery: message
       };
   const replyLocale = normalized?.uiLocale || locale;
 
@@ -258,8 +598,8 @@ export async function runShoppingAssistant(opts: {
       const transcript = [
         ...history.map((t) => `${t.role.toUpperCase()}: ${t.content}`),
         `USER: ${message}`,
-        normalized
-          ? `DIALECT_HINT: family=${normalized.family || '?'} sub=${normalized.subDialect || '?'} tokens=${(normalized.searchTokens || []).slice(0, 12).join(', ')}`
+        normalized?.searchTokens?.length
+          ? `SEARCH_HINT: ${(normalized.searchTokens || []).slice(0, 8).join(', ')}`
           : ''
       ]
         .filter(Boolean)
@@ -268,11 +608,11 @@ export async function runShoppingAssistant(opts: {
       payload = await geminiGenerateJson<ModelPayload>({
         system: systemPrompt(replyLocale),
         prompt: `Conversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message.`,
-        temperature: 0.35,
-        maxTokens: 750,
-        timeoutMs: 28000,
+        temperature: 0.3,
+        maxTokens: chatMaxTokens(),
+        timeoutMs: 22000,
         taskType: route.taskType,
-        dialect: route.dialect,
+        dialect: route.dialect
       });
       modelUsed = true;
     } catch (err: any) {
@@ -289,21 +629,20 @@ export async function runShoppingAssistant(opts: {
     replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac'
       ? normalizeKurdishText(replyRaw)
       : replyRaw;
+
+  // Only catalog-search when the model (or clear product intent) asks for it.
+  // Never treat the raw message as searchQuery — that burned a full index rank every turn.
   let searchQuery =
     payload.searchQuery == null
       ? null
       : String(payload.searchQuery).trim().slice(0, 120) || null;
-  if (!searchQuery && normalized?.rewrittenQuery) {
-    searchQuery = normalized.rewrittenQuery;
-  }
-  if (!searchQuery && /find|search|گەڕان|ابحث|موبایل|phone|sofa|laptop|mobîl|telefon/i.test(message)) {
+  if (!searchQuery && looksLikeProductSearch(message)) {
     searchQuery = (normalized?.rewrittenQuery || message).slice(0, 80);
   }
 
-  // Prefer dialect-normalized token bag for catalog recall when available.
   const catalogNeedle =
-    normalized && normalized.searchTokens.length
-      ? `${searchQuery || ''} ${normalized.searchTokens.join(' ')}`.trim()
+    searchQuery && normalized?.searchTokens?.length
+      ? `${searchQuery} ${normalized.searchTokens.slice(0, 8).join(' ')}`.trim()
       : searchQuery;
 
   const suggestions = (Array.isArray(payload.suggestions) ? payload.suggestions : [])
@@ -315,21 +654,19 @@ export async function runShoppingAssistant(opts: {
   const productIds = catalogNeedle ? await runCatalogSearch(catalogNeedle) : [];
 
   if (searchQuery && !actions.some((a) => a.type === 'open_search')) {
-    actions = [
-      { type: 'open_search' as const, query: searchQuery },
-      ...actions
-    ];
+    actions = [{ type: 'open_search' as const, query: searchQuery }, ...actions];
   }
-  // Dedupe identical action types (fallback + search inject used to double open_search).
   const seen = new Set<string>();
-  actions = actions.filter((a) => {
-    const q = 'query' in a ? a.query : '';
-    const pid = 'productId' in a ? a.productId : '';
-    const key = `${a.type}|${q || ''}|${pid || ''}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).slice(0, 6);
+  actions = actions
+    .filter((a) => {
+      const q = 'query' in a ? a.query : '';
+      const pid = 'productId' in a ? a.productId : '';
+      const key = `${a.type}|${q || ''}|${pid || ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 6);
 
   return {
     reply,
