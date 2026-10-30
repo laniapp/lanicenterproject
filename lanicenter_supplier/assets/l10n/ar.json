@@ -338,6 +338,7 @@
   "err_name_email_required": "الاسم والبريد مطلوبان.",
   "err_name_required": "الاسم مطلوب.",
   "err_network": "مشكلة في الشبكة. حاول مرة أخرى.",
+  "err_timeout": "استغرق الخادم وقتاً طويلاً. حاول مرة أخرى.",
   "err_not_found": "تعذر العثور على هذا. حاول لاحقاً.",
   "err_only_authenticator_2fa": "يُدعم فقط مصادقة التطبيق.",
   "err_order_not_found_org": "الطلب غير موجود لمؤسستك.",

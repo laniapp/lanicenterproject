@@ -338,6 +338,7 @@
   "err_name_email_required": "Name and email are required.",
   "err_name_required": "Name is required.",
   "err_network": "Network problem. Please try again.",
+  "err_timeout": "The server took too long. Please try again.",
   "err_not_found": "This could not be found. Try again later.",
   "err_only_authenticator_2fa": "Only authenticator 2FA is supported.",
   "err_order_not_found_org": "Order not found for your organization.",

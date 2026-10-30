@@ -7,7 +7,7 @@ class ApiConstants {
   ApiConstants._();
 
   /// Shown in User-Agent for session device labels. Keep in sync with pubspec.
-  static const String appVersion = '1.0.41+46';
+  static const String appVersion = '1.0.47+52';
 
   static const String productionApiBase = 'https://api.lanicenter.com';
 
