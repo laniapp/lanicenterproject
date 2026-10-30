@@ -308,6 +308,8 @@
   "map_warehouse": "المستودع",
   "map_you": "أنت",
   "market_plus": "Market Plus",
+  "plan_plus_30": "بلس — 15,000 دينار / 30 يوماً",
+  "plan_pro_30": "برو — 35,000 دينار / 30 يوماً",
   "market_plus_activated": "تم تفعيل اشتراك Market Plus بنجاح!",
   "market_plus_active": "Market Plus نشط",
   "market_plus_active_until": "نشط حتى {date}",

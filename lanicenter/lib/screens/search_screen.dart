@@ -155,17 +155,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       setState(() => _aiSearching = false);
       final denied = e is DioException && e.response?.statusCode == 403;
       if (denied) {
-        final go = await showLaniConfirmDialog(
-          context,
-          title: s.tr('market_plus'),
-          message: s.tr('image_search_plus_body'),
-          confirmLabel: s.tr('market_plus'),
-          cancelLabel: s.tr('profile_cancel'),
+        final planId = await showLaniOptionSheet<String>(
+          context: context,
+          title: s.tr('image_search_plus_body'),
+          options: [
+            (value: 'plus_30', label: s.tr('plan_plus_30')),
+            (value: 'pro_30', label: s.tr('plan_pro_30')),
+          ],
         );
-        if (go == true && mounted) {
+        if (planId != null && mounted) {
           try {
             await MarketplaceApi(ref.read(apiClientProvider).dio).checkoutPlus(
-              planId: 'plus_30',
+              planId: planId,
               paymentMethod: 'COD',
             );
             if (mounted) {

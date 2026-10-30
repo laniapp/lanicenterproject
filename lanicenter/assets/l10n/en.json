@@ -308,6 +308,8 @@
   "map_warehouse": "Warehouse",
   "map_you": "You",
   "market_plus": "Market Plus",
+  "plan_plus_30": "Plus — 15,000 IQD / 30 days",
+  "plan_pro_30": "Pro — 35,000 IQD / 30 days",
   "market_plus_activated": "Market Plus activated!",
   "market_plus_active": "Market Plus active",
   "market_plus_active_until": "Active until {date}",
