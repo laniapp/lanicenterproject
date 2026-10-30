@@ -287,15 +287,10 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
       title: strings.tr('supporters'),
       onRefresh: () async => ref.invalidate(organizationsProvider(_query)),
       actions: [
-        FHeaderAction(
+        AdminHeaderAction(
           icon: const Icon(FLucideIcons.plus),
-          semanticsTooltip: strings.tr('create_supporter'),
-          onPress: _creating
-              ? null
-              : () {
-                  LaniMotion.lightHaptic();
-                  _openCreateSheet();
-                },
+          tooltip: strings.tr('create_supporter'),
+          onPress: _creating ? null : _openCreateSheet,
         ),
       ],
       child: AsyncBody(

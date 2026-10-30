@@ -1,6 +1,8 @@
 # Session brief (rolling)
 
-- **main:** includes `area/server` (shopping assistant, Badini, real Plus payment, buyer memory) and `area/buyer` (chat cards, light mode, profile photo, map credit). Fast-forward every `area/*` from this tip.
+- **area/supplier:** `4fa043a` — sign-in only. Wordmark size, Iraq phone field, method icons. Create account stays on the buyer app.
+- **area/admin:** floating dock + glass title bar. Header actions no longer use FHeaderAction (that was the red banner).
+- **main:** includes `area/server` (shopping assistant, Badini, real Plus payment, buyer memory) and `area/buyer` (chat cards, light mode, profile photo, map credit). Supplier and admin login work is not on `main`.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`. SSH: `ssh lanicenter` (classic keys, Tailscale SSH off).
 - **Plans:** Free AI 8/day. Plus 80/day and photo search. Pro 200/day (`pro_30`).

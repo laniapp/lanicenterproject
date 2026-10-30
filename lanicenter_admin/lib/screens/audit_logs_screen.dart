@@ -91,7 +91,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
       title: strings.tr('audit_logs'),
       onRefresh: () async => ref.invalidate(auditLogsProvider(_f)),
       actions: [
-        FHeaderAction(
+        AdminHeaderAction(
           icon: _exporting
               ? const SizedBox(
                   width: 18,
@@ -99,7 +99,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                   child: FCircularProgress(),
                 )
               : const Icon(FLucideIcons.download),
-          semanticsTooltip: strings.tr('export'),
+          tooltip: strings.tr('export'),
           onPress: _exporting ? null : _export,
         ),
       ],

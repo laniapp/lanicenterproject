@@ -1,6 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 
+/// Header icon for [AdminPage] — never [FHeaderAction] (no FHeader ancestor).
+class AdminHeaderAction extends StatelessWidget {
+  const AdminHeaderAction({
+    super.key,
+    required this.icon,
+    required this.onPress,
+    this.tooltip,
+  });
+
+  final Widget icon;
+  final VoidCallback? onPress;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final child = LaniSpringTap(
+      enabled: onPress != null,
+      onTap: onPress == null
+          ? null
+          : () {
+              LaniMotion.lightHaptic();
+              onPress!();
+            },
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: IconTheme(
+          data: IconThemeData(
+            size: 22,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          child: icon,
+        ),
+      ),
+    );
+    if (tooltip == null || tooltip!.trim().isEmpty) return child;
+    return Semantics(button: true, label: tooltip, child: child);
+  }
+}
+
 /// Opens the phone shell drawer from nested page chrome.
 class AdminShellScope extends InheritedWidget {
   const AdminShellScope({
@@ -75,13 +114,13 @@ class _AdminDrawerCompactBar extends StatelessWidget
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: LaniOcean.surface,
-      elevation: 0,
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    return LaniGlassBar(
+      bottomBorder: false,
       child: SafeArea(
         bottom: false,
         child: SizedBox(
-          height: 52,
+          height: 56,
           child: Row(
             children: [
               const AdminMenuButton(),
@@ -90,11 +129,11 @@ class _AdminDrawerCompactBar extends StatelessWidget
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
                     letterSpacing: -0.3,
-                    color: LaniOcean.ink,
+                    color: onSurface,
                   ),
                 ),
               ),
@@ -121,7 +160,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
 
-  static const _compactHeight = 52.0;
+  static const _compactHeight = 56.0;
 
   @override
   Size get preferredSize => Size.fromHeight(
@@ -157,7 +196,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Adaptive page chrome — [LaniPage] / [FScaffold] + [FHeader].
+/// Page chrome. Glass title bar and the same dock language as the buyer app.
 class AdminPage extends StatelessWidget {
   const AdminPage({
     super.key,
@@ -191,27 +230,17 @@ class AdminPage extends StatelessWidget {
 
     final suffixes = <Widget>[
       if (onRefresh != null)
-        FHeaderAction(
-          icon: const Icon(FLucideIcons.refreshCw),
-          semanticsTooltip: 'Refresh',
-          onPress: () {
+        LaniSpringTap(
+          onTap: () {
             LaniMotion.lightHaptic();
             onRefresh?.call();
           },
+          child: const Padding(
+            padding: EdgeInsets.all(12),
+            child: Icon(FLucideIcons.refreshCw, size: 22),
+          ),
         ),
       ...actions,
-    ];
-
-    final prefixes = <Widget>[
-      if (showMenu)
-        FHeaderAction(
-          icon: const Icon(FLucideIcons.menu),
-          semanticsTooltip: 'Menu',
-          onPress: () {
-            LaniMotion.lightHaptic();
-            scope!.openDrawer!();
-          },
-        ),
     ];
 
     final desktop = LaniBreakpoints.isDesktop(width);
@@ -231,22 +260,70 @@ class AdminPage extends StatelessWidget {
               child: child,
             ),
           );
-    return LaniPage(
-      title: Text(title),
-      nested: useNested,
-      onBack: onBack,
-      prefixes: prefixes,
-      actions: suffixes,
-      footer: footer,
-      childPad: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          desktop ? pad + 4 : pad,
-          phone ? 12 : 16,
-          desktop ? pad + 4 : pad,
-          phone ? 12 : 16,
-        ),
-        child: body,
+    final showBack = !showMenu && useNested;
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: scheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LaniGlassBar(
+            bottomBorder: false,
+            child: SafeArea(
+              bottom: false,
+              child: SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    if (showMenu)
+                      const AdminMenuButton()
+                    else if (showBack)
+                      LaniSpringTap(
+                        onTap: onBack ??
+                            () => Navigator.of(context).maybePop(),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: LaniDirectionalIcons.arrowBack(
+                            color: LaniStaff.primary,
+                            size: 22,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          letterSpacing: -0.3,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    ...suffixes,
+                    const SizedBox(width: 4),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                desktop ? pad + 4 : pad,
+                phone ? 12 : 16,
+                desktop ? pad + 4 : pad,
+                phone ? 12 : 16,
+              ),
+              child: body,
+            ),
+          ),
+          ?footer,
+        ],
       ),
     );
   }

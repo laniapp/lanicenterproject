@@ -343,19 +343,17 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
         ref.invalidate(dropshipJobsProvider);
       },
       actions: [
-        FHeaderAction(
+        AdminHeaderAction(
           icon: const Icon(FLucideIcons.languages),
-          semanticsTooltip: s.tr('dropship_repair_titles'),
+          tooltip: s.tr('dropship_repair_titles'),
           onPress: () async {
-            LaniMotion.lightHaptic();
             await _repairTitlesBulk();
           },
         ),
-        FHeaderAction(
+        AdminHeaderAction(
           icon: const Icon(FLucideIcons.play),
-          semanticsTooltip: s.tr('dropship_process_now'),
+          tooltip: s.tr('dropship_process_now'),
           onPress: () async {
-            LaniMotion.lightHaptic();
             try {
               await ref.read(platformApiProvider).processDropshipQueue();
               ref.invalidate(dropshipJobsProvider);

@@ -20,7 +20,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _q = TextEditingController();
   List<Organization>? _results;
   bool _busy = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -32,21 +31,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final s = ref.read(stringsProvider).valueOrNull;
     final q = _q.text.trim();
     if (q.length < 2) {
-      setState(() {
-        _results = [];
-        _error = s?.tr('search_min');
-      });
+      setState(() => _results = []);
+      showLaniErrorToast(context, s?.tr('search_min') ?? '');
       return;
     }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    setState(() => _busy = true);
     try {
       final list = await ref.read(platformApiProvider).search(q);
       setState(() => _results = list);
     } catch (e) {
-      setState(() => _error = ApiErrors.message(e, s));
+      if (mounted) showLaniErrorToast(context, ApiErrors.message(e, s));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -123,13 +117,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                 ],
               ),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
           const SizedBox(height: 16),

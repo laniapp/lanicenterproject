@@ -184,7 +184,9 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
           await ref.read(platformApiProvider).getKycSeller(widget.sellerId);
       if (mounted) setState(() => _data = data);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) {
+        setState(() => _error = ApiErrors.message(e, ref.read(stringsProvider).valueOrNull));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -466,7 +468,11 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       body: _busy && data == null
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text(_error!))
+              ? LaniErrorBody(
+                  message: _error!,
+                  retryLabel: strings.tr('retry'),
+                  onRetry: _load,
+                )
               : data == null
                   ? const SizedBox.shrink()
                   : ListView(
