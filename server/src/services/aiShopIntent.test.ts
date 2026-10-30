@@ -24,6 +24,10 @@ describe('shop follow-ups', () => {
     assert.equal(parseShopFollow('choni'), null);
     assert.equal(parseShopFollow('چۆنی'), null);
   });
+
+  it('reads Latin Sorani cancel as cancel', () => {
+    assert.equal(parseShopFollow('dawakaryyakam hallbwashenarawa')?.kind, 'cancel');
+  });
 });
 
 describe('Badini guard', () => {

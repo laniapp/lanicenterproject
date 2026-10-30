@@ -15,7 +15,7 @@ import {
 import { loadAssistantFacts, type AssistantFacts } from './aiAssistantFacts.js';
 import { rememberFromMessage } from './aiBuyerMemory.js';
 import { handleShopTurn } from './aiShopCommands.js';
-import { inventedPrices, kurdishReplyProblems, parseQty } from './aiShopIntent.js';
+import { inventedPrices, kurdishReplyProblems, parseQty, parseShopFollow } from './aiShopIntent.js';
 import {
   addAssistantCartLine,
   cartCardFromFacts,
@@ -713,7 +713,7 @@ function smallTalkReply(locale: UiLocale, kind: 'greet' | 'capabilities' | 'than
 
 function looksLikeProductName(message: string): boolean {
   const t = message.trim();
-  if (smallTalkKind(t)) return false;
+  if (smallTalkKind(t) || parseShopFollow(t)) return false;
   if (t.length < 3 || t.length > 48) return false;
   if (explicitChatLocale(t) || orderIntent(t) || detectLocalIntent(t) || shopAct(t)) return false;
   if (/[?؟]/.test(t)) return false;

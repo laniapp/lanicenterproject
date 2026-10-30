@@ -75,9 +75,17 @@ export function parseShopFollow(message: string): ShopFollow | null {
   if (/(cheaper|the cheap one|هەرزانتر|ئەرزانتر)/i.test(raw)) return { kind: 'cheaper' };
   if (/(remove it|delete it|لابە|لاببە|سڕینەوە لە سەبەت)/i.test(raw)) return { kind: 'remove' };
   if (/(reorder|order again|دووبارە داوا|هەمان داوا)/i.test(raw)) return { kind: 'reorder' };
-  if (/(cancel (the |my )?order|هەڵوەشێنەوە|هەڵوەشاندن)/i.test(raw)) return { kind: 'cancel' };
+  if (
+    /(cancel (the |my )?order|هەڵوەشێنەوە|هەڵوەشاندن|hall?bwa|helwe|h[eê]lweş)/i.test(
+      raw
+    )
+  ) {
+    return { kind: 'cancel' };
+  }
   if (/(return (the |my )?order|گەڕاندنەوە)/i.test(raw)) return { kind: 'return' };
-  if (/(where is my order|track|شوێنی داواکاری|داواکارییەکەم لە کوێ)/i.test(raw)) return { kind: 'track' };
+  if (/(where is my order|track|شوێنی داواکاری|داواکارییەکەم لە کوێ|dawakar.*ku[eê]|le kuwaye)/i.test(raw)) {
+    return { kind: 'track' };
+  }
   if (/(wishlist|دڵخواز)/i.test(raw) && /(add|remove|زیاد|لاب)/i.test(raw)) return { kind: 'wishlist' };
   if (/(what plan|my plan|پلانی من|چ پلان)/i.test(raw)) return { kind: 'plan' };
   if (/(upgrade|بەرزکردنەوە|market plus|مارکێت پڵەس)/i.test(raw) && /(buy|upgrade|وەربگر|بەرز)/i.test(raw)) {
