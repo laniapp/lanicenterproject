@@ -4020,6 +4020,7 @@ export class StorefrontController {
         history: body.history,
         locale: body.locale || req.headers['accept-language'],
         buyerId,
+        focusProductIds: Array.isArray(body.focusProductIds) ? body.focusProductIds : [],
       });
 
       // Charge only when the model actually answered.
@@ -4048,23 +4049,6 @@ export class StorefrontController {
         plusActive: quota.plusActive,
         dialect: result.dialectDetected?.family || null
       });
-
-      // Soft fallback must not look like a successful billed turn.
-      if (!result.modelUsed) {
-        return res.status(503).json({
-          error: 'AI assistant is temporarily unavailable',
-          errorKey: 'err_ai_unavailable',
-          reply: result.reply,
-          suggestions: result.suggestions,
-          actions: result.actions,
-          productIds: result.productIds,
-          searchQuery: result.searchQuery,
-          remaining: quota.remaining,
-          limit: quota.limit,
-          plusActive: quota.plusActive,
-          modelUsed: false
-        });
-      }
 
       return res.json({
         ...result,

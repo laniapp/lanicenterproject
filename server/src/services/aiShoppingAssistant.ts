@@ -13,6 +13,14 @@ import {
   resolveChatLocale,
 } from './kurdishPrompts.js';
 import { loadAssistantFacts, type AssistantFacts } from './aiAssistantFacts.js';
+import {
+  addAssistantCartLine,
+  cartCardFromFacts,
+  listSellablePublicIds,
+  orderCardsFromFacts,
+  productCards,
+  type AssistantCard,
+} from './aiAssistantCart.js';
 
 export type AssistantChatTurn = {
   role: 'user' | 'assistant';
@@ -26,7 +34,8 @@ export type AssistantAction =
   | { type: 'open_orders' }
   | { type: 'open_support' }
   | { type: 'open_wishlist' }
-  | { type: 'open_plus' };
+  | { type: 'open_plus' }
+  | { type: 'open_checkout' };
 
 export type AssistantReply = {
   reply: string;
@@ -34,6 +43,8 @@ export type AssistantReply = {
   productIds: string[];
   suggestions: string[];
   actions: AssistantAction[];
+  cards?: AssistantCard[];
+  openCheckout?: boolean;
   tookMs: number;
   modelUsed: boolean;
   dialectDetected: {
@@ -185,7 +196,8 @@ function parseActions(raw: unknown): AssistantAction[] {
       type === 'open_orders' ||
       type === 'open_support' ||
       type === 'open_wishlist' ||
-      type === 'open_plus'
+      type === 'open_plus' ||
+      type === 'open_checkout'
     ) {
       out.push({ type });
     }
@@ -546,6 +558,17 @@ function fallbackReply(locale: UiLocale, userText: string): ModelPayload {
   };
 }
 
+function shopAct(message: string): 'buy' | 'add' | null {
+  const t = message.trim();
+  if (/[?؟]/.test(t) || /(چۆن|چەوا|\bhow\b)/i.test(t)) return null;
+  if (/زیاد/.test(t) && /سەبەت/.test(t)) return 'add';
+  if (/^(add(\s+to\s+cart)?|add\s+it)[\s!?.]*$/i.test(t)) return 'add';
+  if (orderIntent(t)) return 'buy';
+  if (/(بکڕە|بیکڕە|بکڕن|ئێستا بکڕ)/.test(t)) return 'buy';
+  if (/\b(buy|order)\b/i.test(t) && t.length < 90) return 'buy';
+  return null;
+}
+
 function orderIntent(message: string): 'again' | 'order' | null {
   const t = message.trim().toLowerCase();
   if (/^(order|buy)(\s+it|\s+this|\s+that)?\s+again[\s!?.]*$/i.test(t)) return 'again';
@@ -646,54 +669,67 @@ function foundProductReply(locale: UiLocale): string {
   }
 }
 
-function orderFactsReply(
-  locale: UiLocale,
-  facts: AssistantFacts,
-  again: boolean
-): { reply: string; actions: AssistantAction[] } {
-  if (facts.cart.length) {
-    const list = facts.cart.map((c) => `${c.qty}× ${c.name}`).join('، ');
-    const reply =
-      locale === 'bad' || locale === 'hac'
-        ? `سەبەتا تە: ${list}. سەبەتێ دڤەکمە دا پارە بدەی.`
-        : locale === 'ckb'
-          ? `سەبەتەکەت: ${list}. دەیکەمەوە بۆ پارەدان.`
-          : locale === 'ar'
-            ? `سلتك: ${list}. أفتحها حتى تدفع.`
-            : locale === 'kmr'
-              ? `Sepeta te: ${list}. Ez wê vedikim da tu bidî.`
-              : `Your cart: ${list}. Opening it so you can pay.`;
-    return { reply, actions: [{ type: 'open_cart' }] };
-  }
-  if (again && facts.orders[0]?.items) {
-    const items = facts.orders[0].items;
-    const reply =
-      locale === 'bad' || locale === 'hac'
-        ? `داواکارییا دووماهیێ: ${items}. سەبەتا تە یا بەتاڵە. ناڤێ کاڵایێ بنڤیسە دا ب دۆزمە.`
-        : locale === 'ckb'
-          ? `دوایین داواکاری: ${items}. سەبەتەکەت ئێستا بەتاڵە. ناوی کاڵاکە بنووسە تا بیدۆزمەوە.`
-          : locale === 'ar'
-            ? `آخر طلب: ${items}. السلة فارغة. اكتب اسم المنتج حتى أدور عليه.`
-            : locale === 'kmr'
-              ? `Fermana dawî: ${items}. Sepet vala ye. Navê hilberê binivîse.`
-              : `Your last order was ${items}. The cart is empty. Type the product name and I will look it up.`;
-    return { reply, actions: [{ type: 'open_orders' }] };
-  }
-  const reply =
-    locale === 'bad' || locale === 'hac'
-      ? 'سەبەتا تە یا بەتاڵە. ناڤێ کاڵایێ بنڤیسە دا ب دۆزمە.'
-      : locale === 'ckb'
-        ? 'سەبەتەکەت بەتاڵە. ناوی کاڵاکە بنووسە تا بیدۆزمەوە.'
-        : locale === 'ar'
-          ? 'السلة فارغة. اكتب اسم المنتج حتى أدور عليه.'
-          : locale === 'kmr'
-            ? 'Sepet vala ye. Navê hilberê binivîse.'
-            : 'Your cart is empty. Type a product name and I will look it up.';
-  return { reply, actions: [] };
-}
-
 function emptyFacts(): AssistantFacts {
   return { text: '', productIds: [], cart: [], orders: [] };
+}
+
+function addedToCartReply(locale: UiLocale, name: string, checkout: boolean): string {
+  if (locale === 'bad' || locale === 'hac') {
+    return checkout
+      ? `مە خستە سەبەتێ: ${name}. نوکە دچیتە پارەدانێ.`
+      : `مە خستە سەبەتێ: ${name}.`;
+  }
+  if (locale === 'ckb') {
+    return checkout
+      ? `خستمە سەبەتە: ${name}. ئێستا دەچیتە پارەدان.`
+      : `خستمە سەبەتە: ${name}.`;
+  }
+  if (locale === 'ar') {
+    return checkout
+      ? `ضفته للسلة: ${name}. هسه يفتح الدفع.`
+      : `ضفته للسلة: ${name}.`;
+  }
+  if (locale === 'kmr') {
+    return checkout
+      ? `Min xiste sepetê: ${name}. Niha dravdan vedibe.`
+      : `Min xiste sepetê: ${name}.`;
+  }
+  return checkout
+    ? `Added to your cart: ${name}. Opening checkout so you can pay.`
+    : `Added to your cart: ${name}.`;
+}
+
+function needProductReply(locale: UiLocale): string {
+  if (locale === 'bad' || locale === 'hac') return 'کام کاڵا؟ ناڤێ بنڤیسە، یان ل کارتێ لێبدە.';
+  if (locale === 'ckb') return 'کام کاڵا؟ ناوی بنووسە، یان لە کارتەکە کرتە بکە.';
+  if (locale === 'ar') return 'أي منتج؟ اكتب الاسم أو اضغط البطاقة.';
+  if (locale === 'kmr') return 'Kîjan hilber? Navê binivîse an li kartê bitikîne.';
+  return 'Which item? Type the name, or tap the card.';
+}
+
+function stockReply(locale: UiLocale): string {
+  if (locale === 'bad' || locale === 'hac') return 'ئەڤ کاڵایە بەردەست نینە.';
+  if (locale === 'ckb') return 'ئەم کاڵایە لە کۆگادا نەماوە.';
+  if (locale === 'ar') return 'هذا المنتج خلص من المخزن.';
+  if (locale === 'kmr') return 'Ev hilber di stokê de nemaye.';
+  return 'That item is out of stock.';
+}
+
+async function resolveBuyIds(buyerId: string, message: string, focus: string[]): Promise<string[]> {
+  const clean = focus.map((id) => String(id || '').trim()).filter(Boolean).slice(0, 3);
+  if (orderIntent(message) && clean.length) return [clean[0]!];
+  const needle = message
+    .replace(/باشە|تکایە|بکڕە|بیکڕە|بکڕن|بکڕ|ئێستا|ئەو|وەو|ئەڤ|بەرهەمی|بەرهەم|کاڵایە|کاڵا|please|buy|order|it|this|that|again/gi, ' ')
+    .replace(/[«»"'!?؟،,.]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (needle.length >= 2) {
+    const found = await loadAssistantFacts(buyerId, needle);
+    if (found.productIds[0]) return [found.productIds[0]];
+  }
+  if (clean[0]) return [clean[0]];
+  const only = await listSellablePublicIds(2);
+  return only.length === 1 ? only : [];
 }
 
 /**
@@ -706,6 +742,7 @@ export async function runShoppingAssistant(opts: {
   history?: unknown;
   locale?: string;
   buyerId?: string;
+  focusProductIds?: string[];
 }): Promise<AssistantReply> {
   const started = Date.now();
   const uiLocale = resolveUiLocale(opts.locale);
@@ -738,7 +775,7 @@ export async function runShoppingAssistant(opts: {
       dialectDetected: { family: null, subDialect: null, uiLocale: locale },
     };
   }
-  const localIntent = detectLocalIntent(message);
+  const localIntent = shopAct(message) ? null : detectLocalIntent(message);
   if (localIntent) {
     const payload = localIntentReply(locale, localIntent);
     const replyRaw = String(payload.reply || '').trim();
@@ -746,12 +783,23 @@ export async function runShoppingAssistant(opts: {
       locale === 'ckb' || locale === 'bad' || locale === 'hac'
         ? normalizeKurdishText(replyRaw)
         : replyRaw;
+    const facts =
+      opts.buyerId && (localIntent === 'cart' || localIntent === 'orders')
+        ? await loadAssistantFacts(opts.buyerId, null)
+        : emptyFacts();
+    const cards: AssistantCard[] =
+      localIntent === 'cart'
+        ? [cartCardFromFacts(facts)].filter((c): c is NonNullable<typeof c> => c != null)
+        : localIntent === 'orders'
+          ? orderCardsFromFacts(facts)
+          : [];
     return {
       reply,
       searchQuery: null,
       productIds: [],
       suggestions: (payload.suggestions || []).slice(0, 4),
       actions: parseActions(payload.actions),
+      cards,
       tookMs: Date.now() - started,
       modelUsed: false,
       dialectDetected: {
@@ -773,36 +821,61 @@ export async function runShoppingAssistant(opts: {
         rewrittenQuery: message
       };
   const replyLocale = locale;
-  const buying = orderIntent(message);
+  const act = shopAct(message);
   const productLike = looksLikeProductName(message);
   const folded = foldProductQuery(message);
-  const facts = opts.buyerId
-    ? await loadAssistantFacts(
-        opts.buyerId,
-        buying ? null : productLike ? folded : message
-      )
-    : emptyFacts();
-  if (buying) {
-    const decided = orderFactsReply(replyLocale, facts, buying === 'again');
-    const reply =
-      replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac'
-        ? normalizeKurdishText(decided.reply)
-        : decided.reply;
+  const focus = Array.isArray(opts.focusProductIds) ? opts.focusProductIds : [];
+  if (act && opts.buyerId) {
+    const ids = await resolveBuyIds(opts.buyerId, message, focus);
+    if (!ids.length) {
+      const line = needProductReply(replyLocale);
+      return {
+        reply: replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac' ? normalizeKurdishText(line) : line,
+        searchQuery: null,
+        productIds: [],
+        suggestions: [],
+        actions: [],
+        cards: [],
+        tookMs: Date.now() - started,
+        modelUsed: false,
+        dialectDetected: { family: null, subDialect: null, uiLocale: replyLocale },
+      };
+    }
+    const added = await addAssistantCartLine(opts.buyerId, ids[0]!);
+    if (!added.ok) {
+      const line = added.reason === 'stock' ? stockReply(replyLocale) : missingProductReply(replyLocale);
+      return {
+        reply: replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac' ? normalizeKurdishText(line) : line,
+        searchQuery: null,
+        productIds: [],
+        suggestions: [],
+        actions: [],
+        cards: [],
+        tookMs: Date.now() - started,
+        modelUsed: false,
+        dialectDetected: { family: null, subDialect: null, uiLocale: replyLocale },
+      };
+    }
+    const facts = await loadAssistantFacts(opts.buyerId, null);
+    const cartCard = cartCardFromFacts(facts);
+    const checkout = act === 'buy';
+    const line = addedToCartReply(replyLocale, added.card.name, checkout);
     return {
-      reply,
+      reply: replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac' ? normalizeKurdishText(line) : line,
       searchQuery: null,
-      productIds: [],
+      productIds: [added.card.id],
       suggestions: [],
-      actions: decided.actions,
+      actions: checkout ? [{ type: 'open_checkout' }, { type: 'open_cart' }] : [{ type: 'open_cart' }],
+      cards: cartCard ? [added.card, cartCard] : [added.card],
+      openCheckout: checkout,
       tookMs: Date.now() - started,
       modelUsed: false,
-      dialectDetected: {
-        family: null,
-        subDialect: null,
-        uiLocale: replyLocale,
-      },
+      dialectDetected: { family: null, subDialect: null, uiLocale: replyLocale },
     };
   }
+  const facts = opts.buyerId
+    ? await loadAssistantFacts(opts.buyerId, productLike ? folded : message)
+    : emptyFacts();
   if (productLike) {
     const hit = facts.productIds.length > 0;
     const line = hit
@@ -812,12 +885,14 @@ export async function runShoppingAssistant(opts: {
       replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac'
         ? normalizeKurdishText(line)
         : line;
+    const shown = facts.productIds.slice(0, MAX_PRODUCTS);
     return {
       reply,
       searchQuery: folded.slice(0, 80) || null,
-      productIds: facts.productIds.slice(0, MAX_PRODUCTS),
+      productIds: shown,
       suggestions: [],
       actions: [],
+      cards: await productCards(shown),
       tookMs: Date.now() - started,
       modelUsed: false,
       dialectDetected: {
@@ -899,7 +974,14 @@ export async function runShoppingAssistant(opts: {
     reply = foundProductReply(replyLocale);
   }
 
-  if (searchQuery && !actions.some((a) => a.type === 'open_search')) {
+  const cards = await productCards(productIds);
+  if (cards.length && reply.length > 160) {
+    reply = foundProductReply(replyLocale);
+  }
+  if (cards.length) {
+    actions = actions.filter((a) => a.type === 'open_product' || a.type === 'open_cart');
+  }
+  if (searchQuery && !cards.length && !actions.some((a) => a.type === 'open_search')) {
     actions = [{ type: 'open_search' as const, query: searchQuery }, ...actions];
   }
   const seen = new Set<string>();
@@ -918,8 +1000,9 @@ export async function runShoppingAssistant(opts: {
     reply,
     searchQuery,
     productIds,
-    suggestions,
+    suggestions: cards.length ? suggestions.slice(0, 2) : suggestions,
     actions,
+    cards,
     tookMs: Date.now() - started,
     modelUsed,
     dialectDetected: {

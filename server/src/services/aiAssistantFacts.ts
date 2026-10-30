@@ -13,6 +13,7 @@ export type AssistantOrderSnap = {
   day: string;
   status: string;
   items: string;
+  total: number;
 };
 
 export type AssistantFacts = {
@@ -73,6 +74,7 @@ export async function loadAssistantFacts(
           day: o.createdAt.toISOString().slice(0, 10),
           status: String(o.status || ''),
           items: o.lines.map((l) => `${l.quantity}x ${l.name}`).join(', '),
+          total: Number(o.codAmountIqd || 0),
         });
       }
       lines.push(
