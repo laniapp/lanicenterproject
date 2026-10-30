@@ -42,23 +42,17 @@ class ProfileAvatar extends StatelessWidget {
       }
     }
 
-    if (src.startsWith('/') || src.startsWith('file://')) {
-      final path = src.startsWith('file://')
-          ? src.replaceFirst('file://', '')
-          : src;
-      final file = File(path);
-      if (file.existsSync()) {
-        return ClipOval(
-          child: Image.file(
-            file,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => _initials(context),
-          ),
-        );
-      }
-      return _initials(context);
+    final localFile = _localFile(src);
+    if (localFile != null) {
+      return ClipOval(
+        child: Image.file(
+          localFile,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _initials(context),
+        ),
+      );
     }
 
     final network = resolveMediaUrl(src);
@@ -72,6 +66,20 @@ class ProfileAvatar extends StatelessWidget {
         memCacheWidth: (size * 2).round(),
       ),
     );
+  }
+
+  /// Device file only. `/uploads/...` is a server path, not a file on the phone.
+  File? _localFile(String src) {
+    if (src.startsWith('/uploads/') || src.startsWith('/admin/uploads/')) {
+      return null;
+    }
+    final path = src.startsWith('file://')
+        ? src.replaceFirst('file://', '')
+        : src;
+    if (!path.startsWith('/')) return null;
+    final file = File(path.split('?').first);
+    if (!file.existsSync()) return null;
+    return file;
   }
 
   Widget _initials(BuildContext context) {
