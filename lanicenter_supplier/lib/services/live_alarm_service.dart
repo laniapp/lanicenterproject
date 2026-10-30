@@ -149,6 +149,11 @@ class LiveAlarmService {
       final res = await _client!.send(req);
       if (res.statusCode != 200) {
         DeviceLog.error('SSE', 'Live stream HTTP ${res.statusCode}');
+        // Auth dead — stop hammering DNS/API (was amplifying false "network" noise).
+        if (res.statusCode == 401 || res.statusCode == 403) {
+          _wantRunning = false;
+          return;
+        }
         _scheduleReconnect();
         return;
       }

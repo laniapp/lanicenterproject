@@ -16,6 +16,32 @@ String _clientUserAgent() {
       '(Flutter; $os; $short)';
 }
 
+bool _isTransientDioError(DioException e) {
+  switch (e.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+    case DioExceptionType.connectionError:
+      return true;
+    case DioExceptionType.unknown:
+      // DNS blips / socket drops often arrive as unknown + SocketException.
+      final blob = '${e.message ?? ''} ${e.error ?? ''}'.toLowerCase();
+      return blob.contains('socketexception') ||
+          blob.contains('failed host lookup') ||
+          blob.contains('network is unreachable') ||
+          blob.contains('connection refused') ||
+          blob.contains('connection reset') ||
+          blob.contains('software caused connection abort') ||
+          blob.contains('broken pipe') ||
+          blob.contains('timed out');
+    case DioExceptionType.badResponse:
+      final code = e.response?.statusCode ?? 0;
+      return code == 408 || code == 429 || code >= 500;
+    default:
+      return false;
+  }
+}
+
 class ApiClient {
   ApiClient({
     required this._tokenStorage,
@@ -25,12 +51,12 @@ class ApiClient {
     _dio = Dio(
       BaseOptions(
         baseUrl: ApiConstants.baseUrl,
-        connectTimeout: const Duration(seconds: 20),
+        // Distant CF edges + flaky mobile DNS need more headroom than 20s.
+        connectTimeout: const Duration(seconds: 45),
         receiveTimeout: const Duration(seconds: 60),
-        sendTimeout: const Duration(seconds: 60),
+        sendTimeout: const Duration(seconds: 45),
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
           'X-Client': 'lanicenter-supplier-flutter',
           'User-Agent': _clientUserAgent(),
         },
@@ -40,6 +66,17 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          // Never send Content-Type on GET/HEAD — some WAFs / CF edges reject it.
+          final m = options.method.toUpperCase();
+          if (m == 'GET' || m == 'HEAD' || m == 'DELETE') {
+            options.headers.remove(Headers.contentTypeHeader);
+            options.contentType = null;
+          } else {
+            options.headers.putIfAbsent(
+              Headers.contentTypeHeader,
+              () => 'application/json',
+            );
+          }
           final token = await _tokenStorage.accessToken;
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -58,7 +95,10 @@ class ApiClient {
           final path = error.requestOptions.path;
           final method = error.requestOptions.method;
           final isAuthEndpoint = path.contains('/api/auth/login-pass') ||
-              path.contains('/api/auth/2fa/verify');
+              path.contains('/api/auth/2fa/verify') ||
+              path.contains('/api/auth/send-otp') ||
+              path.contains('/api/auth/verify-otp') ||
+              path.contains('/api/auth/device/verify');
           if (!(status == 401 && isAuthEndpoint)) {
             final pathLower = path.toLowerCase();
             final isPushToken = pathLower.contains('/push-token');
@@ -70,6 +110,33 @@ class ApiClient {
               DeviceLog.api(method, path, status, error.message);
             }
           }
+
+          // Transient network / 5xx / DNS — retry before surfacing "کێشەی تۆڕ".
+          final attempt =
+              (error.requestOptions.extra['lani_retry'] as int?) ?? 0;
+          final maxAttempts = status == 429 ? 2 : 3;
+          if (attempt < maxAttempts &&
+              _isTransientDioError(error) &&
+              !isAuthEndpoint) {
+            var waitMs = status == 429
+                ? 1200 * (attempt + 1)
+                : 450 * (attempt + 1);
+            final ra = error.response?.headers.value('retry-after');
+            final raSec = int.tryParse(ra ?? '');
+            if (status == 429 && raSec != null && raSec > 0) {
+              waitMs = (raSec * 1000).clamp(800, 8000);
+            }
+            await Future<void>.delayed(Duration(milliseconds: waitMs));
+            try {
+              final opts = error.requestOptions;
+              opts.extra['lani_retry'] = attempt + 1;
+              final clone = await _dio.fetch(opts);
+              return handler.resolve(clone);
+            } catch (_) {
+              /* fall through */
+            }
+          }
+
           if (status == 401 && !isAuthEndpoint) {
             await _tokenStorage.clear();
             onUnauthorized?.call();
