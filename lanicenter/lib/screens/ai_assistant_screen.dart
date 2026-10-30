@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
+import 'package:lanicenter/core/utils/order_labels.dart';
 import 'package:lanicenter/core/utils/media_url.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
@@ -862,8 +863,11 @@ class _AiCards extends ConsumerWidget {
             _AddressBlock(card: card, onPick: () => onAddress(card.id)),
           if (card.type == 'track')
             _NoteBlock(
-              title: card.status,
-              body: card.steps.map((e) => e.name).where((e) => e.isNotEmpty).join(' → '),
+              title: OrderLabels.orderStatus(s.valueOrNull, card.status),
+              body: card.steps
+                  .map((e) => OrderLabels.orderStatus(s.valueOrNull, e.name))
+                  .where((e) => e.isNotEmpty)
+                  .join(' · '),
             ),
           if (card.type == 'plan')
             _NoteBlock(title: card.plan, body: ''),
@@ -1131,14 +1135,18 @@ class _CartRow extends StatelessWidget {
   }
 }
 
-class _OrderRow extends StatelessWidget {
+class _OrderRow extends ConsumerWidget {
   const _OrderRow({required this.card, required this.onOpen});
 
   final AiShopCard card;
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final lang = ref.watch(localeProvider).code;
+    final kurdish = lang == 'ckb' || lang == 'bad' || lang == 'hac';
+    final items = _nativeItemLine(card.items, kurdish);
     return LaniPanel(
       padding: const EdgeInsets.all(10),
       child: InkWell(
@@ -1147,12 +1155,17 @@ class _OrderRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${card.day} · ${card.status}',
+              OrderLabels.orderStatus(s.valueOrNull, card.status),
               style: Theme.of(context).textTheme.labelLarge,
             ),
-            if (card.items.isNotEmpty) ...[
+            if (card.day.isNotEmpty)
+              Text(
+                card.day,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (items.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(card.items, maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(items, maxLines: 2, overflow: TextOverflow.ellipsis),
             ],
             if (card.total > 0) ...[
               const SizedBox(height: 4),
@@ -1163,4 +1176,16 @@ class _OrderRow extends StatelessWidget {
       ),
     );
   }
+}
+
+String _nativeItemLine(String raw, bool kurdish) {
+  var text = raw.replaceAll(RegExp(r'LC-[0-9A-Fa-f]+'), '');
+  text = text.replaceAll(RegExp(r'\s*[—–-]\s*'), ' ');
+  if (kurdish) {
+    text = text.replaceAllMapped(
+      RegExp(r'(\d+)\s*x\b', caseSensitive: false),
+      (m) => '${m[1]} دانە',
+    );
+  }
+  return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
