@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,9 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_corner_editor_screen.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_scan_result.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_scan_review_sheet.dart';
-import 'package:lanicenter_supplier/features/id_scan/id_scan_service.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_image_quality.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 const _kIdAspect = 85.60 / 53.98;
@@ -16,23 +19,39 @@ const _kFrameFrac = 0.86;
 enum IdScanCardMode { nationalId, residence }
 
 /// Capture cropped front + back ID card photos (no field OCR).
+///
+/// When [skipReview] is true, pops [IdCardPhotos] immediately after the back
+/// (or skipped-back) capture — used by [openSupplierVerificationScanner].
 Future<IdCardPhotos?> openIdCardScanner(
   BuildContext context, {
   IdScanCardMode mode = IdScanCardMode.nationalId,
+  bool skipReview = false,
+  bool allowSkipBack = false,
 }) {
   return laniNavigatorPush<IdCardPhotos>(
     context,
     fullscreenDialog: true,
-    page: IdCardScannerScreen(mode: mode),
+    page: IdCardScannerScreen(
+      mode: mode,
+      skipReview: skipReview,
+      allowSkipBack: allowSkipBack,
+    ),
   );
 }
 
 enum _CaptureSide { front, back }
 
 class IdCardScannerScreen extends ConsumerStatefulWidget {
-  const IdCardScannerScreen({super.key, this.mode = IdScanCardMode.nationalId});
+  const IdCardScannerScreen({
+    super.key,
+    this.mode = IdScanCardMode.nationalId,
+    this.skipReview = false,
+    this.allowSkipBack = false,
+  });
 
   final IdScanCardMode mode;
+  final bool skipReview;
+  final bool allowSkipBack;
 
   @override
   ConsumerState<IdCardScannerScreen> createState() =>
@@ -48,7 +67,6 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
   String? _error;
   _CaptureSide _side = _CaptureSide.front;
   Uint8List? _frontBytes;
-  final _service = IdScanService();
 
   @override
   void initState() {
@@ -174,19 +192,33 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
 
   Future<void> _processPath(String path) async {
     final strings = ref.read(stringsProvider);
-    final cropped = await _service.cropCardFile(
-      path,
-      frameWidthFraction: _kFrameFrac,
-    );
+    final raw = await File(path).readAsBytes();
     if (!mounted) return;
-    if (cropped.isEmpty) {
+    if (raw.isEmpty) {
       ApiErrors.showMessage(context, strings.tr('id_scan_capture_failed'));
       return;
     }
 
+    // Quality guard on the raw capture before corner edit.
+    final q = assessKycImage(raw, kind: KycCaptureKind.idCard);
+    if (!q.passed) {
+      ApiErrors.showMessage(context, strings.tr(q.messageKey));
+      // Continue into editor so user can still try — warn only.
+    }
+
+    final sideTitle = _side == _CaptureSide.front
+        ? strings.tr('id_scan_title_front')
+        : strings.tr('id_scan_title_back');
+    final flattened = await openIdCornerEditor(
+      context,
+      rawBytes: raw,
+      title: sideTitle,
+    );
+    if (!mounted || flattened == null || flattened.isEmpty) return;
+
     if (_side == _CaptureSide.front) {
       setState(() {
-        _frontBytes = cropped;
+        _frontBytes = flattened;
         _side = _CaptureSide.back;
       });
       HapticFeedback.selectionClick();
@@ -199,12 +231,24 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
       return;
     }
 
-    final photos = IdCardPhotos(frontBytes: front, backBytes: cropped);
+    await _finish(IdCardPhotos(frontBytes: front, backBytes: flattened));
+  }
+
+  Future<void> _skipBack() async {
+    final front = _frontBytes;
+    if (front == null || front.isEmpty) return;
+    await _finish(IdCardPhotos(frontBytes: front, backBytes: Uint8List(0)));
+  }
+
+  Future<void> _finish(IdCardPhotos photos) async {
+    if (widget.skipReview) {
+      if (mounted) Navigator.of(context).pop(photos);
+      return;
+    }
     final confirmed = await showIdCardReviewSheet(context, photos);
     if (confirmed != null && mounted) {
       Navigator.of(context).pop(confirmed);
     } else if (mounted) {
-      // Retake from front.
       setState(() {
         _frontBytes = null;
         _side = _CaptureSide.front;
@@ -304,11 +348,26 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: Text(
-                    hint,
+                    strings.tr('id_scan_place_in_frame'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 14,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                      shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Text(
+                    hint,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
                       height: 1.35,
                       shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
                     ),
@@ -368,6 +427,20 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
                     ],
                   ),
                 ),
+                if (!isFront && widget.allowSkipBack)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: TextButton(
+                      onPressed: _busy ? null : _skipBack,
+                      child: Text(
+                        strings.tr('id_scan_skip_back'),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -497,6 +570,13 @@ class _FramePainter extends CustomPainter {
       border,
     );
 
+    // Soft glow under corner brackets.
+    final glow = Paint()
+      ..color = LaniColors.primary.withValues(alpha: 0.45)
+      ..strokeWidth = 8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     final corner = Paint()
       ..color = LaniColors.primary
       ..strokeWidth = 4
@@ -504,16 +584,25 @@ class _FramePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     const len = 28.0;
     final r = frame;
-    canvas.drawLine(r.topLeft + const Offset(0, len), r.topLeft, corner);
-    canvas.drawLine(r.topLeft + const Offset(len, 0), r.topLeft, corner);
-    canvas.drawLine(r.topRight + const Offset(0, len), r.topRight, corner);
-    canvas.drawLine(r.topRight + const Offset(-len, 0), r.topRight, corner);
-    canvas.drawLine(r.bottomLeft + const Offset(0, -len), r.bottomLeft, corner);
-    canvas.drawLine(r.bottomLeft + const Offset(len, 0), r.bottomLeft, corner);
-    canvas.drawLine(
-        r.bottomRight + const Offset(0, -len), r.bottomRight, corner);
-    canvas.drawLine(
-        r.bottomRight + const Offset(-len, 0), r.bottomRight, corner);
+    void bracket(Offset a, Offset b, Offset c) {
+      canvas.drawLine(a, b, glow);
+      canvas.drawLine(b, c, glow);
+      canvas.drawLine(a, b, corner);
+      canvas.drawLine(b, c, corner);
+    }
+
+    bracket(r.topLeft + const Offset(0, len), r.topLeft, r.topLeft + const Offset(len, 0));
+    bracket(r.topRight + const Offset(0, len), r.topRight, r.topRight + const Offset(-len, 0));
+    bracket(
+      r.bottomLeft + const Offset(0, -len),
+      r.bottomLeft,
+      r.bottomLeft + const Offset(len, 0),
+    );
+    bracket(
+      r.bottomRight + const Offset(0, -len),
+      r.bottomRight,
+      r.bottomRight + const Offset(-len, 0),
+    );
   }
 
   @override
