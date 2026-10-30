@@ -24,6 +24,15 @@ class AiShopCard {
     this.status = '',
     this.items = '',
     this.lines = const [],
+    this.variants = const [],
+    this.rows = const [],
+    this.steps = const [],
+    this.isDefault = false,
+    this.average,
+    this.summary = '',
+    this.plan = '',
+    this.orderId = '',
+    this.label = '',
   });
 
   final String type;
@@ -37,6 +46,15 @@ class AiShopCard {
   final String status;
   final String items;
   final List<AiShopLine> lines;
+  final List<AiShopLine> variants;
+  final List<AiShopCard> rows;
+  final List<AiShopLine> steps;
+  final bool isDefault;
+  final num? average;
+  final String summary;
+  final String plan;
+  final String orderId;
+  final String label;
 
   factory AiShopCard.fromJson(Map<String, dynamic> json) {
     final type = (json['type'] ?? '').toString();
@@ -57,9 +75,36 @@ class AiShopCard {
       count: json['count'] is num ? (json['count'] as num).toInt() : int.tryParse('${json['count']}') ?? 0,
       day: (json['day'] ?? '').toString(),
       status: (json['status'] ?? '').toString(),
-      items: (json['items'] ?? '').toString(),
+      items: (json['items'] ?? json['summary'] ?? '').toString(),
       lines: lines,
+      variants: _lines(json['variants']),
+      rows: json['rows'] is List
+          ? (json['rows'] as List)
+              .whereType<Map>()
+              .map((e) => AiShopCard.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
+          : const <AiShopCard>[],
+      steps: _lines(json['steps']),
+      isDefault: json['isDefault'] == true,
+      average: json['average'] is num ? json['average'] as num : num.tryParse('${json['average']}'),
+      summary: (json['summary'] ?? '').toString(),
+      plan: (json['plan'] ?? '').toString(),
+      orderId: (json['orderId'] ?? '').toString(),
+      label: (json['label'] ?? '').toString(),
     );
+  }
+
+  static List<AiShopLine> _lines(Object? raw) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) {
+          final map = Map<String, dynamic>.from(e);
+          if (map['name'] == null && map['label'] != null) map['name'] = map['label'];
+          if (map['name'] == null && map['status'] != null) map['name'] = map['status'];
+          return AiShopLine.fromJson(map);
+        })
+        .toList();
   }
 
   Map<String, dynamic> toJson() => {
@@ -74,6 +119,15 @@ class AiShopCard {
         'status': status,
         'items': items,
         'lines': lines.map((e) => e.toJson()).toList(),
+        'variants': variants.map((e) => e.toJson()).toList(),
+        'rows': rows.map((e) => e.toJson()).toList(),
+        'steps': steps.map((e) => e.toJson()).toList(),
+        'isDefault': isDefault,
+        'average': average,
+        'summary': summary,
+        'plan': plan,
+        'orderId': orderId,
+        'label': label,
       };
 }
 
@@ -140,6 +194,7 @@ class AiChatReply {
     this.subDialect,
     this.cards = const [],
     this.openCheckout = false,
+    this.openPlus = false,
   });
 
   final String reply;
@@ -149,6 +204,7 @@ class AiChatReply {
   final List<AiChatAction> actions;
   final List<AiShopCard> cards;
   final bool openCheckout;
+  final bool openPlus;
   final int tookMs;
   final bool modelUsed;
   final int? remaining;
@@ -173,7 +229,15 @@ class AiChatReply {
     final cards = (json['cards'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => AiShopCard.fromJson(Map<String, dynamic>.from(e)))
-        .where((c) => c.type == 'product' || c.type == 'cart' || c.type == 'order')
+        .where((c) =>
+            c.type == 'product' ||
+            c.type == 'cart' ||
+            c.type == 'order' ||
+            c.type == 'compare' ||
+            c.type == 'reviews' ||
+            c.type == 'address' ||
+            c.type == 'track' ||
+            c.type == 'plan')
         .toList();
     final tookRaw = json['tookMs'];
     final dialect = json['dialectDetected'];
@@ -202,6 +266,7 @@ class AiChatReply {
       subDialect: dialectMap?['subDialect']?.toString(),
       cards: cards,
       openCheckout: json['openCheckout'] == true,
+      openPlus: json['openPlus'] == true,
     );
   }
 }
@@ -216,6 +281,10 @@ class AiAssistantService {
     required String locale,
     List<AiChatTurn> history = const [],
     List<String> focusProductIds = const [],
+    String? variantId,
+    String? orderId,
+    Map<String, dynamic>? command,
+    String? imageBase64,
     CancelToken? cancelToken,
   }) async {
     final res = await _client.dio.post(
@@ -225,6 +294,10 @@ class AiAssistantService {
         'locale': locale,
         'history': history.map((e) => e.toJson()).toList(),
         if (focusProductIds.isNotEmpty) 'focusProductIds': focusProductIds,
+        if (variantId != null && variantId.isNotEmpty) 'variantId': variantId,
+        if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
+        if (command != null) 'command': command,
+        if (imageBase64 != null && imageBase64.isNotEmpty) 'imageBase64': imageBase64,
       },
       cancelToken: cancelToken,
       options: Options(
