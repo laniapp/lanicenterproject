@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_doc_thumb.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
 class KycStepCompany extends StatelessWidget {
   const KycStepCompany({
@@ -20,7 +22,7 @@ class KycStepCompany extends StatelessWidget {
     required this.busy,
   });
 
-  final dynamic strings;
+  final AsyncValue<AppStrings> strings;
   final TextEditingController tradeName;
   final TextEditingController storeAddress;
   final double? lat;
@@ -59,17 +61,17 @@ class KycStepCompany extends StatelessWidget {
           ),
           const LaniFieldGap(),
           KycDocThumbRow(
-            label: strings.tr('kyc_doc_incorporation') as String,
+            label: strings.tr('kyc_doc_incorporation'),
             done: uploadedKinds.contains('COMPANY_INCORPORATION'),
             previewBytes: previews['COMPANY_INCORPORATION'],
-            replaceLabel: strings.tr('kyc_replace_photo') as String,
+            replaceLabel: strings.tr('kyc_replace_photo'),
             onCapture: busy ? null : onCaptureIncorporation,
           ),
           KycDocThumbRow(
-            label: strings.tr('kyc_doc_license') as String,
+            label: strings.tr('kyc_doc_license'),
             done: uploadedKinds.contains('COMMERCIAL_LICENSE'),
             previewBytes: previews['COMMERCIAL_LICENSE'],
-            replaceLabel: strings.tr('kyc_replace_photo') as String,
+            replaceLabel: strings.tr('kyc_replace_photo'),
             onCapture: busy ? null : onCaptureLicense,
           ),
         ],
