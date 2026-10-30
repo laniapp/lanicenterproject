@@ -187,28 +187,10 @@ export class PromotionsController {
       }
 
       if (paymentMethod === 'COD') {
-        const purchase = await (prisma as any).membershipPurchase.create({
-          data: {
-            buyerId,
-            planId: plan.id,
-            planDays: plan.days,
-            amountIqd: plan.priceIqd,
-            paymentMethod: 'COD',
-            paymentStatus: 'PAID',
-            refundable: false
-          }
+        return res.status(400).json({
+          error: 'Market Plus requires a real online payment.',
+          errorKey: 'err_payment_unavailable',
         });
-        const membership = await activateMarketPlus({
-          buyerId,
-          amountIqd: plan.priceIqd,
-          days: plan.days,
-          plan: String(plan.id).startsWith('pro') ? 'PRO' : 'PLUS',
-        });
-        const updated = await (prisma as any).membershipPurchase.update({
-          where: { id: purchase.id },
-          data: { membershipId: membership.id }
-        });
-        return res.json({ ok: true, purchase: publicPurchase(updated), membership });
       }
 
       // Online method — use storefront org credentials, same as checkout.
