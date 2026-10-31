@@ -941,6 +941,12 @@ export class StorefrontController {
       // Relevance rank when text-searching (synonyms / multi-token).
       if (q && !ids.length) {
         const { scoreCatalogMatch, bm25Rank, rrfMerge } = await import('../services/productI18n.js');
+        // Ranker ids are internal UUIDs; public cards use LC SKU — map both ways.
+        const uuidToPublic = new Map<string, string>();
+        for (const p of rows) {
+          const pub = publicProductId(p) || String(p?.variants?.[0]?.sku || p.id);
+          uuidToPublic.set(String(p.id), pub);
+        }
         const catalogRows = rows.map((p: any) => ({
           id: p.id,
           sku: p.variants?.[0]?.sku || '',
@@ -953,7 +959,8 @@ export class StorefrontController {
           colors: p.colors || '',
           size: p.size || '',
           summary: p.summary || '',
-          model: p.productModel || ''
+          model: p.productModel || '',
+          searchDocument: p.searchDocument || ''
         }));
         const lexical = scoreCatalogMatch(q, catalogRows);
         const bm25 = bm25Rank(q, catalogRows);
@@ -964,7 +971,12 @@ export class StorefrontController {
           [lexical.map((r) => r.id), bm25.map((r) => r.id)],
           fuseLimit
         );
-        const order = new Map(fused.map((id, i) => [id, i]));
+        const order = new Map<string, number>();
+        fused.forEach((uuid, i) => {
+          order.set(uuid, i);
+          const pub = uuidToPublic.get(uuid);
+          if (pub) order.set(pub, i);
+        });
         // Drop Prisma `contains` false positives (e.g. q=phone ⊂ Headphones) not ranked by lexical/BM25.
         items = items.filter((p: any) => order.has(p.id));
         items = [...items].sort((a: any, b: any) => {
