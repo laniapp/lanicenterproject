@@ -951,9 +951,25 @@ export async function aiRankProducts(
   let usedAiExpand = false;
 
   // Always fold dialect search aliases (Kurmanji Latin, etc.) — local, free.
+  // Skip aliases that only restate the query (e.g. Zamzam → zamzam) so we don't
+  // turn a clean title match into "zamzam zamzam" and miss includes().
   try {
     const { expandDialectSearchAliases } = await import('./kurdishDialects.js');
-    const aliases = expandDialectSearchAliases(q);
+    const fold = (s: string) =>
+      String(s || '')
+        .toLowerCase()
+        .normalize('NFKC')
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const qFold = fold(q);
+    const qTok = new Set(qFold.split(/\s+/).filter((t) => t.length >= 2));
+    const aliases = expandDialectSearchAliases(q).filter((a) => {
+      const f = fold(a);
+      if (!f || f === qFold) return false;
+      if (qTok.has(f)) return false;
+      return true;
+    });
     if (aliases.length) {
       needle = `${q} ${aliases.join(' ')}`.trim();
     }

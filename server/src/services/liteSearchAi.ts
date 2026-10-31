@@ -305,13 +305,28 @@ function scoreOne(
   if (needle) {
     const nCompact = latinCompact(needle);
     const nSk = latinSkeleton(needle);
+    const needleWords = needle.split(/\s+/).filter((w) => w.length >= 2);
+    const nameHit =
+      names.includes(needle) ||
+      (nCompact.length >= 3 && latinCompact(names).includes(nCompact)) ||
+      needleWords.some(
+        (w) =>
+          names.includes(w) ||
+          (latinCompact(w).length >= 3 && latinCompact(names).includes(latinCompact(w)))
+      );
+    const blobHit =
+      blob.includes(needle) ||
+      (nCompact.length >= 3 && blobCompact.includes(nCompact)) ||
+      needleWords.some(
+        (w) =>
+          blob.includes(w) ||
+          (latinCompact(w).length >= 3 && blobCompact.includes(latinCompact(w)))
+      );
     if (nameEn === needle || nameCkb === needle || nameAr === needle || sku === needle) score += 220;
     else if (nameEn.startsWith(needle) || nameCkb.startsWith(needle) || nameAr.startsWith(needle))
       score += 150;
-    else if (names.includes(needle) || (nCompact.length >= 3 && latinCompact(names).includes(nCompact)))
-      score += 120;
-    else if (blob.includes(needle) || (nCompact.length >= 3 && blobCompact.includes(nCompact)))
-      score += 60;
+    else if (nameHit) score += 120;
+    else if (blobHit) score += 60;
     else if (nSk.length >= 5 && blobSkeleton.includes(nSk)) score += 55;
   }
 
@@ -412,8 +427,9 @@ export async function liteMultilingualRank(
   const needle = foldText(q);
   const qTri = charTrigrams(q);
   const scoreOpts = { conceptForms, conceptPrepared, strictConcept };
-  // Soften unknown-Latin bar when the catalog blob already carries Latin surfaces.
-  const minScore = strictConcept ? 40 : latinOnlyUnknown ? 48 : 28;
+  // Unknown Latin: still keep strong title/SKU hits (was 48 and dropped "Zamzam"
+  // when only token points scored ~22–40).
+  const minScore = strictConcept ? 40 : latinOnlyUnknown ? 36 : 28;
 
   // Strict concept: cheap prefilter before full score (big catalogs).
   const pool =
