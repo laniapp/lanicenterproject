@@ -6,4 +6,5 @@
 - **Live API:** redeployed `/opt/lanicenter/server` from `0d7c54d`.
 - **STOP other Cursor:** run `./scripts/sync-both.sh` before any edit.
 - Mac: `/Users/rand/Projects/lanicenterproject`. Linux API: `100.109.172.92` `/opt/lanicenter/server`. SSH: `ssh lanicenter`.
+- **Storefront search fix:** UUID≠LC-id rank drop + Zamzam≠bathroom fuzzy — `area/server` `9d12904`.
 - Never commit secrets. Never force-push `main`.
