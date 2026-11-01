@@ -170,13 +170,28 @@ class LaniSheetFrame extends StatelessWidget {
                     children: [...header, body],
                   );
                 }
+                // Title and close stay pinned. Only the sheet body scrolls.
+                final headerExtent = title != null ? 73.0 : 17.0;
                 return ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: constraints.maxHeight),
-                  child: ListView(
+                  child: CustomScrollView(
                     shrinkWrap: true,
-                    padding: EdgeInsets.zero,
                     physics: const ClampingScrollPhysics(),
-                    children: [...header, body],
+                    slivers: [
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _PinnedSheetHeader(
+                          extent: headerExtent,
+                          color: LaniSurfaces.fillOf(context),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: header,
+                          ),
+                        ),
+                      ),
+                      SliverToBoxAdapter(child: body),
+                    ],
                   ),
                 );
               }
@@ -195,6 +210,46 @@ class LaniSheetFrame extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Keeps the sheet title and close control fixed while the body scrolls.
+class _PinnedSheetHeader extends SliverPersistentHeaderDelegate {
+  _PinnedSheetHeader({
+    required this.extent,
+    required this.color,
+    required this.child,
+  });
+
+  final double extent;
+  final Color color;
+  final Widget child;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return ColoredBox(
+      color: color,
+      child: SizedBox(
+        height: extent,
+        width: double.infinity,
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _PinnedSheetHeader oldDelegate) {
+    return extent != oldDelegate.extent || color != oldDelegate.color;
   }
 }
 
