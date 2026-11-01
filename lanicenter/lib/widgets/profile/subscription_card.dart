@@ -8,6 +8,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
+import 'package:lanicenter/widgets/payment_provider_logo.dart';
 
 final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   if (!ref.watch(authProvider).isAuthenticated) return null;
@@ -96,6 +97,7 @@ class SubscriptionCard extends ConsumerWidget {
               ),
             const SizedBox(height: 12),
             LaniPrimaryButton(
+              icon: FLucideIcons.sparkles,
               label: s.tr('market_plus_choose_plan'),
               onPress: () async {
                 LaniMotion.lightHaptic();
@@ -162,6 +164,9 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            const Center(
+              child: LaniLottie(asset: LaniLottieAsset.success, size: 88),
+            ),
             Text(
               s.tr('sub_current'),
               style: const TextStyle(fontWeight: FontWeight.w800),
@@ -177,7 +182,18 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
             for (final line in _featuresFor(s, tier))
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('• $line'),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      FLucideIcons.check,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(line)),
+                  ],
+                ),
               ),
             const SizedBox(height: 8),
             if (plus.isNotEmpty) ...[
@@ -219,8 +235,9 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            LaniPrimaryButton(
+            LaniSpringButton(
               label: _busy ? s.tr('saving') : s.tr('market_plus_pay'),
+              icon: FLucideIcons.wallet,
               onPress: _busy || selected == null || _methodId == null
                   ? null
                   : () => _buy(context, selected.id, _methodId!),
@@ -236,40 +253,25 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected
-            ? scheme.primary.withValues(alpha: 0.12)
-            : scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => setState(() => _planId = plan.id),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
-                  color: scheme.primary,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    plan.label,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Text(
-                  Money.formatIqd(plan.priceIqd),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+      child: LaniChoiceCard(
+        title: plan.label,
+        subtitle: Money.formatIqd(plan.priceIqd),
+        selected: selected,
+        onTap: () {
+          LaniMotion.lightHaptic();
+          setState(() => _planId = plan.id);
+        },
+        leading: Icon(
+          plan.id.startsWith('pro')
+              ? FLucideIcons.sparkles
+              : FLucideIcons.calendar,
+          color: scheme.primary,
+          size: 22,
+        ),
+        trailing: Icon(
+          selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          size: 22,
         ),
       ),
     );
@@ -280,28 +282,18 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected
-            ? scheme.primary.withValues(alpha: 0.12)
-            : scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => setState(() => _methodId = method.id),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
-                  color: scheme.primary,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(method.label)),
-              ],
-            ),
-          ),
+      child: LaniChoiceCard(
+        title: method.label,
+        selected: selected,
+        onTap: () {
+          LaniMotion.lightHaptic();
+          setState(() => _methodId = method.id);
+        },
+        leading: PaymentProviderLogo(providerId: method.id, size: 40),
+        trailing: Icon(
+          selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          size: 22,
         ),
       ),
     );

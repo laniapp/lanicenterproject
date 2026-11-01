@@ -140,7 +140,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     final viewPad = MediaQuery.viewPaddingOf(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       body: async.when(
         loading: () => Padding(
           padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),

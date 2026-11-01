@@ -678,7 +678,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final appStrings = s.valueOrNull;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       resizeToAvoidBottomInset: true,
       appBar: LaniCompactBar.of(
         context,
@@ -730,6 +730,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ),
                           const SizedBox(height: 10),
                           LaniPrimaryButton(
+                            icon: FLucideIcons.badgeCheck,
                             label: s.tr('phone_verify_cta'),
                             onPress: () => context.push('/profile/edit'),
                           ),
@@ -859,6 +860,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 },
                         )
                       : LaniPrimaryButton(
+                          icon: FLucideIcons.arrowRight,
                           label: s.tr('checkout_next'),
                           onPress: _busy || cartEmpty
                               ? null

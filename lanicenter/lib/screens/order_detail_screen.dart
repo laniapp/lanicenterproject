@@ -232,7 +232,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final s = ref.watch(stringsProvider);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('order_detail_title'),
@@ -362,19 +362,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   LaniTgCell(
                     title: s.tr('need_help'),
                     subtitle: s.tr('contact_support_team'),
-                    leading: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: DecoratedBox(
-                        decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-                        child: Center(
-                          child: Icon(
-                            FLucideIcons.messageCircle,
-                            color: Theme.of(context).colorScheme.primary,
-                            size: 22,
-                          ),
-                        ),
-                      ),
+                    leading: Icon(
+                      FLucideIcons.messageCircle,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 22,
                     ),
                     onTap: () => context.push(
                       Uri(
@@ -718,6 +709,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               if (awaiting && !alreadyFailed) ...[
                 const SizedBox(height: 16),
                 LaniPrimaryButton(
+                  icon: FLucideIcons.refreshCw,
                   label: s.tr('payment_cancel_rechoose'),
                   onPress: () => _changePaymentMethod(s.valueOrNull, lines),
                 ),
@@ -892,6 +884,7 @@ class _RatePromptCardState extends ConsumerState<_RatePromptCard> {
                 ),
                 const Spacer(),
                 LaniPrimaryButton(
+                  icon: FLucideIcons.star,
                   label: s.tr('rate_app'),
                   expand: false,
                   onPress: () async {

@@ -191,10 +191,17 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
                 !chipCtx.chips.any((c) => c.id == _activeId)));
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       appBar: LaniCompactBar.of(
         context,
         title: title,
+        onBack: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/categories');
+          }
+        },
         actions: [
           LaniBarIcon(
             tooltip: s.tr('search'),
@@ -392,6 +399,7 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(pad, 8, pad, 8),
                 child: LaniPrimaryButton(
+                  icon: FLucideIcons.shoppingBag,
                   label: s.tr('view_cart_count', {'count': '$cartCount'}),
                   onPress: () {
                     HapticFeedback.selectionClick();

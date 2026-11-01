@@ -73,18 +73,64 @@ class LaniCkbMaterialLocalizationsDelegate
 
   @override
   Future<MaterialLocalizations> load(Locale locale) {
-    const ar = 'ar';
+    // `ar` DateFormat / NumberFormat emit Eastern digits (١٢٣). Use `en`.
+    const latin = 'en';
     return SynchronousFuture<MaterialLocalizations>(
       LaniCkbMaterialLocalizations(
-        fullYearFormat: intl.DateFormat.y(ar),
-        compactDateFormat: intl.DateFormat.yMd(ar),
-        shortDateFormat: intl.DateFormat.yMMMd(ar),
-        mediumDateFormat: intl.DateFormat.MMMEd(ar),
-        longDateFormat: intl.DateFormat.yMMMMEEEEd(ar),
-        yearMonthFormat: intl.DateFormat.yMMMM(ar),
-        shortMonthDayFormat: intl.DateFormat.MMMd(ar),
-        decimalFormat: intl.NumberFormat.decimalPattern(ar),
-        twoDigitZeroPaddedFormat: intl.NumberFormat('00', ar),
+        fullYearFormat: intl.DateFormat.y(latin),
+        compactDateFormat: intl.DateFormat.yMd(latin),
+        shortDateFormat: intl.DateFormat.yMMMd(latin),
+        mediumDateFormat: intl.DateFormat.MMMEd(latin),
+        longDateFormat: intl.DateFormat.yMMMMEEEEd(latin),
+        yearMonthFormat: intl.DateFormat.yMMMM(latin),
+        shortMonthDayFormat: intl.DateFormat.MMMd(latin),
+        decimalFormat: intl.NumberFormat.decimalPattern(latin),
+        twoDigitZeroPaddedFormat: intl.NumberFormat('00', latin),
+      ),
+    );
+  }
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<MaterialLocalizations> old) =>
+      false;
+}
+
+/// Arabic UI keeps Arabic labels, but dates and counts stay 123 not ١٢٣.
+class LaniArMaterialLocalizations extends MaterialLocalizationAr {
+  const LaniArMaterialLocalizations({
+    required super.fullYearFormat,
+    required super.compactDateFormat,
+    required super.shortDateFormat,
+    required super.mediumDateFormat,
+    required super.longDateFormat,
+    required super.yearMonthFormat,
+    required super.shortMonthDayFormat,
+    required super.decimalFormat,
+    required super.twoDigitZeroPaddedFormat,
+  }) : super(localeName: 'ar');
+}
+
+class LaniArMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const LaniArMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'ar';
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) {
+    const latin = 'en';
+    return SynchronousFuture<MaterialLocalizations>(
+      LaniArMaterialLocalizations(
+        fullYearFormat: intl.DateFormat.y(latin),
+        compactDateFormat: intl.DateFormat.yMd(latin),
+        shortDateFormat: intl.DateFormat.yMMMd(latin),
+        mediumDateFormat: intl.DateFormat.MMMEd(latin),
+        longDateFormat: intl.DateFormat.yMMMMEEEEd(latin),
+        yearMonthFormat: intl.DateFormat.yMMMM(latin),
+        shortMonthDayFormat: intl.DateFormat.MMMd(latin),
+        decimalFormat: intl.NumberFormat.decimalPattern(latin),
+        twoDigitZeroPaddedFormat: intl.NumberFormat('00', latin),
       ),
     );
   }

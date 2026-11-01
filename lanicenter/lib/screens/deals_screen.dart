@@ -93,7 +93,7 @@ class _DealsScreenState extends ConsumerState<DealsScreen> {
     final secs = remaining.inSeconds.remainder(60).clamp(0, 59);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       body: SafeArea(
         top: false,
         bottom: false,

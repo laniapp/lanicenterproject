@@ -305,7 +305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final vertical = ref.watch(appVerticalProvider);
     if (!vertical.isShop) {
       return Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: LaniColors.canvasOf(context),
         body: SafeArea(
           top: false,
           bottom: false,

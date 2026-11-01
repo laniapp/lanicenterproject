@@ -1,7 +1,6 @@
 # Session brief (rolling)
 
-- **Full match tip:** `c43faf1` on `main` + all `area/*`.
-- **Fix:** Google Sign-In no longer sticks to soft-deleted buyers (`err_account_disabled`). Cleared stale googleSub on Deleted row; API redeployed.
-- Buyer login: email `rand.bahadinpsn@gmail.com` / phone `9647711095000` (temp password was reset — see chat).
+- **area/buyer:** `f8489c3` — cart checkout sits above the floating dock (was covered).
+- APK built: `lanicenter/build/app/outputs/flutter-apk/app-direct-release.apk`. Honor ADB was offline (port closed); not installed this turn.
+- Full match before this: `196528b`. Buyer is ahead until merge.
 - STOP: `./scripts/sync-both.sh` before edit. Never force-push main.
-

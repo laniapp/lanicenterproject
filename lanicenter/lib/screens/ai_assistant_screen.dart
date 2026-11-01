@@ -535,7 +535,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('ai_assistant_title'),
@@ -994,6 +994,7 @@ class _ProductRowState extends State<_ProductRow> {
               SizedBox(
                 width: 108,
                 child: LaniPrimaryButton(
+                  icon: FLucideIcons.shoppingBag,
                   label: widget.buyLabel,
                   expand: false,
                   onPress: () => widget.onBuy(_variantId, _qty),
@@ -1122,6 +1123,7 @@ class _CartRow extends StatelessWidget {
               SizedBox(
                 width: 132,
                 child: LaniPrimaryButton(
+                  icon: FLucideIcons.wallet,
                   label: checkoutLabel,
                   expand: false,
                   onPress: onCheckout,

@@ -269,6 +269,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
               const SizedBox(height: 10),
               LaniSecondaryButton(
+                icon: FLucideIcons.externalLink,
                 label: s.tr('totp_open_authenticator'),
                 onPress: () async {
                   final uri = Uri.tryParse(otpauthUrl);
@@ -282,6 +283,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
               const SizedBox(height: 8),
               LaniSecondaryButton(
+                icon: FLucideIcons.copy,
                 label: s.tr('totp_copy_secret'),
                 onPress: () async {
                   await Clipboard.setData(ClipboardData(text: setup.secret));
@@ -471,6 +473,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             Expanded(
                               child: LaniFilterChip(
                                 label: s.tr('otp_channel_telegram'),
+                                avatar: Image.asset(
+                                  'assets/icons/otp-telegram.png',
+                                  width: 18,
+                                  height: 18,
+                                ),
                                 selected: _otpChannel == 'telegram',
                                 onSelected: (_) =>
                                     setState(() => _otpChannel = 'telegram'),
@@ -480,6 +487,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             Expanded(
                               child: LaniFilterChip(
                                 label: s.tr('otp_channel_whatsapp'),
+                                avatar: Image.asset(
+                                  'assets/icons/otp-whatsapp.png',
+                                  width: 18,
+                                  height: 18,
+                                ),
                                 selected: _otpChannel == 'whatsapp',
                                 onSelected: (_) =>
                                     setState(() => _otpChannel = 'whatsapp'),
@@ -489,6 +501,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         ),
                         const SizedBox(height: 10),
                         LaniPrimaryButton(
+                          icon: FLucideIcons.send,
                           label: _phoneBusy
                               ? s.tr('saving')
                               : s.tr('phone_send_code'),
@@ -505,6 +518,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           ),
                           const SizedBox(height: 10),
                           LaniPrimaryButton(
+                            icon: FLucideIcons.badgeCheck,
                             label: _phoneBusy
                                 ? s.tr('saving')
                                 : s.tr('phone_verify_submit'),
@@ -598,6 +612,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               onPress: _saving ? null : _disableTotp,
                             )
                           : LaniPrimaryButton(
+                              icon: FLucideIcons.shieldCheck,
                               label: s.tr('totp_enable'),
                               onPress: _saving ? null : _setupTotp,
                             ),
@@ -622,6 +637,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + safeBottom),
             child: LaniPrimaryButton(
+              icon: FLucideIcons.check,
               label: _saving ? s.tr('saving') : s.tr('save_profile'),
               onPress: _saving ? null : _save,
             ),

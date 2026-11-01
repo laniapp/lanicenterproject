@@ -429,7 +429,11 @@ class _CenteredGuestHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        LaniPrimaryButton(label: s.tr('sign_in_register'), onPress: onSignIn),
+        LaniPrimaryButton(
+          icon: FLucideIcons.logIn,
+          label: s.tr('sign_in_register'),
+          onPress: onSignIn,
+        ),
       ],
     );
   }
@@ -441,21 +445,7 @@ class _MenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Liquid glass grouped list — circular margins, live blur vs flat white.
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: LaniImpellerGlassSurface(
-        borderRadius: 26,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(26),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        ),
-      ),
-    );
+    return LaniTgSection(children: children);
   }
 }
 
@@ -478,46 +468,38 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniAppleListRow(
+    final scheme = Theme.of(context).colorScheme;
+    return LaniTgCell(
       title: title,
       subtitle: subtitle,
       onTap: onTap,
-      showSeparator: showDivider,
-      leading: SizedBox(
-        width: 32,
-        height: 32,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Icon(
-              icon,
-              color: Theme.of(context).colorScheme.onSurface,
-              size: 18,
-            ),
-          ),
-        ),
-      ),
+      showDivider: showDivider,
+      leading: Icon(icon, size: 22, color: LaniColors.primary),
       trailing: badge == null
           ? null
-          : DecoratedBox(
-              decoration: LaniSurfaces.chipM3(
-                Theme.of(context).colorScheme,
-                selected: true,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                child: Text(
-                  badge!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DecoratedBox(
+                  decoration: LaniSurfaces.chipM3(scheme, selected: true),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    child: Text(
+                      badge!,
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 6),
+                LaniDirectionalIcons.chevronForward(
+                  size: 16,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                ),
+              ],
             ),
     );
   }

@@ -6,6 +6,26 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Eastern Arabic-Indic (١٢٣) and Persian (۱۲۳) → Western digits (123).
+String latinDigits(String input) {
+  if (input.isEmpty) return input;
+  final out = StringBuffer();
+  for (final rune in input.runes) {
+    if (rune >= 0x0660 && rune <= 0x0669) {
+      out.writeCharCode(0x30 + (rune - 0x0660));
+    } else if (rune >= 0x06F0 && rune <= 0x06F9) {
+      out.writeCharCode(0x30 + (rune - 0x06F0));
+    } else if (rune == 0x066C) {
+      out.write(',');
+    } else if (rune == 0x066B) {
+      out.write('.');
+    } else {
+      out.writeCharCode(rune);
+    }
+  }
+  return out.toString();
+}
+
 /// Buyer UI locales:
 /// en | ar | ckb (Sorani) | kmr (Kurmanji Hawar Latin) | bad (Badînî) | hac (Hawrami)
 enum AppLang {
@@ -117,7 +137,7 @@ class AppStrings {
         value = value.replaceAll('{$k}', v);
       });
     }
-    return value;
+    return latinDigits(value);
   }
 
   static Future<Map<String, String>> _loadMap(String code) async {
@@ -192,12 +212,12 @@ extension StringsX on AsyncValue<AppStrings> {
   /// Prefer translated [key]; if missing (or strings not loaded), use [fallback].
   String softMin(String key, String fallback, [Map<String, String>? vars]) {
     String apply(String value) {
-      if (vars == null) return value;
+      if (vars == null) return latinDigits(value);
       var out = value;
       vars.forEach((k, v) {
         out = out.replaceAll('{$k}', v);
       });
-      return out;
+      return latinDigits(out);
     }
 
     return maybeWhen(

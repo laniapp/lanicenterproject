@@ -209,6 +209,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
         localizationsDelegates: <LocalizationsDelegate<dynamic>>[
           const LaniCkbWidgetsLocalizationsDelegate(),
           const LaniCkbMaterialLocalizationsDelegate(),
+          const LaniArMaterialLocalizationsDelegate(),
           ...FLocalizations.localizationsDelegates,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
@@ -239,6 +240,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
         localizationsDelegates: <LocalizationsDelegate<dynamic>>[
           const LaniCkbWidgetsLocalizationsDelegate(),
           const LaniCkbMaterialLocalizationsDelegate(),
+          const LaniArMaterialLocalizationsDelegate(),
           ...FLocalizations.localizationsDelegates,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
@@ -342,6 +344,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
         final delegates = <LocalizationsDelegate<dynamic>>[
           const LaniCkbWidgetsLocalizationsDelegate(),
           const LaniCkbMaterialLocalizationsDelegate(),
+          const LaniArMaterialLocalizationsDelegate(),
           ...FLocalizations.localizationsDelegates,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,

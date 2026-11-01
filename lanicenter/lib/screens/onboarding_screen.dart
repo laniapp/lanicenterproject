@@ -71,7 +71,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final lang = ref.watch(localeProvider);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -159,6 +159,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               child: LaniPrimaryButton(
+                icon: FLucideIcons.arrowRight,
                 label: _index == _last
                     ? s.tr('onboarding_start')
                     : s.tr('onboarding_next'),

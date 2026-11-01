@@ -76,6 +76,7 @@ Future<void> showRfqSheet(BuildContext context, WidgetRef ref) async {
                 ],
                 const SizedBox(height: 12),
                 LaniPrimaryButton(
+                  icon: FLucideIcons.send,
                   label: s.tr('rfq_submit'),
                   onPress: busy
                       ? null

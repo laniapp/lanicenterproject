@@ -463,6 +463,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                   ),
                   const SizedBox(height: 18),
                   LaniPrimaryButton(
+                    icon: FLucideIcons.star,
                     label: s.tr('support_csat_submit'),
                     onPress: rating < 1
                         ? null
@@ -1211,7 +1212,11 @@ class _ErrorPane extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              LaniPrimaryButton(label: retryLabel, onPress: onRetry),
+              LaniPrimaryButton(
+                icon: FLucideIcons.refreshCw,
+                label: retryLabel,
+                onPress: onRetry,
+              ),
               if (secondaryLabel != null && onSecondary != null) ...[
                 const SizedBox(height: 12),
                 LaniOutlineButton(label: secondaryLabel!, onPress: onSecondary),

@@ -76,6 +76,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
           : Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: LaniPrimaryButton(
+                icon: FLucideIcons.mapPinPlus,
                 label: s.tr('add_address'),
                 onPress: () => _openEditor(),
               ),
@@ -444,6 +445,7 @@ class _AddressEditorSheetState extends State<_AddressEditorSheet> {
             Padding(
               padding: EdgeInsets.only(top: 8, bottom: bottom),
               child: LaniPrimaryButton(
+                icon: FLucideIcons.check,
                 label: s.tr('save_address'),
                 onPress: () {
                   if (!_validateAllFields()) return;
