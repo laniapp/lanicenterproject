@@ -2740,7 +2740,9 @@ const sitePageMap: Record<string, string> = {
 /** Paths that collide with seller panel — only on app host (or explicit .html). */
 const siteAppOnlySlugs = new Set(['login', 'register', 'account', 'orders', 'addresses', 'notifications']);
 const sendSitePage = (file: string, res: express.Response) => {
-  const abs = path.join(sitePublicDir, file);
+  const published = path.join(sitePublicDir, file);
+  const bundled = path.join(__dirname, '../site-pages', file);
+  const abs = fs.existsSync(published) ? published : bundled;
   if (!fs.existsSync(abs)) {
     return res.status(404).type('html').send(renderLani404(lani404ForHostRole('app')));
   }
