@@ -82,19 +82,10 @@ class NotificationsScreen extends ConsumerWidget {
                                 ? s.tr('orders_title')
                                 : '#${id.length > 8 ? id.substring(0, 8) : id}'
                                     '${total != null ? ' · $total' : ''}',
-                            leading: SizedBox(
-                              width: 42,
-                              height: 42,
-                              child: DecoratedBox(
-                                decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-                                child: Center(
-                                  child: Icon(
-                                    FLucideIcons.bell,
-                                    color: Theme.of(context).colorScheme.primary,
-                                    size: 22,
-                                  ),
-                                ),
-                              ),
+                            leading: Icon(
+                              FLucideIcons.bell,
+                              color: Theme.of(context).colorScheme.primary,
+                              size: 22,
                             ),
                             onTap: id.isEmpty
                                 ? null

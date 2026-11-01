@@ -393,28 +393,8 @@ class _SettingsCell extends StatelessWidget {
       onTap: onTap,
       destructive: destructive,
       showDivider: showDivider,
-      leading: SizedBox(
-        width: 42,
-        height: 42,
-        child: DecoratedBox(
-          decoration: destructive
-              ? BoxDecoration(
-                  color: LaniOcean.danger.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
-                  boxShadow: LaniSurfaces.elevationSoft,
-                )
-              : LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-          child: Center(
-            child: Icon(icon, color: color, size: 22),
-          ),
-        ),
-      ),
-      trailing: onTap == null
-          ? const SizedBox.shrink()
-          : LaniDirectionalIcons.chevronForward(
-              size: 18,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+      leading: Icon(icon, size: 22, color: color),
+      trailing: onTap == null ? const SizedBox.shrink() : null,
     );
   }
 }
@@ -454,19 +434,10 @@ class _IdleTimeoutTileState extends State<_IdleTimeoutTile> {
           subtitle: widget.s.tr('session_idle_sub'),
           onTap: null,
           showDivider: false,
-          leading: SizedBox(
-            width: 42,
-            height: 42,
-            child: DecoratedBox(
-              decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-              child: Center(
-                child: Icon(
-                  FLucideIcons.timer,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 22,
-                ),
-              ),
-            ),
+          leading: Icon(
+            FLucideIcons.timer,
+            color: Theme.of(context).colorScheme.primary,
+            size: 22,
           ),
           trailing: const SizedBox.shrink(),
         ),
@@ -518,19 +489,10 @@ class _NotifyTileState extends State<_NotifyTile> {
       title: widget.s.tr('notifications_orders'),
       onTap: null,
       showDivider: false,
-      leading: SizedBox(
-        width: 42,
-        height: 42,
-        child: DecoratedBox(
-          decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-          child: Center(
-            child: Icon(
-              FLucideIcons.bellRing,
-              color: Theme.of(context).colorScheme.primary,
-              size: 22,
-            ),
-          ),
-        ),
+      leading: Icon(
+        FLucideIcons.bellRing,
+        color: Theme.of(context).colorScheme.primary,
+        size: 22,
       ),
       trailing: LaniSwitch(
         value: _on,
@@ -625,19 +587,10 @@ class _BiometricTileState extends State<_BiometricTile> {
 
   @override
   Widget build(BuildContext context) {
-    final leading = SizedBox(
-      width: 42,
-      height: 42,
-      child: DecoratedBox(
-        decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-        child: Center(
-          child: Icon(
-            FLucideIcons.fingerprint,
-            color: Theme.of(context).colorScheme.primary,
-            size: 22,
-          ),
-        ),
-      ),
+    final leading = Icon(
+      FLucideIcons.fingerprint,
+      color: Theme.of(context).colorScheme.primary,
+      size: 22,
     );
     if (!_ready && !_on) {
       return LaniTgCell(

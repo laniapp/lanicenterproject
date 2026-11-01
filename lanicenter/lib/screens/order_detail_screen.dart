@@ -362,19 +362,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                   LaniTgCell(
                     title: s.tr('need_help'),
                     subtitle: s.tr('contact_support_team'),
-                    leading: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: DecoratedBox(
-                        decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: true),
-                        child: Center(
-                          child: Icon(
-                            FLucideIcons.messageCircle,
-                            color: Theme.of(context).colorScheme.primary,
-                            size: 22,
-                          ),
-                        ),
-                      ),
+                    leading: Icon(
+                      FLucideIcons.messageCircle,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 22,
                     ),
                     onTap: () => context.push(
                       Uri(
