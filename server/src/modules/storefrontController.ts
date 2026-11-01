@@ -2067,9 +2067,22 @@ export class StorefrontController {
         where: { googleSub: claims.sub }
       });
 
+      // Soft-deleted / disabled rows must not keep googleSub forever — that
+      // blocks Google Sign-In for the same person on a live account.
+      if (buyer && buyer.isActive === false) {
+        await (prisma as any).buyer.update({
+          where: { id: buyer.id },
+          data: { googleSub: null }
+        });
+        buyer = null;
+      }
+
       if (!buyer) {
         buyer = await (prisma as any).buyer.findFirst({
-          where: { email: { equals: claims.email, mode: 'insensitive' } }
+          where: {
+            email: { equals: claims.email, mode: 'insensitive' },
+            isActive: true
+          }
         });
         if (buyer) {
           const patch: Record<string, unknown> = { googleSub: claims.sub };
