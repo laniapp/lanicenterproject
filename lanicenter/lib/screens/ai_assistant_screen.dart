@@ -994,6 +994,7 @@ class _ProductRowState extends State<_ProductRow> {
               SizedBox(
                 width: 108,
                 child: LaniPrimaryButton(
+                  icon: FLucideIcons.shoppingBag,
                   label: widget.buyLabel,
                   expand: false,
                   onPress: () => widget.onBuy(_variantId, _qty),
@@ -1122,6 +1123,7 @@ class _CartRow extends StatelessWidget {
               SizedBox(
                 width: 132,
                 child: LaniPrimaryButton(
+                  icon: FLucideIcons.wallet,
                   label: checkoutLabel,
                   expand: false,
                   onPress: onCheckout,

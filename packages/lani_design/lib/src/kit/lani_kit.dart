@@ -70,42 +70,27 @@ class LaniPrimaryButton extends StatelessWidget {
     this.onPress,
     this.expand = true,
     this.size = FButtonSizeVariant.md,
+    this.icon,
   });
 
   final String label;
   final VoidCallback? onPress;
   final bool expand;
   final FButtonSizeVariant size;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    // Impeller GlassButton = iOS-26 liquid CTA (no Kyant PlatformView / overlay).
-    if (LaniImpellerGlassGate.useGlassChrome) {
-      return LaniGlassPrimaryButton(
-        label: label,
-        onPress: onPress,
-        expand: expand,
-      );
-    }
-    final btn = FButton(
-      variant: .primary,
-      size: size,
-      onPress: onPress,
-      child: Text(label),
-    );
-    final wrapped = LaniTapScale(
-      enabled: onPress != null,
-      onTap: onPress,
-      child: IgnorePointer(child: btn),
-    );
-    final body = expand
-        ? LaniSpringButton(label: label, onPress: onPress)
-        : wrapped;
     return Semantics(
       button: true,
       enabled: onPress != null,
       label: label,
-      child: body,
+      child: LaniSpringButton(
+        label: label,
+        onPress: onPress,
+        expand: expand,
+        icon: icon,
+      ),
     );
   }
 }
@@ -193,11 +178,13 @@ class LaniSecondaryButton extends StatelessWidget {
     required this.label,
     this.onPress,
     this.expand = true,
+    this.icon,
   });
 
   final String label;
   final VoidCallback? onPress;
   final bool expand;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -220,20 +207,35 @@ class LaniSecondaryButton extends StatelessWidget {
           width: expand ? double.infinity : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Center(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: enabled
-                      ? scheme.onSecondaryContainer
-                      : scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: enabled
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: enabled
+                          ? scheme.onSecondaryContainer
+                          : scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -273,12 +275,14 @@ class LaniDestructiveButton extends StatelessWidget {
     this.onPress,
     this.expand = true,
     this.size = FButtonSizeVariant.md,
+    this.icon = FLucideIcons.trash2,
   });
 
   final String label;
   final VoidCallback? onPress;
   final bool expand;
   final FButtonSizeVariant size;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -298,18 +302,27 @@ class LaniDestructiveButton extends StatelessWidget {
           width: expand ? double.infinity : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Center(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.onError,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: scheme.onError),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: scheme.onError,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -346,6 +359,7 @@ class LaniDialogActions extends StatelessWidget {
         Expanded(
           child: LaniSecondaryButton(
             label: secondaryLabel,
+            icon: FLucideIcons.x,
             onPress: enabled ? onSecondary : null,
           ),
         ),
@@ -358,6 +372,7 @@ class LaniDialogActions extends StatelessWidget {
                 )
               : LaniPrimaryButton(
                   label: primaryLabel,
+                  icon: FLucideIcons.check,
                   onPress: enabled ? onPrimary : null,
                 ),
         ),

@@ -255,6 +255,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
                       ),
                     )
                   : LaniPrimaryButton(
+                      icon: FLucideIcons.store,
                       label: s.tr('supplier_apply_submit'),
                       onPress: _submit,
                     ),

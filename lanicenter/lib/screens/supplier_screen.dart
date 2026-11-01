@@ -140,6 +140,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
                   ],
                   const SizedBox(height: 12),
                   LaniPrimaryButton(
+                    icon: FLucideIcons.send,
                     label: s.tr('send'),
                     onPress: () {
                       final msg = messageCtrl.text.trim();

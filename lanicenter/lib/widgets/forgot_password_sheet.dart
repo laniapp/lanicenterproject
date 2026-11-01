@@ -245,6 +245,7 @@ class _ForgotPasswordSheetState extends ConsumerState<ForgotPasswordSheet> {
                     ),
                   )
                 : LaniPrimaryButton(
+                    icon: _sent ? FLucideIcons.check : FLucideIcons.send,
                     label: _sent ? s.tr('done') : s.tr('send_otp'),
                     onPress: _sent ? _reset : _send,
                   ),

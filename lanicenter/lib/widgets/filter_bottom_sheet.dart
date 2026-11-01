@@ -487,6 +487,7 @@ class _FilterBottomSheetState extends ConsumerState<FilterBottomSheet> {
               button: true,
               label: s.tr('apply_filters'),
               child: LaniPrimaryButton(
+                icon: FLucideIcons.slidersHorizontal,
                 label: s.tr('apply_filters'),
                 onPress: _apply,
               ),

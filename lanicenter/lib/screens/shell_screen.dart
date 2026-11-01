@@ -17,6 +17,7 @@ import 'package:lanicenter/services/order_alert_service.dart';
 import 'package:lanicenter/services/push_bootstrap.dart';
 import 'package:lanicenter/services/session_idle_prefs.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
+import 'package:lanicenter/widgets/living_canvas.dart';
 import 'package:lanicenter/widgets/force_update_gate.dart';
 import 'package:lanicenter/widgets/native_glass/native_liquid_glass.dart';
 import 'package:lanicenter/widgets/offline_banner.dart';
@@ -430,13 +431,6 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
             },
           );
 
-    // Solid Lani canvas under the bottom nav (Android / iOS <26).
-    // iOS 26+ real glass tab refracts whatever content scrolls behind.
-    final canvas = ColoredBox(
-      color: LaniColors.canvasOf(context),
-      child: const SizedBox.expand(),
-    );
-
     final body = _locked
         ? _LockGate(s: s, error: _lockError, onUnlock: _promptUnlock)
         : Column(
@@ -447,7 +441,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    canvas,
+                    const LaniLivingCanvas(),
                     widget.child,
                   ],
                 ),

@@ -399,6 +399,7 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(pad, 8, pad, 8),
                 child: LaniPrimaryButton(
+                  icon: FLucideIcons.shoppingBag,
                   label: s.tr('view_cart_count', {'count': '$cartCount'}),
                   onPress: () {
                     HapticFeedback.selectionClick();

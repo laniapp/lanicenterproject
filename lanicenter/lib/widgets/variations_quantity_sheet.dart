@@ -738,6 +738,7 @@ class _VariationsQuantitySheetState
                 ),
                 const SizedBox(height: 10),
                 LaniPrimaryButton(
+                  icon: FLucideIcons.shoppingBag,
                   label: widget.startOrderOnAdd
                       ? s.tr('start_order')
                       : (total <= 0

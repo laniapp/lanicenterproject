@@ -429,7 +429,11 @@ class _CenteredGuestHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        LaniPrimaryButton(label: s.tr('sign_in_register'), onPress: onSignIn),
+        LaniPrimaryButton(
+          icon: FLucideIcons.logIn,
+          label: s.tr('sign_in_register'),
+          onPress: onSignIn,
+        ),
       ],
     );
   }

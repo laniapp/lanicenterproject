@@ -1069,6 +1069,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                 const SizedBox(height: 14),
                 if (_isQiInAppCard)
                   LaniPrimaryButton(
+                    icon: FLucideIcons.wallet,
                     label: _charging || _cancelling
                         ? s.tr('please_wait')
                         : s.softMin('qi_pay_now', 'Pay'),
@@ -1076,6 +1077,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                   )
                 else if (_hasPayAction)
                   LaniPrimaryButton(
+                    icon: FLucideIcons.wallet,
                     label: _opening || _cancelling
                         ? s.tr('please_wait')
                         : (_isFib

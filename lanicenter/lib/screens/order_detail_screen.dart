@@ -709,6 +709,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               if (awaiting && !alreadyFailed) ...[
                 const SizedBox(height: 16),
                 LaniPrimaryButton(
+                  icon: FLucideIcons.refreshCw,
                   label: s.tr('payment_cancel_rechoose'),
                   onPress: () => _changePaymentMethod(s.valueOrNull, lines),
                 ),
@@ -883,6 +884,7 @@ class _RatePromptCardState extends ConsumerState<_RatePromptCard> {
                 ),
                 const Spacer(),
                 LaniPrimaryButton(
+                  icon: FLucideIcons.star,
                   label: s.tr('rate_app'),
                   expand: false,
                   onPress: () async {

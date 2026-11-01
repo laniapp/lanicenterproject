@@ -281,6 +281,7 @@ class _BottomBuyBar extends StatelessWidget {
     }
     final cta = single
         ? LaniPrimaryButton(
+            icon: FLucideIcons.shoppingBag,
             label: singleLabel ?? buyLabel,
             onPress: canBuy ? onSingle : null,
           )
@@ -446,6 +447,7 @@ class _InquirySheetState extends State<_InquirySheet> {
               const SizedBox(width: 10),
               Expanded(
                 child: LaniPrimaryButton(
+                  icon: FLucideIcons.send,
                   label: widget.sendLabel,
                   onPress: _submit,
                 ),

@@ -829,6 +829,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                   ),
           ),
           LaniPrimaryButton(
+            icon: FLucideIcons.logIn,
             label: _mfaStep
                 ? s.tr('verify')
                 : (phoneMode
@@ -980,6 +981,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
           ),
           const SizedBox(height: 8),
           LaniPrimaryButton(
+            icon: _otpSent ? FLucideIcons.userPlus : FLucideIcons.send,
             label: _otpSent ? s.tr('create_account') : s.tr('send_otp'),
             onPress: _busy ? null : _register,
           ),

@@ -97,6 +97,7 @@ class SubscriptionCard extends ConsumerWidget {
               ),
             const SizedBox(height: 12),
             LaniPrimaryButton(
+              icon: FLucideIcons.sparkles,
               label: s.tr('market_plus_choose_plan'),
               onPress: () async {
                 LaniMotion.lightHaptic();

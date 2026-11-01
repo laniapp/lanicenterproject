@@ -159,6 +159,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               child: LaniPrimaryButton(
+                icon: FLucideIcons.arrowRight,
                 label: _index == _last
                     ? s.tr('onboarding_start')
                     : s.tr('onboarding_next'),

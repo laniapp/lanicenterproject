@@ -403,6 +403,7 @@ class CartScreen extends ConsumerWidget {
                               ),
                         ),
                         child: LaniPrimaryButton(
+                          icon: FLucideIcons.shoppingBag,
                           label: s.softMin(
                             'checkout_complete',
                             s.tr('checkout'),

@@ -392,6 +392,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               ),
             ),
           LaniPrimaryButton(
+            icon: FLucideIcons.download,
             label: primaryLabel,
             onPress: _busy ? null : _startUpdate,
           ),
