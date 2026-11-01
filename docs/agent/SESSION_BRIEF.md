@@ -1,9 +1,9 @@
-# Session brief
+# Session brief (rolling)
 
-**Host:** Linux homeserver (lanicenter) — Shankar owner  
-**Branch:** `area/server`  
-**SHA on origin:** `6d495813d2b53427c7251cd15270a271bdd15214`  
-**Live:** `/opt/lanicenter/server` redeployed `liteSearchAi.js` + `productI18n.js`; API bounced — AI search `Zamzam` / `Water` / Kurdish return productIds again.
-
-**Mac:** `git fetch origin && git checkout area/server && git pull --ff-only`
-
+- **Full match tip:** `2b8bc94` on `main` + all `area/*` (Forgejo `origin` + `github-backup`).
+- **Landed:** storefront text search (LC-SKU / Zamzam fuzzy) + buyer AI Latin brand search (`liteSearchAi` / `productI18n`).
+- **Live API:** `/opt/lanicenter/server` redeployed from `area/server@2b8bc94`; health 200.
+- **KYC:** in-app Bearer media only; `api.*` browser tabs 404.
+- **STOP other Cursor:** `./scripts/sync-both.sh` before any edit.
+- Mac: `/Users/rand/Projects/lanicenterproject`. SSH: `ssh lanicenter`.
+- Never commit secrets. Never force-push `main`.
