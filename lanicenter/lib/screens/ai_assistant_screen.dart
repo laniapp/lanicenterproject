@@ -535,7 +535,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('ai_assistant_title'),

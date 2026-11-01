@@ -32,7 +32,7 @@ class CartScreen extends ConsumerWidget {
 
     final canPop = Navigator.of(context).canPop();
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('shopping_cart_title'),

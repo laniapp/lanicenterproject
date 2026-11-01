@@ -441,11 +441,15 @@ class _MenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Liquid glass grouped list — circular margins, live blur vs flat white.
+    // Same white card on the Ocean canvas as Settings — not a grey glass pane.
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: LaniImpellerGlassSurface(
-        borderRadius: 26,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: LaniColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: LaniSurfaces.elevationSoft,
+        ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),
           child: Column(
@@ -478,30 +482,27 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return LaniAppleListRow(
       title: title,
       subtitle: subtitle,
       onTap: onTap,
       showSeparator: showDivider,
       leading: SizedBox(
-        width: 32,
-        height: 32,
+        width: 42,
+        height: 42,
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            shape: BoxShape.circle,
-          ),
+          decoration: LaniSurfaces.compactM3(scheme, selected: true),
           child: Center(
-            child: Icon(
-              icon,
-              color: Theme.of(context).colorScheme.onSurface,
-              size: 18,
-            ),
+            child: Icon(icon, color: LaniColors.primary, size: 22),
           ),
         ),
       ),
       trailing: badge == null
-          ? null
+          ? LaniDirectionalIcons.chevronForward(
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            )
           : DecoratedBox(
               decoration: LaniSurfaces.chipM3(
                 Theme.of(context).colorScheme,

@@ -62,9 +62,16 @@ class WishlistScreen extends ConsumerWidget {
     });
 
     return LaniPage(
-      nested: false,
+      nested: true,
       childPad: false,
       title: Text(s.tr('wishlist_title')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
       child: async.when(
         loading: () => Padding(
           padding: const EdgeInsets.all(16),

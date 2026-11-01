@@ -248,16 +248,26 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
     final cols = Responsive.productColumns(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       appBar: async.hasError
-          ? LaniCompactBar.of(context, title: s.tr('supplier_title'))
+          ? LaniCompactBar.of(
+              context,
+              title: s.tr('supplier_title'),
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/');
+                }
+              },
+            )
           : null,
       body: async.when(
         loading: () => CustomScrollView(
           slivers: [
             SliverAppBar(
               pinned: true,
-              backgroundColor: Theme.of(context).colorScheme.surface,
+              backgroundColor: LaniColors.canvasOf(context),
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
@@ -326,7 +336,7 @@ class _SupplierScreenState extends ConsumerState<SupplierScreen> {
             slivers: [
               SliverAppBar(
                 pinned: true,
-                backgroundColor: Theme.of(context).colorScheme.surface,
+                backgroundColor: LaniColors.canvasOf(context),
                 surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 scrolledUnderElevation: 0,
