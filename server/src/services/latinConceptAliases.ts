@@ -257,9 +257,12 @@ export function resolveQueryConcepts(q: string): string[] {
   }
 
   // Fuzzy: unknown Latin typo → nearest Latin surface (edit ≤ 2, length ≥ 5).
+  // Guard with skeleton + first-letter checks so "zamzam" never becomes "hamam"/bathroom.
   if (!out.size && looksLikeLatinRomanization(raw) && compact.length >= 5) {
     let bestConcept = '';
     let bestDist = 3;
+    let bestSurface = '';
+    const qSk = latinSkeleton(raw);
     for (const [surface, concept] of idx) {
       if (surface.startsWith('~') || /[\u0600-\u06FF]/.test(surface)) continue;
       if (surface.length < 5) continue;
@@ -268,9 +271,17 @@ export function resolveQueryConcepts(q: string): string[] {
       if (d < bestDist) {
         bestDist = d;
         bestConcept = concept;
+        bestSurface = surface;
       }
     }
-    if (bestConcept && bestDist <= 2) add(bestConcept);
+    if (bestConcept && bestDist <= 2 && bestSurface) {
+      const sSk = latinSkeleton(bestSurface);
+      const skDist = editDistance(qSk, sSk, 2);
+      const sameStart =
+        compact.charAt(0).toLowerCase() === bestSurface.charAt(0).toLowerCase();
+      // Require close consonant skeleton AND (shared start letter or near-exact).
+      if (skDist <= 1 && (sameStart || bestDist <= 1)) add(bestConcept);
+    }
   }
 
   return [...out];
