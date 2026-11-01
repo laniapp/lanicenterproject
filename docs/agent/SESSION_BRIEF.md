@@ -1,9 +1,7 @@
 # Session brief (rolling)
 
-- **Full match tip:** `2b8bc94` on `main` + all `area/*` (Forgejo `origin` + `github-backup`).
-- **Landed:** storefront text search (LC-SKU / Zamzam fuzzy) + buyer AI Latin brand search (`liteSearchAi` / `productI18n`).
-- **Live API:** `/opt/lanicenter/server` redeployed from `area/server@2b8bc94`; health 200.
-- **KYC:** in-app Bearer media only; `api.*` browser tabs 404.
-- **STOP other Cursor:** `./scripts/sync-both.sh` before any edit.
-- Mac: `/Users/rand/Projects/lanicenterproject`. SSH: `ssh lanicenter`.
-- Never commit secrets. Never force-push `main`.
+- **Full match tip:** `c43faf1` on `main` + all `area/*`.
+- **Fix:** Google Sign-In no longer sticks to soft-deleted buyers (`err_account_disabled`). Cleared stale googleSub on Deleted row; API redeployed.
+- Buyer login: email `rand.bahadinpsn@gmail.com` / phone `9647711095000` (temp password was reset — see chat).
+- STOP: `./scripts/sync-both.sh` before edit. Never force-push main.
+
