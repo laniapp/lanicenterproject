@@ -14,6 +14,7 @@ import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/free_ship_meter.dart';
 import 'package:lanicenter/widgets/home/hero_banners.dart';
+import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/state_views.dart';
@@ -296,8 +297,9 @@ class CartScreen extends ConsumerWidget {
                     16,
                     14,
                     16,
-                    // Shell already reserved the dock; soft breath only.
-                    12 + MediaQuery.paddingOf(context).bottom,
+                    // Shell overlays the dock and zeroes padding — keep
+                    // trust row + checkout fully above the floating bar.
+                    12 + NativeGlassTabBar.contentBottomPadding(context),
                   ),
                   child: Column(
                     children: [
