@@ -25,12 +25,50 @@ async function txtRecords(name: string): Promise<string[]> {
   }
 }
 
+/** example.com, then parent zones, stopping before a single public suffix label. */
+function zoneNames(hostname: string): string[] {
+  const labels = hostname.replace(/\.$/, '').toLowerCase().split('.').filter(Boolean);
+  const names: string[] = [];
+  for (let i = 0; i < labels.length; i++) {
+    const name = labels.slice(i).join('.');
+    if (name.split('.').length < 2) break;
+    names.push(name);
+  }
+  return names;
+}
+
+async function hasCname(name: string): Promise<boolean> {
+  try {
+    const rows = await dns.resolveCname(name);
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function hasOwnMx(name: string): Promise<boolean> {
+  try {
+    const rows = await dns.resolveMx(name);
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function collectDnsEmailFindings(hostname: string): Promise<AuditFinding[]> {
   const findings: AuditFinding[] = [];
   const root = hostname.replace(/^www\./i, '');
+  const zones = zoneNames(root);
 
-  const spf = (await txtRecords(root)).filter((t) => /v=spf1/i.test(t));
-  if (!spf.length) {
+  let spfHit: { name: string; value: string } | null = null;
+  for (const name of zones) {
+    const hit = (await txtRecords(name)).find((t) => /v=spf1/i.test(t));
+    if (hit) {
+      spfHit = { name, value: hit };
+      break;
+    }
+  }
+  if (!spfHit) {
     findings.push({
       id: 'dns-spf-missing',
       severity: 'medium',
@@ -39,18 +77,45 @@ export async function collectDnsEmailFindings(hostname: string): Promise<AuditFi
       detail: `No TXT v=spf1 on ${root}`,
       remediation: 'Add an SPF TXT record to reduce spoofing risk.'
     });
+  } else if (spfHit.name !== root) {
+    const alias = await hasCname(root);
+    const ownMx = alias ? false : await hasOwnMx(root);
+    if (ownMx) {
+      findings.push({
+        id: 'dns-spf-missing',
+        severity: 'medium',
+        category: 'email-dns',
+        title: 'SPF record missing',
+        detail: `No TXT v=spf1 on ${root}, which has MX. Parent ${spfHit.name} SPF does not cover it.`,
+        remediation: 'Publish SPF on this mail host.'
+      });
+    } else {
+      findings.push({
+        id: 'dns-spf-ok',
+        severity: 'info',
+        category: 'email-dns',
+        title: 'SPF present',
+        detail: `${root} is ${alias ? 'a CNAME alias' : 'not a mail host'}; SPF is on ${spfHit.name}: ${spfHit.value.slice(0, 120)}`
+      });
+    }
   } else {
     findings.push({
       id: 'dns-spf-ok',
       severity: 'info',
       category: 'email-dns',
       title: 'SPF present',
-      detail: spf[0].slice(0, 160)
+      detail: spfHit.value.slice(0, 160)
     });
   }
 
-  const dmarc = await txtRecords(`_dmarc.${root}`);
-  const dmarcHit = dmarc.find((t) => /v=DMARC1/i.test(t));
+  let dmarcHit: { name: string; value: string } | null = null;
+  for (const name of zones) {
+    const hit = (await txtRecords(`_dmarc.${name}`)).find((t) => /v=DMARC1/i.test(t));
+    if (hit) {
+      dmarcHit = { name, value: hit };
+      break;
+    }
+  }
   if (!dmarcHit) {
     findings.push({
       id: 'dns-dmarc-missing',
@@ -61,13 +126,14 @@ export async function collectDnsEmailFindings(hostname: string): Promise<AuditFi
       remediation: 'Publish a DMARC policy (at least p=none, then quarantine/reject).'
     });
   } else {
-    const weak = /p\s*=\s*none/i.test(dmarcHit);
+    const weak = /p\s*=\s*none/i.test(dmarcHit.value);
+    const inherited = dmarcHit.name === root ? '' : ` (organizational domain ${dmarcHit.name})`;
     findings.push({
       id: weak ? 'dns-dmarc-none' : 'dns-dmarc-ok',
       severity: weak ? 'low' : 'info',
       category: 'email-dns',
       title: weak ? 'DMARC policy is p=none' : 'DMARC present',
-      detail: dmarcHit.slice(0, 160),
+      detail: `${dmarcHit.value.slice(0, 140)}${inherited}`,
       remediation: weak ? 'Move toward p=quarantine or p=reject once SPF/DKIM are solid.' : undefined
     });
   }
@@ -99,36 +165,55 @@ export async function collectDnsEmailFindings(hostname: string): Promise<AuditFi
     });
   }
 
-  try {
-    const caa = await dns.resolveCaa(root);
-    if (!caa?.length) {
-      findings.push({
-        id: 'dns-caa-missing',
-        severity: 'low',
-        category: 'dns',
-        title: 'CAA record missing',
-        detail: `No CAA for ${root}`,
-        remediation: 'Add CAA to limit which CAs may issue certificates.'
-      });
-    } else {
-      findings.push({
-        id: 'dns-caa-ok',
-        severity: 'info',
-        category: 'dns',
-        title: 'CAA present',
-        detail: caa
-          .slice(0, 4)
-          .map((c: any) => `${c.critical || 0} ${c.issue || c.issuewild || c.iodef || ''}`)
-          .join('; ')
-      });
+  const lookupCaa = async (name: string, resolver?: dns.Resolver) => {
+    try {
+      const caa = resolver ? await resolver.resolveCaa(name) : await dns.resolveCaa(name);
+      return caa?.length ? caa : null;
+    } catch {
+      return null;
     }
-  } catch {
+  };
+  let caaHit: { name: string; caa: any[] } | null = null;
+  for (const name of zones) {
+    const caa = await lookupCaa(name);
+    if (caa) {
+      caaHit = { name, caa };
+      break;
+    }
+  }
+  // systemd-resolved on the homeserver answers CAA with NODATA. Fall back to public DNS.
+  if (!caaHit) {
+    const pub = new dns.Resolver();
+    pub.setServers(['1.1.1.1', '8.8.8.8']);
+    for (const name of zones) {
+      const caa = await lookupCaa(name, pub);
+      if (caa) {
+        caaHit = { name, caa };
+        break;
+      }
+    }
+  }
+  if (!caaHit) {
     findings.push({
       id: 'dns-caa-missing',
       severity: 'low',
       category: 'dns',
       title: 'CAA record missing',
-      detail: `No CAA for ${root}`
+      detail: `No CAA for ${root}`,
+      remediation: 'Add CAA to limit which CAs may issue certificates.'
+    });
+  } else {
+    const inherited = caaHit.name === root ? '' : ` via ${caaHit.name}`;
+    findings.push({
+      id: 'dns-caa-ok',
+      severity: 'info',
+      category: 'dns',
+      title: 'CAA present',
+      detail:
+        caaHit.caa
+          .slice(0, 4)
+          .map((c: any) => `${c.critical || 0} ${c.issue || c.issuewild || c.iodef || ''}`)
+          .join('; ') + inherited
     });
   }
 

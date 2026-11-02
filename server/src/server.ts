@@ -2775,7 +2775,7 @@ const sendSitePage = (file: string, res: express.Response) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://cloudflareinsights.com; connect-src 'self' https://api.lanicenter.com https://static.cloudflareinsights.com https://cloudflareinsights.com",
+      "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://static.cloudflareinsights.com https://cloudflareinsights.com; connect-src 'self' https://api.lanicenter.com https://static.cloudflareinsights.com https://cloudflareinsights.com",
     );
   }
   // Fast HEAD for Play / crawlers — avoid sendFile stalls that look like "page not found".

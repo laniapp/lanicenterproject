@@ -159,6 +159,11 @@ export function canonicalHostRedirect(req: Request, res: Response, next: NextFun
     return next();
   }
 
+  // Vulnerability disclosure file must stay on the host that was requested.
+  if (pathOnly === '/.well-known/security.txt') {
+    return next();
+  }
+
   // Random / unknown subdomain on our zone → customer app root only.
   if (!isLoopbackHost(host) && isUnknownPublicHost(host)) {
     const appHost = listHosts(ENV.HOST_APP)[0] || 'lanicenter.com';
@@ -346,7 +351,7 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
     }
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; script-src 'self' 'unsafe-inline' ${cfInsights}; connect-src 'self' https:`
+      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; script-src 'self' ${cfInsights}; connect-src 'self' https:`
     );
   } else if (role === 'sellers') {
     res.setHeader('X-Lani-Surface', 'sellers');
@@ -361,21 +366,21 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
     }
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; script-src 'self' 'unsafe-inline' ${cfInsights}; connect-src 'self' https: ${cfInsights}; worker-src 'self' blob:; upgrade-insecure-requests`
+      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; script-src 'self' ${cfInsights}; connect-src 'self' https: ${cfInsights}; worker-src 'self' blob:; upgrade-insecure-requests`
     );
   } else if (role === 'docs') {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-Lani-Surface', 'docs');
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' ${cfInsights}; connect-src 'self' https://api.lanicenter.com ${cfInsights}`
+      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' ${cfInsights}; connect-src 'self' https://api.lanicenter.com ${cfInsights}`
     );
   } else if (role === 'download') {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('X-Lani-Surface', 'download');
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' ${cfInsights}; connect-src 'self' https:`
+      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' ${cfInsights}; connect-src 'self' https:`
     );
   } else if (isStoreLanding(role)) {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -393,7 +398,7 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
         "img-src 'self' data: https: blob:",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
-        `script-src 'self' 'unsafe-inline' ${cfInsights} https://accounts.google.com`,
+        `script-src 'self' ${cfInsights} https://accounts.google.com`,
         `connect-src 'self' https://api.lanicenter.com https://accounts.google.com ${cfInsights}`,
       ].join('; ')
     );
@@ -426,12 +431,26 @@ const goDownloadHost = (req: Request, res: Response) => {
  * - docs.*    → seller docs (EN / CKB / AR)
  * - app.* / root/www → HTML store landing + APK download
  */
+const SECURITY_TXT = [
+  'Contact: mailto:contact@lanicenter.com',
+  'Expires: 2027-11-02T00:00:00.000Z',
+  'Preferred-Languages: ckb, ar, en',
+  'Canonical: https://lanicenter.com/.well-known/security.txt',
+  'Policy: https://lanicenter.com/privacy',
+  ''
+].join('\n');
+
 export function hostSurfaceGate(req: Request, res: Response, next: NextFunction) {
   // Let CORS middleware answer OPTIONS; never hide preflight behind 404.
   if (req.method === 'OPTIONS') return next();
 
   const role: HostRole = (req as any).hostRole || resolveHostRole(req.hostname || req.headers.host || '');
   const path = req.path || '/';
+
+  if (path === '/.well-known/security.txt') {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.status(200).type('text/plain; charset=utf-8').send(SECURITY_TXT);
+  }
 
   if (role === 'any') return next();
 
