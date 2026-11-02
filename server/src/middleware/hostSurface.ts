@@ -249,6 +249,28 @@ const hideApiSurface = (res: Response) => {
   return res.status(404).type('text/plain').send('');
 };
 
+/**
+ * Headers that must exist even on early redirects (alias hosts, /ku → /ckb),
+ * which run before helmet.
+ */
+export function earlySecurityHeaders(req: Request, res: Response, next: NextFunction) {
+  res.removeHeader('X-Powered-By');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  const fwdProto = String(req.headers['x-forwarded-proto'] || req.protocol || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (fwdProto === 'https' || req.secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  }
+  next();
+}
+
 /** Apply stricter security headers per surface. */
 export function securityHeadersByHost(req: Request, res: Response, next: NextFunction) {
   const role = resolveHostRole(req.hostname || req.headers.host || '');
@@ -314,6 +336,7 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
   if (role === 'api') {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
     res.setHeader('X-Lani-Surface', 'api');
   } else if (role === 'staff') {
     res.setHeader('X-Frame-Options', 'DENY');

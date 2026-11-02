@@ -82,7 +82,7 @@ import {
   mintSelfUpdateAbsoluteUrl
 } from './modules/installInvites.js';
 import { readOrgSecuritySession, readOrgSessionRawId, readPlatformSession, clearOrgSessionCookie, passwordSessionStamp } from './middleware/sessionCookies.js';
-import { canonicalHostRedirect, hostSurfaceGate, securityHeadersByHost } from './middleware/hostSurface.js';
+import { canonicalHostRedirect, earlySecurityHeaders, hostSurfaceGate, securityHeadersByHost } from './middleware/hostSurface.js';
 import { mobileHostRedirect } from './middleware/mobileHostRedirect.js';
 import { assetLinksForHost } from './config/androidAssetLinks.js';
 import { requireSellerTenant, stripClientTenantOverrides, requirePhoneVerified } from './middleware/sellerTenant.js';
@@ -127,9 +127,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 
 // Cloudflare Tunnel / reverse proxy sends X-Forwarded-For — required for rate-limit.
 app.set('trust proxy', 1);
+app.use(earlySecurityHeaders);
 
 /** Self-hosted ntfy (before helmet/rate-limit so SSE is not mangled). */
 app.use(ntfyHostProxy);
