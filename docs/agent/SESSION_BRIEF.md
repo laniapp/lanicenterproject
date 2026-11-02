@@ -1,4 +1,4 @@
 # Session brief (rolling)
 
-- **area/server:** `cdc30e0` — Mozilla Observatory for lanicenter.com is A+ 135/100. Plain HTTP now redirects to HTTPS on the same host first.
+- **area/server:** `3d76632` — Mozilla Observatory for lanicenter.com is A+ 145/100, 12/12 tests passed. That is the top score Observatory publishes.
 - Pushed to `origin` and `github-backup`. Other areas were not edited.
