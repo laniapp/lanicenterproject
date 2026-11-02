@@ -149,6 +149,19 @@ export function canonicalHostRedirect(req: Request, res: Response, next: NextFun
   const status = redirectStatus(req);
   const proto = requestProto(req);
 
+  // Observatory requires the first hop from HTTP to be HTTPS on this same host.
+  // A later alias redirect (www → apex) may follow. Skip loopback and ACME.
+  const zone = getPublicZone();
+  const onPublicZone = Boolean(zone) && (host === zone || host.endsWith(`.${zone}`));
+  if (
+    proto === 'http' &&
+    onPublicZone &&
+    !isLoopbackHost(host) &&
+    !pathOnly.startsWith('/.well-known/acme-challenge')
+  ) {
+    return res.redirect(status, `https://${host}${pathOnly || '/'}${qs}`);
+  }
+
   // Support desk / portal host (and gateway rewrite) must never bounce to app.*
   if ((req as any).laniSupportGateway || isSupportPublicHost(host) || isSupportPublicHost(rawHost)) {
     return next();
