@@ -24,6 +24,21 @@ export type OtpSendResult = {
   mock: boolean;
 };
 
+export function isProductionEnv(): boolean {
+  const n = String(process.env.NODE_ENV || '').toLowerCase();
+  return n === 'production' || n === 'prod';
+}
+
+/** Login codes never leave the server in production, even if a provider is mocked. */
+export function debugCodeField(
+  code: string | undefined | null,
+  allow = true
+): { debugCode?: string } {
+  const value = String(code || '').trim();
+  if (!allow || !value || isProductionEnv()) return {};
+  return { debugCode: value };
+}
+
 /** Normalize Iraq numbers to E.164-ish digits: 9647XXXXXXXXX */
 export function normalizeIraqPhone(raw: string): string {
   let digits = String(raw || '').replace(/[^\d+]/g, '');
@@ -199,8 +214,13 @@ export async function sendOtpViaOtpiq(
   const otpiqReady = Boolean(token);
 
   if (!otpiqReady && !waReady) {
+    // Production never mocks a login code into logs or the API response.
+    if (isProductionEnv()) {
+      console.error('[OTP] providers are not configured');
+      return { code, delivered: false, providerUsed: null, attempts, mock: false };
+    }
     console.log(
-      `[OTP] No OTPIQ_API_TOKEN / WhatsApp — mock only. Code ${code} → ${phoneNumber} via ${chain[0] || 'telegram'}`
+      `[OTP] No OTPIQ_API_TOKEN / WhatsApp — local mock only → ${phoneNumber} via ${chain[0] || 'telegram'}`
     );
     return { code, delivered: false, providerUsed: chain[0] || 'telegram', attempts, mock: true };
   }

@@ -1320,6 +1320,19 @@ app.get('/api/health', apiLimiter, (req, res) => {
   });
 });
 
+const AUDIT_SECRET_KEY = /password|passwd|otp|pin|secret|token|authorization|debugcode|apikey|api_key|cookie/i;
+
+/** Drop credentials and one-time codes before an audit row is stored. */
+function redactAuditBody(body: unknown): Record<string, unknown> | undefined {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
+    if (key === 'image' || AUDIT_SECRET_KEY.test(key)) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
 // Setup Audit Logging Middleware
 const requestLogger = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   // Skip audit writes on reads — each create is a remote Neon round-trip.
@@ -1344,7 +1357,7 @@ const requestLogger = async (req: express.Request, res: express.Response, next: 
               metadata: {
                 statusCode: res.statusCode,
                 query: req.query,
-                body: req.method === 'POST' ? { ...req.body, image: undefined, password: undefined } : undefined,
+                body: req.method === 'POST' ? redactAuditBody(req.body) : undefined,
                 ...geoToMetadata(geo)
               },
               ipAddress: geo.ip || ip
@@ -1399,7 +1412,8 @@ const devBypassAuth = async (req: express.Request, res: express.Response, next: 
     (req as any).user = await resolveDevUserContext();
     next();
   } catch (err: any) {
-    res.status(500).json({ error: err?.message || 'Failed to resolve dev auth context' });
+    const detail = process.env.NODE_ENV === 'production' ? 'Authorization failed' : (err?.message || 'Failed to resolve dev auth context');
+    res.status(500).json({ error: detail });
   }
 };
 
@@ -1564,7 +1578,8 @@ const adminAuthorize = (allowedRoles: string[]) => {
 
       return devBypassAuth(req, res, () => finishSellerAuth(req, res, next, allowedRoles));
     } catch (err: any) {
-      return res.status(500).json({ error: err?.message || 'Authorization failed' });
+      const detail = process.env.NODE_ENV === 'production' ? 'Authorization failed' : (err?.message || 'Authorization failed');
+      return res.status(500).json({ error: detail });
     }
   };
 };

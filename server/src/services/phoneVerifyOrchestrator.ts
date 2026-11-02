@@ -11,6 +11,7 @@ import {
   normalizeIraqPhone,
   storePhoneOtp,
   normalizeUserOtpProvider,
+  debugCodeField,
   type OtpProvider
 } from './otpService.js';
 import { assertDailyAbuse } from './dailyAbuseService.js';
@@ -128,7 +129,7 @@ export async function startPhoneVerification(opts: {
     mock: send.mock,
     provider: send.providerUsed,
     attempts: send.attempts,
-    ...(send.mock ? { debugCode: code } : {})
+    ...debugCodeField(code, Boolean(send.mock))
   };
 }
 
