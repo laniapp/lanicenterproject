@@ -363,6 +363,20 @@ const siteStatic = express.static(sitePublicDir, {
   maxAge: '1h',
   setHeaders: releaseStaticHeaders
 });
+const LANDING_CSS = `body.lani-landing{font-family:system-ui,sans-serif;padding:2.5rem;max-width:36rem;margin:auto;line-height:1.5;color:#0f172a;background:#f3f6fb}
+.lani-landing h1{letter-spacing:-.03em}
+.lani-landing .lead{color:#64748b}
+.lani-landing .actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.lani-landing .btn{display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700}
+.lani-landing .btn-primary{background:#2563eb;color:#fff;border-color:#2563eb}
+`;
+
+/** Homepage stylesheet. public/site is not in git, so this route is the source of truth. */
+app.get('/store-assets/css/landing.css', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.type('text/css; charset=utf-8').send(LANDING_CSS);
+});
+
 /** Customer store CSS/JS — available on app + local hosts without colliding with seller /css */
 app.use(
   '/store-assets',
@@ -507,14 +521,14 @@ app.get('/', (req, res) => {
     // Missing landing asset — still serve a usable store page.
     return res.type('html').send(
       `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Lani Center</title></head>
-<body style="font-family:system-ui;padding:2.5rem;max-width:36rem;margin:auto;line-height:1.5;color:#0f172a;background:#f3f6fb">
-<h1 style="letter-spacing:-.03em">Lani Center</h1>
-<p style="color:#64748b">Shop the marketplace. Get the buyer app from Google Play or open it via deeplink.</p>
-<p style="display:flex;flex-wrap:wrap;gap:.6rem">
-<a href="https://play.google.com/store/apps/details?id=com.lanicenter.app" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-weight:700">Google Play</a>
-<a href="lanicenter://app" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700">Open in app</a>
-<a href="/join" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700">Join testers</a>
+<title>Lani Center</title><link rel="stylesheet" href="/store-assets/css/landing.css"/></head>
+<body class="lani-landing">
+<h1>Lani Center</h1>
+<p class="lead">Shop the marketplace. Get the buyer app from Google Play or open it via deeplink.</p>
+<p class="actions">
+<a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.lanicenter.app">Google Play</a>
+<a class="btn" href="lanicenter://app">Open in app</a>
+<a class="btn" href="/join">Join testers</a>
 </p>
 </body></html>`
     );

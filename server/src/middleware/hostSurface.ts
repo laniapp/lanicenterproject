@@ -401,7 +401,7 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
     res.setHeader(
       'Content-Security-Policy',
       [
-        "default-src 'self'",
+        "default-src 'none'",
         "base-uri 'self'",
         `form-action ${paymentFormAction}`,
         "frame-ancestors 'self'",
@@ -409,10 +409,13 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
         `child-src ${paymentFrameSrc}`,
         "object-src 'none'",
         "img-src 'self' data: https: blob:",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "style-src 'self' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
         `script-src 'self' ${cfInsights} https://accounts.google.com`,
         `connect-src 'self' https://api.lanicenter.com https://accounts.google.com ${cfInsights}`,
+        "media-src 'self' blob: https:",
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
       ].join('; ')
     );
   }
