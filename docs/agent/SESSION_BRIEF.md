@@ -1,4 +1,5 @@
 # Session brief (rolling)
 
-- Master pro plan is `docs/agent/MASTER_PRO_PLAN.md`. `docs/agent/MASTER_PLAN.md` points at it. It covers the whole monorepo from the TikTok set: Cooked Dev 43, Yates 188, Tunde 260, Riley Brown 248, Daily Dev Drops 22. The two recovered clips stay in `tmp_audio/recovered/` and do not change the rules.
-- The September growth draft `docs/LANI_CENTER_MASTER_PLAN.md` loses when it disagrees with the pro plan. Ocean buttons and stored IQD were not changed.
+- Public shop now follows `docs/agent/MASTER_PRO_PLAN.md` section 4 in the server: homepage says what Lani Center sells, one app button, IQD in the first HTML, `/shop`, `/privacy`, `/terms`, and `/delete-account` return real pages, and `/robots.txt` plus `/sitemap.xml` allow those URLs while naming training crawlers.
+- Buyer signup and checkout still do not link the terms page. That is `lanicenter/**` and was left untouched. Design and support were left untouched. Ocean buttons and stored IQD were not changed.
+- Live `https://lanicenter.com` keeps the old pages until the Linux API process loads this SHA.

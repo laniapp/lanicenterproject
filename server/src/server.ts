@@ -113,6 +113,7 @@ import {
   maxAppVersion,
   compareAppVersions,
   downloadPublicOrigin,
+  buyerPublicOrigin,
   joinPublicDownload
 } from './utils/publishedAppVersion.js';
 import {
@@ -377,6 +378,50 @@ app.get('/store-assets/css/landing.css', (_req, res) => {
   res.type('text/css; charset=utf-8').send(LANDING_CSS);
 });
 
+const TRAINING_CRAWLERS = [
+  'Amazonbot',
+  'Applebot-Extended',
+  'Bytespider',
+  'CCBot',
+  'ClaudeBot',
+  'Claude-Web',
+  'anthropic-ai',
+  'Diffbot',
+  'Google-Extended',
+  'Google-CloudVertexBot',
+  'GPTBot',
+  'omgili',
+  'cohere-ai',
+  'MistralAI-Training',
+  'meta-externalagent',
+  'PetalBot',
+  'KimiBot'
+];
+
+/** Shop, privacy, and terms stay allowed. Training crawlers are named and blocked. */
+const storeRobotsTxt = (origin: string) => {
+  const blocks = TRAINING_CRAWLERS.map((name) => `User-agent: ${name}\nDisallow: /\n`).join('\n');
+  return `User-agent: *\nAllow: /\n\n# Training crawlers. Search can still read the shop, privacy, and terms.\n${blocks}\nSitemap: ${origin}/sitemap.xml\n`;
+};
+
+const storeSitemapXml = (origin: string) => {
+  const locs = ['/', '/shop', '/privacy', '/terms', '/delete-account']
+    .map((path) => `  <url><loc>${origin}${path}</loc></url>`)
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`;
+};
+
+app.get(['/robots.txt', '/sitemap.xml'], (req, res, next) => {
+  const role = (req as any).hostRole;
+  if (role && role !== 'app' && role !== 'any') return next();
+  const origin = buyerPublicOrigin() || 'https://lanicenter.com';
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  if (req.path === '/sitemap.xml') {
+    return res.type('application/xml; charset=utf-8').send(storeSitemapXml(origin));
+  }
+  return res.type('text/plain; charset=utf-8').send(storeRobotsTxt(origin));
+});
+
 /** Customer store CSS/JS — available on app + local hosts without colliding with seller /css */
 app.use(
   '/store-assets',
@@ -519,17 +564,25 @@ app.get('/', (req, res) => {
     const siteIndex = renderSiteIndex();
     if (siteIndex !== null) return res.type('html').send(siteIndex);
     // Missing landing asset — still serve a usable store page.
+    const origin = buyerPublicOrigin() || 'https://lanicenter.com';
+    res.setHeader('Content-Language', 'en');
+    res.setHeader('X-Layout-Direction', 'ltr');
+    res.setHeader('Cache-Control', 'public, max-age=300');
     return res.type('html').send(
-      `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Lani Center</title><link rel="stylesheet" href="/store-assets/css/landing.css"/></head>
+      `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Lani Center</title>
+<meta name="description" content="Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. Prices are in IQD."/>
+<link rel="canonical" href="${origin}/"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Lani Center"/>
+<meta property="og:description" content="Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers."/>
+<meta property="og:url" content="${origin}/"/>
+<link rel="stylesheet" href="/store-assets/css/landing.css"/></head>
 <body class="lani-landing">
 <h1>Lani Center</h1>
-<p class="lead">Shop the marketplace. Get the buyer app from Google Play or open it via deeplink.</p>
-<p class="actions">
-<a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.lanicenter.app">Google Play</a>
-<a class="btn" href="lanicenter://app">Open in app</a>
-<a class="btn" href="/join">Join testers</a>
-</p>
+<p class="lead">Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. Prices are in IQD.</p>
+<p class="actions"><a class="btn btn-primary" href="${PLAY_APPS.buyer.storeUrl}">Get the buyer app</a></p>
+<p class="lead"><a href="/shop">Shop</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a></p>
 </body></html>`
     );
   }
@@ -2780,9 +2833,12 @@ const sendSitePage = (file: string, res: express.Response) => {
   // Privacy / legal pages must pass Play Console URL crawlers (and similar bots).
   // Play has soft-rejected /privacy as "page not found" when framed checks fail under
   // SAMEORIGIN / COOP same-origin even though GET returns 200 with valid HTML.
-  if (file === 'privacy.html' || file === 'terms.html' || file === 'delete-account.html') {
+  if (file === 'shop.html' || file === 'privacy.html' || file === 'terms.html' || file === 'delete-account.html') {
     res.setHeader('Content-Language', 'en');
     res.setHeader('X-Layout-Direction', 'ltr');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+  }
+  if (file === 'privacy.html' || file === 'terms.html' || file === 'delete-account.html') {
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.removeHeader('X-Frame-Options');
     res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
