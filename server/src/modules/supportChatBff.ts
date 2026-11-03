@@ -72,7 +72,8 @@ async function cw(
   const res = await fetch(url, {
     method: opts.method || 'GET',
     headers,
-    body
+    body,
+    signal: AbortSignal.timeout(8000)
   });
   const text = await res.text();
   let json: any = null;
@@ -87,9 +88,15 @@ async function cw(
 /** POST /api/support/chat/session — bootstrap widget auth + optional identify. */
 export async function chatSession(req: Request, res: Response) {
   try {
-    const boot = await cw('/api/v1/widget/config', { method: 'POST', body: {} });
-    if (boot.status >= 400) {
-      return res.status(boot.status).json(boot.json || { error: 'config_failed' });
+    let boot = await cw('/api/v1/widget/config', { method: 'POST', body: {} });
+    if (boot.status >= 400 || !boot.json?.website_channel_config?.auth_token) {
+      boot = await cw('/api/v1/widget/config', { method: 'POST', body: {} });
+    }
+    if (boot.status >= 400 || !boot.json?.website_channel_config?.auth_token) {
+      return res.status(503).json({
+        error: 'support_unavailable',
+        message: 'Live support is temporarily unavailable'
+      });
     }
     const authToken = boot.json?.website_channel_config?.auth_token as string;
     const buyerId = String(req.body?.buyerId || '').trim();
@@ -98,8 +105,9 @@ export async function chatSession(req: Request, res: Response) {
     const email = String(req.body?.email || '').trim();
     const attrs = customAttrs(req.body);
 
+    // Naming the contact must not block or fail the chat session.
     if (authToken && (buyerId || name || phone || attrs)) {
-      await cw('/api/v1/widget/contact/set_user', {
+      void cw('/api/v1/widget/contact/set_user', {
         method: 'PATCH',
         authToken,
         body: {
@@ -109,7 +117,7 @@ export async function chatSession(req: Request, res: Response) {
           email: email || undefined,
           custom_attributes: attrs
         }
-      });
+      }).catch(() => undefined);
     }
 
     const contact = boot.json?.contact || {};
@@ -236,9 +244,11 @@ export async function chatToggleTyping(req: Request, res: Response) {
       authToken,
       body: { typing_status: on ? 'on' : 'off' }
     });
+    // No conversation yet is normal. Do not surface that as a failed chat.
+    if (out.status === 404) return res.json({ status: 'ok' });
     res.status(out.status).json(out.json || { status: 'ok' });
   } catch {
-    res.status(503).json({ error: 'support_unavailable' });
+    res.json({ status: 'ok' });
   }
 }
 
