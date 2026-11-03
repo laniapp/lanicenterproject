@@ -20,6 +20,10 @@
 # Local path discovery (machine-specific)
 paths.env
 
+# Local caption scrapes. Do not commit other people's audio.
+tmp_audio/
+tmp_research/
+
 # Env / secrets — never commit
 .env
 .env.*
