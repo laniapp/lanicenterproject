@@ -935,5 +935,7 @@
   "phone_send_code": "إرسال رمز التأكيد",
   "phone_verify_submit": "تأكيد الهاتف",
   "phone_otp_hint": "أدخل الرمز من تيليغرام (أو واتساب كبديل)",
-  "err_phone_verify_required": "أكد رقم هاتفك قبل المتابعة."
+  "err_phone_verify_required": "أكد رقم هاتفك قبل المتابعة.",
+  "stock_cap_notice": "المتوفر {n} فقط.",
+  "err_otp_delivery_failed": "تعذر إرسال الرمز. أعد المحاولة بعد قليل."
 }

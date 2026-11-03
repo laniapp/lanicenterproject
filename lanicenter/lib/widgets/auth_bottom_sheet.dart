@@ -178,7 +178,17 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   void _alertError(String? msg) {
     final m = (msg ?? '').trim();
     if (m.isEmpty) return;
-    showLaniErrorToast(context, m);
+    dismissAllLaniToasts();
+    setState(() => _loginError = m);
+    final closeLabel = ref.read(stringsProvider).tr('ok');
+    showLaniToast(
+      context,
+      title: m,
+      variant: FToastVariant.destructive,
+      duration: const Duration(seconds: 4),
+      actionLabel: closeLabel == 'ok' ? 'OK' : closeLabel,
+      onAction: () {},
+    );
   }
 
   void _selectTab(int idx) {
