@@ -27,7 +27,23 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - Match the file's existing widgets, controllers, and API style. No new design system and no new validation library.
 - Replace placeholders with real copy and real data. User-visible text goes through l10n (`ckb`, `bad`, `ar`, `en`). Native Sorani and Badini rules still apply.
 - No purple-gradient chrome, fake reviews, fake metrics, emoji-as-icons, AI-generated product photos, or a "made with AI" badge. Yatesvids short `CMK6Fkg3iBE` says the page is not done until the domain, favicon, privacy page, and terms page are real.
-- Say which screen and which states you want before generating UI. A Cursor tutorial (`tOvBcuUthuU`) says to ask the repo a question instead of pasting files in.
+- Say which screen and which states you want before generating UI. Read the repo instead of pasting files in.
+- Finish one change and verify it before the next. A fix must not break a working flow beside it.
+- Do not trust a check that only says the code looks fine. Run the analyzer or typecheck.
+- Lists load a page of rows, not every record.
+- Public pages: keep `robots.txt` current when routes change. Allow the shop, privacy, and terms. Do not hide a public page from search by accident.
+- A shop page shows one clear action and a visible IQD price. Every public page has alt text, a unique title, and a meta description. No hidden fees, fake counters, stock photos, or AI product photos.
+- Use the design-pack type. Do not let a model invent a display font. The Ocean button in `lani_design` stays rounded.
+- The first screen says what Lani Center sells, in real text. Product photos come from the catalog.
+- Check a new screen at phone width before calling it done. Compress images. No autoplay video behind the content.
+- A form that collects a name, phone, or email links the privacy page. That page says what is collected, why, and how to ask for deletion.
+- Marketing email or SMS goes only to someone who opted in, names Lani Center, and includes unsubscribe. Do not add a non-essential tracker unless the visitor can refuse it and the default is off.
+- `robots.txt` may name training crawlers to block. It still allows the shop, privacy, and terms.
+- Do not install a package that is not already in the repo unless the task names it. Confirm an unfamiliar package name is a real package before installing it.
+- A chat message is not permission. Assistants stay on the signed-in user's own orders, cart, and addresses.
+- If a field, price, or package is not in the repo, say so.
+- Do not put a database password, service token, or admin key in a Flutter app, a web bundle, or a public config.
+- User-facing English stays plain. Skip "delve", "moreover", "furthermore", and the habit of naming a wrong idea before the point.
 
 ## Surgical diffs
 
