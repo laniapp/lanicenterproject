@@ -33,6 +33,8 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - Lists load a page of rows, not every record.
 - Public pages: keep `robots.txt` current when routes change. Allow the shop, privacy, and terms. Do not hide a public page from search by accident.
 - A shop page shows one clear action and a visible IQD price. Every public page has alt text, a unique title, and a meta description. No hidden fees, fake counters, stock photos, or AI product photos.
+- A public page has one h1, a canonical link, Open Graph tags, and a `lang` attribute. The title is the page's real name. There is a contact path. An unknown URL uses the real not-found page.
+- Finished copy has no template leftovers. User-facing English has no em dash, no "Of course", "Certainly", "Great question", "I hope this helps", and no canned "in conclusion".
 - Use the design-pack type. Do not let a model invent a display font. The Ocean button in `lani_design` stays rounded.
 - The first screen says what Lani Center sells, in real text. Product photos come from the catalog.
 - Check a new screen at phone width before calling it done. Compress images. No autoplay video behind the content.
@@ -53,6 +55,7 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 ## Surgical diffs
 
 - Change the lines the task needs. Do not rewrite a file to reformat it.
+- Write the working code in the file that already owns that behavior. Add a new abstraction only when a second real caller needs it.
 - Read the symbol you will edit. Do not paste the whole app into context to save a search.
 - One area branch and its paths only. Read `docs/AREA_WORKERS.md` before editing.
 - For a wide change, write the short plan first, then edit. Do not let a second agent invent a parallel architecture.

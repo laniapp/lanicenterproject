@@ -1,5 +1,4 @@
 # Session brief (rolling)
 
-- Cooked Dev's full TikTok list is in the Cursor rules. A bug stays open until the same action is repeated. "Fix it" needs a screen, the broken behavior, and a stop point. Tests, user rows, and `.env` stay. A test checkout is not a sale.
-- Yates TikTok video pages still return HTTP 403 with the same browser cookies that work for other accounts. McKay Wrigley's TikTok profile still hides its account id. His YouTube channel is long tutorials, not short rules.
-- Audio deleted.
+- Looked at the creator channels in the browser and at their public pages. Yates's detector checks and Tunde's "write it first" rule are in the Cursor rules. Cooked Dev's grid matches the clips already captured. McKay Wrigley's TikTok account is gone. Riley Brown's feed is agent-tool demos.
+- Ocean buttons and stored IQD were not changed.
