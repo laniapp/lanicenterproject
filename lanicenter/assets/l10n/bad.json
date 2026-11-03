@@ -32,7 +32,7 @@
   "ai_assistant_unavailable": "یاریدەدەرێ زیرەک نوکە بەردەست نینە. گەڕیان یان پشتگیرییا مرۆڤی تاقی بکەڤە.",
   "ai_assistant_welcome": "سلاڤ — دشێم یارمەتیا تە بدەم بەرهەم ببیبی، COD/checkout ڕوون بکەمەوە، یان داخوازیێن تە ببینیت. چیت پێدڤیە؟",
   "ai_mode": "زیرەک",
-  "ai_search_failed": "گەڕیان نوكە بەردەست نینە. هیڤی دکەم ژنوو هەول بدەڤە.",
+  "ai_search_failed": "گەڕیان نوکە بەردەست نینە. دووبارە هەول بدە.",
   "all": "هەمی",
   "app_name": "Lani Center",
   "apply_filters": "جێبەجێکرنی فلتەرەکان",
@@ -97,7 +97,7 @@
   "settings_delete_type_hint": "بۆ دڵنیابوونێ بنڤیسە DELETE",
   "settings_delete_type_mismatch": "دڤێت DELETE بنڤیسی.",
   "deletion_pending_title": "ژێبرنا هەژمارێ",
-  "deletion_pending_body": "ژێبرنا ڤێ هەژمارێ هاتیە داخوازکرن. دڤێی ژێبرن هەلوەشینی و بچى ژوورێ، یان دەرڤە بمینی؟",
+  "deletion_pending_body": "ژێبرنا ڤێ هەژمارێ هاتیە داخوازکرن. دڤێی ژێبرن هەلوەشینی و بچی ژوورێ، یان دەرڤە بمینی؟",
   "deletion_cancel_login": "هەلوەشاندن و چوونا ژوورێ",
   "deletion_stay_out": "دەرڤە بمینە",
   "image_search_camera": "کامێرا",
@@ -746,7 +746,7 @@
   "supplier_apply_form_title": "داخوازی بەشداریکردنی فرۆشیار",
   "supplier_apply_message": "وردەکاری زیاتر (ئارەزوومەند)",
   "supplier_apply_phone": "ژمارەی مۆبایل",
-  "supplier_apply_sent": "داخوازی بە سەرکەوتوویی نێردرا. تیمەکەمان بەم زووانە پەیوەندیت پێوە دکەت.",
+  "supplier_apply_sent": "داخوازییا تە گەهشت. ب زووترین دەم تیمێ مە پەیوەندیێ ب تە دکەت.",
   "supplier_apply_submit": "هنارتنی داخوازی",
   "supplier_apply_type": "جۆری کار",
   "supplier_apply_type_hint": "کۆفرۆشیت یان تاکفرۆشی؟",
@@ -935,5 +935,7 @@
   "phone_send_code": "هنارتنا کۆدێ پشتڕاستکرنێ",
   "phone_verify_submit": "پشتڕاستکرنا مۆبایلێ",
   "phone_otp_hint": "کۆدێ هاتیی ژ تێلێگرام (یان واتساپ) بنڤیسە",
-  "err_phone_verify_required": "پێش بەردەوامبوونێ مۆبایل پشتڕاست بکە."
+  "err_phone_verify_required": "پێش بەردەوامبوونێ مۆبایل پشتڕاست بکە.",
+  "stock_cap_notice": "تەنها {n} دانە لبەردەستە.",
+  "err_otp_delivery_failed": "کۆد نەهاتە ناردن. پشتی کەمەکێ دووبارە هەول بدە."
 }

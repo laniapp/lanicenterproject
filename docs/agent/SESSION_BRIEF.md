@@ -1,4 +1,6 @@
 # Session brief (rolling)
 
-- Play "What's new" for Lani Center 1.0.136 now talks to shoppers: shop, cart, and account, in English, Kurdish, or Arabic. The words "buyer app" are gone from that release note. The same line is in the buyer app `whats_new_body` strings.
-- Branch `area/buyer`. OTP, the extra product sheet that caps quantity at 24, the Kurdish grammar pass, and Play device compatibility are still open.
+- Buyer product page adds the chosen color, model, and quantity itself. It no longer opens a second sheet. If the warehouse only has 24, the same page says so.
+- Phone sign-in tries Telegram, then WhatsApp, then SMS when OTPIQ is configured. The error toast can be closed and the message stays on the form.
+- Play device filters no longer let a library mark camera, NFC, or Bluetooth as required. Kurdish success and stock lines were corrected.
+- A new Play build is still required before Pixel and Honor see the app changes. The SMS fallback is a server change.

@@ -746,7 +746,7 @@
   "supplier_apply_form_title": "داواکاری بەشداریکردنی فرۆشیار",
   "supplier_apply_message": "وردەکاری زیاتر (ئارەزوومەندانە)",
   "supplier_apply_phone": "ژمارەی مۆبایل",
-  "supplier_apply_sent": "داواکاری بە سەرکەوتوویی نێردرا. تیمەکەمان بەم زووانە پەیوەندیت پێوە دەکات.",
+  "supplier_apply_sent": "داواکارییەکەت گەیشت. بەم زووانە تیمەکەمان پەیوەندیت پێوە دەکات.",
   "supplier_apply_submit": "ناردنی داواکاری",
   "supplier_apply_type": "جۆری کار",
   "supplier_apply_type_hint": "کۆفرۆشیت یان تاکفرۆشی؟",
@@ -935,5 +935,7 @@
   "phone_send_code": "ناردنی کۆدی پشتڕاستکردنەوە",
   "phone_verify_submit": "پشتڕاستکردنی مۆبایل",
   "phone_otp_hint": "کۆدەکە بنووسە کە لە تێلێگرام (یان واتساپ) دێت",
-  "err_phone_verify_required": "پێش بەردەوامبوون مۆبایلەکەت پشتڕاست بکەوە."
+  "err_phone_verify_required": "پێش بەردەوامبوون مۆبایلەکەت پشتڕاست بکەوە.",
+  "stock_cap_notice": "تەنها {n} دانە لە کۆگادا بەردەستە.",
+  "err_otp_delivery_failed": "کۆدەکە نەنێردرا. کەمێکی تر دووبارە هەوڵبدەرەوە."
 }

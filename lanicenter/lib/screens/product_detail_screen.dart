@@ -29,7 +29,6 @@ import 'package:lanicenter/widgets/product_variant_picker.dart';
 import 'package:lanicenter/widgets/source_store_badge.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/state_views.dart';
-import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 
 part 'product_detail_widgets.dart';
 
@@ -89,13 +88,40 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     super.dispose();
   }
 
-  Future<void> _openVariations(Product product, {bool startOrder = false}) {
-    return showVariationsQuantitySheet(
-      context,
-      product: product,
-      previewVariantId: _previewVariantId ?? product.findVariant()?.id,
-      startOrder: startOrder,
-    );
+  Future<void> _addSelected(Product product, ProductVariant? variant) async {
+    final s = ref.read(stringsProvider);
+    final cap = _buyMax(product, variant);
+    if (!product.isAvailable || cap <= 0) {
+      if (!mounted) return;
+      showLaniErrorToast(context, s.tr('err_out_of_stock'));
+      return;
+    }
+    final qty = _previewQty.clamp(1, cap);
+    HapticFeedback.mediumImpact();
+    try {
+      await ref.read(cartProvider.notifier).add(
+            product,
+            qty: qty,
+            variantId: variant?.id,
+          );
+      if (!mounted) return;
+      final lang = ref.read(localeProvider);
+      showLaniToast(
+        context,
+        title: s.tr('added_to_cart', {'name': product.localizedName(lang)}),
+        description: s.tr('open_cart'),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));
+    }
+  }
+
+  int _buyMax(Product product, ProductVariant? variant) {
+    if (!product.tracksInventory) return kMaxBuyQuantity;
+    final avail = variant?.availableStock ?? product.stockTotal;
+    if (avail <= 0) return 0;
+    return avail.clamp(1, kMaxBuyQuantity);
   }
 
   void _selectVariant(ProductVariant v) {
@@ -527,21 +553,75 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                   ),
                                 ],
                                 const SizedBox(height: 18),
-                                if (s.valueOrNull != null)
+                                if (s.valueOrNull != null) ...[
                                   _fadeSlide(
                                     index: 3,
                                     child: MoqPriceBlock(
                                       product: view,
                                       quantity: _previewQty,
                                       s: s.valueOrNull!,
-                                      onTierTap: (minQty) => setState(
-                                        () => _previewQty = minQty.clamp(
-                                          1,
-                                          kMaxBuyQuantity,
+                                      onTierTap: (minQty) {
+                                        final cap = _buyMax(product, variant);
+                                        final next = cap <= 0
+                                            ? 1
+                                            : minQty.clamp(1, cap);
+                                        setState(() => _previewQty = next);
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _fadeSlide(
+                                    index: 3,
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            s.tr('quantity'),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                        ),
+                                        LaniQuantityStepper(
+                                          quantity: _previewQty.clamp(
+                                            1,
+                                            _buyMax(product, variant) <= 0
+                                                ? 1
+                                                : _buyMax(product, variant),
+                                          ),
+                                          min: 1,
+                                          max: _buyMax(product, variant) <= 0
+                                              ? 1
+                                              : _buyMax(product, variant),
+                                          enabled: canBuy,
+                                          onChanged: (next) => setState(
+                                            () => _previewQty = next,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (product.tracksInventory &&
+                                      _buyMax(product, variant) > 0 &&
+                                      _buyMax(product, variant) <
+                                          kMaxBuyQuantity)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        s.tr('stock_cap_notice', {
+                                          'n': '${_buyMax(product, variant)}',
+                                        }),
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
                                         ),
                                       ),
                                     ),
-                                  ),
+                                ],
                                 _fadeSlide(
                                   index: 3,
                                   child: _ProductFeatureRow(product: product),
@@ -657,53 +737,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                             selectedId: variant?.id,
                                             onSelect: _selectVariant,
                                           ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _fadeSlide(
-                                    index: 6,
-                                    child: LaniSpringTap(
-                                      enabled: canBuy,
-                                      onTap: () {
-                                        HapticFeedback.selectionClick();
-                                        _openVariations(product);
-                                      },
-                                      child: DecoratedBox(
-                                        decoration: LaniSurfaces.panel()
-                                            .copyWith(
-                                              color: LaniSurfaces.fillOf(
-                                                context,
-                                              ),
-                                            ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 12,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  '${s.tr('variations_count', {'n': '${product.variants.length}'})} — ${s.tr('choose_models_cta')}',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
-                                              ),
-                                              LaniDirectionalIcons.chevronForward(
-                                                color: canBuy
-                                                    ? Theme.of(
-                                                        context,
-                                                      ).colorScheme.primary
-                                                    : Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurfaceVariant,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
                                   ),
                                 ],
                                 const SizedBox(height: 22),
@@ -850,17 +883,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                   single: true,
                   addLabel: s.tr('add_to_cart'),
                   buyLabel: s.tr('add_to_cart'),
-                  singleLabel: multiSku
-                      ? s.tr('select_variations')
-                      : s.tr('add_to_cart'),
+                  singleLabel: s.tr('add_to_cart'),
                   onAdd: () async {},
                   onBuy: () async {},
-                  onSingle: () async {
-                    HapticFeedback.mediumImpact();
-                    // Always open qty/variation sheet (Alibaba-style) so
-                    // single-SKU still gets soft sheet chrome + stepper.
-                    await _openVariations(product);
-                  },
+                  onSingle: () => _addSelected(product, variant),
                 ),
               ),
             ],

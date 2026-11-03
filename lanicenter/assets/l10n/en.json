@@ -935,5 +935,7 @@
   "phone_send_code": "Send verification code",
   "phone_verify_submit": "Confirm phone",
   "phone_otp_hint": "Enter the code from Telegram (or WhatsApp fallback)",
-  "err_phone_verify_required": "Verify your phone number before continuing."
+  "err_phone_verify_required": "Verify your phone number before continuing.",
+  "stock_cap_notice": "Only {n} are in stock.",
+  "err_otp_delivery_failed": "The code could not be sent. Try again in a moment."
 }
