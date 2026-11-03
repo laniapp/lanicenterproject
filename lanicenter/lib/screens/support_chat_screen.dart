@@ -48,11 +48,15 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
   String _lastDraft = '';
   int? _csatPromptId;
   bool _csatSubmitted = false;
+  String? _buyerId;
+  String? _buyerPhone;
+  String? _buyerName;
 
   @override
   void initState() {
     super.initState();
     _svc = SupportChatService(ref.read(apiClientProvider));
+    _rememberBuyer();
     unawaited(_boot());
   }
 
@@ -74,10 +78,17 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     super.dispose();
   }
 
-  String get _draftKey {
+  void _rememberBuyer() {
     final buyer = ref.read(authProvider).buyer;
-    if (buyer != null && buyer.id.isNotEmpty) return buyer.id;
-    final phone = buyer?.phone?.trim() ?? '';
+    _buyerId = buyer?.id;
+    _buyerPhone = buyer?.phone;
+    _buyerName = buyer?.name;
+  }
+
+  String get _draftKey {
+    final id = _buyerId?.trim() ?? '';
+    if (id.isNotEmpty) return id;
+    final phone = _buyerPhone?.trim() ?? '';
     if (phone.length >= 8) return phone;
     return 'guest-${_session?.contactId ?? 'x'}';
   }
@@ -120,15 +131,30 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       _conversationStatus = null;
     });
     try {
+      _rememberBuyer();
       final buyer = ref.read(authProvider).buyer;
-      final session = await _svc!.openSession(
-        buyerId: buyer?.id,
-        name: buyer?.name,
-        phone: buyer?.phone,
-        email: buyer?.email,
-        orderId: widget.orderId,
-        source: widget.source ?? 'lanicenter_app',
-      );
+      SupportChatSession? session;
+      Object? lastError;
+      for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+          session = await _svc!.openSession(
+            buyerId: buyer?.id,
+            name: buyer?.name,
+            phone: buyer?.phone,
+            email: buyer?.email,
+            orderId: widget.orderId,
+            source: widget.source ?? 'lanicenter_app',
+          );
+          lastError = null;
+          break;
+        } catch (e) {
+          lastError = e;
+          if (attempt < 2) {
+            await Future.delayed(Duration(milliseconds: 400 * (attempt + 1)));
+          }
+        }
+      }
+      if (session == null) throw lastError ?? StateError('support');
       _session = session;
       await _refreshMessages();
       _connectCable(session);
@@ -227,7 +253,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
 
   void _scheduleRecover() {
     _recover?.cancel();
-    _recover = Timer(const Duration(seconds: 12), () {
+    _recover = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
       if (_session == null) unawaited(_boot());
     });
@@ -293,14 +319,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       final strings = ref.read(stringsProvider);
       final unavailable = _isUnavailableError(e);
       if (unavailable && _pollFailStreak >= 2 && !_cableLive) {
-        _poll?.cancel();
-        _cable?.dispose();
-        setState(() {
-          _session = null;
-          _linkHealthy = false;
-          _error = strings.tr('support_live_chat_unavailable');
-        });
-        _scheduleRecover();
+        setState(() => _linkHealthy = false);
         return;
       }
       setState(() {
@@ -337,26 +356,24 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
   Future<void> _pushDraft(String text) async {
     if (text == _lastDraft) return;
     _lastDraft = text;
-    final buyer = ref.read(authProvider).buyer;
     await _svc?.postLiveDraft(
       key: _draftKey,
       text: text,
-      buyerId: buyer?.id,
-      phone: buyer?.phone,
-      displayName: buyer?.name,
+      buyerId: _buyerId,
+      phone: _buyerPhone,
+      displayName: _buyerName,
       contactId: _session?.contactId?.toString(),
     );
   }
 
   Future<void> _clearDraft() async {
     _lastDraft = '';
-    final buyer = ref.read(authProvider).buyer;
     await _svc?.postLiveDraft(
       key: _draftKey,
       text: '',
-      buyerId: buyer?.id,
-      phone: buyer?.phone,
-      displayName: buyer?.name,
+      buyerId: _buyerId,
+      phone: _buyerPhone,
+      displayName: _buyerName,
       contactId: _session?.contactId?.toString(),
     );
   }
