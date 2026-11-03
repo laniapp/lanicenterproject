@@ -1,0 +1,32 @@
+---
+description: Express and Prisma rules for orders, payments, and tenant safety
+globs: ["server/**/*.ts", "server/**/*.prisma", "server/prisma/**", "server/pos-api/**"]
+alwaysApply: false
+---
+
+# Backend API
+
+This rule covers all of `server/`: the Express API, Prisma schema, and the Nest POS service in `server/pos-api/`. Tenant root is `Seller.id`. Money rules live in `db-conventions`. Auth rules live in `03-security-and-auth`.
+
+The same IQD ledger, `sellerId` checks, and transaction rule apply in both services. Do not keep a second money path in `server/pos-api`.
+
+## Writes
+
+- Validate body and query before a write. Reject unknown or malformed fields. This API does not use Zod; do not add it for one route. Use the existing parser or schema check in that module.
+- Orders, stock changes, wallet rows, and settlements that touch more than one table run inside `prisma.$transaction`.
+- Scope every mutation by `sellerId` and the caller's role. No query that trusts an id from the client alone.
+
+## Secrets and errors
+
+- Secrets come from `ENV` / `process.env`. Never commit tokens, and never log OTP codes, passwords, or authorization headers.
+- Return the module's existing error shape (`error`, `errorKey`). Do not leak Prisma or stack text on a production 500.
+
+```ts
+// Bad
+await prisma.order.create({ data: req.body });
+
+// Good
+const sellerId = requireSellerId(req);
+const input = parseCreateOrder(req.body);
+await prisma.$transaction((tx) => createOrder(tx, sellerId, input));
+```

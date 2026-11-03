@@ -1,4 +1,4 @@
 # Session brief (rolling)
 
-- **main:** `842bea2` — merged `area/server`. Mozilla Observatory for lanicenter.com is A+ 145/100.
-- Every `area/*` branch was fast-forwarded to that same commit and pushed to Forgejo and `github-backup`.
+- **area/server:** Cursor rules now cover the whole monorepo: buyer, supplier, admin, POS, shared packages, `server/`, and `server/pos-api/`.
+- Merge this branch to `main` and fast-forward the other area branches on Forgejo and `github-backup`.

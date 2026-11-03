@@ -42,3 +42,13 @@ go.sum
 *.zip
 *.tar
 *.gz
+
+.git/
+*.mp4
+*.mov
+*.webm
+*.apk
+*.aab
+*.ipa
+*.jks
+lanicenter/store-screenshots/
