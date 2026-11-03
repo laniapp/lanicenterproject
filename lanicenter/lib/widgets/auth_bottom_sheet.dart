@@ -82,10 +82,6 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
   bool _loginPhoneMode = false;
   bool _loginOtpSent = false;
   bool _mfaStep = false;
-
-  /// OTPIQ: Telegram preferred, WhatsApp fallback (server-side).
-  String _verifyChannel = 'telegram';
-  String _loginChannel = 'telegram';
   String? _loginError;
   String? _registerError;
   int _tabIndex = 0; // 0 = sign in, 1 = sign up.
@@ -259,7 +255,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     HapticFeedback.selectionClick();
     final ok = await ref
         .read(authProvider.notifier)
-        .sendPhoneLoginOtp(phone: phoneDigits, provider: _loginChannel);
+        .sendPhoneLoginOtp(phone: phoneDigits, provider: 'whatsapp');
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -501,7 +497,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
     try {
       final res = await ref
           .read(authServiceProvider)
-          .sendRegisterOtp(phoneDigits, provider: _verifyChannel);
+          .sendRegisterOtp(phoneDigits, provider: 'whatsapp');
       if (!mounted) return;
       setState(() => _otpSent = true);
       final mockCode = kDebugMode ? res['debugCode']?.toString() : null;
@@ -722,24 +718,7 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
             enabled: !_loginOtpSent,
             label: s.tr('phone_required'),
           ),
-          if (!_loginOtpSent) ...[
-            const SizedBox(height: 10),
-            Text(
-              s.tr('otp_channel_label'),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _OtpChannelChips(
-              selected: _loginChannel,
-              enabled: !_busy,
-              onSelect: (id) => setState(() => _loginChannel = id),
-              s: s,
-            ),
-          ] else ...[
+          if (_loginOtpSent) ...[
             const SizedBox(height: 10),
             LaniTextField(
               controller: _otp,
@@ -923,25 +902,6 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
                                 context,
                               ).colorScheme.onSurfaceVariant,
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            s.tr('otp_channel_label'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          _OtpChannelChips(
-                            selected: _verifyChannel,
-                            enabled: !_busy,
-                            onSelect: (id) =>
-                                setState(() => _verifyChannel = id),
-                            s: s,
                           ),
                         ],
                         const SizedBox(height: 10),
@@ -1153,101 +1113,6 @@ class _GoogleGMark extends StatelessWidget {
         FLucideIcons.logIn,
         size: size,
         color: Theme.of(context).colorScheme.primary,
-      ),
-    );
-  }
-}
-
-class _OtpChannelChips extends StatelessWidget {
-  const _OtpChannelChips({
-    required this.selected,
-    required this.enabled,
-    required this.onSelect,
-    required this.s,
-  });
-
-  final String selected;
-  final bool enabled;
-  final ValueChanged<String> onSelect;
-  final AsyncValue<AppStrings> s;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: LaniSelectChip(
-            label: s.tr('otp_channel_telegram'),
-            selected: selected == 'telegram',
-            expand: true,
-            compact: true,
-            enabled: enabled,
-            leading: const _BrandMark(brand: _AuthBrand.telegram, size: 20),
-            onTap: () => onSelect('telegram'),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: LaniSelectChip(
-            label: s.tr('otp_channel_whatsapp'),
-            selected: selected == 'whatsapp',
-            expand: true,
-            compact: true,
-            enabled: enabled,
-            leading: const _BrandMark(brand: _AuthBrand.whatsapp, size: 20),
-            onTap: () => onSelect('whatsapp'),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: LaniSelectChip(
-            label: s.tr('otp_channel_sms'),
-            selected: selected == 'sms',
-            expand: true,
-            compact: true,
-            enabled: enabled,
-            onTap: () => onSelect('sms'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-enum _AuthBrand { telegram, whatsapp }
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark({required this.brand, this.size = 22});
-
-  final _AuthBrand brand;
-  final double size;
-
-  String get _asset => switch (brand) {
-    _AuthBrand.telegram => 'assets/icons/otp-telegram.png',
-    _AuthBrand.whatsapp => 'assets/icons/otp-whatsapp.png',
-  };
-
-  Color get _fallbackColor => switch (brand) {
-    _AuthBrand.telegram => const Color(0xFF229ED9),
-    _AuthBrand.whatsapp => const Color(0xFF25D366),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
-    return Image.asset(
-      _asset,
-      width: size,
-      height: size,
-      cacheWidth: px,
-      cacheHeight: px,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-      errorBuilder: (_, _, _) => Icon(
-        FLucideIcons.messageCircle,
-        size: size * 0.9,
-        color: _fallbackColor,
       ),
     );
   }
