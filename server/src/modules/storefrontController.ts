@@ -2742,12 +2742,6 @@ export class StorefrontController {
               errorKey: 'err_out_of_stock'
             });
           }
-          if (quantity > available) {
-            return res.status(400).json({
-              error: 'Not enough stock for this item.',
-              errorKey: 'err_insufficient_stock'
-            });
-          }
         }
       }
 
@@ -2951,17 +2945,6 @@ export class StorefrontController {
             error: `Insufficient stock for ${p.nameCkb || p.nameEn}.`,
             errorKey: 'err_insufficient_stock'
           });
-        }
-        if (productTracksInventory(p)) {
-          const avail =
-            Math.max(0, Number(variant.stock || 0) || 0) -
-            Math.max(0, Number(variant.stockReserved || 0) || 0);
-          if (avail < qty) {
-            return res.status(400).json({
-              error: `Insufficient stock for ${p.nameCkb || p.nameEn}.`,
-              errorKey: 'err_insufficient_stock'
-            });
-          }
         }
 
         const ownerSettings = await loadWalletSettingsMap(ownerId);
