@@ -55,7 +55,7 @@ export async function sendOtpViaWhatsApp(
     .toLowerCase() || 'url';
 
   if (!token || !phoneNumberId) {
-    console.log(`[OTP] WhatsApp Cloud API not configured — mock. Code ${code} → ${phone}`);
+    console.log('[OTP] WhatsApp Cloud API not configured');
     return { ok: false, mock: true, error: 'WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID missing' };
   }
 

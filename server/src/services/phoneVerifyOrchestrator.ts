@@ -106,7 +106,9 @@ export async function startPhoneVerification(opts: {
   });
 
   const preferred = normalizeUserOtpProvider(rawChannel) as OtpProvider | null;
-  const allowSms = appAllowsSms(app);
+  // Buyer and supplier prefer Telegram or WhatsApp, then SMS when OTPIQ is set.
+  const allowSms =
+      appAllowsSms(app) || Boolean(String(process.env.OTPIQ_API_TOKEN || '').trim());
   const code = createOtpCode();
   await storePhoneOtp(phone, code);
   const send = await sendOtpViaOtpiq(phone, code, {

@@ -104,6 +104,8 @@ export function buildOtpDeliveryChain(
     push('telegram');
     push('whatsapp');
   }
+  // SMS is the last resort when Telegram and WhatsApp do not deliver.
+  if (allowSms) push('sms');
 
   // Env override for default (no preferred): OTPIQ_PROVIDER_CHAIN historically listed
   // telegram,whatsapp — strip whatsapp from OTPIQ meaning; keep as delivery order.
