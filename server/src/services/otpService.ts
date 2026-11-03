@@ -24,6 +24,7 @@ export type OtpSendResult = {
   mock: boolean;
 };
 
+/** True when NODE_ENV is production or prod. Login codes must not leave the server in that mode. */
 export function isProductionEnv(): boolean {
   const n = String(process.env.NODE_ENV || '').toLowerCase();
   return n === 'production' || n === 'prod';

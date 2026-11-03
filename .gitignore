@@ -5,6 +5,7 @@
 .vscode/
 .cursor/*
 !.cursor/README.md
+!.cursor/MODEL_ROUTING.md
 !.cursor/rules/
 !.cursor/rules/**
 !.cursor/agents/
