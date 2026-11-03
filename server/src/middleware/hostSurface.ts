@@ -271,12 +271,34 @@ const hideApiSurface = (res: Response) => {
  * Headers that must exist even on early redirects (alias hosts, /ku → /ckb),
  * which run before helmet.
  */
+const PERMISSIONS_POLICY = [
+  'camera=()',
+  'microphone=()',
+  'geolocation=()',
+  'payment=()',
+  'usb=()',
+  'bluetooth=()',
+  'hid=()',
+  'serial=()',
+  'accelerometer=()',
+  'gyroscope=()',
+  'magnetometer=()',
+  'display-capture=()',
+  'browsing-topics=()',
+  'interest-cohort=()',
+].join(', ');
+
+/** Catalog media is served from our hosts. Payment frames stay on their own list. */
+const MEDIA_SRC = "'self' data: blob: https://api.lanicenter.com https://lanicenter.com https://www.lanicenter.com https://m.lanicenter.com";
+
+const LOCKED_CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; script-src 'none'; style-src 'none'; img-src 'none'; connect-src 'none'";
+
 export function earlySecurityHeaders(req: Request, res: Response, next: NextFunction) {
   res.removeHeader('X-Powered-By');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   const fwdProto = String(req.headers['x-forwarded-proto'] || req.protocol || '')
@@ -297,7 +319,7 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', PERMISSIONS_POLICY);
   res.setHeader('X-DNS-Prefetch-Control', 'off');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
@@ -354,33 +376,21 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
   if (role === 'api') {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     res.setHeader('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
     res.setHeader('X-Lani-Surface', 'api');
   } else if (role === 'staff') {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('X-Lani-Surface', 'staff');
-    if (isApiPath) {
-      res.setHeader('Cache-Control', 'no-store');
-    }
-    res.setHeader(
-      'Content-Security-Policy',
-      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; script-src 'self' ${cfInsights}; connect-src 'self' https:`
-    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    res.setHeader('Content-Security-Policy', LOCKED_CSP);
   } else if (role === 'sellers') {
     res.setHeader('X-Lani-Surface', 'sellers');
-    // Panel pages may frame same-origin; API responses must not be framed / cached.
-    if (isApiPath) {
-      res.setHeader('X-Frame-Options', 'DENY');
-      res.setHeader('Cache-Control', 'no-store');
-    } else {
-      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-      res.setHeader('Cache-Control', 'no-store');
-    }
-    res.setHeader(
-      'Content-Security-Policy',
-      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; script-src 'self' ${cfInsights}; connect-src 'self' https: ${cfInsights}; worker-src 'self' blob:; upgrade-insecure-requests`
-    );
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+    res.setHeader('Content-Security-Policy', LOCKED_CSP);
   } else if (role === 'docs') {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-Lani-Surface', 'docs');
@@ -390,10 +400,11 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
     );
   } else if (role === 'download') {
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     res.setHeader('X-Lani-Surface', 'download');
     res.setHeader(
       'Content-Security-Policy',
-      `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' ${cfInsights}; connect-src 'self' https:`
+      "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'none'; connect-src 'self'"
     );
   } else if (isStoreLanding(role)) {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -408,12 +419,12 @@ export function securityHeadersByHost(req: Request, res: Response, next: NextFun
         `frame-src ${paymentFrameSrc}`,
         `child-src ${paymentFrameSrc}`,
         "object-src 'none'",
-        "img-src 'self' data: https: blob:",
+        `img-src ${MEDIA_SRC}`,
         "style-src 'self' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
         `script-src 'self' ${cfInsights} https://accounts.google.com`,
         `connect-src 'self' https://api.lanicenter.com https://accounts.google.com ${cfInsights}`,
-        "media-src 'self' blob: https:",
+        `media-src ${MEDIA_SRC}`,
         "worker-src 'self' blob:",
         "manifest-src 'self'",
       ].join('; ')
@@ -714,6 +725,7 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       path === '/favicon.png' ||
       path === '/favicon.ico' ||
       path === '/logo.png' ||
+      path === '/store-assets/css/landing.css' ||
       (req.method === 'GET' && path === '/api/health');
     if (!ok) return goNotFound(res);
     return next();

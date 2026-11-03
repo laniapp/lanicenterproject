@@ -46,7 +46,7 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - Review the work as if someone else delivered it. Finding nothing wrong is an acceptable answer. Do not invent a problem to look thorough.
 - When a prompt has both instructions and examples, keep the examples separate so they are not followed as instructions.
 - When the task changes, start a fresh chat. Paste the error, not the whole log. Keep an always-on rule short, because it is sent on every turn.
-- Do not copy an image, a song, a logo, or code this repo is not licensed to use. Do not show a publication logo the publication did not earn.
+- Do not copy an image, a song, a logo, or code this repo is not licensed to use. Product photos come from the seller's own files. Do not use a Google Images download, a stock photo, or an unlicensed song. Do not show an "as seen in" logo unless that publication wrote about Lani Center. Do not invent reviews. Do not paste GPL or AGPL source into Lani files. A permissive library used as a dependency is not pasted source. Do not copy another brand's logo.
 - Do not add session replay that records keystrokes. A recurring charge shows the renewal next to the pay action.
 - Use the design-pack type. Do not let a model invent a display font. The Ocean button in `lani_design` stays rounded.
 - The first screen says what Lani Center sells, in real text. Product photos come from the catalog.

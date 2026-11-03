@@ -9,17 +9,14 @@ import { invalidateSearchIndex } from '../src/services/searchIndex.js';
 
 const dry = process.argv.includes('--dry');
 
-/** Working Unsplash fallbacks when a URL 404s (verified live). */
-const FALLBACK_BY_HINT: Array<{ re: RegExp; url: string }> = [
-  { re: /prayer|mat|سجاد|بەرماڵ/i, url: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=800&q=80' },
-  { re: /water|zamzam|زەمزەم/i, url: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=800&q=80' },
-  { re: /belt|حزام/i, url: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=800&q=80' },
-  { re: /rose|ورد/i, url: 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=800&q=80' },
-  { re: /tray|cup|سینی|فنجان/i, url: 'https://images.unsplash.com/photo-1513885535751-8b9238bd345a?w=800&q=80' },
-  { re: /quran|قورئان/i, url: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?w=800&q=80' },
-];
-const DEFAULT_FALLBACK =
-  'https://images.unsplash.com/photo-1609619385002-f40f1df9b7eb?w=800&q=80';
+/** Stock sites are not a product photo. Never copy them into /uploads. */
+function isStockHost(url: string): boolean {
+  try {
+    return /(?:^|\.)(?:unsplash\.com|pexels\.com|pixabay\.com|shutterstock\.com)$/i.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
 
 async function fetchImage(url: string): Promise<Buffer | null> {
   try {
@@ -36,14 +33,6 @@ async function fetchImage(url: string): Promise<Buffer | null> {
   } catch {
     return null;
   }
-}
-
-function pickFallback(category: string, name: string): string {
-  const blob = `${category} ${name}`;
-  for (const f of FALLBACK_BY_HINT) {
-    if (f.re.test(blob)) return f.url;
-  }
-  return DEFAULT_FALLBACK;
 }
 
 async function main() {
@@ -82,13 +71,12 @@ async function main() {
     const hash = createHash('sha1').update(url).digest('hex').slice(0, 10);
     const stem = `rehost-${hash}`;
 
-    let buf = await fetchImage(url);
-    let source = url;
-    if (!buf) {
-      source = pickFallback(sample.category || '', sample.nameCkb || sample.nameEn || '');
-      console.warn('dead → fallback', url.slice(0, 70), '→', source.slice(0, 70));
-      buf = await fetchImage(source);
+    if (isStockHost(url)) {
+      console.warn('skip stock photo', url.slice(0, 80));
+      fail += 1;
+      continue;
     }
+    const buf = await fetchImage(url);
     if (!buf) {
       console.error('FAIL', url.slice(0, 80));
       fail += 1;
