@@ -1,6 +1,6 @@
 // File: lib/core/constants/app_info.dart
 /// Keep in sync with pubspec `version:` (name+build).
 class AppInfo {
-  static const version = '1.0.138+1789711402';
+  static const version = '1.0.139+1789711403';
   static const packageId = 'com.lanicenter.app';
 }

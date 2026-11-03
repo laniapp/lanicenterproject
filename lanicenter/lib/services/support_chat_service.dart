@@ -155,14 +155,8 @@ class SupportChatService {
   final ApiClient _client;
   late final Dio _supportDio;
 
-  /// Support BFF is served on support.* (same Node as desk), not always on API_BASE.
+  /// Chat HTTP goes to the store API. The support host is only the live cable.
   static String supportBaseUrl() {
-    try {
-      final fromEnv = (dotenv.env['SUPPORT_CHAT_BASE'] ?? '').trim();
-      if (fromEnv.isNotEmpty) {
-        return fromEnv.replaceAll(RegExp(r'/$'), '');
-      }
-    } catch (_) {}
     return ApiConstants.baseUrl.replaceAll(RegExp(r'/$'), '');
   }
 
