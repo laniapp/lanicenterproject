@@ -26,6 +26,8 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - Ship the requested behavior. No speculative layers, fake demo rows, hallucinated packages, or `// TODO` left in the diff.
 - Match the file's existing widgets, controllers, and API style. No new design system and no new validation library.
 - Replace placeholders with real copy and real data. User-visible text goes through l10n (`ckb`, `bad`, `ar`, `en`). Native Sorani and Badini rules still apply.
+- No purple-gradient chrome, fake reviews, fake metrics, emoji-as-icons, AI-generated product photos, or a "made with AI" badge. Yatesvids short `CMK6Fkg3iBE` says the page is not done until the domain, favicon, privacy page, and terms page are real.
+- Say which screen and which states you want before generating UI. A Cursor tutorial (`tOvBcuUthuU`) says to ask the repo a question instead of pasting files in.
 
 ## Surgical diffs
 
