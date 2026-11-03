@@ -27,7 +27,7 @@ Shared chrome comes from `packages/lani_design`. See `forui-ocean-design`. A pac
 - A list requests one page. Do not build a widget that loads every row.
 - Check the screen at a phone width. No horizontal overflow. Important words are real text, not pixels inside an image.
 - The logo returns home. A destructive action asks before it runs. A form shows an error and a success state.
-- A button that submits shows a loading state and stays large enough to tap.
+- A button that submits shows a loading state and stays large enough to tap. Text does not overflow. Check portrait and landscape. No custom cursor.
 - Product images have alt text. No autoplay video behind the content.
 
 ## Copy and money
