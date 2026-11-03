@@ -40,7 +40,10 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - Signup and checkout link the terms page. A non-essential tracker stays off until the visitor accepts, and it does not run before that.
 - The next step after the main action is obvious in ordinary language.
 - Finished copy has no template leftovers. User-facing English has no em dash, no "Of course", "Certainly", "Great question", "I hope this helps", no canned "in conclusion", and no "in today's fast-paced world", "let's break it down", or "key takeaway".
-- If a fact is not in the repo, say it is unknown. Do not fill the gap with a guess.
+- If a fact is not in the repo, say it is unknown. Do not fill the gap with a guess. Name the file when you claim the code does something.
+- When the task changes, start a fresh chat. Paste the error, not the whole log. Keep an always-on rule short, because it is sent on every turn.
+- Do not copy an image, a song, a logo, or code this repo is not licensed to use. Do not show a publication logo the publication did not earn.
+- Do not add session replay that records keystrokes. A recurring charge shows the renewal next to the pay action.
 - Use the design-pack type. Do not let a model invent a display font. The Ocean button in `lani_design` stays rounded.
 - The first screen says what Lani Center sells, in real text. Product photos come from the catalog.
 - Check a new screen at phone width before calling it done. Compress images. No autoplay video behind the content.
