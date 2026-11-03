@@ -1,7 +1,7 @@
 name: lanicenter
 description: Lani Center customer storefront — connected to the Node.js storefront API
 publish_to: 'none'
-version: 1.0.136+1789711400
+version: 1.0.137+1789711401
 
 environment:
   sdk: ^3.12.0

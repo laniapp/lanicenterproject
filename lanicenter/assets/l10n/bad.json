@@ -432,6 +432,7 @@
   "otp_channel_sms": "SMS",
   "otp_channel_telegram": "Telegram",
   "otp_channel_whatsapp": "WhatsApp",
+  "otp_channel_sms": "کورتەنامە",
   "otp_code": "کۆدی پشتڕاستکرن",
   "otp_daily_limit_device": "بۆ هەر ئامێر / ڕۆژ",
   "otp_daily_limit_ip": "بۆ هەر IP / ڕۆژ",

@@ -432,6 +432,7 @@
   "otp_channel_sms": "SMS",
   "otp_channel_telegram": "Telegram",
   "otp_channel_whatsapp": "WhatsApp",
+  "otp_channel_sms": "رسالة نصية",
   "otp_code": "رمز التحقق",
   "otp_daily_limit_device": "لكل جهاز / يوم",
   "otp_daily_limit_ip": "لكل IP / يوم",

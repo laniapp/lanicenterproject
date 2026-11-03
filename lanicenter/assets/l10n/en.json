@@ -432,6 +432,7 @@
   "otp_channel_sms": "SMS",
   "otp_channel_telegram": "Telegram",
   "otp_channel_whatsapp": "WhatsApp",
+  "otp_channel_sms": "SMS",
   "otp_code": "Verification code",
   "otp_daily_limit_device": "Per device / day",
   "otp_daily_limit_ip": "Per IP / day",

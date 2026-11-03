@@ -138,8 +138,8 @@ class CartScreen extends ConsumerWidget {
                         } else {
                           final stockCap = line.variant?.availableStock ??
                               (p.inStock ? p.stockTotal : 0);
-                          maxQty = stockCap > 0
-                              ? stockCap.clamp(1, kMaxBuyQuantity)
+                          maxQty = (p.isAvailable && stockCap > 0)
+                              ? kMaxBuyQuantity
                               : 0;
                         }
                         return LaniFadeRise(
