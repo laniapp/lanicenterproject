@@ -375,15 +375,15 @@ const createAndStoreOtp = async (
   const phone = normalizeIraqPhone(phoneNumber);
   const verificationCode = createOtpCode();
   await storePhoneOtp(phone, verificationCode);
-  console.log(`[OTP] Code queued for ${phone}`);
+  console.log('[OTP] Code queued');
 
   const result = await sendOtpViaOtpiq(phone, verificationCode, {
-    preferredProvider: normalizeUserOtpProvider(provider) || 'telegram',
+    preferredProvider: normalizeUserOtpProvider(provider) || 'whatsapp',
     requesterIp,
     allowSms
   });
   if (!result.delivered && !result.mock) {
-    console.warn('[OTP] Delivery unfinished — code kept for console/dev verify.', result.attempts);
+    console.warn('[OTP] Delivery unfinished');
   }
   return verificationCode;
 };
@@ -528,7 +528,7 @@ export class AuthController {
       const app = String(req.body?.app || req.headers['x-lani-app'] || 'seller-web');
       const started = await startPhoneVerification({
         phoneRaw: phone,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language || (req as any).language,
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
@@ -574,7 +574,7 @@ export class AuthController {
 
       const started = await startPhoneVerification({
         phoneRaw: phoneNumber,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language || (req as any).language || req.headers['accept-language'],
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
@@ -603,7 +603,7 @@ export class AuthController {
   /** Legacy VerifySpeed complete — permanently disabled (OTPIQ codes only). */
   static async completePhoneVerify(_req: Request, res: Response) {
     return res.status(410).json({
-      error: 'VerifySpeed is disabled. Enter the OTPIQ code from Telegram or WhatsApp.',
+      error: 'VerifySpeed is disabled. Enter the code from WhatsApp or the text message.',
       errorKey: 'err_verifyspeed_disabled'
     });
   }
@@ -1654,7 +1654,7 @@ export class AuthController {
 
       const started = await startPhoneVerification({
         phoneRaw: normalized || phoneNumber,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language || (req as any).language,
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,

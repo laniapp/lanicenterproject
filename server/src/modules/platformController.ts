@@ -344,7 +344,7 @@ export class PlatformController {
     res.json({ status: 'ok' });
   }
 
-  /** Platform phone sign-in start — Telegram/SMS via OTPIQ; WhatsApp via Meta. */
+  /** Platform phone sign-in start. OTPIQ WhatsApp, then SMS. */
   static async sendLoginOtp(req: Request, res: Response) {
     try {
       const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();
@@ -375,7 +375,7 @@ export class PlatformController {
       }
       const started = await startPhoneVerification({
         phoneRaw: phone,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language,
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
@@ -555,7 +555,7 @@ export class PlatformController {
       const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();
       const started = await startPhoneVerification({
         phoneRaw,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language,
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,

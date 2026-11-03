@@ -1,16 +1,9 @@
 /**
- * Phone OTP delivery:
- * - WhatsApp → Meta Cloud API (never OTPIQ)
- * - Telegram / SMS → OTPIQ
- *
- * Buyer/supplier: messengers only (`telegram`, `whatsapp`).
- * Admin / seller-web may also use `sms`.
- *
- * OTPIQ API key: process.env.OTPIQ_API_TOKEN only — never hardcode secrets.
- * WhatsApp: WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID (+ template env).
+ * Phone OTP delivery through OTPIQ only.
+ * One request, provider `whatsapp-sms`: WhatsApp first, SMS if WhatsApp cannot deliver.
+ * API key: process.env.OTPIQ_API_TOKEN. Never hardcode it.
  */
 import crypto from 'crypto';
-import { sendOtpViaWhatsApp, isWhatsAppOtpConfigured } from './whatsappOtpService.js';
 
 const OTPIQ_URL = 'https://api.otpiq.com/api/sms';
 
@@ -72,60 +65,37 @@ export function buildTrilingualOtpMessage(code: string, brand = 'Lani Center'): 
   ].join('\n');
 }
 
-/** Map client channel → provider. */
+/** Map a client channel to WhatsApp. SMS stays SMS. Old Telegram choices use WhatsApp. */
 export function normalizeUserOtpProvider(raw: unknown): OtpProvider | null {
   const p = String(raw || '').trim().toLowerCase();
-  if (p === 'telegram' || p === 'telegram-message') return 'telegram';
-  if (p === 'whatsapp' || p === 'whatsapp-message') return 'whatsapp';
+  if (
+    p === '' ||
+    p === 'auto' ||
+    p === 'whatsapp' ||
+    p === 'whatsapp-message' ||
+    p === 'telegram' ||
+    p === 'telegram-message'
+  ) {
+    return 'whatsapp';
+  }
   if (p === 'sms') return 'sms';
-  if (p === '' || p === 'auto') return 'telegram';
   return null;
 }
 
-/**
- * Delivery order for the user-facing channel.
- * WhatsApp is Meta; Telegram/SMS are OTPIQ — never OTPIQ whatsapp.
- */
+/** WhatsApp, then SMS. Telegram choices are treated as WhatsApp. */
 export function buildOtpDeliveryChain(
-  preferred: OtpProvider | null,
-  opts?: { allowSms?: boolean }
+  _preferred?: OtpProvider | null,
+  _opts?: { allowSms?: boolean }
 ): OtpProvider[] {
-  const allowSms = opts?.allowSms === true;
-  const first = preferred || 'telegram';
-  const chain: OtpProvider[] = [];
-  const push = (p: OtpProvider) => {
-    if (p === 'sms' && !allowSms) return;
-    if (!chain.includes(p)) chain.push(p);
-  };
-  push(first);
-  if (first === 'telegram') push('whatsapp');
-  else if (first === 'whatsapp') push('telegram');
-  else if (first === 'sms') {
-    push('telegram');
-    push('whatsapp');
-  }
-  // SMS is the last resort when Telegram and WhatsApp do not deliver.
-  if (allowSms) push('sms');
-
-  // Env override for default (no preferred): OTPIQ_PROVIDER_CHAIN historically listed
-  // telegram,whatsapp — strip whatsapp from OTPIQ meaning; keep as delivery order.
-  const envChain = String(process.env.OTPIQ_PROVIDER_CHAIN || process.env.OTP_PROVIDER_CHAIN || '')
-    .split(/[,|]+/)
-    .map((s) => normalizeUserOtpProvider(s.trim()))
-    .filter((p): p is OtpProvider => !!p);
-  if (envChain.length && !preferred) {
-    return envChain.filter((p) => allowSms || p !== 'sms');
-  }
-  return chain.length ? chain : (['telegram', 'whatsapp'] as OtpProvider[]);
+  return ['whatsapp', 'sms'];
 }
 
-/** @deprecated use buildOtpDeliveryChain — kept for any external imports. */
+/** @deprecated use buildOtpDeliveryChain. */
 export function buildOtpiqProviderChain(
-  preferred: OtpProvider | null,
+  preferred?: OtpProvider | null,
   opts?: { allowSms?: boolean }
 ): OtpProvider[] {
-  // OTPIQ itself must never receive whatsapp — return OTPIQ-only subset of delivery chain
-  return buildOtpDeliveryChain(preferred, opts).filter((p) => p !== 'whatsapp');
+  return buildOtpDeliveryChain(preferred, opts);
 }
 
 async function postOtpiq(
@@ -177,10 +147,7 @@ const isPublicRequesterIp = (ip: string) => {
   return true;
 };
 
-/**
- * Deliver phone OTP. Export name kept for callers.
- * WhatsApp → Meta Cloud API; Telegram/SMS → OTPIQ (no OTPIQ WhatsApp).
- */
+/** Deliver a phone code. OTPIQ tries WhatsApp, then SMS. */
 export async function sendOtpViaOtpiq(
   phoneRaw: string,
   code: string,
@@ -193,137 +160,60 @@ export async function sendOtpViaOtpiq(
 
   const phoneNumber = normalizeIraqPhone(phoneRaw);
   const token = String(process.env.OTPIQ_API_TOKEN || '').trim();
-  const preferred = normalizeUserOtpProvider(opts.preferredProvider);
-  const allowSms = opts.allowSms === true;
-  if (preferred === 'sms' && !allowSms) {
-    return {
-      code,
-      delivered: false,
-      providerUsed: null,
-      attempts: [{ provider: 'sms', ok: false, error: 'SMS OTP is not allowed for this app' }],
-      mock: false
-    };
-  }
-
-  const chain = buildOtpDeliveryChain(preferred, { allowSms });
+  const provider = 'whatsapp-sms';
   const attempts: OtpSendResult['attempts'] = [];
   const requesterIp = isPublicRequesterIp(String(opts.requesterIp || '').trim())
     ? String(opts.requesterIp).trim()
     : '';
 
-  const brand = String(process.env.OTP_BRAND_NAME || 'Lani Center');
-  const senderId = String(process.env.OTPIQ_SENDER_ID || '').trim();
-  const waReady = isWhatsAppOtpConfigured();
-  const otpiqReady = Boolean(token);
-
-  if (!otpiqReady && !waReady) {
-    // Production never mocks a login code into logs or the API response.
+  if (!token) {
     if (isProductionEnv()) {
-      console.error('[OTP] providers are not configured');
+      console.error('[OTP] OTPIQ_API_TOKEN is not set');
       return { code, delivered: false, providerUsed: null, attempts, mock: false };
     }
-    console.log(
-      `[OTP] No OTPIQ_API_TOKEN / WhatsApp — local mock only → ${phoneNumber} via ${chain[0] || 'telegram'}`
-    );
-    return { code, delivered: false, providerUsed: chain[0] || 'telegram', attempts, mock: true };
+    console.log('[OTP] No OTPIQ_API_TOKEN — local mock only');
+    return { code, delivered: false, providerUsed: provider, attempts, mock: true };
   }
 
-  for (const provider of chain) {
-    if (provider === 'whatsapp') {
-      try {
-        const wa = await sendOtpViaWhatsApp(phoneNumber, code);
-        attempts.push({
-          provider: 'whatsapp',
-          ok: wa.ok,
-          error: wa.ok ? undefined : wa.error
-        });
-        if (wa.ok) {
-          return {
-            code,
-            delivered: true,
-            providerUsed: 'whatsapp',
-            attempts,
-            mock: false
-          };
-        }
-        if (wa.mock) {
-          console.warn(`[OTP] whatsapp skipped (not configured): ${wa.error}`);
-        } else {
-          console.warn(`[OTP] whatsapp failed: ${wa.error}`);
-        }
-      } catch (err: any) {
-        attempts.push({
-          provider: 'whatsapp',
-          ok: false,
-          error: err?.message || 'network error'
-        });
-        console.warn(`[OTP] whatsapp threw:`, err?.message || err);
-      }
-      continue;
-    }
+  const body: Record<string, unknown> = {
+    phoneNumber,
+    provider,
+    smsType: 'verification',
+    verificationCode: code
+  };
+  if (requesterIp) body.antiFraud = { requesterIp };
 
-    // telegram | sms via OTPIQ only — never whatsapp
-    if (!otpiqReady) {
-      attempts.push({
-        provider,
-        ok: false,
-        error: 'OTPIQ_API_TOKEN missing'
-      });
-      continue;
+  try {
+    const result = await postOtpiq(token, body);
+    attempts.push({
+      provider,
+      ok: result.ok,
+      cost: result.cost,
+      error: result.error
+    });
+    if (result.ok) {
+      console.log(
+        `[OTP] Accepted via ${provider}` +
+          (Number.isFinite(result.cost) ? ` (cost ${result.cost} IQD)` : '')
+      );
+      return {
+        code,
+        delivered: true,
+        providerUsed: provider,
+        attempts,
+        mock: false
+      };
     }
-
-    const body: Record<string, unknown> =
-      provider === 'sms'
-        ? {
-            phoneNumber,
-            provider: 'sms',
-            smsType: senderId ? 'custom' : 'verification',
-            ...(senderId
-              ? { senderId, customMessage: buildTrilingualOtpMessage(code, brand) }
-              : { verificationCode: code })
-          }
-        : {
-            phoneNumber,
-            provider: 'telegram',
-            smsType: 'verification',
-            verificationCode: code
-          };
-    if (requesterIp) body.antiFraud = { requesterIp };
-
-    try {
-      const result = await postOtpiq(token, body);
-      attempts.push({
-        provider,
-        ok: result.ok,
-        cost: result.cost,
-        error: result.error
-      });
-      if (result.ok) {
-        console.log(
-          `[OTP] Delivered via ${provider}` +
-            (Number.isFinite(result.cost) ? ` (cost ${result.cost} IQD)` : '') +
-            ` → ${phoneNumber}`
-        );
-        return {
-          code,
-          delivered: true,
-          providerUsed: provider,
-          attempts,
-          mock: false
-        };
-      }
-      console.warn(`[OTP] ${provider} failed: ${result.error}`);
-    } catch (err: any) {
-      attempts.push({
-        provider,
-        ok: false,
-        error: err?.message || 'network error'
-      });
-      console.warn(`[OTP] ${provider} threw:`, err?.message || err);
-    }
+    console.warn(`[OTP] ${provider} failed`);
+  } catch (err: any) {
+    attempts.push({
+      provider,
+      ok: false,
+      error: err?.message || 'network error'
+    });
+    console.warn(`[OTP] ${provider} threw`);
   }
 
-  console.warn(`[OTP] All providers failed for ${phoneNumber}. Code still valid for mock/local verify.`);
   return { code, delivered: false, providerUsed: null, attempts, mock: false };
 }
 

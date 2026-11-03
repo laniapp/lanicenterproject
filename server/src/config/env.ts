@@ -43,10 +43,10 @@ export const ENV = {
     .filter(Boolean),
   NRX_EXCHANGE_RATES_URL: process.env.NRX_EXCHANGE_RATES_URL || '',
   OTPIQ_API_TOKEN: process.env.OTPIQ_API_TOKEN || '',
-  /** Default delivery order when client omits channel (whatsapp = Meta, not OTPIQ). */
-  OTPIQ_PROVIDER_CHAIN: process.env.OTPIQ_PROVIDER_CHAIN || 'telegram,whatsapp',
+  /** Default delivery order. WhatsApp first, SMS if WhatsApp does not deliver. */
+  OTPIQ_PROVIDER_CHAIN: process.env.OTPIQ_PROVIDER_CHAIN || 'whatsapp,sms',
   OTPIQ_SENDER_ID: process.env.OTPIQ_SENDER_ID || '',
-  /** Meta WhatsApp Cloud API — OTP templates only (never OTPIQ WhatsApp). */
+  /** Unused for login codes. Login codes go through OTPIQ WhatsApp, then SMS. */
   WHATSAPP_TOKEN: process.env.WHATSAPP_TOKEN || '',
   WHATSAPP_PHONE_NUMBER_ID: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
   WHATSAPP_OTP_TEMPLATE: process.env.WHATSAPP_OTP_TEMPLATE || 'authentication',

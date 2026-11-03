@@ -140,7 +140,7 @@ export const beginNewDeviceChallenge = async (user: any, req: Request) => {
     const phone = normalizeIraqPhone(user.phoneNumber);
     try {
       const result = await sendOtpViaOtpiq(phone, code, {
-        preferredProvider: 'telegram',
+        preferredProvider: 'whatsapp',
         requesterIp: clientIp(req),
         allowSms: false
       });
