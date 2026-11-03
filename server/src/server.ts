@@ -82,7 +82,7 @@ import {
   mintSelfUpdateAbsoluteUrl
 } from './modules/installInvites.js';
 import { readOrgSecuritySession, readOrgSessionRawId, readPlatformSession, clearOrgSessionCookie, passwordSessionStamp } from './middleware/sessionCookies.js';
-import { canonicalHostRedirect, hostSurfaceGate, securityHeadersByHost } from './middleware/hostSurface.js';
+import { canonicalHostRedirect, earlySecurityHeaders, hostSurfaceGate, securityHeadersByHost } from './middleware/hostSurface.js';
 import { mobileHostRedirect } from './middleware/mobileHostRedirect.js';
 import { assetLinksForHost } from './config/androidAssetLinks.js';
 import { requireSellerTenant, stripClientTenantOverrides, requirePhoneVerified } from './middleware/sellerTenant.js';
@@ -127,9 +127,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 
 // Cloudflare Tunnel / reverse proxy sends X-Forwarded-For — required for rate-limit.
 app.set('trust proxy', 1);
+app.use(earlySecurityHeaders);
 
 /** Self-hosted ntfy (before helmet/rate-limit so SSE is not mangled). */
 app.use(ntfyHostProxy);
@@ -361,6 +363,20 @@ const siteStatic = express.static(sitePublicDir, {
   maxAge: '1h',
   setHeaders: releaseStaticHeaders
 });
+const LANDING_CSS = `body.lani-landing{font-family:system-ui,sans-serif;padding:2.5rem;max-width:36rem;margin:auto;line-height:1.5;color:#0f172a;background:#f3f6fb}
+.lani-landing h1{letter-spacing:-.03em}
+.lani-landing .lead{color:#64748b}
+.lani-landing .actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.lani-landing .btn{display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700}
+.lani-landing .btn-primary{background:#2563eb;color:#fff;border-color:#2563eb}
+`;
+
+/** Homepage stylesheet. public/site is not in git, so this route is the source of truth. */
+app.get('/store-assets/css/landing.css', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.type('text/css; charset=utf-8').send(LANDING_CSS);
+});
+
 /** Customer store CSS/JS — available on app + local hosts without colliding with seller /css */
 app.use(
   '/store-assets',
@@ -505,14 +521,14 @@ app.get('/', (req, res) => {
     // Missing landing asset — still serve a usable store page.
     return res.type('html').send(
       `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Lani Center</title></head>
-<body style="font-family:system-ui;padding:2.5rem;max-width:36rem;margin:auto;line-height:1.5;color:#0f172a;background:#f3f6fb">
-<h1 style="letter-spacing:-.03em">Lani Center</h1>
-<p style="color:#64748b">Shop the marketplace. Get the buyer app from Google Play or open it via deeplink.</p>
-<p style="display:flex;flex-wrap:wrap;gap:.6rem">
-<a href="https://play.google.com/store/apps/details?id=com.lanicenter.app" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-weight:700">Google Play</a>
-<a href="lanicenter://app" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700">Open in app</a>
-<a href="/join" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700">Join testers</a>
+<title>Lani Center</title><link rel="stylesheet" href="/store-assets/css/landing.css"/></head>
+<body class="lani-landing">
+<h1>Lani Center</h1>
+<p class="lead">Shop the marketplace. Get the buyer app from Google Play or open it via deeplink.</p>
+<p class="actions">
+<a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.lanicenter.app">Google Play</a>
+<a class="btn" href="lanicenter://app">Open in app</a>
+<a class="btn" href="/join">Join testers</a>
 </p>
 </body></html>`
     );
@@ -1320,6 +1336,19 @@ app.get('/api/health', apiLimiter, (req, res) => {
   });
 });
 
+const AUDIT_SECRET_KEY = /password|passwd|otp|pin|secret|token|authorization|debugcode|apikey|api_key|cookie/i;
+
+/** Drop credentials and one-time codes before an audit row is stored. */
+function redactAuditBody(body: unknown): Record<string, unknown> | undefined {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
+    if (key === 'image' || AUDIT_SECRET_KEY.test(key)) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
 // Setup Audit Logging Middleware
 const requestLogger = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   // Skip audit writes on reads — each create is a remote Neon round-trip.
@@ -1344,7 +1373,7 @@ const requestLogger = async (req: express.Request, res: express.Response, next: 
               metadata: {
                 statusCode: res.statusCode,
                 query: req.query,
-                body: req.method === 'POST' ? { ...req.body, image: undefined, password: undefined } : undefined,
+                body: req.method === 'POST' ? redactAuditBody(req.body) : undefined,
                 ...geoToMetadata(geo)
               },
               ipAddress: geo.ip || ip
@@ -1399,7 +1428,8 @@ const devBypassAuth = async (req: express.Request, res: express.Response, next: 
     (req as any).user = await resolveDevUserContext();
     next();
   } catch (err: any) {
-    res.status(500).json({ error: err?.message || 'Failed to resolve dev auth context' });
+    const detail = process.env.NODE_ENV === 'production' ? 'Authorization failed' : (err?.message || 'Failed to resolve dev auth context');
+    res.status(500).json({ error: detail });
   }
 };
 
@@ -1564,7 +1594,8 @@ const adminAuthorize = (allowedRoles: string[]) => {
 
       return devBypassAuth(req, res, () => finishSellerAuth(req, res, next, allowedRoles));
     } catch (err: any) {
-      return res.status(500).json({ error: err?.message || 'Authorization failed' });
+      const detail = process.env.NODE_ENV === 'production' ? 'Authorization failed' : (err?.message || 'Authorization failed');
+      return res.status(500).json({ error: detail });
     }
   };
 };
@@ -2758,7 +2789,7 @@ const sendSitePage = (file: string, res: express.Response) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://cloudflareinsights.com; connect-src 'self' https://api.lanicenter.com https://static.cloudflareinsights.com https://cloudflareinsights.com",
+      "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://static.cloudflareinsights.com https://cloudflareinsights.com; connect-src 'self' https://api.lanicenter.com https://static.cloudflareinsights.com https://cloudflareinsights.com",
     );
   }
   // Fast HEAD for Play / crawlers — avoid sendFile stalls that look like "page not found".

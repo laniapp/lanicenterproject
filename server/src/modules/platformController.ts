@@ -10,7 +10,7 @@ import {
   readPlatformSession,
   clearOrgSessionCookie
 } from '../middleware/sessionCookies.js';
-import { normalizeIraqPhone, consumePhoneOtpCode } from '../services/otpService.js';
+import { normalizeIraqPhone, consumePhoneOtpCode, debugCodeField } from '../services/otpService.js';
 import {
   startPhoneVerification,
 } from '../services/phoneVerifyOrchestrator.js';
@@ -389,7 +389,7 @@ export class PlatformController {
         provider: started.provider,
         mock: started.mock,
         phone: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {})
+        ...debugCodeField(started.debugCode)
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -569,7 +569,7 @@ export class PlatformController {
         provider: started.provider,
         mock: started.mock,
         phone: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {})
+        ...debugCodeField(started.debugCode)
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;

@@ -1,6 +1,4 @@
 # Session brief (rolling)
 
-- **area/buyer:** `f8489c3` — cart checkout sits above the floating dock (was covered).
-- APK built: `lanicenter/build/app/outputs/flutter-apk/app-direct-release.apk`. Honor ADB was offline (port closed); not installed this turn.
-- Full match before this: `196528b`. Buyer is ahead until merge.
-- STOP: `./scripts/sync-both.sh` before edit. Never force-push main.
+- **area/server:** `3d76632` — Mozilla Observatory for lanicenter.com is A+ 145/100, 12/12 tests passed. That is the top score Observatory publishes.
+- Pushed to `origin` and `github-backup`. Other areas were not edited.

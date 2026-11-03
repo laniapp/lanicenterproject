@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../db.js';
 import { ENV } from '../config/env.js';
 import { clientIp } from '../utils/ipLookup.js';
-import { consumePhoneOtpCode, normalizeIraqPhone } from '../services/otpService.js';
+import { consumePhoneOtpCode, normalizeIraqPhone, debugCodeField } from '../services/otpService.js';
 import { startPhoneVerification } from '../services/phoneVerifyOrchestrator.js';
 import {
   getMagnetContent,
@@ -114,7 +114,7 @@ export class LeadMagnetController {
           provider: started.provider,
           mock: started.mock,
           phone: started.phone,
-          ...(started.debugCode ? { debugCode: started.debugCode } : {}),
+          ...debugCodeField(started.debugCode),
         });
       }
 
@@ -138,7 +138,7 @@ export class LeadMagnetController {
         provider: started.provider,
         mock: started.mock,
         phone: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {}),
+        ...debugCodeField(started.debugCode),
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;

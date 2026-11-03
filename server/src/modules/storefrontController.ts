@@ -57,7 +57,8 @@ import {
   sendOtpViaOtpiq,
   storePhoneOtp,
   consumePhoneOtpCode,
-  normalizeIraqPhone
+  normalizeIraqPhone,
+  debugCodeField
 } from '../services/otpService.js';
 import {
   startPhoneVerification,
@@ -1752,7 +1753,7 @@ export class StorefrontController {
         provider: started.provider,
         mock: started.mock,
         phone: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {})
+        ...debugCodeField(started.debugCode)
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -1804,7 +1805,7 @@ export class StorefrontController {
         provider: started.provider,
         mock: started.mock,
         phone: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {})
+        ...debugCodeField(started.debugCode)
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -2162,7 +2163,7 @@ export class StorefrontController {
         provider: started.provider,
         mock: started.mock,
         phone: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {}),
+        ...debugCodeField(started.debugCode),
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -2527,7 +2528,7 @@ export class StorefrontController {
         status: 'ok',
         sent: true,
         mock: send.mock,
-        ...(send.mock ? { debugCode: code } : {})
+        ...debugCodeField(code, Boolean(send.mock))
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to send code.', errorKey: 'err_generic' });

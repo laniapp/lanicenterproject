@@ -621,7 +621,9 @@ export async function scanUrl(targetUrl: string, opts?: ScanOptions): Promise<Au
 
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : '';
-  if (!title) {
+  const contentType = headerVal(h, 'content-type');
+  const isHtml = /text\/html/i.test(contentType) || /<html[\s>]/i.test(html);
+  if (isHtml && !title) {
     findings.push({
       id: 'seo-title',
       severity: 'low',
@@ -846,18 +848,23 @@ export async function selfCheck(_req?: Request, opts?: ScanOptions): Promise<Aud
     const sellerId = rawSeller && rawSeller !== '__platform__' ? rawSeller : null;
     const where: any = {
       role: { in: ['SUPER_ADMIN', 'ADMIN'] },
-      isActive: true,
-      mfaEnabled: false
+      isActive: true
     };
     if (sellerId) where.sellerId = sellerId;
-    const withoutMfa = await (prisma as any).sellerStaff.count({ where });
+    const privileged = await (prisma as any).sellerStaff.findMany({
+      where,
+      select: { mfaEnabled: true, _count: { select: { passkeys: true } } }
+    });
+    const withoutMfa = privileged.filter(
+      (row: any) => !row.mfaEnabled && Number(row._count?.passkeys || 0) === 0
+    ).length;
     findings.push({
       id: withoutMfa > 0 ? 'self-2fa-gap' : 'self-2fa-ok',
       severity: withoutMfa > 0 ? 'medium' : 'info',
       category: 'auth',
       title: withoutMfa > 0 ? 'Admins without 2FA' : 'Admin 2FA posture',
-      detail: `${withoutMfa} SUPER_ADMIN/ADMIN account(s) have mfaEnabled=false`,
-      remediation: withoutMfa > 0 ? 'Enable authenticator 2FA for privileged staff.' : undefined
+      detail: `${withoutMfa} SUPER_ADMIN/ADMIN account(s) have neither authenticator nor a passkey`,
+      remediation: withoutMfa > 0 ? 'Enable authenticator 2FA or a passkey for privileged staff.' : undefined
     });
   } catch {
     findings.push({

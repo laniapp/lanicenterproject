@@ -5,7 +5,7 @@ import { prisma } from '../db.js';
 import { ENV } from '../config/env.js';
 import { SESSION_JWT_TTL } from '../config/sessionTtl.js';
 import { invalidateSettingsCache } from './adminController.js';
-import { createOtpCode, sendOtpViaOtpiq, normalizeIraqPhone, normalizeUserOtpProvider, storePhoneOtp, consumePhoneOtpCode } from '../services/otpService.js';
+import { createOtpCode, sendOtpViaOtpiq, normalizeIraqPhone, normalizeUserOtpProvider, storePhoneOtp, consumePhoneOtpCode, debugCodeField } from '../services/otpService.js';
 import {
   startPhoneVerification,
   publicVerifySpeedConfig
@@ -544,7 +544,7 @@ export class AuthController {
         provider: started.provider,
         mock: started.mock,
         phoneNumber: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {})
+        ...debugCodeField(started.debugCode)
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -589,7 +589,7 @@ export class AuthController {
         provider: started.provider,
         mock: started.mock,
         phoneNumber: started.phone,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {})
+        ...debugCodeField(started.debugCode)
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
@@ -1679,7 +1679,7 @@ export class AuthController {
         message: 'Verification code sent',
         delivered: started.delivered,
         mock: started.mock,
-        ...(started.debugCode ? { debugCode: started.debugCode } : {})
+        ...debugCodeField(started.debugCode)
       });
     } catch (err: any) {
       const status = Number(err?.status) || 500;
