@@ -100,7 +100,7 @@ export class LeadMagnetController {
       if (buyer && buyer.isActive) {
         const started = await startPhoneVerification({
           phoneRaw: phone,
-          channel: req.body?.provider || req.body?.channel || 'telegram',
+          channel: req.body?.provider || req.body?.channel || 'whatsapp',
           language: req.body?.language || locale,
           requesterIp: clientIp(req),
           deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
@@ -124,7 +124,7 @@ export class LeadMagnetController {
 
       const started = await startPhoneVerification({
         phoneRaw: phone,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language || locale,
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,

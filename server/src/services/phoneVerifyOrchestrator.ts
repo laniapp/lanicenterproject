@@ -1,9 +1,6 @@
 /**
  * Unified phone verification.
- * - WhatsApp → Meta Cloud API (not OTPIQ)
- * - Telegram / SMS → OTPIQ
- * - buyer / supplier → telegram, fallback whatsapp (no SMS)
- * - admin / seller-web → may use SMS (+ same messenger chain)
+ * OTPIQ sends WhatsApp first and falls back to SMS.
  */
 import {
   createOtpCode,
@@ -58,7 +55,7 @@ export function assertSmsChannelAllowed(opts: {
   if (p !== 'sms') return;
   if (appAllowsSms(opts.app)) return;
   throw Object.assign(
-    new Error('SMS verification is not available. Use Telegram or WhatsApp.'),
+    new Error('SMS verification is not available. Use WhatsApp.'),
     { status: 403, errorKey: 'err_sms_not_allowed' }
   );
 }
@@ -73,7 +70,7 @@ export function assertLoginChannelAllowed(opts: {
 }
 
 export function defaultVerifyChannel(_app: PhoneApp): string {
-  return 'telegram';
+  return 'whatsapp';
 }
 
 export async function startPhoneVerification(opts: {
@@ -105,20 +102,17 @@ export async function startPhoneVerification(opts: {
   });
 
   const preferred = normalizeUserOtpProvider(rawChannel) as OtpProvider | null;
-  // Buyer and supplier prefer Telegram or WhatsApp, then SMS when OTPIQ is set.
-  const allowSms =
-      appAllowsSms(app) || Boolean(String(process.env.OTPIQ_API_TOKEN || '').trim());
   const code = createOtpCode();
   await storePhoneOtp(phone, code);
   const send = await sendOtpViaOtpiq(phone, code, {
-    preferredProvider: preferred || 'telegram',
+    preferredProvider: preferred || 'whatsapp',
     requesterIp: opts.requesterIp,
-    allowSms
+    allowSms: true
   });
 
   if (!send.delivered && !send.mock) {
     throw Object.assign(
-      new Error('Failed to deliver OTP via Telegram/WhatsApp. Try again.'),
+      new Error('The code could not be sent. Try again.'),
       { status: 502, errorKey: 'err_otp_delivery_failed', attempts: send.attempts }
     );
   }
@@ -141,7 +135,7 @@ export async function finishDeeplinkPhoneVerification(_opts: {
   expectedPhone?: string | null;
 }): Promise<never> {
   throw Object.assign(
-    new Error('VerifySpeed is disabled. Enter the OTPIQ code from Telegram or WhatsApp.'),
+    new Error('VerifySpeed is disabled. Enter the code from WhatsApp or the text message.'),
     { status: 410, errorKey: 'err_verifyspeed_disabled' }
   );
 }
@@ -150,20 +144,18 @@ export function publicVerifySpeedConfig() {
   return {
     enabled: false,
     clientKey: null,
-    provider: 'otpiq+meta-whatsapp',
-    methods: ['telegram', 'whatsapp'] as const,
-    preferredMethod: 'telegram' as const,
-    fallbackMethod: 'whatsapp' as const,
+    provider: 'otpiq',
+    methods: ['whatsapp', 'sms'] as const,
+    preferredMethod: 'whatsapp' as const,
+    fallbackMethod: 'sms' as const,
     policy: {
-      smsApps: ['admin', 'seller-web'],
-      /** Channels still available on these apps (Telegram/SMS via OTPIQ; WA via Meta). */
+      smsApps: ['buyer', 'supplier', 'admin', 'seller-web'],
       otpApps: ['buyer', 'supplier', 'admin', 'seller-web'],
       otpIqOnlyApps: ['buyer', 'supplier', 'admin', 'seller-web'],
       verifySpeedOnlyApps: [] as string[],
-      signupChannels: ['telegram', 'whatsapp'],
-      channelOrder: ['telegram', 'whatsapp'],
-      whatsappVia: 'meta_cloud_api',
-      telegramVia: 'otpiq',
+      signupChannels: ['whatsapp', 'sms'],
+      channelOrder: ['whatsapp', 'sms'],
+      whatsappVia: 'otpiq',
       smsVia: 'otpiq',
       verifyspeed: false
     }

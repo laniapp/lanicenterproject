@@ -375,7 +375,7 @@ export class PlatformController {
       }
       const started = await startPhoneVerification({
         phoneRaw: phone,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language,
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
@@ -555,7 +555,7 @@ export class PlatformController {
       const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();
       const started = await startPhoneVerification({
         phoneRaw,
-        channel: req.body?.provider || req.body?.channel || 'telegram',
+        channel: req.body?.provider || req.body?.channel || 'whatsapp',
         language: req.body?.language,
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
