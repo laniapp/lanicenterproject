@@ -1,3 +1,4 @@
 # Session brief (rolling)
 
-- TikTok watch is still running. Another pass added the real-domain, sitemap, and no-source-map checks. `main` on Forgejo and the GitHub backup, plus every `area/*` branch, carry the rules. Ocean buttons and stored IQD were not changed.
+- TikTok pass is finished. 672 clips downloaded, 655 transcribed, 17 had no speech, 2 failed to download. The new check is: a large video is not bundled into the app, and an image is requested at the screen size. `main` and every `area/*` branch match on Forgejo and the GitHub backup.
+- Ocean buttons and stored IQD were not changed.
