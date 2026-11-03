@@ -277,8 +277,10 @@ export async function sendOtpViaOtpiq(
         ? {
             phoneNumber,
             provider: 'sms',
-            smsType: 'custom',
-            customMessage: buildTrilingualOtpMessage(code, brand)
+            smsType: senderId ? 'custom' : 'verification',
+            ...(senderId
+              ? { senderId, customMessage: buildTrilingualOtpMessage(code, brand) }
+              : { verificationCode: code })
           }
         : {
             phoneNumber,
@@ -286,7 +288,6 @@ export async function sendOtpViaOtpiq(
             smsType: 'verification',
             verificationCode: code
           };
-    if (provider === 'sms' && senderId) body.senderId = senderId;
     if (requesterIp) body.antiFraud = { requesterIp };
 
     try {
