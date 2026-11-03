@@ -1,4 +1,5 @@
 # Session brief (rolling)
 
-- **area/server:** `df58b03` — Play Store screenshots in `lanicenter/store-screenshots/` are committed. Working tree is clean.
-- Merge to `main` and fast-forward every `area/*` branch on Forgejo and `github-backup`.
+- **area/server:** `08eba01` — model routing note plus a one-line production-env comment. Server `tsc --noEmit` passed. `npm run lint` is not defined on `server/` or `server/pos-api/`.
+- Flutter analyze: admin, POS app, map, QI payment, and kyant glass are clean. Buyer, supplier, design, and `lani_pos` have existing infos/warnings only. No new errors from this edit.
+- Merge to `main` and fast-forward the other area branches.
