@@ -44,6 +44,11 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - If a field, price, or package is not in the repo, say so.
 - Do not put a database password, service token, or admin key in a Flutter app, a web bundle, or a public config.
 - User-facing English stays plain. Skip "delve", "moreover", "furthermore", and the habit of naming a wrong idea before the point.
+- A bug is fixed only after the same action is repeated and the result stays. A save that disappears on refresh is still open.
+- "Fix it" needs the screen, the broken behavior, and where to stop. Do not delete the app, the tests, or user rows to make the error go away.
+- Do not widen someone to admin to clear a permission error.
+- Do not commit `.env`. A password stays hashed. It does not go in a spreadsheet, a log, or a shared link.
+- A test checkout is not a sale. A third-party call that costs money per use has a limit.
 
 ## Surgical diffs
 
