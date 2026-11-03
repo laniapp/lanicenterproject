@@ -19,7 +19,9 @@ Shared chrome comes from `packages/lani_design`. See `forui-ocean-design`. A pac
 ## Layout
 
 - Mobile first. No unbounded width inside a scroll view. Lists use builders, not huge eager children.
-- New chrome uses the Lani design pack (`LaniPrimaryButton`, `LaniTextField`, `LaniPanel`). No new `ElevatedButton` or `TextField`.
+- New chrome uses `package:lani_design` (`LaniPrimaryButton`, `LaniTextField`, `LaniPanel`). No new `ElevatedButton` or `TextField`.
+- Do not invent a one-off padding scale. Reuse the spacing already on that screen's Lani panel or button.
+- `package:lani_kyant_glass` is only for screens that already import it. Do not spread it into buyer, supplier, admin, or POS chrome.
 
 ## Copy and money
 

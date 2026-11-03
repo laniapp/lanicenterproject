@@ -23,27 +23,26 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 
 ## Zero slop
 
-- Ship the requested behavior. No speculative layers, fake demo rows, or `// TODO` left in the diff.
+- Ship the requested behavior. No speculative layers, fake demo rows, hallucinated packages, or `// TODO` left in the diff.
 - Match the file's existing widgets, controllers, and API style. No new design system and no new validation library.
-- User-visible text goes through l10n (`ckb`, `bad`, `ar`, `en`). Native Sorani and Badini rules still apply.
+- Replace placeholders with real copy and real data. User-visible text goes through l10n (`ckb`, `bad`, `ar`, `en`). Native Sorani and Badini rules still apply.
 
 ## Surgical diffs
 
 - Change the lines the task needs. Do not rewrite a file to reformat it.
+- Read the symbol you will edit. Do not paste the whole app into context to save a search.
 - One area branch and its paths only. Read `docs/AREA_WORKERS.md` before editing.
+- For a wide change, write the short plan first, then edit. Do not let a second agent invent a parallel architecture.
 
-## Money
+## Money and brand
 
-- Persisted prices, orders, and wallet rows stay IQD.
+- The stored currency token stays `IQD` in the database, APIs, and locale keys. Do not rename it per language.
 - Format display amounts with `Money` (`formatIqd` / `toDisplay`). USD and EUR are display conversions from IQD via `usdToIqd` and `eurToIqd`.
-- The IQD suffix comes from `currency_iqd` / `Money.iqdLabel`. Do not invent a second formatter or a second ledger currency.
+- The visible suffix comes from `currency_iqd` / `Money.iqdLabel`. Do not invent a second formatter or a second ledger currency.
 
 ## Verify
 
-- After a Dart edit, analyze the touched files. After a server edit, typecheck the touched TypeScript.
+- Do not trust a green guess. After a Dart edit, analyze the touched files. After a server edit, typecheck the touched TypeScript.
 - Do not run a full `flutter build` unless the user asked to publish.
-- Fast models for a one-function edit. A frontier reasoning model for Prisma migrations, payments, tenant isolation, and auth.
-
-## Model choice
-
-Routine edits stay on a fast model. Schema, money, and auth stay on a reasoning model. Do not paste a whole app into context when a symbol search answers it.
+- Fast models and Composer for a one-function edit. A frontier reasoning model for Prisma migrations, payments, tenant isolation, and auth.
+- Never put secrets, OTP codes, or access tokens into a prompt, a rule, or a log.
