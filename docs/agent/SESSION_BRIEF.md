@@ -1,4 +1,4 @@
 # Session brief (rolling)
 
-- **area/server:** `997d7ee` — added `.cursor/rules/00-global-standards.mdc`, `10-flutter-client.mdc`, and `20-backend-api.mdc`, and extended `.cursorignore` for media and build artifacts.
-- Pushed to Forgejo and `github-backup`. Not merged to `main` yet. Other area paths were not edited.
+- **area/server:** Cursor rules now cover the whole monorepo: buyer, supplier, admin, POS, shared packages, `server/`, and `server/pos-api/`.
+- Merge this branch to `main` and fast-forward the other area branches on Forgejo and `github-backup`.

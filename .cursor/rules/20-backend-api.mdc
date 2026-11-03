@@ -1,12 +1,14 @@
 ---
 description: Express and Prisma rules for orders, payments, and tenant safety
-globs: ["server/**/*.ts", "server/prisma/**"]
+globs: ["server/**/*.ts", "server/**/*.prisma", "server/prisma/**", "server/pos-api/**"]
 alwaysApply: false
 ---
 
 # Backend API
 
-Stack: Express, TypeScript, Prisma, PostgreSQL. Tenant root is `Seller.id`. Money rules live in `db-conventions`. Auth rules live in `03-security-and-auth`.
+This rule covers all of `server/`: the Express API, Prisma schema, and the Nest POS service in `server/pos-api/`. Tenant root is `Seller.id`. Money rules live in `db-conventions`. Auth rules live in `03-security-and-auth`.
+
+The same IQD ledger, `sellerId` checks, and transaction rule apply in both services. Do not keep a second money path in `server/pos-api`.
 
 ## Writes
 

@@ -1,12 +1,14 @@
 ---
 description: Flutter client structure, l10n, and mobile layout for Lani apps
-globs: ["**/lib/**/*.dart", "**/pubspec.yaml"]
+globs: ["**/*.dart", "**/pubspec.yaml"]
 alwaysApply: false
 ---
 
 # Flutter client
 
-Apps: `lanicenter/` (buyer), `lanicenter_supplier/`, `lanicenter_admin/`, `lanicenter_pos/`. Shared UI is `packages/lani_design` only. See `forui-ocean-design`.
+Every Dart tree uses this rule: buyer `lanicenter/`, supplier `lanicenter_supplier/`, admin `lanicenter_admin/`, POS `lanicenter_pos/`, and packages `lani_design`, `lani_pos`, `lani_map`, `lani_qi_payment`, `lani_kyant_glass`, plus `liquid_glass_flutter`, `adaptive_native_ui`, and `adaptive_platform_ui`.
+
+Shared chrome comes from `packages/lani_design`. See `forui-ocean-design`. A package change is a change for every app that depends on it.
 
 ## Layers
 
