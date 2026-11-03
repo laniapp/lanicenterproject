@@ -96,7 +96,6 @@ export async function startPhoneVerification(opts: {
   const app = normalizePhoneApp(opts.app);
   const rawChannel =
     String(opts.channel || '').trim().toLowerCase() || defaultVerifyChannel(app);
-  assertSmsChannelAllowed({ app, channel: rawChannel });
 
   await assertDailyAbuse({
     action: 'otp_start',
