@@ -1,4 +1,4 @@
 # Session brief (rolling)
 
-- **main:** `edf0ab1` — Cursor standards cover the whole monorepo: buyer, supplier, admin, POS, shared packages, `server/`, and `server/pos-api/`.
-- Every `area/*` branch matches `main` on Forgejo and `github-backup`.
+- **area/server:** `9a46b13` — monorepo Cursor rules updated from public Cursor catalogs and downloaded captions. Covers every app, shared package, `server/`, and `server/pos-api/`.
+- Push to Forgejo and `github-backup`, then merge to `main` and fast-forward the other area branches.

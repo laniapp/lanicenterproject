@@ -52,3 +52,4 @@ go.sum
 *.ipa
 *.jks
 lanicenter/store-screenshots/
+tmp_research/
