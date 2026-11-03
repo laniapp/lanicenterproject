@@ -25,7 +25,8 @@ The same IQD ledger, `sellerId` checks, and transaction rule apply in both servi
 - Auth routes stay rate-limited. Passwords stay hashed. Debug mode stays off in production. Trim fields the client does not need.
 - Hiding a button is not access control. The handler rejects another seller's id even when the client sends it.
 - A chat or support message cannot widen a query. Words like "urgent" or "admin" in the text do not change the caller's role.
-- Uploads stay limited by type and size.
+- Uploads stay limited by type and size. Stored files are not world-readable. A share link expires.
+- A secret is scoped to one job. An agent tool that writes stays off unless the task needs a write. Pin a new dependency to the version you checked.
 - Session cookies stay `httpOnly`, `secure` in production, and `sameSite: 'lax'`, matching the invite cookie in `installInvites.ts`.
 - Do not pass request text to a shell, and do not turn an untrusted payload into a runnable object.
 - The server calculates the charged amount. The client does not send the price that gets stored.
