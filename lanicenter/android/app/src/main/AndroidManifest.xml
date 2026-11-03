@@ -33,6 +33,10 @@
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" tools:replace="android:required"/>
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" tools:replace="android:required"/>
     <uses-feature android:name="android.software.leanback" android:required="false" tools:replace="android:required"/>
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" tools:replace="android:required"/>
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" tools:replace="android:required"/>
+    <uses-feature android:name="android.hardware.vulkan" android:required="false" tools:replace="android:required"/>
+    <uses-feature android:name="android.hardware.opengles.aep" android:required="false" tools:replace="android:required"/>
     <supports-screens
         android:smallScreens="true"
         android:normalScreens="true"

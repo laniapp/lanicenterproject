@@ -38,7 +38,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   bool _pickingAvatar = false;
   bool _otpSent = false;
   bool _phoneBusy = false;
-  String _otpChannel = 'telegram';
 
   @override
   void initState() {
@@ -126,7 +125,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     });
     final ok = await ref.read(authProvider.notifier).sendProfilePhoneOtp(
           phone: InputValidators.normalizeIraqPhone(_phone.fullDigits),
-          provider: _otpChannel,
+          provider: 'whatsapp',
         );
     if (!mounted) return;
     setState(() => _phoneBusy = false);
@@ -458,46 +457,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          s.tr('otp_channel_label'),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: LaniFilterChip(
-                                label: s.tr('otp_channel_telegram'),
-                                avatar: Image.asset(
-                                  'assets/icons/otp-telegram.png',
-                                  width: 18,
-                                  height: 18,
-                                ),
-                                selected: _otpChannel == 'telegram',
-                                onSelected: (_) =>
-                                    setState(() => _otpChannel = 'telegram'),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: LaniFilterChip(
-                                label: s.tr('otp_channel_whatsapp'),
-                                avatar: Image.asset(
-                                  'assets/icons/otp-whatsapp.png',
-                                  width: 18,
-                                  height: 18,
-                                ),
-                                selected: _otpChannel == 'whatsapp',
-                                onSelected: (_) =>
-                                    setState(() => _otpChannel = 'whatsapp'),
-                              ),
-                            ),
-                          ],
                         ),
                         const SizedBox(height: 10),
                         LaniPrimaryButton(
