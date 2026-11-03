@@ -1,0 +1,34 @@
+---
+description: Flutter client structure, l10n, and mobile layout for Lani apps
+globs: ["**/lib/**/*.dart", "**/pubspec.yaml"]
+alwaysApply: false
+---
+
+# Flutter client
+
+Apps: `lanicenter/` (buyer), `lanicenter_supplier/`, `lanicenter_admin/`, `lanicenter_pos/`. Shared UI is `packages/lani_design` only. See `forui-ocean-design`.
+
+## Layers
+
+- Widgets render state. They do not call HTTP.
+- Riverpod or the screen's existing controller owns the flow. Do not add a second state library to a screen.
+- Repositories own API calls. Parse into typed models. Handle loading, empty, error, and success.
+
+## Layout
+
+- Mobile first. No unbounded width inside a scroll view. Lists use builders, not huge eager children.
+- New chrome uses the Lani design pack (`LaniPrimaryButton`, `LaniTextField`, `LaniPanel`). No new `ElevatedButton` or `TextField`.
+
+## Copy and money
+
+- No new hardcoded user-facing strings. Add the key to `ckb`, `bad`, `ar`, and `en`.
+- Prices on screen go through `Money.formatIqd` or `Money.toDisplay`. Stored amounts stay IQD.
+
+```dart
+// Bad
+Text('Add to cart — 15000 IQD');
+
+// Good
+Text(s.tr('add_to_cart'));
+Text(Money.formatIqd(priceIqd));
+```

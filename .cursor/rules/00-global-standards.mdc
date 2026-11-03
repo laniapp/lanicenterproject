@@ -1,0 +1,35 @@
+---
+description: Anti-slop, surgical diffs, and Lani Center brand checks for every task
+alwaysApply: true
+---
+
+# Global standards
+
+Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. English store copy uses that description. Do not rename the brand.
+
+## Zero slop
+
+- Ship the requested behavior. No speculative layers, fake demo rows, or `// TODO` left in the diff.
+- Match the file's existing widgets, controllers, and API style. No new design system and no new validation library.
+- User-visible text goes through l10n (`ckb`, `bad`, `ar`, `en`). Native Sorani and Badini rules still apply.
+
+## Surgical diffs
+
+- Change the lines the task needs. Do not rewrite a file to reformat it.
+- One area branch and its paths only. Read `docs/AREA_WORKERS.md` before editing.
+
+## Money
+
+- Persisted prices, orders, and wallet rows stay IQD.
+- Format display amounts with `Money` (`formatIqd` / `toDisplay`). USD and EUR are display conversions from IQD via `usdToIqd` and `eurToIqd`.
+- The IQD suffix comes from `currency_iqd` / `Money.iqdLabel`. Do not invent a second formatter or a second ledger currency.
+
+## Verify
+
+- After a Dart edit, analyze the touched files. After a server edit, typecheck the touched TypeScript.
+- Do not run a full `flutter build` unless the user asked to publish.
+- Fast models for a one-function edit. A frontier reasoning model for Prisma migrations, payments, tenant isolation, and auth.
+
+## Model choice
+
+Routine edits stay on a fast model. Schema, money, and auth stay on a reasoning model. Do not paste a whole app into context when a symbol search answers it.
