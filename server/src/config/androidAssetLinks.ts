@@ -1,6 +1,7 @@
 /**
  * Digital Asset Links statements for Android App Links + Credential Manager.
- * SHA-256 fingerprints are colonless lowercase (Google DAL format).
+ * Google requires SHA-256 as colon-separated pairs (AA:BB:…). A bare hex
+ * string makes every domain fail verification.
  *
  * Upload / sideload key is shared across buyer, supplier, and admin.
  * Play App Signing certs below are from Play Console for com.lanicenter.app;
@@ -20,6 +21,13 @@ const PLAY_BUYER = [
 const uniq = (xs: string[]) => [
   ...new Set(xs.map((s) => s.replace(/:/g, '').toLowerCase()).filter(Boolean))
 ];
+
+/** `AA:BB:…` form required by Digital Asset Links. Empty when the hex is not 32 bytes. */
+export function colonSha256(raw: string): string {
+  const hex = String(raw || '').replace(/:/g, '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(hex)) return '';
+  return (hex.match(/.{2}/g) || []).join(':').toUpperCase();
+}
 
 const envFingerprints = (raw: string | undefined) =>
   uniq(
@@ -42,7 +50,9 @@ const statement = (
   target: {
     namespace: 'android_app' as const,
     package_name: target.packageName,
-    sha256_cert_fingerprints: target.sha256CertFingerprints
+    sha256_cert_fingerprints: uniq(target.sha256CertFingerprints)
+      .map(colonSha256)
+      .filter(Boolean)
   }
 });
 
