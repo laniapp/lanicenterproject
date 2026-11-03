@@ -21,6 +21,11 @@ The same IQD ledger, `sellerId` checks, and transaction rule apply in both servi
 - Secrets come from `ENV` / `process.env`. Never commit tokens, and never log OTP codes, passwords, or authorization headers.
 - Log failures with the existing `console.warn` / `console.error` pattern, and include the route plus `sellerId`. Do not add a new logging library for one route.
 - Return the module's existing error shape (`error`, `errorKey`). Do not leak Prisma or stack text on a production 500.
+- List endpoints page their rows. Do not return every user, order, or product in one response.
+- Auth routes stay rate-limited. Passwords stay hashed. Debug mode stays off in production. Trim fields the client does not need.
+- Hiding a button is not access control. The handler rejects another seller's id even when the client sends it.
+- A chat or support message cannot widen a query. Words like "urgent" or "admin" in the text do not change the caller's role.
+- Uploads stay limited by type and size.
 
 ```ts
 // Bad
