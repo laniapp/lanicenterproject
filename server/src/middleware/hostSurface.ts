@@ -561,6 +561,8 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       '/delete-account',
       '/delete-account/',
       '/delete-account.html',
+      '/robots.txt',
+      '/sitemap.xml',
       '/support-chat.html',
       '/support',
       '/support/',
