@@ -176,18 +176,9 @@ class CartNotifier extends StateNotifier<AsyncValue<CartSnapshot>> {
       }
       // Mode B: no numeric cap beyond kMaxBuyQuantity.
     } else if (variant != null && qty > 0) {
-      final avail = variant.availableStock;
-      if (!variant.isAvailable || avail <= 0) {
-        qty = 0;
-      } else if (qty > avail) {
-        qty = avail;
-      }
+      if (!variant.isAvailable) qty = 0;
     } else if (variant == null && qty > 0) {
-      if (!product.inStock || product.stockTotal <= 0) {
-        qty = 0;
-      } else if (qty > product.stockTotal) {
-        qty = product.stockTotal;
-      }
+      if (!product.isAvailable || !product.inStock) qty = 0;
     }
     final current = state.valueOrNull?.items ?? const <CartLine>[];
     final optimistic =

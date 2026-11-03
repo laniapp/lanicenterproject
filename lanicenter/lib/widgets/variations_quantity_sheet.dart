@@ -281,12 +281,9 @@ class _VariationsQuantitySheetState
       if (tracks) {
         final avail = v.availableStock;
         if (avail <= 0) continue;
-        final qty = e.value.clamp(0, avail);
-        if (qty > 0) selected[e.key] = qty;
-      } else {
-        final qty = e.value.clamp(0, kMaxBuyQuantity);
-        if (qty > 0) selected[e.key] = qty;
       }
+      final qty = e.value.clamp(0, kMaxBuyQuantity);
+      if (qty > 0) selected[e.key] = qty;
     }
     if (selected.isEmpty) return;
     setState(() => _busy = true);
@@ -526,11 +523,7 @@ class _VariationsQuantitySheetState
                 final avail = v.availableStock;
                 final disabled =
                     !v.isAvailable || (tracks && avail <= 0);
-                final rowMax = disabled
-                    ? 0
-                    : (tracks
-                        ? avail.clamp(0, kMaxBuyQuantity)
-                        : kMaxBuyQuantity);
+                final rowMax = disabled ? 0 : kMaxBuyQuantity;
                 return DecoratedBox(
                   decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme, selected: selected),
                   child: ClipRRect(

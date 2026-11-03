@@ -1198,6 +1198,17 @@ class _OtpChannelChips extends StatelessWidget {
             onTap: () => onSelect('whatsapp'),
           ),
         ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: LaniSelectChip(
+            label: s.tr('otp_channel_sms'),
+            selected: selected == 'sms',
+            expand: true,
+            compact: true,
+            enabled: enabled,
+            onTap: () => onSelect('sms'),
+          ),
+        ),
       ],
     );
   }

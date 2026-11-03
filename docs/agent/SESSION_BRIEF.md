@@ -1,6 +1,5 @@
 # Session brief (rolling)
 
-- Buyer product page adds the chosen color, model, and quantity itself. It no longer opens a second sheet. If the warehouse only has 24, the same page says so.
-- Phone sign-in tries Telegram, then WhatsApp, then SMS when OTPIQ is configured. The error toast can be closed and the message stays on the form.
-- Play device filters no longer let a library mark camera, NFC, or Bluetooth as required. Kurdish success and stock lines were corrected.
-- A new Play build is still required before Pixel and Honor see the app changes. The SMS fallback is a server change.
+- Product quantity is no longer capped at the on-hand count. Wholesale tiers such as 200 and 1000 can be added from the product page, the cart, and checkout. The extra variations sheet is not the add-to-cart path.
+- Login can be sent by SMS, and the server falls back to SMS when Telegram and WhatsApp do not deliver. Camera, NFC, and Bluetooth stay optional for Play device filters.
+- Buyer version for the next Play build is 1.0.137+1789711401.

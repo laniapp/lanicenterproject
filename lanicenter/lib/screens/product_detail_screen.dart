@@ -118,10 +118,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
   }
 
   int _buyMax(Product product, ProductVariant? variant) {
-    if (!product.tracksInventory) return kMaxBuyQuantity;
-    final avail = variant?.availableStock ?? product.stockTotal;
-    if (avail <= 0) return 0;
-    return avail.clamp(1, kMaxBuyQuantity);
+    final blocked = !product.isAvailable ||
+        (variant != null && variant.isAvailable == false);
+    if (blocked) return 0;
+    if (product.tracksInventory) {
+      final avail = variant?.availableStock ?? product.stockTotal;
+      if (avail <= 0) return 0;
+    }
+    // Wholesale tiers on this page go past a small on-hand count.
+    return kMaxBuyQuantity;
   }
 
   void _selectVariant(ProductVariant v) {
@@ -602,25 +607,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                       ],
                                     ),
                                   ),
-                                  if (product.tracksInventory &&
-                                      _buyMax(product, variant) > 0 &&
-                                      _buyMax(product, variant) <
-                                          kMaxBuyQuantity)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 8),
-                                      child: Text(
-                                        s.tr('stock_cap_notice', {
-                                          'n': '${_buyMax(product, variant)}',
-                                        }),
-                                        style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
                                 ],
                                 _fadeSlide(
                                   index: 3,
