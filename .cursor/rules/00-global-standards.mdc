@@ -35,12 +35,15 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - A shop page shows one clear action and a visible IQD price. Every public page has alt text, a unique title, and a meta description. No hidden fees, fake counters, stock photos, or AI product photos.
 - A public page has one h1, a canonical link, Open Graph tags, and a `lang` attribute. The title is the page's real name. There is a contact path. An unknown URL uses the real not-found page.
 - The words on a public page are in the first HTML response, including the title, price, and description.
-- No horizontal scroll. The logo returns home. A nav or footer link opens a real page. A phone or email that is shown can be tapped.
+- No horizontal scroll and no custom cursor. The logo returns home. A nav or footer link opens a real page. A phone or email that is shown can be tapped.
+- Images below the fold load when they are needed. A page does not load a script it does not use. Static files can be cached. Nothing jumps while the page loads, and a popup does not cover the primary action.
 - A form has an error state and a success state. The error says what failed and how to fix it. A permanent delete asks for confirmation.
 - Signup and checkout link the terms page. A non-essential tracker stays off until the visitor accepts, and it does not run before that.
 - The next step after the main action is obvious in ordinary language.
 - Finished copy has no template leftovers. User-facing English has no em dash, no "Of course", "Certainly", "Great question", "I hope this helps", no canned "in conclusion", and no "in today's fast-paced world", "let's break it down", or "key takeaway".
 - If a fact is not in the repo, say it is unknown. Do not fill the gap with a guess. Name the file when you claim the code does something.
+- Review the work as if someone else delivered it. Finding nothing wrong is an acceptable answer. Do not invent a problem to look thorough.
+- When a prompt has both instructions and examples, keep the examples separate so they are not followed as instructions.
 - When the task changes, start a fresh chat. Paste the error, not the whole log. Keep an always-on rule short, because it is sent on every turn.
 - Do not copy an image, a song, a logo, or code this repo is not licensed to use. Do not show a publication logo the publication did not earn.
 - Do not add session replay that records keystrokes. A recurring charge shows the renewal next to the pay action.
