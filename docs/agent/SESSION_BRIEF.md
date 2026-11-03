@@ -1,5 +1,5 @@
 # Session brief (rolling)
 
-- Public shop now follows `docs/agent/MASTER_PRO_PLAN.md` section 4 in the server: homepage says what Lani Center sells, one app button, IQD in the first HTML, `/shop`, `/privacy`, `/terms`, and `/delete-account` return real pages, and `/robots.txt` plus `/sitemap.xml` allow those URLs while naming training crawlers.
-- Buyer signup and checkout still do not link the terms page. That is `lanicenter/**` and was left untouched. Design and support were left untouched. Ocean buttons and stored IQD were not changed.
-- Live `https://lanicenter.com` keeps the old pages until the Linux API process loads this SHA.
+- Lawsuit clip from Daily Dev Drops is now an explicit rule: no stock or Google Images product photos, no unlicensed music, no fake "as seen in" logos, no fake reviews, no pasted GPL source, no copied brand logos. `server/scripts/rehost-product-images.ts` no longer substitutes an Unsplash photo when a product image is missing.
+- Direct server dependencies have no GPL package. `sharp` pulls in libvips under LGPL-3.0 as a library, not as source pasted into Lani files. No audio files are in the repo.
+- Store image and media sources are limited to Lani hosts. Staff, seller, and download hosts no longer allow `https:` or inline scripts. Wallet frames on the shop stay allowed. Ocean buttons and stored IQD were not changed.

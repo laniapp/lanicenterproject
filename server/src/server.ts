@@ -364,9 +364,15 @@ const siteStatic = express.static(sitePublicDir, {
   maxAge: '1h',
   setHeaders: releaseStaticHeaders
 });
-const LANDING_CSS = `body.lani-landing{font-family:system-ui,sans-serif;padding:2.5rem;max-width:36rem;margin:auto;line-height:1.5;color:#0f172a;background:#f3f6fb}
-.lani-landing h1{letter-spacing:-.03em}
-.lani-landing .lead{color:#64748b}
+const LANDING_CSS = `body.lani-landing{font-family:system-ui,sans-serif;padding:2.5rem 1.25rem 4rem;max-width:40rem;margin:auto;line-height:1.55;color:#0f172a;background:#f3f6fb}
+.lani-landing h1{letter-spacing:-.03em;margin-bottom:.25rem}
+.lani-landing h2{font-size:1.05rem;margin:1.6rem 0 .4rem}
+.lani-landing .lead,.lani-landing p,.lani-landing li{color:#334155}
+.lani-landing .meta{color:#64748b;font-size:.9rem}
+.lani-landing nav{margin:1rem 0 1.5rem}
+.lani-landing a{color:#2563eb}
+.lani-landing ul{padding-inline-start:1.1rem}
+.lani-landing li{margin:.45rem 0}
 .lani-landing .actions{display:flex;flex-wrap:wrap;gap:.6rem}
 .lani-landing .btn{display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700}
 .lani-landing .btn-primary{background:#2563eb;color:#fff;border-color:#2563eb}
@@ -589,20 +595,22 @@ app.get('/', (req, res) => {
   // Unified installer host
   if (role === 'download') {
     return res.type('html').send(
-      `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Lani Center — Get the apps</title></head>
-<body style="font-family:system-ui;padding:2.5rem;max-width:40rem;margin:auto;line-height:1.5;color:#0f172a;background:#f8fafc">
-<h1 style="letter-spacing:-.03em">Lani Center</h1>
-<p style="color:#64748b">No APK downloads on the website. Use Google Play, deeplinks, or ask to join a tester group (owner approves).</p>
-<p style="display:flex;flex-wrap:wrap;gap:.6rem;margin:1.25rem 0">
-<a href="/join" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#2563eb;color:#fff;text-decoration:none;font-weight:700">Join all tester groups</a>
-<a href="${PLAY_APPS.buyer.storeUrl}" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700">Buyer on Play</a>
-<a href="${PLAY_APPS.buyer.deepLink}" style="display:inline-block;padding:.75rem 1.1rem;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;text-decoration:none;font-weight:700">Open buyer app</a>
+      `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Lani Center | Get the apps</title>
+<meta name="description" content="Get the Lani Center apps from Google Play."/>
+<link rel="stylesheet" href="/store-assets/css/landing.css"/></head>
+<body class="lani-landing">
+<h1>Lani Center</h1>
+<p class="lead">No APK downloads on the website. Use Google Play, a deeplink, or ask to join a tester group. The owner approves testers.</p>
+<p class="actions">
+<a class="btn btn-primary" href="/join">Join all tester groups</a>
+<a class="btn" href="${PLAY_APPS.buyer.storeUrl}">Buyer on Play</a>
+<a class="btn" href="${PLAY_APPS.buyer.deepLink}">Open buyer app</a>
 </p>
-<ul style="padding-inline-start:1.1rem;color:#475569">
+<ul>
 ${PLAY_APP_LIST.map(
   (a) =>
-    `<li style="margin:.45rem 0"><strong>${a.label}</strong> — <a href="${a.groupUrl}">Ask to join group</a> · <a href="${a.testingUrl}">Play testing</a> · <a href="${a.storeUrl}">Store</a> · <a href="${a.deepLink}">Open</a></li>`,
+    `<li><strong>${a.label}</strong>: <a href="${a.groupUrl}">Ask to join group</a> · <a href="${a.testingUrl}">Play testing</a> · <a href="${a.storeUrl}">Store</a> · <a href="${a.deepLink}">Open</a></li>`,
 ).join('')}
 </ul>
 </body></html>`
@@ -2845,7 +2853,7 @@ const sendSitePage = (file: string, res: express.Response) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' https://static.cloudflareinsights.com https://cloudflareinsights.com; connect-src 'self' https://api.lanicenter.com https://static.cloudflareinsights.com https://cloudflareinsights.com",
+      "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'none'; connect-src 'self'",
     );
   }
   // Fast HEAD for Play / crawlers — avoid sendFile stalls that look like "page not found".

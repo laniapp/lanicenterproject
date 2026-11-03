@@ -116,6 +116,7 @@ Do not mark MFA enabled unless a real secret is stored. Flipping the flag alone 
 
 These showed up in the videos or in the older growth draft. They stay out.
 
+- Photos from Google Images, stock stand-ins for a real product, unlicensed music, fake "as seen in" logos, fake reviews, pasted GPL or AGPL source, and logos copied from other brands.
 - A second money formatter or a second ledger currency.
 - Zod, or any new validation library for one route.
 - Restyling Ocean buttons into a generic anti-slop theme. Pill-button advice does not override `lani_design`.
