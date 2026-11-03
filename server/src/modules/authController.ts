@@ -603,7 +603,7 @@ export class AuthController {
   /** Legacy VerifySpeed complete — permanently disabled (OTPIQ codes only). */
   static async completePhoneVerify(_req: Request, res: Response) {
     return res.status(410).json({
-      error: 'VerifySpeed is disabled. Enter the OTPIQ code from Telegram or WhatsApp.',
+      error: 'VerifySpeed is disabled. Enter the code from WhatsApp or the text message.',
       errorKey: 'err_verifyspeed_disabled'
     });
   }

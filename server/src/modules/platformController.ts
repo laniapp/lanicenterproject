@@ -344,7 +344,7 @@ export class PlatformController {
     res.json({ status: 'ok' });
   }
 
-  /** Platform phone sign-in start — Telegram/SMS via OTPIQ; WhatsApp via Meta. */
+  /** Platform phone sign-in start. OTPIQ WhatsApp, then SMS. */
   static async sendLoginOtp(req: Request, res: Response) {
     try {
       const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();

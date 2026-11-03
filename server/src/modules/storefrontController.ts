@@ -1716,7 +1716,7 @@ export class StorefrontController {
     }
   }
 
-  /** Start phone verification before creating a buyer account (Telegram via OTPIQ; WhatsApp via Meta). */
+  /** Start phone verification before creating a buyer account. OTPIQ WhatsApp, then SMS. */
   static async sendRegisterOtp(req: Request, res: Response) {
     try {
       const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();
@@ -1767,12 +1767,12 @@ export class StorefrontController {
   /** Legacy VerifySpeed complete — permanently disabled (OTPIQ codes only). */
   static async completeRegisterPhoneVerify(_req: Request, res: Response) {
     return res.status(410).json({
-      error: 'VerifySpeed is disabled. Enter the code from Telegram or WhatsApp.',
+      error: 'VerifySpeed is disabled. Enter the code from WhatsApp or the text message.',
       errorKey: 'err_verifyspeed_disabled'
     });
   }
 
-  /** Buyer phone sign-in start (Telegram via OTPIQ; WhatsApp via Meta). */
+  /** Buyer phone sign-in start. OTPIQ WhatsApp, then SMS. */
   static async sendLoginOtp(req: Request, res: Response) {
     try {
       const phoneRaw = String(req.body?.phone || req.body?.phoneNumber || '').trim();
