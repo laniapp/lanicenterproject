@@ -1231,13 +1231,21 @@ class _LaniFieldChrome extends StatelessWidget {
       );
     }
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
     final fill = !enabled
         ? (dark ? LaniOcean.darkFieldFillDisabled : LaniOcean.fieldFillDisabled)
         : (dark ? LaniOcean.darkFieldFill : LaniOcean.fieldFill);
+    // White fields on white cards need a soft edge; on grey canvas the
+    // shadow alone is enough, but the hairline keeps both cases crisp.
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fill,
         borderRadius: radius,
+        border: Border.all(
+          color: dark
+              ? scheme.outlineVariant.withValues(alpha: 0.55)
+              : LaniOcean.slateLine,
+        ),
         boxShadow: LaniSurfaces.elevationSoft,
       ),
       child: Material(

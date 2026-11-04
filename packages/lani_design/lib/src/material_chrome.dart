@@ -67,7 +67,7 @@ ThemeData laniApplyMaterialChrome(
   final ink = scheme.onSurface;
   final muted = scheme.onSurfaceVariant;
   final canvas = scheme.surface;
-  // Recessed fields = surfaceContainerHighest (M3 tonal, not flat grey).
+  // Fields/search = surfaceContainerHighest (= white, lighter than canvas).
   final fieldFill = scheme.surfaceContainerHighest;
   // Selected pills (nav/rail/tabs/chips) — exact M3 secondaryContainer.
   final selectedPill = scheme.secondaryContainer;
