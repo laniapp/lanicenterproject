@@ -88,7 +88,7 @@ class AdminDeskTable extends StatelessWidget {
                     child: ListView.separated(
                       padding: EdgeInsets.zero,
                       itemCount: rows.length,
-                      separatorBuilder: (_, __) => Divider(
+                      separatorBuilder: (context, index) => Divider(
                         height: 1,
                         thickness: 1,
                         color: divider,
