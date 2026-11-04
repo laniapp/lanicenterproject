@@ -169,12 +169,9 @@ class _AttentionTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? FLucideIcons.chevronLeft
-                    : FLucideIcons.chevronRight,
-                color: colors.mutedForeground,
+              LaniDirectionalIcons.chevronForward(
                 size: 18,
+                color: colors.mutedForeground,
               ),
             ],
           ),
