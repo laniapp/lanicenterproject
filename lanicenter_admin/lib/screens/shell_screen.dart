@@ -685,25 +685,24 @@ class _OpsWordmark extends StatelessWidget {
   final AsyncValue<AppStrings> strings;
   final bool showLabel;
 
+  static const _markAsset = 'assets/brand/logo-mark.png';
+
   @override
   Widget build(BuildContext context) {
-    // Brand landmark (L mark) — same pattern as supplier rail.
-    if (!showLabel) {
-      return const LaniBrandMark(
-        size: 36,
-        brand: LaniAppBrand.staff,
-        color: LaniStaff.primary,
-        radius: 12,
-      );
-    }
+    // Real logo landmark PNG (login lockup) — not the geometric LaniBrandMark icon.
+    final mark = ClipRRect(
+      borderRadius: BorderRadius.circular(showLabel ? 12 : 14),
+      child: Image.asset(
+        _markAsset,
+        width: showLabel ? 40 : 44,
+        height: showLabel ? 40 : 44,
+        filterQuality: FilterQuality.medium,
+      ),
+    );
+    if (!showLabel) return mark;
     return Row(
       children: [
-        const LaniBrandMark(
-          size: 28,
-          brand: LaniAppBrand.staff,
-          color: LaniStaff.primary,
-          radius: 12,
-        ),
+        mark,
         const SizedBox(width: 10),
         Expanded(
           child: Text(
