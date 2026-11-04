@@ -606,8 +606,8 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
                                 subtitle:
                                     '${p['sourceStore'] ?? ''} · '
                                     '${p['sourceExternalId'] ?? p['sourceUrl'] ?? ''} · '
-                                    '${p['retailPrice'] ?? ''} IQD · '
-                                    '${p['dropshipStatus'] ?? ''}',
+                                    '${s.tr('amount_iqd_value', {'amount': '${p['retailPrice'] ?? ''}'})} · '
+                                    '${dropshipStatusLabel(s, '${p['dropshipStatus'] ?? ''}')}',
                                 trailing: LaniSpringTap(
                                   onTap: () async {
                                     LaniMotion.lightHaptic();

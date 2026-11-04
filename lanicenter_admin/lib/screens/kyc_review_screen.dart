@@ -7,6 +7,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/features/kyc/kyc_supplier_dossier_pdf.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
@@ -51,7 +52,7 @@ class KycReviewScreen extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: LaniFilterChip(
-                      label: s,
+                      label: kycStatusLabel(strings, s),
                       selected: filter == s,
                       onSelected: (_) =>
                           ref.read(kycFilterProvider.notifier).state = s,
@@ -96,7 +97,7 @@ class KycReviewScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 LaniStatusBadge(
-                                  label: status,
+                                  label: kycStatusLabel(strings, status),
                                   tone: status == 'PENDING_REVIEW'
                                       ? LaniTone.warning
                                       : status == 'APPROVED'
@@ -107,7 +108,7 @@ class KycReviewScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '${row['phone'] ?? ''} · ${profile['accountType'] ?? ''}',
+                              '${row['phone'] ?? ''} · ${kycAccountLabel(strings, '${profile['accountType'] ?? ''}')}',
                               style: TextStyle(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -503,23 +504,32 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               LaniStatusBadge(
-                                label: '${seller?['verificationStatus'] ?? ''}',
+                                label: kycStatusLabel(
+                                  strings,
+                                  '${seller?['verificationStatus'] ?? ''}',
+                                ),
                                 tone: LaniTone.warning,
                               ),
                               const SizedBox(height: 10),
-                              _kv('National ID', profile?['nationalIdNumber']),
-                              _kv('Phone', profile?['phoneE164']),
-                              _kv('DOB', profile?['dateOfBirth']),
-                              _kv('Type', profile?['accountType']),
-                              _kv('Governorate', profile?['governorate']),
-                              _kv('City', profile?['city']),
-                              _kv('District', profile?['district']),
-                              _kv('Address', profile?['addressDetail']),
-                              _kv('Trade name', profile?['tradeName']),
-                              _kv('Store', profile?['storeAddress']),
+                              _kv(strings.tr('kyc_field_national_id'), profile?['nationalIdNumber']),
+                              _kv(strings.tr('phone'), profile?['phoneE164']),
+                              _kv(strings.tr('kyc_field_dob'), profile?['dateOfBirth']),
+                              _kv(
+                                strings.tr('kyc_field_type'),
+                                kycAccountLabel(
+                                  strings,
+                                  '${profile?['accountType'] ?? ''}',
+                                ),
+                              ),
+                              _kv(strings.tr('kyc_field_governorate'), profile?['governorate']),
+                              _kv(strings.tr('kyc_field_city'), profile?['city']),
+                              _kv(strings.tr('kyc_field_district'), profile?['district']),
+                              _kv(strings.tr('kyc_field_address'), profile?['addressDetail']),
+                              _kv(strings.tr('kyc_field_trade_name'), profile?['tradeName']),
+                              _kv(strings.tr('kyc_field_store'), profile?['storeAddress']),
                               if (profile?['storeLat'] != null)
                                 _kv(
-                                  'GPS',
+                                  strings.tr('kyc_field_gps'),
                                   '${profile?['storeLat']}, ${profile?['storeLng']}',
                                 ),
                               if (seller?['rejectionReason'] != null)
@@ -542,7 +552,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                         const SizedBox(height: 8),
                         for (final d in docs) ...[
                           Text(
-                            '${d['kind']} · ${d['status']}',
+                            '${kycKindLabel(strings, '${d['kind'] ?? ''}')} · ${kycStatusLabel(strings, '${d['status'] ?? ''}')}',
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 6),
@@ -572,7 +582,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: Text(
-                                      '${row['termsVersion']} · ${row['locale']} · ${row['acceptedAt']} · IP ${row['ipAddress']}',
+                                      '${row['termsVersion']} · ${row['locale']} · ${row['acceptedAt']} · ${strings.tr('kyc_field_ip', {'ip': '${row['ipAddress'] ?? ''}'})}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         height: 1.35,

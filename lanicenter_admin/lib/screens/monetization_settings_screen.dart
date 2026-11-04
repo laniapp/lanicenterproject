@@ -503,13 +503,17 @@ class _MonetizationSettingsScreenState
                           ),
                           subtitle: [
                             if ('${items[i]['sellerId'] ?? ''}'.isNotEmpty)
-                              'seller: ${items[i]['sellerId']}',
+                              s.tr('promo_seller', {'id': '${items[i]['sellerId']}'}),
                             if ('${items[i]['productId'] ?? ''}'.isNotEmpty)
-                              'product: ${items[i]['productId']}',
+                              s.tr('promo_product', {'id': '${items[i]['productId']}'}),
                             if (items[i]['amountIqd'] != null)
-                              '${nf.format((items[i]['amountIqd'] as num?)?.round() ?? 0)} IQD',
+                              s.tr('amount_iqd_value', {
+                                'amount': nf.format(
+                                  (items[i]['amountIqd'] as num?)?.round() ?? 0,
+                                ),
+                              }),
                             if (items[i]['endsAt'] != null)
-                              'ends ${items[i]['endsAt']}',
+                              s.tr('promo_ends', {'date': '${items[i]['endsAt']}'}),
                           ].join(' · '),
                           trailing: const SizedBox.shrink(),
                           showDivider: i < items.length - 1,
@@ -569,11 +573,15 @@ class _MonetizationSettingsScreenState
                           ].where((e) => e.isNotEmpty).join(' · '),
                           subtitle: [
                             if ('${items[i]['planId'] ?? ''}'.isNotEmpty)
-                              'plan: ${items[i]['planId']}',
+                              s.tr('promo_plan', {'id': '${items[i]['planId']}'}),
                             if (items[i]['planDays'] != null)
-                              '${items[i]['planDays']}d',
+                              s.tr('promo_days', {'n': '${items[i]['planDays']}'}),
                             if (items[i]['amountIqd'] != null)
-                              '${nf.format((items[i]['amountIqd'] as num?)?.round() ?? 0)} IQD',
+                              s.tr('amount_iqd_value', {
+                                'amount': nf.format(
+                                  (items[i]['amountIqd'] as num?)?.round() ?? 0,
+                                ),
+                              }),
                             if ('${items[i]['paymentMethod'] ?? ''}'.isNotEmpty)
                               paymentMethodLabel(
                                 s,
@@ -585,7 +593,9 @@ class _MonetizationSettingsScreenState
                                 '${items[i]['paymentStatus']}',
                               ),
                             if (items[i]['membershipEndsAt'] != null)
-                              'ends ${items[i]['membershipEndsAt']}',
+                              s.tr('promo_ends', {
+                                'date': '${items[i]['membershipEndsAt']}',
+                              }),
                           ].where((e) => e.isNotEmpty).join(' · '),
                           trailing: LaniStatusBadge(
                             label: payStatusLabel(

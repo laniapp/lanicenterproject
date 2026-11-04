@@ -104,6 +104,24 @@ class _InstallLinksScreenState extends ConsumerState<InstallLinksScreen> {
     ApiErrors.showMessage(context, s?.tr('copied') ?? 'copied');
   }
 
+  String _inviteAudience(AsyncValue<AppStrings> s, String raw) {
+    final key = switch (raw.toUpperCase()) {
+      'ADMIN' => 'install_audience_admin',
+      'SUPPLIER' => 'install_audience_supplier',
+      'BUYER' => 'install_audience_buyer',
+      _ => '',
+    };
+    if (key.isEmpty) return raw;
+    final v = s.tr(key);
+    return v == key ? raw : v;
+  }
+
+  String _inviteArtifact(AsyncValue<AppStrings> s, String raw) {
+    final key = 'install_artifact_${raw.toLowerCase()}';
+    final v = s.tr(key);
+    return v == key ? raw : v;
+  }
+
   String _expiresLabel(AsyncValue<AppStrings> s, int h) {
     if (h == 1) return s.tr('support_expires_1h');
     if (h == 24) return s.tr('support_expires_24h');
@@ -162,10 +180,10 @@ class _InstallLinksScreenState extends ConsumerState<InstallLinksScreen> {
                   runSpacing: 8,
                   children: [
                     for (final entry in [
-                      ('android', 'Android APK'),
-                      ('windows', 'Windows Setup'),
-                      ('macos', 'macOS'),
-                      ('linux', 'Linux .deb'),
+                      ('android', s.tr('install_artifact_android')),
+                      ('windows', s.tr('install_artifact_windows')),
+                      ('macos', s.tr('install_artifact_macos')),
+                      ('linux', s.tr('install_artifact_linux')),
                     ])
                       LaniFilterChip(
                         label: entry.$2,
@@ -272,8 +290,8 @@ class _InstallLinksScreenState extends ConsumerState<InstallLinksScreen> {
                   children: [
                     Text(
                       _invites[i].label?.isNotEmpty == true
-                          ? '${_invites[i].label} · ${_invites[i].audience} · ${_invites[i].artifact}'
-                          : '${_invites[i].audience} · ${_invites[i].artifact}',
+                          ? '${_invites[i].label} · ${_inviteAudience(s, _invites[i].audience)} · ${_inviteArtifact(s, _invites[i].artifact)}'
+                          : '${_inviteAudience(s, _invites[i].audience)} · ${_inviteArtifact(s, _invites[i].artifact)}',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 4),

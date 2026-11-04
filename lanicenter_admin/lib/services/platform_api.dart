@@ -1226,7 +1226,7 @@ class PlatformApi {
     );
     final data = res.data;
     if (data == null || data.isEmpty) {
-      throw StateError('Empty KYC document');
+      throw StateError('kyc_empty_document');
     }
     return Uint8List.fromList(data);
   }

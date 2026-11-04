@@ -233,7 +233,12 @@ class FinanceScreen extends ConsumerWidget {
                       title:
                           '${payoutStatusLabel(s, '${rows[i]['status'] ?? ''}')} · ${rows[i]['sellerName'] ?? rows[i]['sellerId']}',
                       subtitle:
-                          '${nf.format(((rows[i]['amountIqd'] as num?)?.toDouble() ?? 0).round())} IQD',
+                          s.tr('amount_iqd_value', {
+                            'amount': nf.format(
+                              ((rows[i]['amountIqd'] as num?)?.toDouble() ?? 0)
+                                  .round(),
+                            ),
+                          }),
                       trailing: (rows[i]['status'] == 'PENDING' ||
                               rows[i]['status'] == 'PROCESSING')
                           ? LaniSpringTap(
@@ -291,14 +296,19 @@ class FinanceScreen extends ConsumerWidget {
                       delay: Duration(milliseconds: 28 * i.clamp(0, 14)),
                       child: LaniTgCell(
                       title:
-                          '${rows[i]['entryType'] ?? rows[i]['accountType'] ?? '—'} · '
-                          '${rows[i]['sellerName'] ?? rows[i]['sellerId'] ?? 'platform'}',
+                          '${ledgerTokenLabel(s, '${rows[i]['entryType'] ?? rows[i]['accountType'] ?? ''}')} · '
+                          '${rows[i]['sellerName'] ?? rows[i]['sellerId'] ?? s.tr('ledger_platform')}',
                       subtitle: [
                         if (rows[i]['accountType'] != null)
-                          '${rows[i]['accountType']}',
-                        'net ${nf.format(((rows[i]['netIqd'] as num?)?.toDouble() ?? 0).round())} IQD',
+                          ledgerTokenLabel(s, '${rows[i]['accountType']}'),
+                        s.tr('ledger_net', {
+                          'amount': nf.format(
+                            ((rows[i]['netIqd'] as num?)?.toDouble() ?? 0)
+                                .round(),
+                          ),
+                        }),
                         if (rows[i]['orderId'] != null)
-                          'order ${rows[i]['orderId']}',
+                          s.tr('ledger_order', {'id': '${rows[i]['orderId']}'}),
                         if (DateTime.tryParse('${rows[i]['createdAt']}') !=
                             null)
                           df.format(

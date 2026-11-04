@@ -357,8 +357,11 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                             showLaniConfirmSheet(
                                               context: context,
                                               title: strings.tr('sec_diff'),
-                                              message:
-                                                  'Score Δ $delta\n+$added / -$removed',
+                                              message: strings.tr('sec_score_line', {
+                                                'delta': '$delta',
+                                                'added': '$added',
+                                                'removed': '$removed',
+                                              }),
                                               confirmLabel:
                                                   strings.tr('cancel'),
                                               cancelLabel:

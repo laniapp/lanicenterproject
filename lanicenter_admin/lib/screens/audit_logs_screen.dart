@@ -169,7 +169,9 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                                             .trim(),
                                       '${logs[i].targetType}${logs[i].targetId != null ? ' · ${logs[i].targetId}' : ''}',
                                       if (logs[i].ip != null)
-                                        'IP ${logs[i].ip}',
+                                        strings.tr('kyc_field_ip', {
+                                          'ip': '${logs[i].ip}',
+                                        }),
                                       df.format(
                                         logs[i].createdAt.toLocal(),
                                       ),

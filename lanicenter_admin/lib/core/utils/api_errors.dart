@@ -120,9 +120,13 @@ class ApiErrors {
       if (status != null) return '${_t(s, 'err_generic')} (HTTP $status)';
       return _t(s, 'err_generic');
     }
-    return error.toString().isNotEmpty
-        ? error.toString()
-        : _t(s, 'err_generic');
+    final raw = error.toString();
+    final key = raw.startsWith('Bad state: ')
+        ? raw.substring('Bad state: '.length)
+        : raw;
+    final localized = _t(s, key);
+    if (localized != key) return localized;
+    return raw.isNotEmpty ? raw : _t(s, 'err_generic');
   }
 
   static bool isForbidden(Object error) =>

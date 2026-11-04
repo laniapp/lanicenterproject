@@ -93,6 +93,60 @@ String inquiryStatusLabel(AsyncValue<AppStrings> s, String raw) {
   return s.softMin(key, raw);
 }
 
+String _mapped(AsyncValue<AppStrings> s, String key, String raw) {
+  final v = s.tr(key);
+  return v == key ? raw : v;
+}
+
+String kycStatusLabel(AsyncValue<AppStrings> s, String raw) {
+  final key = switch (raw.toUpperCase()) {
+    'PENDING_REVIEW' => 'kyc_filter_pending_review',
+    'APPROVED' || 'VERIFIED' => 'kyc_filter_approved',
+    'REJECTED' => 'kyc_filter_rejected',
+    'SUSPENDED' => 'kyc_filter_suspended',
+    'DRAFT' => 'kyc_filter_draft',
+    'ALL' => 'kyc_filter_all',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  return _mapped(s, key, raw);
+}
+
+String kycKindLabel(AsyncValue<AppStrings> s, String raw) {
+  final slug = raw.trim().toLowerCase();
+  if (slug.isEmpty) return raw;
+  return _mapped(s, 'kyc_kind_$slug', raw);
+}
+
+String kycAccountLabel(AsyncValue<AppStrings> s, String raw) {
+  final key = switch (raw.toUpperCase()) {
+    'INDIVIDUAL' || 'PERSON' || 'RETAIL' => 'kyc_account_individual',
+    'COMPANY' || 'BUSINESS' => 'kyc_account_company',
+    'JWMLA_SELLER' || 'WHOLESALE' => 'biz_type_jwmla',
+    'MWFRED_SELLER' => 'biz_type_mwfred',
+    'DIVIDER' => 'biz_type_divider',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  return _mapped(s, key, raw);
+}
+
+String ledgerTokenLabel(AsyncValue<AppStrings> s, String raw) {
+  final slug = raw.trim().toLowerCase();
+  if (slug.isEmpty) return raw;
+  return _mapped(s, 'ledger_$slug', raw);
+}
+
+String dropshipStatusLabel(AsyncValue<AppStrings> s, String raw) {
+  final key = switch (raw.toUpperCase()) {
+    'PAUSED' => 'dropship_status_paused',
+    'READY' || 'ACTIVE' || 'LIVE' => 'dropship_status_ready',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  return _mapped(s, key, raw);
+}
+
 String paymentMethodLabel(AsyncValue<AppStrings> s, String raw) {
   final key = switch (raw.toUpperCase()) {
     'COD' || 'CASH' || 'CASH_ON_DELIVERY' => 'pay_method_cod',
