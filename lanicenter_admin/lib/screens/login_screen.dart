@@ -26,7 +26,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _phoneMode = false;
   bool _otpSent = false;
   bool _mfaStep = false;
-  String _channel = 'sms';
+  static const _channel = 'whatsapp';
   String? _phoneMfaToken;
   String? _error;
   String? _debugHint;
@@ -112,7 +112,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return;
       }
 
-      if (_otpSent || (_channel == 'sms' && _otp.text.trim().isNotEmpty)) {
+      if (_otpSent) {
         final result = await ref.read(authProvider.notifier).loginWithPhone(
               phone: phone,
               provider: _channel,
@@ -130,21 +130,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           });
           return;
         }
-        return;
-      }
-
-      if (_channel == 'sms') {
-        final started = await ref.read(authServiceProvider).startLoginOtp(
-              phone: phone,
-              provider: 'sms',
-            );
-        setState(() {
-          _otpSent = true;
-          if (kDebugMode && (started.debugCode ?? '').isNotEmpty) {
-            _debugHint = started.debugCode;
-            _otp.text = started.debugCode!;
-          }
-        });
         return;
       }
 
@@ -288,45 +273,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               label: stringsAsync.tr('phone'),
                             ),
                             const SizedBox(height: LaniTokens.space3),
-                            if (!_otpSent) ...[
-                              Text(
-                                stringsAsync.tr('otp_channel_label'),
-                                style: theme.textTheme.labelMedium,
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final id in const [
-                                    'sms',
-                                    'whatsapp',
-                                    'telegram'
-                                  ])
-                                    LaniFilterChip(
-                                      label: stringsAsync.tr(
-                                        id == 'sms'
-                                            ? 'otp_channel_sms'
-                                            : id == 'telegram'
-                                                ? 'otp_channel_telegram'
-                                                : 'otp_channel_whatsapp',
-                                      ),
-                                      selected: _channel == id,
-                                      avatar: Icon(
-                                        id == 'sms'
-                                            ? FLucideIcons.smartphone
-                                            : id == 'telegram'
-                                                ? FLucideIcons.send
-                                                : FLucideIcons.messageCircle,
-                                      ),
-                                      onSelected: (_) {
-                                        if (_busy) return;
-                                        setState(() => _channel = id);
-                                      },
-                                    ),
-                                ],
-                              ),
-                            ],
+                            Text(
+                              stringsAsync.tr('login_otp_hint'),
+                              style: theme.textTheme.bodySmall,
+                            ),
                             if (_otpSent) ...[
                               const SizedBox(height: LaniTokens.space3),
                               LaniTextField(
@@ -374,11 +324,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPress: _busy
                       ? null
                       : (_phoneMode ? _submitPhone : _submitPassword),
-                  label: _mfaStep
+                  label: _mfaStep || (_phoneMode && _otpSent)
                       ? stringsAsync.tr('verify')
-                      : (_phoneMode && !_otpSent && _channel != 'sms'
-                          ? stringsAsync.tr('continue_with_messenger')
-                          : stringsAsync.tr('continue_btn')),
+                      : stringsAsync.tr('continue_btn'),
                 ),
                 if (_mfaStep || (_phoneMode && _otpSent)) ...[
                   const SizedBox(height: 8),

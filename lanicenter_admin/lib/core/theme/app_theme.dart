@@ -56,15 +56,17 @@ class AppTheme {
   static const Color seed = LaniStaff.primary;
   static const Color accent = LaniStaff.accent;
 
-  static ThemeData light({bool rtl = false}) {
+  static ThemeData get light => lightFor();
+
+  static ThemeData lightFor({bool rtl = false}) {
     LaniBrandTokens.install(LaniAppBrand.staff);
+    final base = LaniTheme.ofBrightness(
+      Brightness.light,
+      touch: !_desktopDensity,
+      brand: LaniAppBrand.staff,
+    ).toApproximateMaterialTheme();
     return laniApplyMaterialChrome(
-      LaniTheme.ofBrightness(
-        Brightness.light,
-        // Match Forui desktop density on Windows/Linux/macOS.
-        touch: !_desktopDensity,
-        brand: LaniAppBrand.staff,
-      ).toApproximateMaterialTheme().copyWith(
+      base.copyWith(
         dataTableTheme: const DataTableThemeData(
           headingRowHeight: 44,
           dataRowMinHeight: 44,

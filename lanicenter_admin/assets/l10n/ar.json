@@ -249,6 +249,7 @@
   "otp_channel_sms": "SMS",
   "otp_channel_telegram": "تيليغرام",
   "otp_channel_whatsapp": "واتساب",
+  "login_otp_hint": "نرسل الرمز عبر واتساب أولاً، ثم بالرسالة النصية إذا لم يصل واتساب.",
   "otp_code": "رمز التحقق",
   "otp_daily_limit_device": "لكل جهاز / يوم",
   "otp_daily_limit_ip": "لكل IP / يوم",

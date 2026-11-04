@@ -1,7 +1,6 @@
 # Session brief (rolling)
 
-- Buyer 1.0.139 (1789711403) is on Play closed testing and sent for review. Live support retries the session before it shows the unavailable screen, and leaving the chat does not crash. Testers stay on 1.0.138 until Play publishes 1.0.139. The support API already returns a session, so Retry on the installed build can open the chat.
-- Store listing device checks are off. This release keeps the same 12,613 phones as 1.0.138 and drops none.
-- Login codes stay on OTPIQ WhatsApp, then SMS. Product quantity is not capped at the on-hand count, so wholesale tiers can be added from the product page, the cart, and checkout.
-- App Links on lanicenter.com, www, app, and m use colon-separated certificate fingerprints. Google accepts all four domains.
-- Forgejo main for the live-support fix is 6dcd9df on area/buyer.
+- Admin app matches the supplier shell (white rail, glass phone dock, light theme) and keeps the rose brand. Every active operator sees and can run every desk: hide products, send a WhatsApp code, edit operators, and open finance, security, and settings.
+- Buyer 1.0.139 (1789711403) is on Play closed testing and sent for review. Live support retries the session before it shows the unavailable screen. Testers stay on 1.0.138 until Play publishes 1.0.139.
+- Login codes stay on OTPIQ WhatsApp, then SMS.
+- Forgejo work is on area/admin. Server operator access is in the same session on area/server.

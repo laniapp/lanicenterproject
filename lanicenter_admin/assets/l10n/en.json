@@ -249,6 +249,7 @@
   "otp_channel_sms": "SMS",
   "otp_channel_telegram": "Telegram",
   "otp_channel_whatsapp": "WhatsApp",
+  "login_otp_hint": "The code goes to WhatsApp first, then SMS if WhatsApp is not available.",
   "otp_code": "Verification code",
   "otp_daily_limit_device": "Per device / day",
   "otp_daily_limit_ip": "Per IP / day",

@@ -37,11 +37,12 @@ class LaniCenterAdminApp extends ConsumerWidget {
       AppLang.ar || AppLang.ckb || AppLang.bad => const Locale('ar'),
     };
 
+    final themed = AppTheme.lightFor(rtl: lang.isRtl);
+
     return MaterialApp.router(
       title: title == 'app_name' ? 'Lani Center Admin' : title,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: themed,
       themeMode: ThemeMode.light,
       routerConfig: router,
       locale: frameworkLocale,
@@ -59,6 +60,7 @@ class LaniCenterAdminApp extends ConsumerWidget {
         final opsBadge = strings.tr('ops_badge');
         return DesktopWindowScope(
           child: LaniAppShell(
+            brightness: Brightness.light,
             brand: LaniAppBrand.staff,
             fontFamily: LaniUiFont.defaultForLang(lang.code).packageFamily,
             child: AdminDesktopChrome(

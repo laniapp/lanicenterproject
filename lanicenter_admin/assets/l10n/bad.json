@@ -249,6 +249,7 @@
   "otp_channel_sms": "SMS",
   "otp_channel_telegram": "تێلێگرام",
   "otp_channel_whatsapp": "واتساپ",
+  "login_otp_hint": "کۆد ب واتساپێ دێت. ئەگەر واتساپ نەبیت، ب کورتەنامێ دێت.",
   "otp_code": "کۆدی پشتڕاستکرن",
   "otp_daily_limit_device": "بۆ هەر ئامێر / ڕۆژ",
   "otp_daily_limit_ip": "بۆ هەر IP / ڕۆژ",

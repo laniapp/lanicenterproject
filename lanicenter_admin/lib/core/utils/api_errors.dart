@@ -28,8 +28,7 @@ class ApiErrors {
     'err_platform_email_in_use': 'Platform email already in use.',
     'err_email_in_use': 'Email already in use.',
     'err_cannot_deactivate_self': 'Cannot deactivate your own account.',
-    'err_ops_owner_only':
-        'Platform ops access is limited to Rand and Shankar.',
+    'err_ops_owner_only': 'This operator account cannot sign in.',
     'err_ops_reactivate_pending':
         'Waiting for the other owner to approve reactivation. One approval is pending — this is not a successful sign-in.',
     'err_ops_cannot_delete_owner': 'Owners cannot delete each other.',
