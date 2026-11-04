@@ -13,6 +13,8 @@ class ApiErrors {
     'err_unauthorized': 'Please sign in again.',
     'err_forbidden': 'You do not have permission for this action.',
     'err_generic': 'Something went wrong. Try again.',
+    'err_otp_delivery_failed': 'The code could not be sent. Try again.',
+    'err_phone_not_registered': 'No operator account uses this phone.',
     'err_validation': 'Please check the form and try again.',
     'toast_login_invalid': 'Invalid email or password.',
     'err_platform_session_expired': 'Platform session expired.',

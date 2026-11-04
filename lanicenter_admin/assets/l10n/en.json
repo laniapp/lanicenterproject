@@ -113,6 +113,8 @@
   "empty": "Nothing here yet",
   "err_daily_limit": "Daily limit reached. Try again tomorrow.",
   "err_generic": "Something went wrong. Try again.",
+  "err_otp_delivery_failed": "The code could not be sent. Try again.",
+  "err_phone_not_registered": "No operator account uses this phone.",
   "err_network": "Network problem. Please try again.",
   "err_timeout": "The server took too long. Please try again.",
   "err_unauthorized": "Please sign in again.",
