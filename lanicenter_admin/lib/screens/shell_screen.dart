@@ -8,6 +8,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/models/platform_operator.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_hover.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/app_update_gate.dart';
 
@@ -798,12 +799,15 @@ class _SideItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = selected ? LaniStaff.primary : muted;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
-      child: Material(
-        color: selected ? LaniStaff.primarySoft : Colors.transparent,
+      child: AdminHover(
         borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
+        idleColor: selected ? LaniStaff.primarySoft : Colors.transparent,
+        hoverColor: selected
+            ? LaniStaff.primarySoft
+            : LaniStaff.primarySoft.withValues(alpha: 0.55),
         child: LaniSpringTap(
           onTap: onTap,
           child: Padding(
@@ -816,11 +820,7 @@ class _SideItem extends StatelessWidget {
                   ? MainAxisAlignment.start
                   : MainAxisAlignment.center,
               children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: selected ? LaniStaff.primary : muted,
-                ),
+                Icon(icon, size: 20, color: color),
                 if (showLabel) ...[
                   const SizedBox(width: 10),
                   Expanded(
@@ -829,7 +829,7 @@ class _SideItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: selected ? LaniStaff.primary : muted,
+                        color: color,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
                         fontSize: 14,

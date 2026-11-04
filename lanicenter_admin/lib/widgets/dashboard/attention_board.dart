@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
+import 'package:lanicenter_admin/widgets/admin_hover.dart';
 
 class AttentionBoard extends StatelessWidget {
   const AttentionBoard({
@@ -109,14 +110,20 @@ class _AttentionTile extends StatelessWidget {
     final colors = context.theme.colors;
     final hot = data.count > 0;
     final accent = hot ? LaniStaff.primary : colors.mutedForeground;
-    return LaniSpringTap(
-      onTap: data.onTap,
-      child: DecoratedBox(
-        decoration: LaniSurfaces.card(
-          selected: hot,
-          color: LaniSurfaces.fillOf(context),
-        ),
-        child: Padding(
+    return AdminHover(
+      borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+      idleColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      scaleOnHover: 1.02,
+      liftOnHover: 2,
+      child: LaniSpringTap(
+        onTap: data.onTap,
+        child: DecoratedBox(
+          decoration: LaniSurfaces.card(
+            selected: hot,
+            color: LaniSurfaces.fillOf(context),
+          ),
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           child: Row(
             children: [
@@ -172,6 +179,7 @@ class _AttentionTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

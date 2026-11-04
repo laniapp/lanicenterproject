@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
+import 'package:lanicenter_admin/widgets/admin_hover.dart';
 
 class KpiDeltaCard extends StatelessWidget {
   const KpiDeltaCard({
@@ -28,11 +29,18 @@ class KpiDeltaCard extends StatelessWidget {
             ? colors.destructive
             : colors.mutedForeground;
 
-    return LaniSpringTap(
-      onTap: onTap,
-      child: DecoratedBox(
-        decoration: LaniSurfaces.card(color: LaniSurfaces.fillOf(context)),
-        child: Padding(
+    return AdminHover(
+      enabled: onTap != null,
+      borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+      idleColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      scaleOnHover: 1.02,
+      liftOnHover: 2,
+      child: LaniSpringTap(
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: LaniSurfaces.card(color: LaniSurfaces.fillOf(context)),
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,6 +101,7 @@ class KpiDeltaCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

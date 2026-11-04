@@ -54,7 +54,28 @@ GoRoute _drillDown(String path, _ScreenBuilder builder) => GoRoute(
       pageBuilder: (context, state) {
         final child = builder(context, state);
         if (LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width)) {
-          return NoTransitionPage<void>(key: state.pageKey, child: child);
+          return CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: child,
+            transitionDuration: LaniMotion.normal,
+            reverseTransitionDuration: LaniMotion.fast,
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: LaniMotion.easeOut,
+              );
+              return FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.016),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+          );
         }
         return laniPushPage<void>(key: state.pageKey, child: child);
       },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/widgets/admin_hover.dart';
 
 /// Kit buttons use [Flexible] and throw when a [Row] gives them infinite width.
 /// Cap the width so a toolbar action stays a desktop control.
@@ -385,6 +386,7 @@ class AdminPage extends ConsumerWidget {
                   ],
                   Expanded(
                     child: LaniFadeRise(
+                      duration: LaniMotion.normal,
                       child: child,
                     ),
                   ),
@@ -442,7 +444,7 @@ class _AdminRefreshButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniSpringTap(
+    final button = LaniSpringTap(
       onTap: () {
         LaniMotion.lightHaptic();
         onRefresh();
@@ -464,12 +466,20 @@ class _AdminRefreshButton extends StatelessWidget {
               child: Icon(FLucideIcons.refreshCw, size: 22),
             ),
     );
+    if (!desktop) return button;
+    return AdminHover(
+      borderRadius: BorderRadius.circular(999),
+      idleColor: Colors.transparent,
+      hoverColor: LaniStaff.primarySoft.withValues(alpha: 0.65),
+      scaleOnHover: 1.06,
+      child: button,
+    );
   }
 }
 
 /// Hug-width action. Kit buttons contain [Flexible] and stretch to the
 /// full row when they sit in a [Wrap].
-class AdminPillButton extends StatelessWidget {
+class AdminPillButton extends StatefulWidget {
   const AdminPillButton({
     super.key,
     required this.label,
@@ -482,38 +492,76 @@ class AdminPillButton extends StatelessWidget {
   final bool filled;
 
   @override
+  State<AdminPillButton> createState() => _AdminPillButtonState();
+}
+
+class _AdminPillButtonState extends State<AdminPillButton> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
-    final enabled = onPress != null;
-    // Rose soft must read on white — primarySoft alone is near-invisible.
+    final enabled = widget.onPress != null;
     const softFill = Color(0xFFFFE4E8);
-    final background = filled ? LaniStaff.primary : softFill;
-    final foreground = filled ? Colors.white : LaniStaff.primary;
+    final base = widget.filled ? LaniStaff.primary : softFill;
+    final background = !enabled
+        ? base.withValues(alpha: 0.45)
+        : _hover
+            ? (widget.filled
+                ? Color.lerp(LaniStaff.primary, Colors.black, 0.06)!
+                : const Color(0xFFFFD6DC))
+            : base;
+    final foreground = widget.filled ? Colors.white : LaniStaff.primary;
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
-      child: LaniSpringTap(
-        enabled: enabled,
-        onTap: onPress == null
-            ? null
-            : () {
-                LaniMotion.lightHaptic();
-                onPress!();
-              },
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: enabled ? background : background.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: foreground,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
+      label: widget.label,
+      child: MouseRegion(
+        cursor:
+            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        onEnter: enabled ? (_) => setState(() => _hover = true) : null,
+        onExit: enabled ? (_) => setState(() => _hover = false) : null,
+        child: AnimatedScale(
+          scale: enabled && _hover ? 1.03 : 1,
+          duration: LaniMotion.fast,
+          curve: LaniMotion.easeOut,
+          child: LaniSpringTap(
+            enabled: enabled,
+            onTap: widget.onPress == null
+                ? null
+                : () {
+                    LaniMotion.lightHaptic();
+                    widget.onPress!();
+                  },
+            child: AnimatedContainer(
+              duration: LaniMotion.fast,
+              curve: LaniMotion.easeOut,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: enabled
+                    ? (_hover
+                        ? [
+                            ...LaniSurfaces.elevationSoft,
+                            BoxShadow(
+                              color: LaniStaff.primary.withValues(alpha: 0.12),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : LaniSurfaces.elevationSoft)
+                    : null,
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Text(
+                  widget.label,
+                  style: TextStyle(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
               ),
             ),
           ),
@@ -524,7 +572,7 @@ class AdminPillButton extends StatelessWidget {
 }
 
 /// Destructive hug-width pill — same padding as [AdminPillButton].
-class AdminDestructivePill extends StatelessWidget {
+class AdminDestructivePill extends StatefulWidget {
   const AdminDestructivePill({
     super.key,
     required this.label,
@@ -535,35 +583,61 @@ class AdminDestructivePill extends StatelessWidget {
   final VoidCallback? onPress;
 
   @override
+  State<AdminDestructivePill> createState() => _AdminDestructivePillState();
+}
+
+class _AdminDestructivePillState extends State<AdminDestructivePill> {
+  bool _hover = false;
+
+  @override
   Widget build(BuildContext context) {
-    final enabled = onPress != null;
-    const background = LaniStaff.primary;
+    final enabled = widget.onPress != null;
+    const base = LaniStaff.primary;
+    final background = !enabled
+        ? base.withValues(alpha: 0.45)
+        : _hover
+            ? Color.lerp(base, Colors.black, 0.08)!
+            : base;
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
-      child: LaniSpringTap(
-        enabled: enabled,
-        onTap: onPress == null
-            ? null
-            : () {
-                LaniMotion.lightHaptic();
-                onPress!();
-              },
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: enabled ? background : background.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
+      label: widget.label,
+      child: MouseRegion(
+        cursor:
+            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        onEnter: enabled ? (_) => setState(() => _hover = true) : null,
+        onExit: enabled ? (_) => setState(() => _hover = false) : null,
+        child: AnimatedScale(
+          scale: enabled && _hover ? 1.03 : 1,
+          duration: LaniMotion.fast,
+          curve: LaniMotion.easeOut,
+          child: LaniSpringTap(
+            enabled: enabled,
+            onTap: widget.onPress == null
+                ? null
+                : () {
+                    LaniMotion.lightHaptic();
+                    widget.onPress!();
+                  },
+            child: AnimatedContainer(
+              duration: LaniMotion.fast,
+              curve: LaniMotion.easeOut,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Text(
+                  widget.label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
               ),
             ),
           ),

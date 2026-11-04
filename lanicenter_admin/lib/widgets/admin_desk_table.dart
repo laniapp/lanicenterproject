@@ -155,24 +155,33 @@ class _DeskInkRowState extends State<_DeskInkRow> {
   @override
   Widget build(BuildContext context) {
     return LaniFadeRise(
-      delay: Duration(milliseconds: 24 * widget.index.clamp(0, 12)),
+      delay: Duration(milliseconds: 28 * widget.index.clamp(0, 14)),
       child: MouseRegion(
+        cursor: widget.row.onTap == null
+            ? SystemMouseCursors.basic
+            : SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: Material(
+        child: AnimatedContainer(
+          duration: LaniMotion.fast,
+          curve: LaniMotion.easeOut,
           color: _hover ? LaniStaff.primarySoft : widget.fill,
-          child: InkWell(
-            onTap: widget.row.onTap == null
-                ? null
-                : () {
-                    LaniMotion.lightHaptic();
-                    widget.row.onTap!();
-                  },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: _DeskLine(
-                columns: widget.columns,
-                cells: widget.row.cells,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: widget.row.onTap == null
+                  ? null
+                  : () {
+                      LaniMotion.lightHaptic();
+                      widget.row.onTap!();
+                    },
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: _DeskLine(
+                  columns: widget.columns,
+                  cells: widget.row.cells,
+                ),
               ),
             ),
           ),
