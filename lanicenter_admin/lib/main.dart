@@ -14,7 +14,7 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSize = 120;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20;
   await dotenv.load(fileName: '.env');
-  await DesktopWindow.init(title: 'Lani Center Admin');
+  await DesktopWindow.init(title: 'Lani OPS');
   runApp(const ProviderScope(child: LaniCenterAdminApp()));
 }
 
@@ -40,7 +40,7 @@ class LaniCenterAdminApp extends ConsumerWidget {
     final themed = AppTheme.lightFor(rtl: lang.isRtl);
 
     return MaterialApp.router(
-      title: title == 'app_name' ? 'Lani Center Admin' : title,
+      title: title == 'app_name' ? 'Lani OPS' : title,
       debugShowCheckedModeBanner: false,
       theme: themed,
       themeMode: ThemeMode.light,
@@ -56,7 +56,7 @@ class LaniCenterAdminApp extends ConsumerWidget {
       builder: (context, child) {
         final strings = ref.read(stringsProvider);
         final appTitle =
-            title == 'app_name' ? 'Lani Center Admin' : title;
+            title == 'app_name' ? 'Lani OPS' : title;
         final opsBadge = strings.tr('ops_badge');
         return DesktopWindowScope(
           child: LaniAppShell(

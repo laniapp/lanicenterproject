@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Lani Ops</string>
+    <string name="app_name">Lani OPS</string>
     <string name="asset_statements" translatable="false">
         [{
             \"include\": \"https://admin.lanicenter.com/.well-known/assetlinks.json\"
