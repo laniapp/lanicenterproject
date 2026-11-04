@@ -179,10 +179,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               title: strings.tr('orders_trend'),
               emptyLabel: strings.tr('chart_empty'),
               points: data.ordersOverTime,
+              entranceDelay: const Duration(milliseconds: 40),
             ),
             StatusMixChart(
               title: strings.tr('orders_by_status'),
               emptyLabel: strings.tr('chart_empty'),
+              entranceDelay: const Duration(milliseconds: 100),
               items: [
                 for (final row in data.ordersByStatus)
                   StatusCount(
@@ -194,6 +196,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             PaymentMixChart(
               title: strings.tr('payment_mix'),
               emptyLabel: strings.tr('chart_empty'),
+              entranceDelay: const Duration(milliseconds: 160),
               items: [
                 for (final row in data.ordersByPaymentMethod)
                   MethodCount(
@@ -206,6 +209,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               title: strings.tr('new_supporters_over_time'),
               emptyLabel: strings.tr('chart_empty'),
               points: data.orgsOverTime,
+              entranceDelay: const Duration(milliseconds: 220),
             ),
           ];
 
@@ -353,16 +357,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(child: charts[0]),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           Expanded(child: charts[1]),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(child: charts[2]),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           Expanded(child: charts[3]),
                         ],
                       ),
@@ -374,7 +378,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   child: Column(
                     children: [
                       for (var i = 0; i < charts.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 12),
+                        if (i > 0) const SizedBox(height: 16),
                         charts[i],
                       ],
                     ],
