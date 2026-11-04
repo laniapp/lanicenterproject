@@ -182,6 +182,12 @@ export class PlatformOpsController {
       } else if (action === 'mark_return') {
         await prisma.order.update({ where: { id }, data: { status: 'RETURNED' } });
         await writePlatformAudit(req, 'order.mark_return', 'Order', id, { note });
+      } else if (action === 'delete') {
+        await prisma.$transaction(async (tx) => {
+          await tx.setting.deleteMany({ where: { key: `platform:orderNote:${id}` } });
+          await tx.order.delete({ where: { id } });
+        });
+        await writePlatformAudit(req, 'order.delete', 'Order', id, { note });
       } else {
         return res.status(400).json({ error: 'Unknown action', errorKey: 'err_validation' });
       }
