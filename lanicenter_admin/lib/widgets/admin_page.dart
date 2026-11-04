@@ -267,7 +267,7 @@ class AdminPage extends ConsumerWidget {
     final backLabel = ref.watch(stringsProvider).tr('back');
     final header = desktop
         ? Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(24, 24, 16, 0),
             child: Row(
               children: [
                 if (showDesktopBack)
