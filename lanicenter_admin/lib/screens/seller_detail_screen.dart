@@ -445,7 +445,9 @@ class _OverviewTab extends ConsumerWidget {
                     : strings.tr('status_suspended'),
               ),
               if (org.suspendedReason != null && org.suspendedReason!.isNotEmpty)
-                Text('${strings.tr('suspend_reason')}: ${org.suspendedReason}'),
+                Text(
+                  '${strings.tr('suspend_reason')}: ${knownStoredReason(strings, org.suspendedReason!)}',
+                ),
               Text(
                 '${strings.tr('staff_count', {'n': '${org.users}'})} · '
                 '${strings.tr('products_count', {'n': '${org.products}'})} · '

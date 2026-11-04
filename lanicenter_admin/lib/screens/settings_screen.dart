@@ -110,6 +110,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ],
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Text(
+              s.tr('settings_help'),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: LaniOcean.muted,
+                    height: 1.35,
+                  ),
+            ),
+          ),
           LaniTgSection(
             header: s.tr('platform_settings'),
             children: [

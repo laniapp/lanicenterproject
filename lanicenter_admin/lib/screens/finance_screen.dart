@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
@@ -176,6 +177,12 @@ class FinanceScreen extends ConsumerWidget {
                         'orderId': '${rows[i]['orderId']}',
                         'amount': '${rows[i]['netSellerIqd']}',
                       }),
+                      onTap: '${rows[i]['orderId'] ?? ''}'.isEmpty
+                          ? null
+                          : () {
+                              LaniMotion.lightHaptic();
+                              context.go('/orders/${rows[i]['orderId']}');
+                            },
                       trailing: (rows[i]['status'] == 'HELD' ||
                               rows[i]['status'] == 'RELEASABLE')
                           ? LaniSpringTap(

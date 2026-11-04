@@ -142,6 +142,79 @@ class _ProductsModerationScreenState
                                     '${p['sellerName'] ?? p['sellerId'] ?? ''} · '
                                     '${available ? s.tr('status_active') : s.tr('hidden')}',
                                 showDivider: i < filtered.length - 1,
+                                onTap: () {
+                                  LaniMotion.lightHaptic();
+                                  showLaniSheet<void>(
+                                    context: context,
+                                    title: name,
+                                    expandBody: false,
+                                    mainAxisMaxRatio: 0.5,
+                                    builder: (ctx) => Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        8,
+                                        16,
+                                        24,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(
+                                            '${p['sellerName'] ?? p['sellerId'] ?? ''}',
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            available
+                                                ? s.tr('status_active')
+                                                : s.tr('hidden'),
+                                          ),
+                                          if ('${p['retailPriceIqd'] ?? p['priceIqd'] ?? ''}'
+                                              .isNotEmpty) ...[
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              s.tr('amount_iqd_value', {
+                                                'amount':
+                                                    '${p['retailPriceIqd'] ?? p['priceIqd']}',
+                                              }),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 12),
+                                          LaniOutlineButton(
+                                            label: available
+                                                ? s.tr('hide')
+                                                : s.tr('unhide'),
+                                            onPress: () async {
+                                              Navigator.pop(ctx);
+                                              try {
+                                                await ref
+                                                    .read(platformApiProvider)
+                                                    .hideProduct(
+                                                      '${p['id']}',
+                                                      hide: available,
+                                                    );
+                                                ref.invalidate(
+                                                  productsModerationProvider(
+                                                    _query,
+                                                  ),
+                                                );
+                                              } catch (e) {
+                                                if (context.mounted) {
+                                                  ApiErrors.showSnack(
+                                                    context,
+                                                    ref,
+                                                    e,
+                                                  );
+                                                }
+                                              }
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
                                 trailing: LaniSpringTap(
                                   onTap: () async {
                                     try {

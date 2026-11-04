@@ -379,52 +379,74 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                             title: list[i].name,
                             subtitle: [
                               list[i].email,
-                              '${list[i].phone ?? '—'} · ${list[i].role}',
+                              '${list[i].phone ?? '—'} · ${list[i].role == 'OWNER' ? strings.tr('role_owner') : strings.tr('role_staff')}',
                               if (list[i].permissions.isNotEmpty)
                                 list[i].permissions.join(', '),
                             ].join(' · '),
-                            trailing: Wrap(
-                              spacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                LaniStatusBadge(
-                                  label: list[i].isActive
-                                      ? strings.tr('status_active')
-                                      : strings.tr('status_off'),
-                                  tone: list[i].isActive
-                                      ? LaniTone.success
-                                      : LaniTone.muted,
-                                ),
-                                if (canOperate) ...[
-                                  LaniOutlineButton(
-                                    expand: false,
-                                    label: strings.tr('edit_permissions'),
-                                    onPress: () {
-                                      LaniMotion.lightHaptic();
-                                      _editPermissions(list[i]);
-                                    },
-                                  ),
-                                  LaniOutlineButton(
-                                    expand: false,
-                                    label: list[i].isActive
-                                        ? strings.tr('deactivate')
-                                        : strings.tr('activate'),
-                                    onPress: () {
-                                      LaniMotion.lightHaptic();
-                                      _toggle(list[i]);
-                                    },
-                                  ),
-                                  LaniOutlineButton(
-                                    expand: false,
-                                    label: strings.tr('reset_password'),
-                                    onPress: () {
-                                      LaniMotion.lightHaptic();
-                                      _resetPassword(list[i]);
-                                    },
-                                  ),
-                                ],
-                              ],
+                            trailing: LaniStatusBadge(
+                              label: list[i].isActive
+                                  ? strings.tr('status_active')
+                                  : strings.tr('status_off'),
+                              tone: list[i].isActive
+                                  ? LaniTone.success
+                                  : LaniTone.muted,
                             ),
+                            onTap: canOperate
+                                ? () {
+                                    LaniMotion.lightHaptic();
+                                    final person = list[i];
+                                    showLaniSheet<void>(
+                                      context: context,
+                                      title: person.name,
+                                      expandBody: false,
+                                      mainAxisMaxRatio: 0.45,
+                                      builder: (ctx) => Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          8,
+                                          16,
+                                          24,
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            LaniOutlineButton(
+                                              label: strings.tr(
+                                                'edit_permissions',
+                                              ),
+                                              onPress: () {
+                                                Navigator.pop(ctx);
+                                                _editPermissions(person);
+                                              },
+                                            ),
+                                            const SizedBox(height: 8),
+                                            LaniOutlineButton(
+                                              label: person.isActive
+                                                  ? strings.tr('deactivate')
+                                                  : strings.tr('activate'),
+                                              onPress: () {
+                                                Navigator.pop(ctx);
+                                                _toggle(person);
+                                              },
+                                            ),
+                                            const SizedBox(height: 8),
+                                            LaniOutlineButton(
+                                              label: strings.tr(
+                                                'reset_password',
+                                              ),
+                                              onPress: () {
+                                                Navigator.pop(ctx);
+                                                _resetPassword(person);
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                : null,
                             showDivider: i < list.length - 1,
                           ),
                         ),

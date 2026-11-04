@@ -8,6 +8,7 @@ import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/services/platform_api.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Mint / copy / revoke installer SSO links (admin or supplier APK download).
 class InstallLinksScreen extends ConsumerStatefulWidget {
@@ -95,6 +96,25 @@ class _InstallLinksScreenState extends ConsumerState<InstallLinksScreen> {
       if (!mounted) return;
       ApiErrors.showSnack(context, ref, e);
     }
+  }
+
+  String _inviteStatus(AsyncValue<AppStrings> s, String raw) {
+    final key = switch (raw.toLowerCase()) {
+      'active' => 'invite_status_active',
+      'exhausted' => 'invite_status_exhausted',
+      'revoked' => 'invite_status_revoked',
+      'expired' => 'invite_status_expired',
+      _ => '',
+    };
+    if (key.isEmpty) return raw;
+    final v = s.tr(key);
+    return v == key ? raw : v;
+  }
+
+  Future<void> _open(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _copy(String url) async {
@@ -251,6 +271,22 @@ class _InstallLinksScreenState extends ConsumerState<InstallLinksScreen> {
                     style: const TextStyle(fontSize: 13),
                   ),
                   LaniSpringTap(
+                    onTap: () => _open(_lastUrl!),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        s.tr('open_link'),
+                        style: const TextStyle(
+                          color: LaniStaff.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  LaniSpringTap(
                     onTap: () => _copy(_lastUrl!),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -297,7 +333,7 @@ class _InstallLinksScreenState extends ConsumerState<InstallLinksScreen> {
                     const SizedBox(height: 4),
                     Text(
                       s.tr('support_invite_line', {
-                        'status': _invites[i].status,
+                        'status': _inviteStatus(s, _invites[i].status),
                         'uses': '${_invites[i].useCount}/${_invites[i].maxUses}',
                       }),
                       style: TextStyle(color: LaniOcean.muted, fontSize: 13),
@@ -308,6 +344,26 @@ class _InstallLinksScreenState extends ConsumerState<InstallLinksScreen> {
                       }),
                       style: TextStyle(color: LaniOcean.muted, fontSize: 12),
                     ),
+                    if ((_invites[i].url ?? '').isNotEmpty)
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: LaniSpringTap(
+                          onTap: () => _open(_invites[i].url!),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              s.tr('open_link'),
+                              style: const TextStyle(
+                                color: LaniStaff.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (_invites[i].status == 'active')
                       Align(
                         alignment: AlignmentDirectional.centerEnd,

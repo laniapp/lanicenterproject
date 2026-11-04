@@ -330,6 +330,13 @@ class _MonetizationSettingsScreenState
                     label: s.tr('free_shipping_threshold_iqd'),
                   ),
                   const SizedBox(height: 8),
+                  Text(
+                    s.tr('market_plus_help'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: LaniOcean.muted,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
                   LaniTextField(
                     controller: _ctrl('marketPlusPriceIqd'),
                     label: s.tr('market_plus_price_iqd'),
@@ -432,6 +439,13 @@ class _MonetizationSettingsScreenState
                   Text(
                     s.tr('bnpl'),
                     style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    s.tr('bnpl_help'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: LaniOcean.muted,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   LaniSwitchTile(

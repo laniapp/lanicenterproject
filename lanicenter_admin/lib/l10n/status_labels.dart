@@ -147,10 +147,54 @@ String dropshipStatusLabel(AsyncValue<AppStrings> s, String raw) {
   return _mapped(s, key, raw);
 }
 
+String knownStoredReason(AsyncValue<AppStrings> s, String raw) {
+  if (raw.trim().toLowerCase() == 'suspended by platform') {
+    return s.tr('suspended_by_platform');
+  }
+  return raw;
+}
+
+String auditActionLabel(AsyncValue<AppStrings> s, String raw) {
+  final key = switch (raw) {
+    'support_desk.invite_create' => 'audit_support_invite',
+    'order.payment_exception' => 'audit_payment_exception',
+    'order.delete' => 'audit_order_delete',
+    'order.force_cancel' => 'audit_order_cancel',
+    'order.note' => 'audit_order_note',
+    'order.mark_return' => 'audit_order_return',
+    'organization.suspend' => 'audit_org_suspend',
+    'organization.activate' => 'audit_org_activate',
+    'supplier.flags' => 'audit_supplier_flags',
+    'product.hide' => 'audit_product_hide',
+    'product.unhide' => 'audit_product_unhide',
+    'buyer.ban' => 'audit_buyer_ban',
+    'buyer.activate' => 'audit_buyer_activate',
+    _ => '',
+  };
+  if (key.isEmpty) return raw.replaceAll('.', ' · ');
+  return _mapped(s, key, raw);
+}
+
+String healthFieldLabel(AsyncValue<AppStrings> s, String raw) {
+  final key = switch (raw) {
+    'ordersLast24h' => 'orders_24h',
+    'failedOrExceptionPayments' => 'failed_payments',
+    'pendingPayouts' => 'pending_payouts',
+    'settlementJob' => 'settlement_job',
+    'serverTime' => 'server_time',
+    'gemini' => 'health_gemini',
+    'status' || 'ok' => 'health_status',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  return _mapped(s, key, raw);
+}
+
 String paymentMethodLabel(AsyncValue<AppStrings> s, String raw) {
   final key = switch (raw.toUpperCase()) {
     'COD' || 'CASH' || 'CASH_ON_DELIVERY' => 'pay_method_cod',
     'QI' || 'QI_CARD' || 'QICARD' => 'pay_method_qi',
+    'FIB' || 'FIB_CARD' => 'pay_method_fib',
     'ZAIN' || 'ZAINCASH' || 'ZAIN_CASH' => 'pay_method_zain',
     'CARD' || 'CREDIT_CARD' => 'pay_method_card',
     'WALLET' => 'pay_method_wallet',

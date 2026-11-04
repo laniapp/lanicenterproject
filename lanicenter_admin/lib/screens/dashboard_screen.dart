@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/platform_dashboard.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/screens/health_screen.dart' show healthOpsProvider;
@@ -182,12 +183,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             StatusMixChart(
               title: strings.tr('orders_by_status'),
               emptyLabel: strings.tr('chart_empty'),
-              items: data.ordersByStatus,
+              items: [
+                for (final row in data.ordersByStatus)
+                  StatusCount(
+                    status: orderStatusLabel(strings, row.status),
+                    count: row.count,
+                  ),
+              ],
             ),
             PaymentMixChart(
               title: strings.tr('payment_mix'),
               emptyLabel: strings.tr('chart_empty'),
-              items: data.ordersByPaymentMethod,
+              items: [
+                for (final row in data.ordersByPaymentMethod)
+                  MethodCount(
+                    method: paymentMethodLabel(strings, row.method),
+                    count: row.count,
+                  ),
+              ],
             ),
             SellersTrendChart(
               title: strings.tr('new_supporters_over_time'),

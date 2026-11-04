@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/platform_dashboard.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
@@ -161,7 +162,10 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                                     milliseconds: 28 * i.clamp(0, 14),
                                   ),
                                   child: LaniTgCell(
-                                    title: logs[i].action,
+                                    title: auditActionLabel(
+                                      strings,
+                                      logs[i].action,
+                                    ),
                                     subtitle: [
                                       if (logs[i].actorName != null ||
                                           logs[i].actorEmail != null)
@@ -184,6 +188,56 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                                       size: 22,
                                     ),
                                     showDivider: i < logs.length - 1,
+                                    onTap: () {
+                                      LaniMotion.lightHaptic();
+                                      final row = logs[i];
+                                      showLaniSheet<void>(
+                                        context: context,
+                                        title: auditActionLabel(
+                                          strings,
+                                          row.action,
+                                        ),
+                                        expandBody: false,
+                                        mainAxisMaxRatio: 0.5,
+                                        builder: (ctx) => Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            8,
+                                            16,
+                                            24,
+                                          ),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              Text(
+                                                '${row.actorName ?? ''} ${row.actorEmail ?? ''}'
+                                                    .trim(),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                '${row.targetType}${row.targetId != null ? ' · ${row.targetId}' : ''}',
+                                              ),
+                                              if (row.ip != null) ...[
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  strings.tr('kyc_field_ip', {
+                                                    'ip': '${row.ip}',
+                                                  }),
+                                                ),
+                                              ],
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                df.format(
+                                                  row.createdAt.toLocal(),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                             ],
