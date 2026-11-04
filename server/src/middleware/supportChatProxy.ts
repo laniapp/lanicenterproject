@@ -84,13 +84,17 @@ const TYPING_INJECT = `
 </style>
 <script id="lani-live-draft-inject">
 (function(){
-  if (window.__laniLiveDraftV3) return;
-  window.__laniLiveDraftV3 = true;
+  if (window.__laniLiveDraftV4) return;
+  window.__laniLiveDraftV4 = true;
   var API = location.origin;
   var keys = [];
   var lastText = '';
   var lastConvPath = '';
   var es = null;
+
+  function inConversation() {
+    return /\\/accounts\\/\\d+\\/conversations\\/\\d+/.test(location.pathname || '');
+  }
 
   function setKeys(list) {
     keys = [];
@@ -101,7 +105,7 @@ const TYPING_INJECT = `
   }
 
   function applyContact(contact) {
-    if (!contact) return;
+    if (!contact || !inConversation()) return;
     var attrs = contact.custom_attributes || {};
     setKeys([
       attrs.buyer_id, attrs.buyerId, attrs.order_id, attrs.orderId,
@@ -123,17 +127,28 @@ const TYPING_INJECT = `
   async function resolveFromConversation() {
     try {
       var m = location.pathname.match(/\\/accounts\\/(\\d+)\\/conversations\\/(\\d+)/);
-      if (!m) return;
+      if (!m) {
+        keys = [];
+        lastConvPath = '';
+        paint('', false);
+        disconnectSse();
+        return;
+      }
       if (m[0] === lastConvPath && keys.length) return;
       lastConvPath = m[0];
       var res = await fetch('/api/v1/accounts/' + m[1] + '/conversations/' + m[2], {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' }
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        keys = [];
+        paint('', false);
+        return;
+      }
       var j = await res.json();
       var meta = j.meta || {};
       applyContact(meta.sender || meta.contact || j.contact);
+      if (keys.length) connectSse();
     } catch (e) {}
   }
 
@@ -148,14 +163,22 @@ const TYPING_INJECT = `
   }
 
   function paint(text, show) {
-    var strip = ensureStrip();
-    var box = strip.querySelector('.txt');
+    if (!inConversation() || !keys.length) {
+      show = false;
+      text = '';
+    }
     if (!show || !text) {
-      strip.classList.remove('on');
+      var existing = document.getElementById('lani-live-draft-strip');
+      if (existing) {
+        existing.classList.remove('on');
+        var emptyBox = existing.querySelector('.txt');
+        if (emptyBox) emptyBox.textContent = '';
+      }
       lastText = '';
-      if (box) box.textContent = '';
       return;
     }
+    var strip = ensureStrip();
+    var box = strip.querySelector('.txt');
     if (text === lastText && strip.classList.contains('on')) return;
     lastText = text;
     if (box) box.textContent = text;
@@ -163,9 +186,10 @@ const TYPING_INJECT = `
   }
 
   function eventMatches(ev) {
+    // Login / inbox / settings: never show drafts. Require open conversation keys.
+    if (!inConversation() || !keys.length) return false;
     var pk = ev.keys || [];
-    if (!pk.length) return !keys.length;
-    if (!keys.length) return true;
+    if (!pk.length) return false;
     for (var i = 0; i < keys.length; i++) {
       if (pk.indexOf(keys[i]) >= 0) return true;
     }
@@ -173,7 +197,7 @@ const TYPING_INJECT = `
   }
 
   function onPayload(ev) {
-    if (!ev) return;
+    if (!ev || !inConversation()) return;
     if (ev.type === 'hello' && Array.isArray(ev.items)) {
       for (var i = 0; i < ev.items.length; i++) {
         if (eventMatches(ev.items[i]) && ev.items[i].active && ev.items[i].text) {
@@ -181,6 +205,7 @@ const TYPING_INJECT = `
           return;
         }
       }
+      paint('', false);
       return;
     }
     if (!eventMatches(ev)) return;
@@ -188,7 +213,12 @@ const TYPING_INJECT = `
     else paint('', false);
   }
 
+  function disconnectSse() {
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+  }
+
   function connectSse() {
+    if (!inConversation()) { disconnectSse(); return; }
     if (es) { try { es.close(); } catch (e) {} }
     try {
       es = new EventSource(API + '/api/support/live-draft/stream');
@@ -214,7 +244,10 @@ const TYPING_INJECT = `
 
   async function pollBackup() {
     await resolveFromConversation();
-    if (!keys.length) return;
+    if (!inConversation() || !keys.length) {
+      paint('', false);
+      return;
+    }
     try {
       var res = await fetch(API + '/api/support/live-draft/' + encodeURIComponent(keys[0]), {
         headers: { Accept: 'application/json', 'X-Client': 'support-agent' }
@@ -225,15 +258,23 @@ const TYPING_INJECT = `
     } catch (e) {}
   }
 
+  function onRoute() {
+    lastConvPath = '';
+    resolveFromConversation();
+  }
+
   var _push = history.pushState;
   history.pushState = function() {
     _push.apply(this, arguments);
-    lastConvPath = '';
-    resolveFromConversation();
+    onRoute();
   };
-  window.addEventListener('popstate', function(){ lastConvPath = ''; resolveFromConversation(); });
+  var _replace = history.replaceState;
+  history.replaceState = function() {
+    _replace.apply(this, arguments);
+    onRoute();
+  };
+  window.addEventListener('popstate', onRoute);
 
-  connectSse();
   resolveFromConversation();
   hideNavJunk();
   setInterval(function(){ hideNavJunk(); pollBackup(); }, 1200);
