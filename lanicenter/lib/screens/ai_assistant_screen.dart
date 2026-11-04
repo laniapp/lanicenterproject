@@ -546,13 +546,49 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     }
   }
 
+  Widget _geminiChip({
+    required String label,
+    required VoidCallback onTap,
+    bool enabled = true,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.85),
+            ),
+            color: scheme.surface.withValues(alpha: 0.55),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: enabled
+                      ? scheme.onSurface
+                      : scheme.onSurface.withValues(alpha: 0.4),
+                  height: 1.25,
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
+    final scheme = Theme.of(context).colorScheme;
     final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
-      backgroundColor: LaniColors.canvasOf(context),
+      backgroundColor: scheme.surface,
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('ai_assistant_title'),
@@ -567,37 +603,49 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           if (_remaining != null && _limit != null)
             Center(
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
+                padding: const EdgeInsetsDirectional.only(end: 4),
                 child: Text(
-                  s.tr('ai_assistant_remaining', {
-                    'remaining': '$_remaining',
-                    'limit': '$_limit',
-                  }),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  latinDigits('$_remaining/$_limit'),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                 ),
               ),
             ),
-          LaniBarIcon(
+          PopupMenuButton<String>(
             tooltip: s.tr('ai_assistant_title'),
-            icon: FLucideIcons.list,
-            onTap: () => unawaited(_pickThreads()),
-          ),
-          LaniBarIcon(
-            tooltip: s.tr('ai_assistant_title'),
-            icon: FLucideIcons.plus,
-            onTap: () => unawaited(_newThread()),
-          ),
-          LaniBarIcon(
-            tooltip: s.tr('ai_assistant_title'),
-            icon: FLucideIcons.trash2,
-            onTap: () => unawaited(_clearThread()),
-          ),
-          LaniBarIcon(
-            tooltip: s.tr('search_page_title'),
-            icon: FLucideIcons.search,
-            onTap: () => context.push('/search'),
+            icon: Icon(FLucideIcons.ellipsisVertical, color: scheme.onSurface),
+            onSelected: (v) {
+              switch (v) {
+                case 'threads':
+                  unawaited(_pickThreads());
+                case 'new':
+                  unawaited(_newThread());
+                case 'clear':
+                  unawaited(_clearThread());
+                case 'search':
+                  context.push('/search');
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'new',
+                child: Text(s.tr('ai_assistant_new_chat')),
+              ),
+              PopupMenuItem(
+                value: 'threads',
+                child: Text(s.tr('ai_assistant_history')),
+              ),
+              PopupMenuItem(
+                value: 'clear',
+                child: Text(s.tr('ai_assistant_clear')),
+              ),
+              PopupMenuItem(
+                value: 'search',
+                child: Text(s.tr('search_page_title')),
+              ),
+            ],
           ),
         ],
       ),
@@ -606,187 +654,208 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           Expanded(
             child: ListView.builder(
               controller: _scroll,
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + pad.bottom),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               itemCount: _messages.length + (_sending ? 1 : 0),
               itemBuilder: (context, i) {
                 if (_sending && i == _messages.length) {
-                  return Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: LaniSurfaces.elevationSoft,
-                      ),
-                      child: Text(
-                        s.tr('ai_assistant_thinking'),
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 4,
+                      end: 48,
+                      bottom: 16,
+                    ),
+                    child: Text(
+                      s.tr('ai_assistant_thinking'),
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.45,
+                          ),
                     ),
                   );
                 }
                 final m = _messages[i];
                 final mine = m.role == 'user';
-                return Align(
-                  alignment: mine
-                      ? AlignmentDirectional.centerEnd
-                      : AlignmentDirectional.centerStart,
-                  child: Container(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width * 0.88,
+                if (mine) {
+                  return Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+                      ),
+                      margin: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LaniOcean.primary,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Text(
+                        m.text,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: LaniOcean.onPrimary,
+                              height: 1.4,
+                            ),
+                      ),
                     ),
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    decoration: BoxDecoration(
-                      color: mine
-                          ? LaniOcean.primary
-                          : LaniSurfaces.raisedOf(context),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: LaniSurfaces.elevationSoft,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: 2,
+                    end: 28,
+                    bottom: 18,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        m.text,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: scheme.onSurface,
+                              height: 1.5,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          LaniTapScale(
+                            onTap: () => Clipboard.setData(
+                              ClipboardData(text: m.text),
+                            ),
+                            child: Icon(
+                              FLucideIcons.copy,
+                              size: 16,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          LaniTapScale(
+                            onTap: () {
+                              final lastUser = _messages.lastWhere(
+                                (x) => x.role == 'user',
+                                orElse: () =>
+                                    _Bubble(role: 'user', text: ''),
+                              );
+                              if (lastUser.text.isNotEmpty) {
+                                unawaited(_send(lastUser.text));
+                              }
+                            },
+                            child: Icon(
+                              FLucideIcons.refreshCw,
+                              size: 16,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (m.cards.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _AiCards(
+                          cards: m.cards,
+                          onBuy: (id, {variantId, qty}) => unawaited(
+                            _send(
+                              'buy it',
+                              focus: [id],
+                              variantId: variantId,
+                              command: {
+                                'type': 'add_to_cart',
+                                'productId': id,
+                                if (variantId != null) 'variantId': variantId,
+                                'qty': qty ?? 1,
+                              },
+                            ),
+                          ),
+                          onWish: (id) => unawaited(
+                            _send(
+                              'wishlist',
+                              focus: [id],
+                              command: {
+                                'type': 'toggle_wishlist',
+                                'productId': id,
+                              },
+                            ),
+                          ),
+                          onRemove: (id) => unawaited(
+                            _send(
+                              'remove it',
+                              focus: [id],
+                              command: {
+                                'type': 'set_qty',
+                                'productId': id,
+                                'qty': 0,
+                              },
+                            ),
+                          ),
+                          onAddress: (id) => unawaited(
+                            _send(
+                              'address',
+                              command: {
+                                'type': 'pick_address',
+                                'addressId': id,
+                              },
+                            ),
+                          ),
+                          onOpen: (id) => context.push('/product/$id'),
+                          onCheckout: () => context.push('/checkout'),
+                          onOrders: () => context.push('/orders'),
+                        ),
+                      ],
+                      if (m.cards.isEmpty &&
+                          (m.productIds.isNotEmpty ||
+                              (m.searchQuery ?? '').trim().isNotEmpty)) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            Expanded(
-                              child: Text(
-                                m.text,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: mine
-                                          ? LaniOcean.onPrimary
-                                          : Theme.of(context).colorScheme.onSurface,
-                                    ),
+                            _geminiChip(
+                              label: m.productIds.isEmpty
+                                  ? s.tr('ai_assistant_action_search')
+                                  : s.tr('ai_assistant_show_products', {
+                                      'count': '${m.productIds.length}',
+                                    }),
+                              onTap: () => _openProducts(
+                                m.productIds,
+                                m.searchQuery,
                               ),
                             ),
-                            if (!mine) ...[
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => Clipboard.setData(ClipboardData(text: m.text)),
-                                icon: Icon(
-                                  Icons.copy,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  final lastUser = _messages.lastWhere(
-                                    (x) => x.role == 'user',
-                                    orElse: () => _Bubble(role: 'user', text: ''),
-                                  );
-                                  if (lastUser.text.isNotEmpty) unawaited(_send(lastUser.text));
-                                },
-                                icon: Icon(
-                                  Icons.refresh,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
                           ],
                         ),
-                        if (!mine && m.cards.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          _AiCards(
-                            cards: m.cards,
-                            onBuy: (id, {variantId, qty}) => unawaited(
-                              _send(
-                                'buy it',
-                                focus: [id],
-                                variantId: variantId,
-                                command: {
-                                  'type': 'add_to_cart',
-                                  'productId': id,
-                                  if (variantId != null) 'variantId': variantId,
-                                  'qty': qty ?? 1,
-                                },
-                              ),
-                            ),
-                            onWish: (id) => unawaited(
-                              _send('wishlist', focus: [id], command: {'type': 'toggle_wishlist', 'productId': id}),
-                            ),
-                            onRemove: (id) => unawaited(
-                              _send('remove it', focus: [id], command: {'type': 'set_qty', 'productId': id, 'qty': 0}),
-                            ),
-                            onAddress: (id) => unawaited(
-                              _send('address', command: {'type': 'pick_address', 'addressId': id}),
-                            ),
-                            onOpen: (id) => context.push('/product/$id'),
-                            onCheckout: () => context.push('/checkout'),
-                            onOrders: () => context.push('/orders'),
-                          ),
-                        ],
-                        if (!mine &&
-                            m.cards.isEmpty &&
-                            (m.productIds.isNotEmpty ||
-                                (m.searchQuery ?? '').trim().isNotEmpty)) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              LaniSelectChip(
-                                label: m.productIds.isEmpty
-                                    ? s.tr('ai_assistant_action_search')
-                                    : s.tr('ai_assistant_show_products', {
-                                        'count': '${m.productIds.length}',
-                                      }),
-                                selected: true,
-                                compact: true,
-                                onTap: () => _openProducts(
-                                  m.productIds,
-                                  m.searchQuery,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        if (!mine && m.cards.isEmpty && m.actions.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: m.actions
-                                .map(
-                                  (a) => LaniSelectChip(
-                                    label: _actionLabel(a, s),
-                                    selected: true,
-                                    compact: true,
-                                    onTap: () => _runAction(a),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ],
-                        if (!mine && m.suggestions.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: m.suggestions
-                                .map(
-                                  (chip) => LaniSelectChip(
-                                    label: chip,
-                                    selected: true,
-                                    compact: true,
-                                    enabled: !_sending,
-                                    onTap: () => unawaited(_send(chip)),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ],
                       ],
-                    ),
+                      if (m.cards.isEmpty && m.actions.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: m.actions
+                              .map(
+                                (a) => _geminiChip(
+                                  label: _actionLabel(a, s),
+                                  onTap: () => _runAction(a),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                      if (m.suggestions.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: m.suggestions
+                              .map(
+                                (chip) => _geminiChip(
+                                  label: chip,
+                                  enabled: !_sending,
+                                  onTap: () => unawaited(_send(chip)),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                    ],
                   ),
                 );
               },
@@ -795,40 +864,72 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  IconButton(
-                    onPressed: _sending ? null : () => unawaited(_voice()),
-                    icon: const Icon(Icons.mic_none),
+              padding: EdgeInsets.fromLTRB(12, 4, 12, 10 + pad.bottom * 0.15),
+              child: Material(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.65),
                   ),
-                  IconButton(
-                    onPressed: _sending ? null : () => unawaited(_photo()),
-                    icon: const Icon(Icons.photo_outlined),
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 6, 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed:
+                            _sending ? null : () => unawaited(_photo()),
+                        icon: Icon(
+                          FLucideIcons.image,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: _composer,
+                          enabled: !_sending,
+                          maxLines: 4,
+                          minLines: 1,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (v) => unawaited(_send(v)),
+                          style: Theme.of(context).textTheme.bodyLarge,
+                          decoration: InputDecoration(
+                            hintText: s.tr('ai_assistant_hint'),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed:
+                            _sending ? null : () => unawaited(_voice()),
+                        icon: Icon(
+                          FLucideIcons.mic,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      LaniPrimaryIconButton(
+                        icon: FLucideIcons.arrowUp,
+                        size: 40,
+                        iconSize: 20,
+                        borderRadius: 999,
+                        busy: _sending,
+                        onPress: _sending
+                            ? null
+                            : () => unawaited(_send(_composer.text)),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: LaniTextField(
-                      controller: _composer,
-                      hint: s.tr('ai_assistant_hint'),
-                      maxLines: 4,
-                      enabled: !_sending,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (v) => unawaited(_send(v)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  LaniPrimaryIconButton(
-                    icon: FLucideIcons.send,
-                    size: 48,
-                    iconSize: 22,
-                    borderRadius: LaniSpace.radiusMd,
-                    busy: _sending,
-                    onPress: _sending
-                        ? null
-                        : () => unawaited(_send(_composer.text)),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

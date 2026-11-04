@@ -35,13 +35,11 @@ class MarketplaceApi {
     return Map<String, dynamic>.from(r.data as Map? ?? {});
   }
 
-  /// Clears unfinished Market Plus wallet attempts so a new plan pick starts clean.
-  Future<void> resetPendingPlusPayments() async {
-    await _dio.post(
-      ApiConstants.membershipPlus,
-      data: {'cancelPendingOnly': true},
-    );
-  }
+  /// Do not call. Old clients posted `{cancelPendingOnly: true}` into buyPlus,
+  /// which can start another checkout. Pending rows are cancelled only inside
+  /// a real [checkoutPlus] with plan + method. Active membership is never cleared.
+  @Deprecated('Use checkoutPlus; never reset on sheet open')
+  Future<void> resetPendingPlusPayments() async {}
 
   Future<List<Map<String, dynamic>>> listPlusPurchases() async {
     final r = await _dio.get(ApiConstants.membershipPlusPurchases);

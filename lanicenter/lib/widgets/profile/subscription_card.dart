@@ -17,20 +17,22 @@ final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async
 });
 
 Future<void> showSubscriptionPlans(BuildContext context, WidgetRef ref) async {
-  final api = MarketplaceApi(ref.read(apiClientProvider).dio);
-  try {
-    await api.resetPendingPlusPayments();
-  } catch (_) {
-    // Best-effort clear — plan sheet still opens.
-  }
+  // Never cancel or touch an active membership here. Pending wallet attempts
+  // are cleared only when the buyer explicitly starts a new checkout.
   ref.invalidate(membershipPlusProvider);
   if (!context.mounted) return;
+  final s = ref.read(stringsProvider);
+  final data = await ref.read(membershipPlusProvider.future);
+  if (!context.mounted) return;
+  final active = data != null && data['active'] == true;
   await showLaniSheet<void>(
     context: context,
-    title: ref.read(stringsProvider).tr('market_plus_title'),
+    title: active
+        ? s.tr('market_plus_active')
+        : s.tr('market_plus_title'),
     expandBody: true,
     mainAxisMaxRatio: 0.92,
-    builder: (ctx) => const _PlanSheet(),
+    builder: (ctx) => active ? const _ActivePlusSheet() : const _PlanSheet(),
   );
 }
 
@@ -106,7 +108,9 @@ class SubscriptionCard extends ConsumerWidget {
             const SizedBox(height: 12),
             LaniPrimaryButton(
               icon: FLucideIcons.sparkles,
-              label: s.tr('market_plus_choose_plan'),
+              label: tier == 'free'
+                  ? s.tr('market_plus_choose_plan')
+                  : s.tr('market_plus_active'),
               onPress: () async {
                 LaniMotion.lightHaptic();
                 if (!auth.isAuthenticated) {
@@ -124,6 +128,77 @@ class SubscriptionCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Active members see status only — never a payment reset.
+class _ActivePlusSheet extends ConsumerWidget {
+  const _ActivePlusSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    final data = ref.watch(membershipPlusProvider).valueOrNull;
+    final until = _untilOf(data);
+    final tier = _tierOf(data);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        Text(
+          s.tr('market_plus_active_until', {
+            'date': until ?? '—',
+          }),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          s.tr('market_plus_subtitle'),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          s.tr('market_plus_benefits_title'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        for (final line in _featuresFor(s, tier))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  FLucideIcons.check,
+                  size: 16,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: Text(line)),
+              ],
+            ),
+          ),
+        const SizedBox(height: 16),
+        LaniOutlineButton(
+          label: s.tr('market_plus_choose_plan'),
+          onPress: () async {
+            LaniMotion.lightHaptic();
+            Navigator.of(context).pop();
+            await Future<void>.delayed(Duration.zero);
+            if (!context.mounted) return;
+            await showLaniSheet<void>(
+              context: context,
+              title: s.tr('market_plus_title'),
+              expandBody: true,
+              mainAxisMaxRatio: 0.92,
+              builder: (_) => const _PlanSheet(),
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -401,7 +476,8 @@ class _PlusPaymentPluginState extends ConsumerState<_PlusPaymentPlugin> {
     final api = MarketplaceApi(ref.read(apiClientProvider).dio);
     setState(() => _busy = true);
     try {
-      await api.resetPendingPlusPayments();
+      // Server buyPlus cancels unfinished PENDING rows only — never an active
+      // membership. Do not call reset on sheet open.
       final data = await api.checkoutPlus(
         planId: widget.plan.id,
         paymentMethod: methodId,
@@ -425,9 +501,9 @@ class _PlusPaymentPluginState extends ConsumerState<_PlusPaymentPlugin> {
         shippingIqd: 0,
         subtotalIqd: widget.plan.priceIqd.toDouble(),
         fetchStatus: (paymentId) => api.getPlusPurchase(paymentId),
-        cancelUnpaid: (paymentId, {String? reason}) async {
-          await api.resetPendingPlusPayments();
-        },
+        // Do not call a “reset” that can start another checkout. The next
+        // checkoutPlus cancels leftover PENDING rows server-side; membership stays.
+        cancelUnpaid: (paymentId, {String? reason}) async {},
       );
       if (!mounted || !context.mounted) return;
       if (outcome == 'PAID') {
@@ -442,9 +518,8 @@ class _PlusPaymentPluginState extends ConsumerState<_PlusPaymentPlugin> {
         showLaniErrorToast(context, s.tr('market_plus_status_failed'));
         return;
       }
-      // Rechoose / dismiss — stay on method sheet so buyer can pick again.
+      // Rechoose / dismiss — stay on method sheet; next Pay replaces PENDING.
       if (outcome == 'CANCEL_RECHOOSE' || outcome == null) {
-        await api.resetPendingPlusPayments();
         if (!mounted || !context.mounted) return;
         showLaniToast(context, title: s.tr('payment_rechoose_hint'));
       }
