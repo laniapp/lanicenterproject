@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/formatters.dart';
@@ -8,6 +7,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
+import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
 
 final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
@@ -16,8 +16,16 @@ final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async
   return MarketplaceApi(dio).getPlus();
 });
 
-Future<void> showSubscriptionPlans(BuildContext context, WidgetRef ref) {
-  return showLaniSheet<void>(
+Future<void> showSubscriptionPlans(BuildContext context, WidgetRef ref) async {
+  final api = MarketplaceApi(ref.read(apiClientProvider).dio);
+  try {
+    await api.resetPendingPlusPayments();
+  } catch (_) {
+    // Best-effort clear — plan sheet still opens.
+  }
+  ref.invalidate(membershipPlusProvider);
+  if (!context.mounted) return;
+  await showLaniSheet<void>(
     context: context,
     title: ref.read(stringsProvider).tr('market_plus_title'),
     expandBody: true,
@@ -109,7 +117,8 @@ class SubscriptionCard extends ConsumerWidget {
                   );
                   if (!ok || !context.mounted) return;
                 }
-                await _openPlans(context, ref);
+                if (!context.mounted) return;
+                await showSubscriptionPlans(context, ref);
               },
             ),
           ],
@@ -117,14 +126,9 @@ class SubscriptionCard extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _openPlans(BuildContext context, WidgetRef ref) async {
-    ref.invalidate(membershipPlusProvider);
-    if (!context.mounted) return;
-    await showSubscriptionPlans(context, ref);
-  }
 }
 
+/// Plans only — selecting a plan opens the shared checkout payment plugin.
 class _PlanSheet extends ConsumerStatefulWidget {
   const _PlanSheet();
 
@@ -134,8 +138,6 @@ class _PlanSheet extends ConsumerStatefulWidget {
 
 class _PlanSheetState extends ConsumerState<_PlanSheet> {
   String? _planId;
-  String? _methodId;
-  bool _busy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -152,8 +154,6 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
         final plus = plans.where((p) => !p.id.startsWith('pro')).toList();
         final pro = plans.where((p) => p.id.startsWith('pro')).toList();
         _planId ??= (pro.isNotEmpty ? pro.first.id : plus.firstOrNull?.id);
-        final methods = _methodsOf(data);
-        _methodId ??= methods.isEmpty ? null : methods.first.id;
         final selected = plans.cast<_Plan?>().firstWhere(
           (p) => p?.id == _planId,
           orElse: () => plans.isEmpty ? null : plans.first,
@@ -164,9 +164,6 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            const Center(
-              child: LaniLottie(asset: LaniLottieAsset.success, size: 88),
-            ),
             Text(
               s.tr('sub_current'),
               style: const TextStyle(fontWeight: FontWeight.w800),
@@ -196,12 +193,12 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
                 ),
               ),
             const SizedBox(height: 8),
+            Text(
+              s.tr('market_plus_choose_plan'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
             if (plus.isNotEmpty) ...[
-              Text(
-                s.tr('market_plus'),
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
               for (final plan in plus) _planTile(context, plan),
             ],
             if (pro.isNotEmpty) ...[
@@ -215,19 +212,6 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
             ],
             const SizedBox(height: 8),
             Text(
-              s.tr('market_plus_choose_payment'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            if (methods.isEmpty)
-              Text(
-                s.tr('err_payment_unavailable'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              )
-            else
-              for (final method in methods) _methodTile(context, method),
-            const SizedBox(height: 8),
-            Text(
               s.tr('market_plus_no_refund'),
               style: TextStyle(
                 fontSize: 12,
@@ -236,11 +220,11 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
             ),
             const SizedBox(height: 12),
             LaniSpringButton(
-              label: _busy ? s.tr('saving') : s.tr('market_plus_pay'),
+              label: s.tr('continue'),
               icon: FLucideIcons.wallet,
-              onPress: _busy || selected == null || _methodId == null
+              onPress: selected == null
                   ? null
-                  : () => _buy(context, selected.id, _methodId!),
+                  : () => _openPaymentPlugin(context, selected),
             ),
           ],
         );
@@ -277,35 +261,149 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
     );
   }
 
-  Widget _methodTile(BuildContext context, _PayMethod method) {
-    final selected = method.id == _methodId;
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: LaniChoiceCard(
-        title: method.label,
-        selected: selected,
-        onTap: () {
-          LaniMotion.lightHaptic();
-          setState(() => _methodId = method.id);
-        },
-        leading: PaymentProviderLogo(providerId: method.id, size: 40),
-        trailing: Icon(
-          selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
-          color: selected ? scheme.primary : scheme.onSurfaceVariant,
-          size: 22,
-        ),
+  Future<void> _openPaymentPlugin(BuildContext context, _Plan plan) async {
+    LaniMotion.lightHaptic();
+    final data = ref.read(membershipPlusProvider).valueOrNull;
+    final methods = _methodsOf(data);
+    if (!context.mounted) return;
+    // Close plan sheet, then open the shared payment plugin.
+    Navigator.of(context).pop();
+    await Future<void>.delayed(Duration.zero);
+    if (!context.mounted) return;
+    await showLaniSheet<void>(
+      context: context,
+      title: ref.read(stringsProvider).tr('market_plus_choose_payment'),
+      expandBody: true,
+      mainAxisMaxRatio: 0.92,
+      builder: (_) => _PlusPaymentPlugin(
+        plan: plan,
+        methods: methods,
       ),
+    );
+    ref.invalidate(membershipPlusProvider);
+  }
+}
+
+/// Same wallet UI pattern as item checkout — method pick → PaymentPendingSheet.
+class _PlusPaymentPlugin extends ConsumerStatefulWidget {
+  const _PlusPaymentPlugin({
+    required this.plan,
+    required this.methods,
+  });
+
+  final _Plan plan;
+  final List<_PayMethod> methods;
+
+  @override
+  ConsumerState<_PlusPaymentPlugin> createState() => _PlusPaymentPluginState();
+}
+
+class _PlusPaymentPluginState extends ConsumerState<_PlusPaymentPlugin> {
+  String? _methodId;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _methodId = widget.methods.isEmpty ? null : widget.methods.first.id;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider);
+    final plan = widget.plan;
+    final methods = widget.methods;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        Text(
+          plan.label,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          Money.formatIqd(plan.priceIqd),
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            color: Theme.of(context).colorScheme.primary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          s.tr('payment_method'),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          s.tr('checkout_pick_payment_hint'),
+          style: TextStyle(
+            fontSize: 13,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (methods.isEmpty)
+          Text(
+            s.tr('err_payment_unavailable'),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          )
+        else
+          for (final method in methods) ...[
+            LaniChoiceCard(
+              title: method.label,
+              subtitle: s.tr('payment_wallet_desc'),
+              selected: _methodId == method.id,
+              onTap: () {
+                LaniMotion.lightHaptic();
+                setState(() => _methodId = method.id);
+              },
+              leading: Icon(
+                _methodId == method.id
+                    ? FLucideIcons.circleDot
+                    : FLucideIcons.circle,
+                color: _methodId == method.id
+                    ? LaniColors.primary
+                    : LaniColors.textMuted,
+                size: 24,
+              ),
+              trailing: PaymentProviderLogo(
+                providerId: method.id,
+                size: 56,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        const SizedBox(height: 8),
+        Text(
+          s.tr('market_plus_no_refund'),
+          style: TextStyle(
+            fontSize: 12,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        LaniSpringButton(
+          label: _busy ? s.tr('saving') : s.tr('market_plus_pay'),
+          icon: FLucideIcons.wallet,
+          onPress: _busy || _methodId == null
+              ? null
+              : () => _pay(context, _methodId!),
+        ),
+      ],
     );
   }
 
-  Future<void> _buy(BuildContext context, String planId, String methodId) async {
+  Future<void> _pay(BuildContext context, String methodId) async {
     final s = ref.read(stringsProvider);
     final api = MarketplaceApi(ref.read(apiClientProvider).dio);
     setState(() => _busy = true);
     try {
+      await api.resetPendingPlusPayments();
       final data = await api.checkoutPlus(
-        planId: planId,
+        planId: widget.plan.id,
         paymentMethod: methodId,
       );
       final purchase = data['purchase'];
@@ -315,36 +413,41 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
       final rawPay = data['payment'] ?? purchaseMap['payment'];
       final pay = rawPay is Map ? Map<String, dynamic>.from(rawPay) : null;
       final id = '${purchaseMap['id'] ?? ''}'.trim();
-      final url = '${pay?['payUrl'] ?? pay?['personalAppLink'] ?? ''}'.trim();
-      if (url.isNotEmpty) {
-        final uri = Uri.tryParse(url);
-        if (uri != null) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      }
-      if (id.isEmpty) {
+      if (id.isEmpty || pay == null) {
         throw StateError('payment');
       }
-      for (var i = 0; i < 40; i++) {
-        await Future<void>.delayed(const Duration(seconds: 3));
-        if (!mounted) return;
-        final status = await api.getPlusPurchase(id);
-        final state = '${status['paymentStatus'] ?? ''}'.toUpperCase();
-        if (state == 'PAID') {
-          ref.invalidate(membershipPlusProvider);
-          if (!context.mounted) return;
-          showLaniToast(context, title: s.tr('market_plus_activated'));
-          Navigator.of(context).pop();
-          return;
-        }
-        if (state == 'FAILED' || state == 'EXPIRED' || state == 'CANCELLED') {
-          if (!context.mounted) return;
-          showLaniErrorToast(context, s.tr('market_plus_status_failed'));
-          return;
-        }
-      }
       if (!context.mounted) return;
-      showLaniErrorToast(context, s.tr('market_plus_pay_later'));
+      final outcome = await PaymentPendingSheet.show(
+        context,
+        orderId: id,
+        total: widget.plan.priceIqd.toDouble(),
+        payment: pay,
+        shippingIqd: 0,
+        subtotalIqd: widget.plan.priceIqd.toDouble(),
+        fetchStatus: (paymentId) => api.getPlusPurchase(paymentId),
+        cancelUnpaid: (paymentId, {String? reason}) async {
+          await api.resetPendingPlusPayments();
+        },
+      );
+      if (!mounted || !context.mounted) return;
+      if (outcome == 'PAID') {
+        ref.invalidate(membershipPlusProvider);
+        showLaniToast(context, title: s.tr('market_plus_activated'));
+        Navigator.of(context).pop();
+        return;
+      }
+      if (outcome == 'FAILED' ||
+          outcome == 'EXPIRED' ||
+          outcome == 'CANCELLED') {
+        showLaniErrorToast(context, s.tr('market_plus_status_failed'));
+        return;
+      }
+      // Rechoose / dismiss — stay on method sheet so buyer can pick again.
+      if (outcome == 'CANCEL_RECHOOSE' || outcome == null) {
+        await api.resetPendingPlusPayments();
+        if (!mounted || !context.mounted) return;
+        showLaniToast(context, title: s.tr('payment_rechoose_hint'));
+      }
     } catch (e) {
       if (!context.mounted) return;
       showLaniErrorToast(context, ApiErrors.message(e, s.valueOrNull));
@@ -394,7 +497,7 @@ List<_PayMethod> _methodsOf(Map<String, dynamic>? data) {
     final id = '${row['id'] ?? ''}'.trim().toUpperCase();
     final type = '${row['type'] ?? ''}'.trim().toLowerCase();
     if (id.isEmpty || id == 'COD' || type == 'cod') continue;
-    final label = '${row['label'] ?? id}'.trim();
+    final label = latinDigits('${row['label'] ?? id}'.trim());
     out.add(_PayMethod(id: id, label: label.isEmpty ? id : label));
   }
   return out;
@@ -428,7 +531,14 @@ List<_Plan> _plansOf(Map<String, dynamic>? data, AppLang lang) {
       AppLang.en || AppLang.kmr => '${row['labelEn'] ?? row['labelCkb'] ?? id}',
       _ => '${row['labelCkb'] ?? row['labelEn'] ?? id}',
     };
-    out.add(_Plan(id: id, label: label, priceIqd: price, days: days));
+    out.add(
+      _Plan(
+        id: id,
+        label: latinDigits(label),
+        priceIqd: price,
+        days: days,
+      ),
+    );
   }
   return out;
 }
@@ -436,7 +546,8 @@ List<_Plan> _plansOf(Map<String, dynamic>? data, AppLang lang) {
 String _tierOf(Map<String, dynamic>? data) {
   if (data == null || data['active'] != true) return 'free';
   final membership = data['membership'];
-  final plan = membership is Map ? '${membership['plan'] ?? ''}'.toUpperCase() : '';
+  final plan =
+      membership is Map ? '${membership['plan'] ?? ''}'.toUpperCase() : '';
   if (plan == 'PRO') return 'pro';
   return 'plus';
 }
@@ -447,7 +558,7 @@ String? _untilOf(Map<String, dynamic>? data) {
   if (membership is! Map) return null;
   final raw = '${membership['endsAt'] ?? ''}'.trim();
   if (raw.length < 10) return null;
-  return raw.substring(0, 10);
+  return latinDigits(raw.substring(0, 10));
 }
 
 String _tierLabel(AsyncValue<AppStrings> s, String tier) {

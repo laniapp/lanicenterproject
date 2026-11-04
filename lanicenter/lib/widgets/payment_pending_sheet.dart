@@ -17,8 +17,18 @@ import 'package:lanicenter/widgets/payment_provider_logo.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+typedef PaymentStatusFetcher = Future<Map<String, dynamic>> Function(
+  String paymentId,
+);
+typedef PaymentCancelHandler = Future<void> Function(
+  String paymentId, {
+  String? reason,
+});
+
 /// Polls server payment-status until PAID / FAILED / EXPIRED.
 /// Qi: native Lani card form (no WebView) — card posted to our API → Qi.
+///
+/// Shared wallet plugin for checkout orders and Market Plus purchases.
 class PaymentPendingSheet extends ConsumerStatefulWidget {
   const PaymentPendingSheet({
     super.key,
@@ -27,6 +37,8 @@ class PaymentPendingSheet extends ConsumerStatefulWidget {
     required this.payment,
     this.shippingIqd = 0,
     this.subtotalIqd,
+    this.fetchStatus,
+    this.cancelUnpaid,
   });
 
   final String orderId;
@@ -34,6 +46,10 @@ class PaymentPendingSheet extends ConsumerStatefulWidget {
   final Map<String, dynamic> payment;
   final double shippingIqd;
   final double? subtotalIqd;
+  /// Override status poll (Market Plus purchase id). Defaults to order payment-status.
+  final PaymentStatusFetcher? fetchStatus;
+  /// Override cancel for unpaid attempts. Defaults to cancelOrder.
+  final PaymentCancelHandler? cancelUnpaid;
 
   static Future<String?> show(
     BuildContext context, {
@@ -42,6 +58,8 @@ class PaymentPendingSheet extends ConsumerStatefulWidget {
     required Map<String, dynamic> payment,
     double shippingIqd = 0,
     double? subtotalIqd,
+    PaymentStatusFetcher? fetchStatus,
+    PaymentCancelHandler? cancelUnpaid,
   }) {
     return showLaniSheet<String>(
       context: context,
@@ -60,6 +78,8 @@ class PaymentPendingSheet extends ConsumerStatefulWidget {
         payment: payment,
         shippingIqd: shippingIqd,
         subtotalIqd: subtotalIqd,
+        fetchStatus: fetchStatus,
+        cancelUnpaid: cancelUnpaid,
       ),
     );
   }
@@ -214,9 +234,11 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
       return;
     }
     try {
-      final data = await ref
-          .read(cartServiceProvider)
-          .fetchPaymentStatus(widget.orderId);
+      final data = widget.fetchStatus != null
+          ? await widget.fetchStatus!(widget.orderId)
+          : await ref
+              .read(cartServiceProvider)
+              .fetchPaymentStatus(widget.orderId);
       final ps = '${data['paymentStatus'] ?? ''}';
       if (!mounted) return;
       setState(() {
@@ -540,10 +562,18 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
       _timer?.cancel();
       _awaitingWalletReturn = false;
       FocusManager.instance.primaryFocus?.unfocus();
-      await ref.read(cartServiceProvider).cancelOrder(
-            widget.orderId,
-            reason: 'Buyer cancelled unpaid checkout to change payment method',
-          );
+      if (widget.cancelUnpaid != null) {
+        await widget.cancelUnpaid!(
+          widget.orderId,
+          reason: 'Buyer cancelled unpaid payment to change method',
+        );
+      } else {
+        await ref.read(cartServiceProvider).cancelOrder(
+              widget.orderId,
+              reason:
+                  'Buyer cancelled unpaid checkout to change payment method',
+            );
+      }
       if (mounted) Navigator.pop(context, 'CANCEL_RECHOOSE');
     } catch (e) {
       if (!mounted) return;
