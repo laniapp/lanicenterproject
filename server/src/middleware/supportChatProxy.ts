@@ -84,14 +84,15 @@ const TYPING_INJECT = `
 </style>
 <script id="lani-live-draft-inject">
 (function(){
-  if (window.__laniLiveDraftV4) return;
-  window.__laniLiveDraftV4 = true;
+  if (window.__laniLiveDraftV5) return;
+  window.__laniLiveDraftV5 = true;
   var API = location.origin;
   var keys = [];
   var lastText = '';
   var lastConvPath = '';
   var es = null;
 
+  // Only open conversation threads — never login / inbox / settings.
   function inConversation() {
     return /\\/accounts\\/\\d+\\/conversations\\/\\d+/.test(location.pathname || '');
   }
@@ -134,21 +135,17 @@ const TYPING_INJECT = `
         disconnectSse();
         return;
       }
+      connectSse();
       if (m[0] === lastConvPath && keys.length) return;
       lastConvPath = m[0];
       var res = await fetch('/api/v1/accounts/' + m[1] + '/conversations/' + m[2], {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' }
       });
-      if (!res.ok) {
-        keys = [];
-        paint('', false);
-        return;
-      }
+      if (!res.ok) return;
       var j = await res.json();
       var meta = j.meta || {};
       applyContact(meta.sender || meta.contact || j.contact);
-      if (keys.length) connectSse();
     } catch (e) {}
   }
 
@@ -163,7 +160,8 @@ const TYPING_INJECT = `
   }
 
   function paint(text, show) {
-    if (!inConversation() || !keys.length) {
+    // Recover strip in chat; only hard-block outside conversations.
+    if (!inConversation()) {
       show = false;
       text = '';
     }
@@ -186,10 +184,12 @@ const TYPING_INJECT = `
   }
 
   function eventMatches(ev) {
-    // Login / inbox / settings: never show drafts. Require open conversation keys.
-    if (!inConversation() || !keys.length) return false;
+    if (!inConversation()) return false;
     var pk = ev.keys || [];
-    if (!pk.length) return false;
+    // Inside an open chat: keep prior match rules so the strip still paints
+    // while contact keys are loading (login is already gated above).
+    if (!pk.length) return !keys.length;
+    if (!keys.length) return true;
     for (var i = 0; i < keys.length; i++) {
       if (pk.indexOf(keys[i]) >= 0) return true;
     }
@@ -205,7 +205,6 @@ const TYPING_INJECT = `
           return;
         }
       }
-      paint('', false);
       return;
     }
     if (!eventMatches(ev)) return;
@@ -219,6 +218,7 @@ const TYPING_INJECT = `
 
   function connectSse() {
     if (!inConversation()) { disconnectSse(); return; }
+    if (es && es.readyState !== 2) return;
     if (es) { try { es.close(); } catch (e) {} }
     try {
       es = new EventSource(API + '/api/support/live-draft/stream');
@@ -244,10 +244,11 @@ const TYPING_INJECT = `
 
   async function pollBackup() {
     await resolveFromConversation();
-    if (!inConversation() || !keys.length) {
+    if (!inConversation()) {
       paint('', false);
       return;
     }
+    if (!keys.length) return;
     try {
       var res = await fetch(API + '/api/support/live-draft/' + encodeURIComponent(keys[0]), {
         headers: { Accept: 'application/json', 'X-Client': 'support-agent' }
