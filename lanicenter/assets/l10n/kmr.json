@@ -424,7 +424,6 @@
   "otp_channel_sms": "SMS",
   "otp_channel_telegram": "Telegram",
   "otp_channel_whatsapp": "WhatsApp",
-  "otp_channel_sms": "SMS",
   "otp_code": "Verification code",
   "otp_daily_limit_device": "Per device / day",
   "otp_daily_limit_ip": "Per IP / day",
@@ -927,5 +926,7 @@
   "phone_otp_hint": "Enter the code from WhatsApp, or from the text message.",
   "err_phone_verify_required": "Verify your phone number before continuing.",
   "stock_cap_notice": "Only {n} are in stock.",
-  "err_otp_delivery_failed": "The code could not be sent. Try again in a moment."
+  "err_otp_delivery_failed": "The code could not be sent. Try again in a moment.",
+  "err_google_signin_config": "Google Sign-In is misconfigured for this install. Use the Play Store build.",
+  "err_google_signin_sha": "Google Sign-In cannot verify this app signature. Install the Play Store build."
 }

@@ -150,7 +150,11 @@ class ApiErrors {
 
   static String message(Object error, [AppStrings? s]) {
     if (error is StateError) {
-      final m = error.message.toLowerCase();
+      final raw = error.message.trim();
+      if (raw.startsWith('err_')) {
+        return _t(s, raw);
+      }
+      final m = raw.toLowerCase();
       if (m.contains('not available') || m.contains('product')) {
         return _t(s, 'err_product_not_found');
       }

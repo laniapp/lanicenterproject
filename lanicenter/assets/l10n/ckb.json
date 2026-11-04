@@ -955,5 +955,7 @@
   "report_bug_cat_ui": "شاشە",
   "report_bug_cat_payment": "پارەدان",
   "report_bug_cat_ai": "یاریدەدەر",
-  "report_bug_cat_other": "هیتر"
+  "report_bug_cat_other": "هیتر",
+  "err_google_signin_config": "چوونەژوورەوەی گووگڵ بۆ ئەم دامەزراندنە ڕێکخراو نییە. وەشانی فرۆشگا بەکاربهێنە.",
+  "err_google_signin_sha": "گووگڵ واژۆی ئەم ئەپە پشتڕاست ناکاتەوە. وەشانی فرۆشگا یان وەشانی بڵاوکراوە دابمەزرێنە."
 }
