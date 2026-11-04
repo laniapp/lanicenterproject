@@ -687,7 +687,7 @@ class _OpsWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Same chip lockup as buyer profile BrandWordmark — staff rose, “Lani OPS”.
+    // Same chip lockup as buyer profile — staff rose + white L + Latin brand type.
     if (!showLabel) {
       return const LaniBrandMark(
         size: 36,
@@ -696,12 +696,85 @@ class _OpsWordmark extends StatelessWidget {
         radius: 12,
       );
     }
-    return LaniBrandWordmark(
-      height: 32,
-      maxWidth: 168,
-      brand: LaniAppBrand.staff,
-      color: LaniStaff.primary,
-      label: strings.tr('app_name'),
+    return const _OpsBrandChip();
+  }
+}
+
+/// Buyer-style rose chip. Uses Ubuntu Bold for Latin (Nunito’s single TTF
+/// often ignores [FontWeight.w800] and falls back to a thin system face).
+class _OpsBrandChip extends StatelessWidget {
+  const _OpsBrandChip();
+
+  @override
+  Widget build(BuildContext context) {
+    const h = 32.0;
+    final scale = h / 64;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: LaniStaff.primary,
+          borderRadius: BorderRadius.circular(14 * scale),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(11 * scale, 0, 12 * scale, 0),
+          child: SizedBox(
+            height: h,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 18,
+                  height: 22,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _glyphPill(0, 1.5, 4.5, 19, 2.4),
+                      _glyphPill(7, 14.5, 11, 4.5, 2.4),
+                      _glyphPill(7.2, 8.2, 4.3, 4.3, 1.2),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Lani OPS',
+                  style: TextStyle(
+                    fontFamily: LaniUiFont.ubuntu.packageFamily,
+                    fontFamilyFallback: LaniUiFont.ubuntu.fallbackFamilies(),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: LaniOcean.onPrimary,
+                    height: 1.0,
+                    letterSpacing: -0.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _glyphPill(
+    double x,
+    double y,
+    double w,
+    double h,
+    double rx,
+  ) {
+    return Positioned(
+      left: x,
+      top: y,
+      child: Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: LaniOcean.onPrimary,
+          borderRadius: BorderRadius.circular(rx),
+        ),
+      ),
     );
   }
 }
