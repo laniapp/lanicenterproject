@@ -1,0 +1,34 @@
+---
+description: Zero-trust boundaries for the API, Prisma, and the Flutter apps
+alwaysApply: true
+---
+
+# Security fortress
+
+This file extends `03-security-and-auth` and `db-conventions`. Those files still win on tenant, money, and auth tables.
+
+## Secrets
+
+- Do not put an API key, JWT secret, database URL, private key, webhook secret, OTP, or access token in source, tests, rules, logs, or prompts.
+- Server secrets stay in the environment (`server/.env` on the host, mode 600). Read them at boot. Fail closed when a required secret is empty, as `sessionCookies.ts` and `otpService.ts` already do.
+- Mobile tokens use `flutter_secure_storage`. Do not store a new session token in `SharedPreferences` or `localStorage`. The admin debug fallback in `lanicenter_admin/lib/core/network/token_storage.dart` is the only existing exception and must not be copied.
+
+## Input
+
+- Treat body, query, route params, headers, webhooks, deep links, and uploads as hostile.
+- Check type, length, and allowed values in the controller that already owns that route. Reject unexpected shapes with an `errorKey`. Do not add Zod or another validation library.
+- Prisma queries stay typed. A raw SQL string is allowed only as a parameterized tagged query. Never concatenate user input into SQL.
+- Uploads keep the existing size and type checks. Do not serve a private file from a public URL.
+
+## Tenancy and money
+
+- Buyer, seller staff, and platform operator auth tables stay separate. Every protected mutation checks `sellerId` or the platform operator session.
+- Money writes stay on `WalletLedgerEntry` and `OrderSettlement`. Do not add a new `FinancialLedger` credit.
+- Payment webhooks verify the signature on the raw body before any order update.
+
+## Responses and logs
+
+- Do not return a stack trace, SQL text, or a secret in a JSON error. Use the existing `errorKey` plus a short message.
+- Do not log the OTP code, the OTPIQ key, the Chatwoot token, or the full phone number.
+- Production CORS is the known Lani origins. Do not add `*` for a credentialed route.
+---
