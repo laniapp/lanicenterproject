@@ -156,6 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
       });
     } catch (e) {
+      debugPrint('admin phone sign-in failed: $e');
       setState(() => _error = ApiErrors.message(e, s));
     } finally {
       if (mounted) setState(() => _busy = false);
