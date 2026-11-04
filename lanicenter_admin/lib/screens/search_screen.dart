@@ -22,6 +22,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final q = GoRouterState.of(context).uri.queryParameters['q'];
+      if (q == null || q.trim().isEmpty) return;
+      _q.text = q.trim();
+      _run();
+    });
+  }
+
+  @override
   void dispose() {
     _q.dispose();
     super.dispose();

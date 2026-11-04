@@ -261,68 +261,53 @@ class AdminPage extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final backLabel = ref.watch(stringsProvider).tr('back');
     final header = desktop
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              border: Border(
-                bottom: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.65),
-                ),
-              ),
-            ),
-            child: SizedBox(
-              height: 64,
-              child: Row(
-                children: [
-                  if (showDesktopBack)
-                    LaniSpringTap(
-                      onTap: () {
-                        LaniMotion.lightHaptic();
-                        backAction();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: 16,
-                          end: 8,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            LaniDirectionalIcons.arrowBack(
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 16, 0),
+            child: Row(
+              children: [
+                if (showDesktopBack)
+                  LaniSpringTap(
+                    onTap: () {
+                      LaniMotion.lightHaptic();
+                      backAction();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          LaniDirectionalIcons.arrowBack(
+                            color: LaniStaff.primary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            backLabel,
+                            style: const TextStyle(
                               color: LaniStaff.primary,
-                              size: 18,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              backLabel,
-                              style: const TextStyle(
-                                color: LaniStaff.primary,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 24),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 22,
-                        color: scheme.onSurface,
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  ...suffixes,
-                  const SizedBox(width: 12),
-                ],
-              ),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 28,
+                      letterSpacing: -0.4,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                ...suffixes,
+              ],
             ),
           )
         : LaniGlassBar(
@@ -372,7 +357,10 @@ class AdminPage extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ColoredBox(color: scheme.surface, child: header),
+        if (desktop)
+          ColoredBox(color: LaniColors.canvas, child: header)
+        else
+          ColoredBox(color: scheme.surface, child: header),
         Expanded(
           child: ColoredBox(
             color: desktop ? LaniColors.canvas : scheme.surface,
@@ -404,7 +392,6 @@ class _AdminRefreshButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return LaniSpringTap(
       onTap: () {
         LaniMotion.lightHaptic();
@@ -413,10 +400,9 @@ class _AdminRefreshButton extends StatelessWidget {
       child: desktop
           ? DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: scheme.outlineVariant.withValues(alpha: 0.8),
-                ),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: LaniOcean.line),
               ),
               child: const Padding(
                 padding: EdgeInsets.all(8),

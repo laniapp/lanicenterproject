@@ -36,11 +36,11 @@ class AdminDeskTable extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
         border: Border.all(color: line),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
         child: Column(
           children: [
             ColoredBox(
