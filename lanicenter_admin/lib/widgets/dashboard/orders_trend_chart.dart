@@ -2,6 +2,10 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/models/platform_dashboard.dart';
+import 'package:lanicenter_admin/widgets/admin_hover.dart';
+
+const _chartAnim = LaniMotion.normal;
+const _chartCurve = LaniMotion.easeOut;
 
 class OrdersTrendChart extends StatelessWidget {
   const OrdersTrendChart({
@@ -21,6 +25,7 @@ class OrdersTrendChart extends StatelessWidget {
     final hasData = points.any((p) => p.count > 0 || p.gmvIqd > 0);
     return _ChartCard(
       title: title,
+      switchKey: Object.hash(title, points.length, hasData),
       child: !hasData
           ? _EmptyChart(emptyLabel)
           : SizedBox(
@@ -32,7 +37,7 @@ class OrdersTrendChart extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     getDrawingHorizontalLine: (_) => FlLine(
-                      color: colors.border.withValues(alpha: 0.7),
+                      color: LaniOcean.line.withValues(alpha: 0.55),
                       strokeWidth: 1,
                     ),
                   ),
@@ -52,7 +57,11 @@ class OrdersTrendChart extends StatelessWidget {
                           v.toInt().toString(),
                           style: TextStyle(
                             fontSize: 10,
+                            fontWeight: FontWeight.w600,
                             color: colors.mutedForeground,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ),
@@ -75,12 +84,30 @@ class OrdersTrendChart extends StatelessWidget {
                               short,
                               style: TextStyle(
                                 fontSize: 9,
+                                fontWeight: FontWeight.w600,
                                 color: colors.mutedForeground,
                               ),
                             ),
                           );
                         },
                       ),
+                    ),
+                  ),
+                  lineTouchData: LineTouchData(
+                    enabled: true,
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipColor: (_) => LaniStaff.primary,
+                      getTooltipItems: (spots) => [
+                        for (final s in spots)
+                          LineTooltipItem(
+                            '${s.y.toInt()}',
+                            const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   lineBarsData: [
@@ -90,16 +117,27 @@ class OrdersTrendChart extends StatelessWidget {
                           FlSpot(i.toDouble(), points[i].count.toDouble()),
                       ],
                       isCurved: true,
+                      curveSmoothness: 0.28,
                       color: LaniStaff.primary,
-                      barWidth: 2.5,
+                      barWidth: 3,
+                      isStrokeCapRound: true,
                       dotData: const FlDotData(show: false),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: LaniStaff.primary.withValues(alpha: 0.12),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            LaniStaff.primary.withValues(alpha: 0.22),
+                            LaniStaff.primary.withValues(alpha: 0.02),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
+                duration: _chartAnim,
+                curve: _chartCurve,
               ),
             ),
     );
@@ -118,16 +156,15 @@ class StatusMixChart extends StatelessWidget {
   final String emptyLabel;
   final List<StatusCount> items;
 
-  // Chart series only — keep Ocean primary first; extra accents must not
-  // read as purple/indigo (too close to buyer Ocean blue).
+  /// Soft staff rose family — no rainbow chrome.
   static const _colors = [
     LaniStaff.primary,
+    Color(0xFFFB7185),
+    Color(0xFFF43F5E),
     LaniOcean.success,
     LaniOcean.sky,
     LaniOcean.warning,
-    LaniOcean.danger,
     LaniOcean.muted,
-    Color(0xFFDB2777), // rose — warm, not blue-adjacent
   ];
 
   @override
@@ -135,6 +172,7 @@ class StatusMixChart extends StatelessWidget {
     final total = items.fold<int>(0, (a, b) => a + b.count);
     return _ChartCard(
       title: title,
+      switchKey: Object.hash(title, total, items.length),
       child: total == 0
           ? _EmptyChart(emptyLabel)
           : SizedBox(
@@ -142,63 +180,80 @@ class StatusMixChart extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
+                    flex: 5,
                     child: PieChart(
                       PieChartData(
-                        sectionsSpace: 2,
-                        centerSpaceRadius: 36,
+                        sectionsSpace: 3,
+                        centerSpaceRadius: 40,
+                        startDegreeOffset: -90,
                         sections: [
                           for (var i = 0; i < items.length; i++)
-                            PieChartSectionData(
-                              value: items[i].count.toDouble(),
-                              title: items[i].count > 0
-                                  ? '${items[i].count}'
-                                  : '',
-                              color: _colors[i % _colors.length],
-                              radius: 42,
-                              titleStyle: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                            if (items[i].count > 0)
+                              PieChartSectionData(
+                                value: items[i].count.toDouble(),
+                                title: '${items[i].count}',
+                                color: _colors[i % _colors.length],
+                                radius: 44,
+                                titleStyle: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  fontFeatures: [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
                         ],
                       ),
+                      duration: _chartAnim,
+                      curve: _chartCurve,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   Expanded(
+                    flex: 6,
                     child: ListView(
                       children: [
                         for (var i = 0; i < items.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: _colors[i % _colors.length],
-                                    borderRadius: BorderRadius.circular(2),
+                          LaniFadeRise(
+                            delay: Duration(milliseconds: 40 * i.clamp(0, 8)),
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                children: [
+                                  AnimatedContainer(
+                                    duration: LaniMotion.fast,
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: _colors[i % _colors.length],
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    items[i].status,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      items[i].status,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  '${items[i].count}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                  Text(
+                                    '${items[i].count}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                       ],
@@ -229,6 +284,7 @@ class PaymentMixChart extends StatelessWidget {
     final maxY = items.fold<int>(0, (a, b) => a > b.count ? a : b.count);
     return _ChartCard(
       title: title,
+      switchKey: Object.hash(title, items.length, maxY),
       child: items.isEmpty || maxY == 0
           ? _EmptyChart(emptyLabel)
           : SizedBox(
@@ -240,7 +296,7 @@ class PaymentMixChart extends StatelessWidget {
                     show: true,
                     drawVerticalLine: false,
                     getDrawingHorizontalLine: (_) => FlLine(
-                      color: colors.border.withValues(alpha: 0.7),
+                      color: LaniOcean.line.withValues(alpha: 0.55),
                       strokeWidth: 1,
                     ),
                   ),
@@ -260,7 +316,11 @@ class PaymentMixChart extends StatelessWidget {
                           v.toInt().toString(),
                           style: TextStyle(
                             fontSize: 10,
+                            fontWeight: FontWeight.w600,
                             color: colors.mutedForeground,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ),
@@ -277,14 +337,33 @@ class PaymentMixChart extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
                               items[i].method,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 10,
+                                fontWeight: FontWeight.w600,
                                 color: colors.mutedForeground,
                               ),
                             ),
                           );
                         },
                       ),
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => LaniStaff.primary,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        return BarTooltipItem(
+                          '${rod.toY.toInt()}',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   barGroups: [
@@ -295,15 +374,17 @@ class PaymentMixChart extends StatelessWidget {
                           BarChartRodData(
                             toY: items[i].count.toDouble(),
                             color: LaniStaff.primary,
-                            width: 18,
+                            width: 20,
                             borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(4),
+                              top: Radius.circular(8),
                             ),
                           ),
                         ],
                       ),
                   ],
                 ),
+                duration: _chartAnim,
+                curve: _chartCurve,
               ),
             ),
     );
@@ -327,6 +408,7 @@ class SellersTrendChart extends StatelessWidget {
     final hasData = points.any((p) => p.count > 0);
     return _ChartCard(
       title: title,
+      switchKey: Object.hash(title, points.length, hasData),
       child: !hasData
           ? _EmptyChart(emptyLabel)
           : SizedBox(
@@ -337,6 +419,12 @@ class SellersTrendChart extends StatelessWidget {
                   gridData: const FlGridData(show: false),
                   borderData: FlBorderData(show: false),
                   titlesData: const FlTitlesData(show: false),
+                  lineTouchData: LineTouchData(
+                    enabled: true,
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipColor: (_) => LaniStaff.primary,
+                    ),
+                  ),
                   lineBarsData: [
                     LineChartBarData(
                       spots: [
@@ -344,16 +432,27 @@ class SellersTrendChart extends StatelessWidget {
                           FlSpot(i.toDouble(), points[i].count.toDouble()),
                       ],
                       isCurved: true,
-                      color: LaniOcean.sky,
-                      barWidth: 2,
+                      curveSmoothness: 0.28,
+                      color: LaniStaff.primary,
+                      barWidth: 2.5,
+                      isStrokeCapRound: true,
                       dotData: const FlDotData(show: false),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: LaniOcean.sky.withValues(alpha: 0.12),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            LaniStaff.primary.withValues(alpha: 0.2),
+                            LaniStaff.primary.withValues(alpha: 0.02),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
+                duration: _chartAnim,
+                curve: _chartCurve,
               ),
             ),
     );
@@ -361,29 +460,51 @@ class SellersTrendChart extends StatelessWidget {
 }
 
 class _ChartCard extends StatelessWidget {
-  const _ChartCard({required this.title, required this.child});
+  const _ChartCard({
+    required this.title,
+    required this.switchKey,
+    required this.child,
+  });
 
   final String title;
+  final Object switchKey;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.theme.colors;
-    return LaniPanel(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colors.foreground,
-                ),
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
+    return AdminHover(
+      borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+      idleColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      scaleOnHover: 1.01,
+      liftOnHover: 1,
+      cursor: SystemMouseCursors.basic,
+      child: LaniPanel(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                    color: colors.foreground,
+                  ),
+            ),
+            const SizedBox(height: 14),
+            AnimatedSwitcher(
+              duration: LaniMotion.normal,
+              switchInCurve: LaniMotion.easeOut,
+              switchOutCurve: LaniMotion.easeOut,
+              child: KeyedSubtree(
+                key: ValueKey(switchKey),
+                child: child,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -404,6 +525,8 @@ class _EmptyChart extends StatelessWidget {
           style: TextStyle(
             color: context.theme.colors.mutedForeground,
             fontSize: 13,
+            fontWeight: FontWeight.w600,
+            height: 1.35,
           ),
         ),
       ),

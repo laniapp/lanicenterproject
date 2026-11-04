@@ -224,14 +224,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             ),
                       ),
                     ),
-                    LaniChoiceGroup(
+                    Wrap(
+                      spacing: 8,
                       children: [
                         for (final d in [7, 30, 90])
-                          LaniFilterChip(
-                            label: '$d',
-                            selected: days == d,
-                            onSelected: (_) {
-                              LaniMotion.lightHaptic();
+                          AdminPillButton(
+                            filled: days == d,
+                            label: strings.tr('period_days', {'days': '$d'}),
+                            onPress: () {
                               ref.read(dashboardDaysProvider.notifier).state =
                                   d;
                             },
