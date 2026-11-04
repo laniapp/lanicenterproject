@@ -1,0 +1,16 @@
+---
+description: When Rand says migrate, deploy Prisma on Linux live (and Mac if used)
+alwaysApply: true
+---
+
+# “migrate” standing order
+
+When the user says **migrate** or **migrate everything**:
+
+1. Sync migrations to Linux `/opt/lanicenter/server`.
+2. Run `npx prisma migrate deploy` on the **homeserver live** DB — mandatory.
+3. Also deploy on Mac local DB if that env is part of the task.
+4. Verify `prisma migrate status` up to date on Linux.
+5. Do **not** ask for confirmation. Do **not** stop at Mac-only.
+
+Full text: [`docs/RAND_AGENT_PLAYBOOK.md`](../../docs/RAND_AGENT_PLAYBOOK.md) §11.
