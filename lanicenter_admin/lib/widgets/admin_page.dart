@@ -1,5 +1,45 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
+import 'package:lanicenter_admin/l10n/app_strings.dart';
+
+/// Kit buttons use [Flexible] and throw when a [Row] gives them infinite width.
+/// Cap the width so a toolbar action stays a desktop control.
+class AdminActionSlot extends StatelessWidget {
+  const AdminActionSlot({super.key, required this.child, this.maxWidth = 280});
+
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    );
+  }
+}
+
+/// Desktop back stack for rail and drill-down pages. [context.go] does not
+/// push, so the shell records the previous location.
+class AdminNavHistory extends InheritedWidget {
+  const AdminNavHistory({
+    super.key,
+    required this.canBack,
+    required this.onBack,
+    required super.child,
+  });
+
+  final bool canBack;
+  final VoidCallback onBack;
+
+  static AdminNavHistory? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AdminNavHistory>();
+
+  @override
+  bool updateShouldNotify(AdminNavHistory oldWidget) =>
+      canBack != oldWidget.canBack;
+}
 
 /// Header icon for [AdminPage] — never [FHeaderAction] (no FHeader ancestor).
 class AdminHeaderAction extends StatelessWidget {
@@ -197,7 +237,7 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 /// Page chrome. Glass title bar and the same dock language as the buyer app.
-class AdminPage extends StatelessWidget {
+class AdminPage extends ConsumerWidget {
   const AdminPage({
     super.key,
     required this.title,
@@ -220,12 +260,17 @@ class AdminPage extends StatelessWidget {
   final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final width = MediaQuery.sizeOf(context).width;
     final phone = LaniBreakpoints.isPhone(width);
+    final desktop = LaniBreakpoints.isDesktop(width);
     final pad = LaniBreakpoints.ofWidth(width).pagePadding;
     final scope = AdminShellScope.maybeOf(context);
     final showMenu = phone && scope?.openDrawer != null;
+    final history = AdminNavHistory.maybeOf(context);
+    final VoidCallback? backAction =
+        onBack ?? ((history != null && history.canBack) ? history.onBack : null);
+    final showDesktopBack = desktop && backAction != null;
     final useNested = nested || onBack != null || showMenu;
 
     final suffixes = <Widget>[
@@ -243,31 +288,75 @@ class AdminPage extends StatelessWidget {
       ...actions,
     ];
 
-    final desktop = LaniBreakpoints.isDesktop(width);
-    final sizeClass = LaniBreakpoints.ofWidth(width);
-    // Ops desks need more width than buyer product pages.
-    final maxContent = switch (sizeClass) {
-      LaniSizeClass.desktop => 1400.0,
-      LaniSizeClass.wide => 1680.0,
-      _ => sizeClass.contentMaxWidth,
-    };
-    final body = !desktop
-        ? child
-        : Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxContent),
-              child: child,
-            ),
-          );
-    final showBack = !showMenu && useNested;
+    final showBack = !showMenu && useNested && !showDesktopBack;
     final scheme = Theme.of(context).colorScheme;
-    return ColoredBox(
-      color: scheme.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LaniGlassBar(
+    final backLabel = ref.watch(stringsProvider).tr('back');
+    final header = desktop
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.65),
+                ),
+              ),
+            ),
+            child: SizedBox(
+              height: 64,
+              child: Row(
+                children: [
+                  if (showDesktopBack)
+                    LaniSpringTap(
+                      onTap: () {
+                        LaniMotion.lightHaptic();
+                        backAction();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 16,
+                          end: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            LaniDirectionalIcons.arrowBack(
+                              color: LaniStaff.primary,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              backLabel,
+                              style: const TextStyle(
+                                color: LaniStaff.primary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    const SizedBox(width: 24),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 22,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  ...suffixes,
+                  const SizedBox(width: 12),
+                ],
+              ),
+            ),
+          )
+        : LaniGlassBar(
             bottomBorder: false,
             child: SafeArea(
               bottom: false,
@@ -279,7 +368,7 @@ class AdminPage extends StatelessWidget {
                       const AdminMenuButton()
                     else if (showBack)
                       LaniSpringTap(
-                        onTap: onBack ??
+                        onTap: backAction ??
                             () => Navigator.of(context).maybePop(),
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -310,16 +399,22 @@ class AdminPage extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          );
+    return ColoredBox(
+      color: scheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
           Expanded(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                desktop ? pad + 4 : pad,
-                phone ? 12 : 16,
-                desktop ? pad + 4 : pad,
-                phone ? 12 : 16,
+                desktop ? 28 : pad,
+                desktop ? 20 : (phone ? 12 : 16),
+                desktop ? 28 : pad,
+                desktop ? 24 : (phone ? 12 : 16),
               ),
-              child: body,
+              child: child,
             ),
           ),
           ?footer,

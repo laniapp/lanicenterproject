@@ -252,6 +252,24 @@ class ShellScreen extends ConsumerStatefulWidget {
 
 class _ShellScreenState extends ConsumerState<ShellScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final List<String> _history = [];
+  String? _lastLocation;
+
+  void _track(String location) {
+    if (_lastLocation == location) return;
+    if (_history.isNotEmpty && _history.last == location) {
+      _history.removeLast();
+    } else if (_lastLocation != null) {
+      _history.add(_lastLocation!);
+      if (_history.length > 30) _history.removeAt(0);
+    }
+    _lastLocation = location;
+  }
+
+  void _goBack() {
+    if (_history.isEmpty) return;
+    context.go(_history.last);
+  }
 
   @override
   void initState() {
@@ -380,6 +398,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     final strings = ref.watch(stringsProvider);
     final user = ref.watch(authProvider).user;
     final location = GoRouterState.of(context).uri.toString();
+    _track(location);
     final width = MediaQuery.sizeOf(context).width;
     final phone = LaniBreakpoints.isPhone(width);
     final desktop = LaniBreakpoints.isDesktop(width);
@@ -533,8 +552,41 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       ),
     );
 
-    if (phone) {
-      final tabIds = AdminNav.phoneTabIds;
+    final shellChild = AdminNavHistory(
+      canBack: _history.isNotEmpty,
+      onBack: _goBack,
+      child: phone
+          ? _phoneShell(
+              strings: strings,
+              items: items,
+              idx: idx,
+              colors: colors,
+              drawer: drawer,
+              goItem: goItem,
+            )
+          : _desktopShell(
+              strings: strings,
+              user: user,
+              location: location,
+              items: items,
+              idx: idx,
+              colors: colors,
+              desktop: desktop,
+              goItem: goItem,
+            ),
+    );
+    return shellChild;
+  }
+
+  Widget _phoneShell({
+    required AsyncValue<AppStrings> strings,
+    required List<AdminNavItem> items,
+    required int idx,
+    required dynamic colors,
+    required Widget drawer,
+    required void Function(AdminNavItem item) goItem,
+  }) {
+    final tabIds = AdminNav.phoneTabIds;
       int bottomIndex() {
         if (idx >= 0 && idx < items.length) {
           final id = items[idx].id;
@@ -589,9 +641,20 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           ),
         ),
       );
-    }
+  }
 
+  Widget _desktopShell({
+    required AsyncValue<AppStrings> strings,
+    required PlatformOperator? user,
+    required String location,
+    required List<AdminNavItem> items,
+    required int idx,
+    required dynamic colors,
+    required bool desktop,
+    required void Function(AdminNavItem item) goItem,
+  }) {
     final railWidth = desktop ? 220.0 : 72.0;
+    final path = Uri.tryParse(location)?.path ?? location;
     return Scaffold(
       backgroundColor: LaniColors.background,
       body: Row(
@@ -717,14 +780,56 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           Expanded(
             child: ColoredBox(
               color: colors.background,
-              child: LaniTabSlideSwitch(
-                index: idx,
+              child: _DeskFade(
+                path: path,
                 child: widget.child,
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Fades the current page in. Does not keep the previous page, so go_router
+/// global keys stay unique.
+class _DeskFade extends StatefulWidget {
+  const _DeskFade({required this.path, required this.child});
+
+  final String path;
+  final Widget child;
+
+  @override
+  State<_DeskFade> createState() => _DeskFadeState();
+}
+
+class _DeskFadeState extends State<_DeskFade>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  )..forward();
+
+  @override
+  void didUpdateWidget(covariant _DeskFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+      child: widget.child,
     );
   }
 }

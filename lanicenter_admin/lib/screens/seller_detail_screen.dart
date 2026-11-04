@@ -424,10 +424,12 @@ class _OverviewTab extends ConsumerWidget {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
-                  LaniOutlineButton(
-                    expand: false,
-                    onPress: onEdit,
-                    label: strings.tr('edit_supporter'),
+                  AdminActionSlot(
+                    child: LaniOutlineButton(
+                      expand: false,
+                      onPress: onEdit,
+                      label: strings.tr('edit_supporter'),
+                    ),
                   ),
                 ],
               ),

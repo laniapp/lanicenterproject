@@ -47,13 +47,17 @@ GoRoute _destination(String path, _ScreenBuilder builder) => GoRoute(
       ),
     );
 
-/// Detail view opened from a list — pushes in from the trailing edge.
+/// Detail view opened from a list.
+/// Phone slides in from the edge. Desktop fades in the shell instead.
 GoRoute _drillDown(String path, _ScreenBuilder builder) => GoRoute(
       path: path,
-      pageBuilder: (context, state) => laniPushPage(
-        key: state.pageKey,
-        child: builder(context, state),
-      ),
+      pageBuilder: (context, state) {
+        final child = builder(context, state);
+        if (LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width)) {
+          return NoTransitionPage<void>(key: state.pageKey, child: child);
+        }
+        return laniPushPage<void>(key: state.pageKey, child: child);
+      },
     );
 
 final routerProvider = Provider<GoRouter>((ref) {

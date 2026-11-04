@@ -139,37 +139,45 @@ class OrderDetailScreen extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  LaniOutlineButton(
-                    expand: false,
-                    label: s.tr('add_note'),
-                    onPress: () {
-                      LaniMotion.lightHaptic();
-                      _noteDialog(context, ref);
-                    },
+                  AdminActionSlot(
+                    child: LaniOutlineButton(
+                      expand: false,
+                      label: s.tr('add_note'),
+                      onPress: () {
+                        LaniMotion.lightHaptic();
+                        _noteDialog(context, ref);
+                      },
+                    ),
                   ),
-                  LaniOutlineButton(
-                    expand: false,
-                    label: s.tr('payment_exception'),
-                    onPress: () {
-                      LaniMotion.lightHaptic();
-                      _action(context, ref, 'payment_exception');
-                    },
+                  AdminActionSlot(
+                    child: LaniOutlineButton(
+                      expand: false,
+                      label: s.tr('payment_exception'),
+                      onPress: () {
+                        LaniMotion.lightHaptic();
+                        _action(context, ref, 'payment_exception');
+                      },
+                    ),
                   ),
-                  LaniOutlineButton(
-                    expand: false,
-                    label: s.tr('mark_return'),
-                    onPress: () {
-                      LaniMotion.lightHaptic();
-                      _action(context, ref, 'mark_return');
-                    },
+                  AdminActionSlot(
+                    child: LaniOutlineButton(
+                      expand: false,
+                      label: s.tr('mark_return'),
+                      onPress: () {
+                        LaniMotion.lightHaptic();
+                        _action(context, ref, 'mark_return');
+                      },
+                    ),
                   ),
-                  LaniDestructiveButton(
-                    expand: false,
-                    label: s.tr('force_cancel'),
-                    onPress: () {
-                      LaniMotion.lightHaptic();
-                      _action(context, ref, 'force_cancel');
-                    },
+                  AdminActionSlot(
+                    child: LaniDestructiveButton(
+                      expand: false,
+                      label: s.tr('force_cancel'),
+                      onPress: () {
+                        LaniMotion.lightHaptic();
+                        _action(context, ref, 'force_cancel');
+                      },
+                    ),
                   ),
                 ],
               ),

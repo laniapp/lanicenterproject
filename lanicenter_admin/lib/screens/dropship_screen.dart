@@ -441,10 +441,12 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
                   ),
                 ),
                 const SizedBox(width: 8),
-                LaniPrimaryButton(
-                  expand: false,
-                  label: _exploring ? '…' : s.tr('search'),
-                  onPress: _exploring ? null : _runExplore,
+                AdminActionSlot(
+                  child: LaniPrimaryButton(
+                    expand: false,
+                    label: _exploring ? '…' : s.tr('search'),
+                    onPress: _exploring ? null : _runExplore,
+                  ),
                 ),
               ],
             ),
@@ -511,18 +513,21 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
                       title: '${h['title'] ?? url}',
                       subtitle:
                           '${h['store'] ?? ''} · ${h['priceHint'] ?? ''} ${h['currency'] ?? ''} · ${h['externalId'] ?? ''} · ${h['reason'] ?? ''}',
-                      trailing: LaniPrimaryButton(
-                        expand: false,
-                        label: busy ? '…' : s.tr('dropship_add_ai'),
-                        onPress: busy || url.isEmpty
-                            ? null
-                            : () {
-                                LaniMotion.lightHaptic();
-                                _addFromUrl(
-                                  url,
-                                  store: '${h['store'] ?? _store}',
-                                );
-                              },
+                      trailing: AdminActionSlot(
+                        maxWidth: 160,
+                        child: LaniPrimaryButton(
+                          expand: false,
+                          label: busy ? '…' : s.tr('dropship_add_ai'),
+                          onPress: busy || url.isEmpty
+                              ? null
+                              : () {
+                                  LaniMotion.lightHaptic();
+                                  _addFromUrl(
+                                    url,
+                                    store: '${h['store'] ?? _store}',
+                                  );
+                                },
+                        ),
                       ),
                       showDivider: i < _hits.length - 1,
                     ),
@@ -551,16 +556,20 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
               ),
             ),
             const SizedBox(width: 8),
-            LaniOutlineButton(
-              expand: false,
-              label: s.tr('search'),
-              onPress: () => setState(() => _query = _q.text.trim()),
+            AdminActionSlot(
+              child: LaniOutlineButton(
+                expand: false,
+                label: s.tr('search'),
+                onPress: () => setState(() => _query = _q.text.trim()),
+              ),
             ),
             const SizedBox(width: 8),
-            LaniPrimaryButton(
-              expand: false,
-              label: s.tr('dropship_create'),
-              onPress: _manualCreate,
+            AdminActionSlot(
+              child: LaniPrimaryButton(
+                expand: false,
+                label: s.tr('dropship_create'),
+                onPress: _manualCreate,
+              ),
             ),
           ],
         ),

@@ -114,19 +114,23 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              LaniOutlineButton(
-                expand: false,
-                label: strings.tr('search'),
-                onPress: () => setState(() {
-                  _appliedAction = _action.text.trim();
-                  _page = 1;
-                }),
+              AdminActionSlot(
+                child: LaniOutlineButton(
+                  expand: false,
+                  label: strings.tr('search'),
+                  onPress: () => setState(() {
+                    _appliedAction = _action.text.trim();
+                    _page = 1;
+                  }),
+                ),
               ),
               const SizedBox(width: 8),
-              LaniOutlineButton(
-                expand: false,
-                label: strings.tr('export'),
-                onPress: _exporting ? null : _export,
+              AdminActionSlot(
+                child: LaniOutlineButton(
+                  expand: false,
+                  label: strings.tr('export'),
+                  onPress: _exporting ? null : _export,
+                ),
               ),
             ],
           ),
@@ -188,25 +192,29 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        LaniOutlineButton(
-                          expand: false,
-                          size: FButtonSizeVariant.sm,
-                          label: strings.tr('prev_page'),
-                          onPress: _page > 1
-                              ? () => setState(() => _page -= 1)
-                              : null,
+                        AdminActionSlot(
+                          child: LaniOutlineButton(
+                            expand: false,
+                            size: FButtonSizeVariant.sm,
+                            label: strings.tr('prev_page'),
+                            onPress: _page > 1
+                                ? () => setState(() => _page -= 1)
+                                : null,
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           child: Text('${strings.tr('page')} $_page'),
                         ),
-                        LaniOutlineButton(
-                          expand: false,
-                          size: FButtonSizeVariant.sm,
-                          label: strings.tr('next_page'),
-                          onPress: logs.length >= 40
-                              ? () => setState(() => _page += 1)
-                              : null,
+                        AdminActionSlot(
+                          child: LaniOutlineButton(
+                            expand: false,
+                            size: FButtonSizeVariant.sm,
+                            label: strings.tr('next_page'),
+                            onPress: logs.length >= 40
+                                ? () => setState(() => _page += 1)
+                                : null,
+                          ),
                         ),
                       ],
                     ),

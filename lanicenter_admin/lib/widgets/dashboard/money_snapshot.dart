@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
+import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/models/platform_dashboard.dart';
 
 class MoneySnapshot extends StatelessWidget {
@@ -87,11 +88,13 @@ class MoneySnapshot extends StatelessWidget {
                       ),
                 ),
               ),
-              LaniOutlineButton(
-                expand: false,
-                size: FButtonSizeVariant.sm,
-                label: openFinanceLabel,
-                onPress: onOpenFinance,
+              AdminActionSlot(
+                child: LaniOutlineButton(
+                  expand: false,
+                  size: FButtonSizeVariant.sm,
+                  label: openFinanceLabel,
+                  onPress: onOpenFinance,
+                ),
               ),
             ],
           ),

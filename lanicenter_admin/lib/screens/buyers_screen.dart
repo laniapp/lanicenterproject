@@ -64,10 +64,12 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              LaniOutlineButton(
-                expand: false,
-                label: s.tr('search'),
-                onPress: () => setState(() => _query = _q.text.trim()),
+              AdminActionSlot(
+                child: LaniOutlineButton(
+                  expand: false,
+                  label: s.tr('search'),
+                  onPress: () => setState(() => _query = _q.text.trim()),
+                ),
               ),
             ],
           ),

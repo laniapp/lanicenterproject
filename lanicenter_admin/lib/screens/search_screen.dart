@@ -89,10 +89,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                LaniPrimaryButton(
-                  label: strings.tr('search'),
-                  expand: false,
-                  onPress: _busy ? null : _run,
+                AdminActionSlot(
+                  child: LaniPrimaryButton(
+                    label: strings.tr('search'),
+                    expand: false,
+                    onPress: _busy ? null : _run,
+                  ),
                 ),
               ],
             ),

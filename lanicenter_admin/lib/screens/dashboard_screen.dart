@@ -42,7 +42,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     with WidgetsBindingObserver {
   Timer? _poll;
   DateTime? _lastUpdated;
-  bool _showAnalytics = false;
 
   @override
   void initState() {
@@ -325,65 +324,49 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
               SliverToBoxAdapter(
-                child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          strings.tr('analytics'),
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
+                child: Text(
+                  strings.tr('analytics'),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                      LaniOutlineButton(
-                        expand: false,
-                        onPress: () =>
-                            setState(() => _showAnalytics = !_showAnalytics),
-                        label: _showAnalytics
-                            ? strings.tr('hide')
-                            : strings.tr('show'),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 10)),
+              if (desktop)
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: charts[0]),
+                          const SizedBox(width: 12),
+                          Expanded(child: charts[1]),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: charts[2]),
+                          const SizedBox(width: 12),
+                          Expanded(child: charts[3]),
+                        ],
                       ),
                     ],
                   ),
-              ),
-              if (_showAnalytics) ...[
-                const SliverToBoxAdapter(child: SizedBox(height: 10)),
-                if (desktop)
-                  SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: charts[0]),
-                            const SizedBox(width: 12),
-                            Expanded(child: charts[1]),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: charts[2]),
-                            const SizedBox(width: 12),
-                            Expanded(child: charts[3]),
-                          ],
-                        ),
+                )
+              else
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < charts.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 12),
+                        charts[i],
                       ],
-                    ),
-                  )
-                else
-                  SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        charts[0],
-                        const SizedBox(height: 12),
-                        charts[1],
-                      ],
-                    ),
+                    ],
                   ),
-              ],
+                ),
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
               SliverToBoxAdapter(
                 child: LaniFadeRise(
