@@ -450,9 +450,9 @@ class _AdminRefreshButton extends StatelessWidget {
       child: desktop
           ? DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: LaniSurfaces.fillOf(context),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: LaniOcean.line),
+                boxShadow: LaniSurfaces.elevationSoft,
               ),
               child: const Padding(
                 padding: EdgeInsets.all(8),
@@ -502,10 +502,7 @@ class AdminPillButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: enabled ? background : background.withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(999),
-            boxShadow: filled && enabled ? LaniSurfaces.elevationSoft : null,
-            border: filled
-                ? null
-                : Border.all(color: LaniOcean.line.withValues(alpha: 0.7)),
+            boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

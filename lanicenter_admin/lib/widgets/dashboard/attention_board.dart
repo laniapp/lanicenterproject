@@ -41,9 +41,7 @@ class AttentionBoard extends StatelessWidget {
             decoration: BoxDecoration(
               color: colors.destructive.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
-              border: Border.all(
-                color: colors.destructive.withValues(alpha: 0.2),
-              ),
+              boxShadow: LaniSurfaces.elevationSoft,
             ),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -115,13 +113,8 @@ class _AttentionTile extends StatelessWidget {
       onTap: data.onTap,
       child: DecoratedBox(
         decoration: LaniSurfaces.card(
-          color: hot ? LaniStaff.primarySoft : Colors.white,
-        ).copyWith(
-          border: Border.all(
-            color: hot
-                ? LaniStaff.primary.withValues(alpha: 0.22)
-                : LaniOcean.line.withValues(alpha: 0.85),
-          ),
+          selected: hot,
+          color: LaniSurfaces.fillOf(context),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),

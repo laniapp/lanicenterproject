@@ -31,9 +31,7 @@ class KpiDeltaCard extends StatelessWidget {
     return LaniSpringTap(
       onTap: onTap,
       child: DecoratedBox(
-        decoration: LaniSurfaces.card(color: Colors.white).copyWith(
-          border: Border.all(color: LaniOcean.line.withValues(alpha: 0.85)),
-        ),
+        decoration: LaniSurfaces.card(color: LaniSurfaces.fillOf(context)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(

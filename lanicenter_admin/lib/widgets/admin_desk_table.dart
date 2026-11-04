@@ -33,13 +33,13 @@ class AdminDeskTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = LaniOcean.line.withValues(alpha: 0.9);
+    final fill = LaniSurfaces.fillOf(context);
+    final divider = Theme.of(context).colorScheme.outlineVariant
+        .withValues(alpha: 0.45);
     return Align(
       alignment: AlignmentDirectional.topCenter,
       child: DecoratedBox(
-        decoration: LaniSurfaces.card(color: Colors.white).copyWith(
-          border: Border.all(color: line),
-        ),
+        decoration: LaniSurfaces.card(color: fill),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
           child: Column(
@@ -73,8 +73,14 @@ class AdminDeskTable extends StatelessWidget {
                 ),
               ),
               for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: line),
-                _DeskInkRow(columns: columns, row: rows[i], index: i),
+                if (i > 0)
+                  Divider(height: 1, thickness: 1, color: divider),
+                _DeskInkRow(
+                  columns: columns,
+                  row: rows[i],
+                  index: i,
+                  fill: fill,
+                ),
               ],
             ],
           ),
@@ -89,11 +95,13 @@ class _DeskInkRow extends StatefulWidget {
     required this.columns,
     required this.row,
     required this.index,
+    required this.fill,
   });
 
   final List<AdminDeskColumn> columns;
   final AdminDeskRowData row;
   final int index;
+  final Color fill;
 
   @override
   State<_DeskInkRow> createState() => _DeskInkRowState();
@@ -110,7 +118,7 @@ class _DeskInkRowState extends State<_DeskInkRow> {
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
         child: Material(
-          color: _hover ? LaniStaff.primarySoft : Colors.white,
+          color: _hover ? LaniStaff.primarySoft : widget.fill,
           child: InkWell(
             onTap: widget.row.onTap == null
                 ? null
