@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/l10n/status_labels.dart';
@@ -15,36 +16,83 @@ final orderDetailProvider = FutureProvider.autoDispose
   return ref.watch(platformApiProvider).getOrder(id);
 });
 
-class OrderDetailScreen extends ConsumerWidget {
+class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({super.key, required this.orderId});
 
   final String orderId;
 
+  @override
+  ConsumerState<OrderDetailScreen> createState() => _OrderDetailScreenState();
+}
+
+class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
+  final Map<String, dynamic> _orderOverlay = {};
+  bool? _buyerActiveOverlay;
+  final Set<String> _hiddenProductIds = {};
+
+  Map<String, dynamic> _mergedOrder(Map<String, dynamic> o) {
+    if (_orderOverlay.isEmpty) return o;
+    return {...o, ..._orderOverlay};
+  }
+
+  bool _buyerActive(Map<String, dynamic>? buyer) {
+    if (_buyerActiveOverlay != null) return _buyerActiveOverlay!;
+    return buyer?['isActive'] != false;
+  }
+
+  Map<String, dynamic>? _patchForAction(String action, {String? note}) {
+    switch (action) {
+      case 'payment_exception':
+        return {'paymentStatus': 'EXCEPTION'};
+      case 'mark_return':
+        return {'status': 'RETURNED'};
+      case 'force_cancel':
+        return {'status': 'FAILED'};
+      case 'note':
+        if (note == null || note.isEmpty) return null;
+        return {'internalNote': note};
+      default:
+        return null;
+    }
+  }
+
   Future<void> _action(
     BuildContext context,
-    WidgetRef ref,
     String action, {
     String? note,
   }) async {
     final s = ref.read(stringsProvider).valueOrNull;
-    try {
-      await ref.read(platformApiProvider).orderAction(
-            orderId,
-            action: action,
-            note: note,
-          );
-      ref.invalidate(orderDetailProvider(orderId));
-      if (context.mounted) {
-        ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
-      }
-    } catch (e) {
-      if (context.mounted) ApiErrors.showSnack(context, ref, e);
-    }
+    final patch = _patchForAction(action, note: note);
+    if (patch == null) return;
+
+    final priorOverlay = Map<String, dynamic>.from(_orderOverlay);
+    await runOptimistic(
+      apply: () => setState(() => _orderOverlay.addAll(patch)),
+      revert: () => setState(() {
+        _orderOverlay
+          ..clear()
+          ..addAll(priorOverlay);
+      }),
+      sync: () async {
+        await ref.read(platformApiProvider).orderAction(
+              widget.orderId,
+              action: action,
+              note: note,
+            );
+        ref.invalidate(orderDetailProvider(widget.orderId));
+        if (mounted) setState(() => _orderOverlay.clear());
+        if (context.mounted) {
+          ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<String?> _reason(
-    BuildContext context,
-    WidgetRef ref, {
+    BuildContext context, {
     required String titleKey,
     required String saveKey,
   }) async {
@@ -74,7 +122,7 @@ class OrderDetailScreen extends ConsumerWidget {
     return reason;
   }
 
-  Future<void> _noteDialog(BuildContext context, WidgetRef ref) async {
+  Future<void> _noteDialog(BuildContext context) async {
     final s = ref.read(stringsProvider).valueOrNull;
     final ctrl = TextEditingController();
     final ok = await showAppFormSheetSave(
@@ -90,25 +138,76 @@ class OrderDetailScreen extends ConsumerWidget {
     );
     if (ok == true && ctrl.text.trim().isNotEmpty) {
       if (!context.mounted) return;
-      await _action(context, ref, 'note', note: ctrl.text.trim());
+      await _action(context, 'note', note: ctrl.text.trim());
     }
   }
 
+  Future<void> _setBuyerActive(
+    BuildContext context,
+    String buyerId,
+    bool currentlyActive,
+    String reason,
+  ) async {
+    final s = ref.read(stringsProvider);
+    final prior = _buyerActiveOverlay;
+    final next = !currentlyActive;
+    await runOptimistic(
+      apply: () => setState(() => _buyerActiveOverlay = next),
+      revert: () => setState(() => _buyerActiveOverlay = prior),
+      sync: () async {
+        await ref.read(platformApiProvider).setBuyerActive(
+              buyerId,
+              isActive: next,
+              reason: reason,
+            );
+        ref.invalidate(orderDetailProvider(widget.orderId));
+        if (mounted) setState(() => _buyerActiveOverlay = null);
+        if (context.mounted) {
+          ApiErrors.showMessage(context, s.tr('toast_saved'));
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
+  }
+
+  Future<void> _hideLineProduct(BuildContext context, String productId) async {
+    final s = ref.read(stringsProvider);
+    final wasHidden = _hiddenProductIds.contains(productId);
+    await runOptimistic(
+      apply: () => setState(() => _hiddenProductIds.add(productId)),
+      revert: () => setState(() {
+        if (!wasHidden) _hiddenProductIds.remove(productId);
+      }),
+      sync: () async {
+        await ref.read(platformApiProvider).hideProduct(productId);
+        if (context.mounted) {
+          ApiErrors.showMessage(context, s.tr('hide_product'));
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
-    final async = ref.watch(orderDetailProvider(orderId));
+    final async = ref.watch(orderDetailProvider(widget.orderId));
     final nf = NumberFormat.decimalPattern();
 
     return AdminPage(
       title: s.tr('order_detail'),
       nested: true,
       onBack: () => context.go('/orders'),
-      onRefresh: () async => ref.invalidate(orderDetailProvider(orderId)),
+      onRefresh: () async => ref.invalidate(orderDetailProvider(widget.orderId)),
       child: AsyncBody(
         async: async,
-        onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
-        builder: (o) {
+        onRetry: () => ref.invalidate(orderDetailProvider(widget.orderId)),
+        builder: (raw) {
+          final o = _mergedOrder(raw);
           final lines = (o['lines'] as List? ?? [])
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
@@ -121,7 +220,7 @@ class OrderDetailScreen extends ConsumerWidget {
               : null;
           final buyerId = '${buyer?['id'] ?? ''}';
           final sellerId = '${seller?['id'] ?? ''}';
-          final buyerActive = buyer?['isActive'] != false;
+          final buyerActive = _buyerActive(buyer);
 
           return ListView(
             padding: EdgeInsets.zero,
@@ -176,20 +275,19 @@ class OrderDetailScreen extends ConsumerWidget {
                 children: [
                   AdminPillButton(
                     label: s.tr('add_note'),
-                    onPress: () => _noteDialog(context, ref),
+                    onPress: () => _noteDialog(context),
                   ),
                   AdminPillButton(
                     label: s.tr('payment_exception'),
-                    onPress: () =>
-                        _action(context, ref, 'payment_exception'),
+                    onPress: () => _action(context, 'payment_exception'),
                   ),
                   AdminPillButton(
                     label: s.tr('mark_return'),
-                    onPress: () => _action(context, ref, 'mark_return'),
+                    onPress: () => _action(context, 'mark_return'),
                   ),
                   AdminDestructivePill(
                     label: s.tr('force_cancel'),
-                    onPress: () => _action(context, ref, 'force_cancel'),
+                    onPress: () => _action(context, 'force_cancel'),
                   ),
                   if (buyerId.isNotEmpty)
                     AdminPillButton(
@@ -199,29 +297,16 @@ class OrderDetailScreen extends ConsumerWidget {
                       onPress: () async {
                         final reason = await _reason(
                           context,
-                          ref,
                           titleKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
                           saveKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
                         );
                         if (reason == null || !context.mounted) return;
-                        try {
-                          await ref.read(platformApiProvider).setBuyerActive(
-                                buyerId,
-                                isActive: !buyerActive,
-                                reason: reason,
-                              );
-                          ref.invalidate(orderDetailProvider(orderId));
-                          if (context.mounted) {
-                            ApiErrors.showMessage(
-                              context,
-                              s.tr('toast_saved'),
-                            );
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ApiErrors.showSnack(context, ref, e);
-                          }
-                        }
+                        await _setBuyerActive(
+                          context,
+                          buyerId,
+                          buyerActive,
+                          reason,
+                        );
                       },
                     ),
                   if (sellerId.isNotEmpty)
@@ -230,7 +315,6 @@ class OrderDetailScreen extends ConsumerWidget {
                       onPress: () async {
                         final reason = await _reason(
                           context,
-                          ref,
                           titleKey: 'block_supplier',
                           saveKey: 'staff_btn_suspend',
                         );
@@ -272,7 +356,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         if (ok != true || !context.mounted) return;
                         try {
                           await ref.read(platformApiProvider).orderAction(
-                                orderId,
+                                widget.orderId,
                                 action: 'delete',
                               );
                           if (context.mounted) context.go('/orders');
@@ -305,6 +389,8 @@ class OrderDetailScreen extends ConsumerWidget {
                                 line['unitPrice'] ??
                                 line['priceIqd'] ??
                                 '';
+                            final productHidden =
+                                _hiddenProductIds.contains(productId);
                             return LaniTgCell(
                               title:
                                   '${line['productName'] ?? line['name'] ?? line['id']}',
@@ -314,30 +400,12 @@ class OrderDetailScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text('$price'),
-                                  if (productId.isNotEmpty)
+                                  if (productId.isNotEmpty && !productHidden)
                                     LaniSpringTap(
-                                      onTap: () async {
-                                        LaniMotion.lightHaptic();
-                                        try {
-                                          await ref
-                                              .read(platformApiProvider)
-                                              .hideProduct(productId);
-                                          if (context.mounted) {
-                                            ApiErrors.showMessage(
-                                              context,
-                                              s.tr('hide_product'),
-                                            );
-                                          }
-                                        } catch (e) {
-                                          if (context.mounted) {
-                                            ApiErrors.showSnack(
-                                              context,
-                                              ref,
-                                              e,
-                                            );
-                                          }
-                                        }
-                                      },
+                                      onTap: () => _hideLineProduct(
+                                        context,
+                                        productId,
+                                      ),
                                       child: Padding(
                                         padding: const EdgeInsets.only(top: 4),
                                         child: Text(
@@ -347,6 +415,19 @@ class OrderDetailScreen extends ConsumerWidget {
                                             fontWeight: FontWeight.w700,
                                             fontSize: 13,
                                           ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (productHidden)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: Text(
+                                        s.tr('hidden'),
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                          fontSize: 13,
                                         ),
                                       ),
                                     ),

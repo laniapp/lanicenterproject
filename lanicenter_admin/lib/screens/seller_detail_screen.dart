@@ -11,6 +11,7 @@ import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/organization.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/screens/sellers_screen.dart';
+import 'package:lanicenter_admin/widgets/admin_optimistic_switch.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -480,46 +481,37 @@ class _OverviewTab extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              LaniSwitchTile(
+              AdminOptimisticSwitch(
                 title: strings.tr('verified'),
                 value: org.verified,
-                onChange: (v) async {
-                  try {
-                    await ref
-                        .read(platformApiProvider)
-                        .setSupplierFlags(org.id, verified: v);
-                    ref.invalidate(orgDetailProvider(org.id));
-                  } catch (e) {
-                    if (context.mounted) ApiErrors.showSnack(context, ref, e);
-                  }
+                onSync: (v) => ref
+                    .read(platformApiProvider)
+                    .setSupplierFlags(org.id, verified: v),
+                onSynced: () => ref.invalidate(orgDetailProvider(org.id)),
+                onError: (e) {
+                  if (context.mounted) ApiErrors.showSnack(context, ref, e);
                 },
               ),
-              LaniSwitchTile(
+              AdminOptimisticSwitch(
                 title: strings.tr('top_rated'),
                 value: org.topRated,
-                onChange: (v) async {
-                  try {
-                    await ref
-                        .read(platformApiProvider)
-                        .setSupplierFlags(org.id, topRated: v);
-                    ref.invalidate(orgDetailProvider(org.id));
-                  } catch (e) {
-                    if (context.mounted) ApiErrors.showSnack(context, ref, e);
-                  }
+                onSync: (v) => ref
+                    .read(platformApiProvider)
+                    .setSupplierFlags(org.id, topRated: v),
+                onSynced: () => ref.invalidate(orgDetailProvider(org.id)),
+                onError: (e) {
+                  if (context.mounted) ApiErrors.showSnack(context, ref, e);
                 },
               ),
-              LaniSwitchTile(
+              AdminOptimisticSwitch(
                 title: strings.tr('pos_access'),
                 value: org.posEnabled,
-                onChange: (v) async {
-                  try {
-                    await ref
-                        .read(platformApiProvider)
-                        .setSupplierFlags(org.id, posEnabled: v);
-                    ref.invalidate(orgDetailProvider(org.id));
-                  } catch (e) {
-                    if (context.mounted) ApiErrors.showSnack(context, ref, e);
-                  }
+                onSync: (v) => ref
+                    .read(platformApiProvider)
+                    .setSupplierFlags(org.id, posEnabled: v),
+                onSynced: () => ref.invalidate(orgDetailProvider(org.id)),
+                onError: (e) {
+                  if (context.mounted) ApiErrors.showSnack(context, ref, e);
                 },
               ),
               const SizedBox(height: 12),

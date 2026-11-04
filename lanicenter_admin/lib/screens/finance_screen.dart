@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/l10n/status_labels.dart';
@@ -121,11 +122,99 @@ Future<void> _createPayoutFromFinance(
   }
 }
 
-class FinanceScreen extends ConsumerWidget {
+class FinanceScreen extends ConsumerStatefulWidget {
   const FinanceScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FinanceScreen> createState() => _FinanceScreenState();
+}
+
+class _FinanceScreenState extends ConsumerState<FinanceScreen> {
+  final Set<String> _hiddenPayoutIds = {};
+  final Set<String> _releasedSettlementIds = {};
+
+  List<Map<String, dynamic>> _settlementsWithoutOverlay(
+    List<Map<String, dynamic>> items,
+  ) {
+    if (_releasedSettlementIds.isEmpty) return items;
+    return items
+        .where((e) => !_releasedSettlementIds.contains('${e['id']}'))
+        .toList();
+  }
+
+  List<String> _releasableSettlementIds(List<Map<String, dynamic>> items) {
+    return _settlementsWithoutOverlay(items)
+        .where((e) => e['status'] == 'RELEASABLE')
+        .map((e) => '${e['id']}')
+        .toList();
+  }
+
+  Future<void> _markPayoutPaid(BuildContext context, String payoutId) async {
+    final s = ref.read(stringsProvider).valueOrNull;
+    final wasHidden = _hiddenPayoutIds.contains(payoutId);
+    await runOptimistic(
+      apply: () => setState(() => _hiddenPayoutIds.add(payoutId)),
+      revert: () => setState(() {
+        if (!wasHidden) _hiddenPayoutIds.remove(payoutId);
+      }),
+      sync: () async {
+        await ref.read(platformApiProvider).markPayoutPaid(payoutId);
+        ref.invalidate(payoutsListProvider);
+        ref.invalidate(financeSummaryProvider);
+        if (mounted) setState(() => _hiddenPayoutIds.remove(payoutId));
+        if (context.mounted) {
+          ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
+  }
+
+  Future<void> _bulkReleaseSettlements(
+    BuildContext context,
+    List<String> ids,
+  ) async {
+    final s = ref.read(stringsProvider).valueOrNull;
+    final priorReleased = Set<String>.from(_releasedSettlementIds);
+    await runOptimistic(
+      apply: () => setState(() => _releasedSettlementIds.addAll(ids)),
+      revert: () => setState(() {
+        _releasedSettlementIds
+          ..clear()
+          ..addAll(priorReleased);
+      }),
+      sync: () async {
+        final res =
+            await ref.read(platformApiProvider).bulkReleaseSettlements(ids);
+        ref.invalidate(settlementsProvider);
+        ref.invalidate(financeSummaryProvider);
+        if (mounted) {
+          setState(() {
+            for (final id in ids) {
+              _releasedSettlementIds.remove(id);
+            }
+          });
+        }
+        if (context.mounted) {
+          ApiErrors.showMessage(
+            context,
+            s?.tr('finance_released_n', {
+                  'count': '${res['released'] ?? 0}',
+                }) ??
+                'Released',
+          );
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final summaryAsync = ref.watch(financeSummaryProvider);
     final settlementsAsync = ref.watch(settlementsProvider);
@@ -224,33 +313,12 @@ class FinanceScreen extends ConsumerWidget {
                       label: s.tr('bulk_release'),
                       onPress: () async {
                         final items = settlementsAsync.valueOrNull ?? [];
-                        final ids = items
-                            .where((e) => e['status'] == 'RELEASABLE')
-                            .map((e) => '${e['id']}')
-                            .toList();
+                        final ids = _releasableSettlementIds(items);
                         if (ids.isEmpty) {
                           ApiErrors.showMessage(context, s.tr('empty'));
                           return;
                         }
-                        try {
-                          final res = await ref
-                              .read(platformApiProvider)
-                              .bulkReleaseSettlements(ids);
-                          ref.invalidate(settlementsProvider);
-                          ref.invalidate(financeSummaryProvider);
-                          if (context.mounted) {
-                            ApiErrors.showMessage(
-                              context,
-                              s.tr('finance_released_n', {
-                                'count': '${res['released'] ?? 0}',
-                              }),
-                            );
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ApiErrors.showSnack(context, ref, e);
-                          }
-                        }
+                        await _bulkReleaseSettlements(context, ids);
                       },
                     ),
                     AdminPillButton(
@@ -276,8 +344,9 @@ class FinanceScreen extends ConsumerWidget {
                     final pending = items
                         .where(
                           (e) =>
-                              e['status'] == 'PENDING' ||
-                              e['status'] == 'PROCESSING',
+                              (e['status'] == 'PENDING' ||
+                                  e['status'] == 'PROCESSING') &&
+                              !_hiddenPayoutIds.contains('${e['id']}'),
                         )
                         .take(8)
                         .toList();
@@ -303,25 +372,8 @@ class FinanceScreen extends ConsumerWidget {
                                     .round(),
                               ),
                             }),
-                            onPress: () async {
-                              try {
-                                await ref
-                                    .read(platformApiProvider)
-                                    .markPayoutPaid('${row['id']}');
-                                ref.invalidate(payoutsListProvider);
-                                ref.invalidate(financeSummaryProvider);
-                                if (context.mounted) {
-                                  ApiErrors.showMessage(
-                                    context,
-                                    s.tr('toast_saved'),
-                                  );
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ApiErrors.showSnack(context, ref, e);
-                                }
-                              }
-                            },
+                            onPress: () =>
+                                _markPayoutPaid(context, '${row['id']}'),
                           ),
                       ],
                     );
@@ -343,10 +395,7 @@ class FinanceScreen extends ConsumerWidget {
                 label: s.tr('bulk_release'),
                 onPress: () async {
                   final items = settlementsAsync.valueOrNull ?? [];
-                  final ids = items
-                      .where((e) => e['status'] == 'RELEASABLE')
-                      .map((e) => '${e['id']}')
-                      .toList();
+                  final ids = _releasableSettlementIds(items);
                   if (ids.isEmpty) {
                     ApiErrors.showMessage(
                       context,
@@ -354,25 +403,7 @@ class FinanceScreen extends ConsumerWidget {
                     );
                     return;
                   }
-                  try {
-                    final res = await ref
-                        .read(platformApiProvider)
-                        .bulkReleaseSettlements(ids);
-                    ref.invalidate(settlementsProvider);
-                    ref.invalidate(financeSummaryProvider);
-                    if (context.mounted) {
-                      ApiErrors.showMessage(
-                        context,
-                        s.tr('finance_released_n', {
-                          'count': '${res['released'] ?? 0}',
-                        }),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ApiErrors.showSnack(context, ref, e);
-                    }
-                  }
+                  await _bulkReleaseSettlements(context, ids);
                 },
               ),
             ],
@@ -382,8 +413,9 @@ class FinanceScreen extends ConsumerWidget {
             async: settlementsAsync,
             onRetry: () => ref.invalidate(settlementsProvider),
             builder: (items) {
-              if (items.isEmpty) return Text(s.tr('empty'));
-              final rows = items.take(40).toList();
+              final visible = _settlementsWithoutOverlay(items);
+              if (visible.isEmpty) return Text(s.tr('empty'));
+              final rows = visible.take(40).toList();
               if (adminIsDesktop(context)) {
                 return AdminDeskTable(
                   columns: [
@@ -503,21 +535,15 @@ class FinanceScreen extends ConsumerWidget {
                             ),
                           }),
                       trailing: (rows[i]['status'] == 'PENDING' ||
-                              rows[i]['status'] == 'PROCESSING')
+                              rows[i]['status'] == 'PROCESSING') &&
+                          !_hiddenPayoutIds.contains('${rows[i]['id']}')
                           ? LaniSpringTap(
                               onTap: () async {
                                 LaniMotion.lightHaptic();
-                                try {
-                                  await ref
-                                      .read(platformApiProvider)
-                                      .markPayoutPaid('${rows[i]['id']}');
-                                  ref.invalidate(payoutsListProvider);
-                                  ref.invalidate(financeSummaryProvider);
-                                } catch (e) {
-                                  if (context.mounted) {
-                                    ApiErrors.showSnack(context, ref, e);
-                                  }
-                                }
+                                await _markPayoutPaid(
+                                  context,
+                                  '${rows[i]['id']}',
+                                );
                               },
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(

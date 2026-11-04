@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
@@ -15,33 +16,59 @@ final supplierApplicationsProvider =
   return ref.watch(platformApiProvider).listSupplierApplications();
 });
 
-class SupplierApplicationsScreen extends ConsumerWidget {
+class SupplierApplicationsScreen extends ConsumerStatefulWidget {
   const SupplierApplicationsScreen({super.key});
+
+  @override
+  ConsumerState<SupplierApplicationsScreen> createState() =>
+      _SupplierApplicationsScreenState();
+}
+
+class _SupplierApplicationsScreenState
+    extends ConsumerState<SupplierApplicationsScreen> {
+  final Map<String, String> _statusOverlay = {};
+  final Set<String> _removedIds = {};
+
+  String _appStatus(SupplierApplication app) =>
+      _statusOverlay[app.id] ?? app.status;
 
   Future<void> _setStatus(
     BuildContext context,
-    WidgetRef ref,
     SupplierApplication app,
     String status,
   ) async {
     LaniMotion.lightHaptic();
-    try {
-      await ref.read(platformApiProvider).updateSupplierApplication(
-            app.id,
-            status: status,
-          );
-      ref.invalidate(supplierApplicationsProvider);
-    } catch (e) {
-      if (context.mounted) ApiErrors.showSnack(context, ref, e);
-    }
+    final hadKey = _statusOverlay.containsKey(app.id);
+    final previous = _statusOverlay[app.id];
+    await runOptimistic(
+      apply: () => setState(() => _statusOverlay[app.id] = status),
+      revert: () => setState(() {
+        if (hadKey) {
+          _statusOverlay[app.id] = previous!;
+        } else {
+          _statusOverlay.remove(app.id);
+        }
+      }),
+      sync: () async {
+        await ref.read(platformApiProvider).updateSupplierApplication(
+              app.id,
+              status: status,
+            );
+        ref.invalidate(supplierApplicationsProvider);
+        if (mounted) setState(() => _statusOverlay.remove(app.id));
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<void> _showDetail(
     BuildContext context,
-    WidgetRef ref,
     SupplierApplication app,
   ) async {
     final strings = ref.read(stringsProvider);
+    final status = _appStatus(app);
     await showLaniSheet<void>(
       context: context,
       title: app.businessName,
@@ -96,10 +123,7 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                           ),
                         LaniTgCell(
                           title: strings.tr('status'),
-                          subtitle: applicationStatusLabel(
-                            strings,
-                            app.status,
-                          ),
+                          subtitle: applicationStatusLabel(strings, status),
                           showDivider: false,
                         ),
                       ],
@@ -116,7 +140,7 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                     label: strings.tr('status_reviewing'),
                     onPress: () {
                       Navigator.pop(ctx);
-                      _setStatus(context, ref, app, 'REVIEWING');
+                      _setStatus(context, app, 'REVIEWING');
                     },
                   ),
                   AdminPillButton(
@@ -124,22 +148,22 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                     label: strings.tr('status_approved'),
                     onPress: () {
                       Navigator.pop(ctx);
-                      _setStatus(context, ref, app, 'APPROVED');
+                      _setStatus(context, app, 'APPROVED');
                     },
                   ),
                   AdminPillButton(
                     label: strings.tr('status_rejected'),
                     onPress: () {
                       Navigator.pop(ctx);
-                      _setStatus(context, ref, app, 'REJECTED');
+                      _setStatus(context, app, 'REJECTED');
                     },
                   ),
-                  if (app.status == 'APPROVED')
+                  if (status == 'APPROVED')
                     AdminPillButton(
                       label: strings.tr('provision'),
                       onPress: () {
                         Navigator.pop(ctx);
-                        _provision(context, ref, app);
+                        _provision(context, app);
                       },
                     ),
                 ],
@@ -153,7 +177,6 @@ class SupplierApplicationsScreen extends ConsumerWidget {
 
   Future<void> _provision(
     BuildContext context,
-    WidgetRef ref,
     SupplierApplication app,
   ) async {
     LaniMotion.lightHaptic();
@@ -188,30 +211,39 @@ class SupplierApplicationsScreen extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
-    try {
-      final res = await ref.read(platformApiProvider).provisionApplication(
-            app.id,
-            ownerEmail: email.text.trim(),
-            ownerPassword: password.text,
-            ownerName: name.text.trim(),
-          );
-      ref.invalidate(supplierApplicationsProvider);
-      if (context.mounted) {
-        ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
-        final orgMap = res['organization'];
-        final sellerId =
-            '${res['sellerId'] ?? (orgMap is Map ? orgMap['id'] : '')}';
-        if (sellerId.isNotEmpty) {
-          context.go('/suppliers/$sellerId');
+
+    final wasRemoved = _removedIds.contains(app.id);
+    await runOptimistic(
+      apply: () => setState(() => _removedIds.add(app.id)),
+      revert: () => setState(() {
+        if (!wasRemoved) _removedIds.remove(app.id);
+      }),
+      sync: () async {
+        final res = await ref.read(platformApiProvider).provisionApplication(
+              app.id,
+              ownerEmail: email.text.trim(),
+              ownerPassword: password.text,
+              ownerName: name.text.trim(),
+            );
+        ref.invalidate(supplierApplicationsProvider);
+        if (context.mounted) {
+          ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+          final orgMap = res['organization'];
+          final sellerId =
+              '${res['sellerId'] ?? (orgMap is Map ? orgMap['id'] : '')}';
+          if (sellerId.isNotEmpty) {
+            context.go('/suppliers/$sellerId');
+          }
         }
-      }
-    } catch (e) {
-      if (context.mounted) ApiErrors.showSnack(context, ref, e);
-    }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(supplierApplicationsProvider);
 
@@ -222,7 +254,8 @@ class SupplierApplicationsScreen extends ConsumerWidget {
         async: async,
         onRetry: () => ref.invalidate(supplierApplicationsProvider),
         builder: (apps) {
-          if (apps.isEmpty) {
+          final visible = apps.where((a) => !_removedIds.contains(a.id)).toList();
+          if (visible.isEmpty) {
             return LaniEmptyBody(
               message: strings.tr('supplier_apps_empty'),
               lottie: LaniLottieAsset.document,
@@ -234,32 +267,32 @@ class SupplierApplicationsScreen extends ConsumerWidget {
               LaniTgSection(
                 margin: EdgeInsets.zero,
                 children: [
-                  for (var i = 0; i < apps.length; i++)
+                  for (var i = 0; i < visible.length; i++)
                     LaniFadeRise(
                       delay: Duration(milliseconds: 28 * i.clamp(0, 14)),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           LaniTgCell(
-                            title: apps[i].businessName,
+                            title: visible[i].businessName,
                             subtitle: [
-                              apps[i].contactName,
-                              apps[i].phone,
-                              if ((apps[i].email ?? '').isNotEmpty)
-                                apps[i].email!,
-                              '${strings.tr('city')}: ${apps[i].city?.isNotEmpty == true ? apps[i].city : '—'}',
-                              '${strings.tr('sells')}: ${apps[i].categories}',
-                              if ((apps[i].message ?? '').isNotEmpty)
-                                apps[i].message!,
-                              if ((apps[i].adminNote ?? '').isNotEmpty)
-                                '${strings.tr('admin_note')}: ${apps[i].adminNote}',
+                              visible[i].contactName,
+                              visible[i].phone,
+                              if ((visible[i].email ?? '').isNotEmpty)
+                                visible[i].email!,
+                              '${strings.tr('city')}: ${visible[i].city?.isNotEmpty == true ? visible[i].city : '—'}',
+                              '${strings.tr('sells')}: ${visible[i].categories}',
+                              if ((visible[i].message ?? '').isNotEmpty)
+                                visible[i].message!,
+                              if ((visible[i].adminNote ?? '').isNotEmpty)
+                                '${strings.tr('admin_note')}: ${visible[i].adminNote}',
                             ].join(' · '),
                             trailing: LaniStatusBadge(
                               label: applicationStatusLabel(
                                 strings,
-                                apps[i].status,
+                                _appStatus(visible[i]),
                               ),
-                              tone: orderStatusTone(apps[i].status),
+                              tone: orderStatusTone(_appStatus(visible[i])),
                             ),
                             showDivider: false,
                           ),
@@ -273,16 +306,14 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                                   label: strings.tr('supplier_app_view'),
                                   onPress: () => _showDetail(
                                     context,
-                                    ref,
-                                    apps[i],
+                                    visible[i],
                                   ),
                                 ),
                                 AdminPillButton(
                                   label: strings.tr('status_reviewing'),
                                   onPress: () => _setStatus(
                                     context,
-                                    ref,
-                                    apps[i],
+                                    visible[i],
                                     'REVIEWING',
                                   ),
                                 ),
@@ -291,8 +322,7 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                                   label: strings.tr('status_approved'),
                                   onPress: () => _setStatus(
                                     context,
-                                    ref,
-                                    apps[i],
+                                    visible[i],
                                     'APPROVED',
                                   ),
                                 ),
@@ -300,20 +330,20 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                                   label: strings.tr('status_rejected'),
                                   onPress: () => _setStatus(
                                     context,
-                                    ref,
-                                    apps[i],
+                                    visible[i],
                                     'REJECTED',
                                   ),
                                 ),
-                                AdminPillButton(
-                                  label: strings.tr('provision'),
-                                  onPress: () =>
-                                      _provision(context, ref, apps[i]),
-                                ),
+                                if (_appStatus(visible[i]) == 'APPROVED')
+                                  AdminPillButton(
+                                    label: strings.tr('provision'),
+                                    onPress: () =>
+                                        _provision(context, visible[i]),
+                                  ),
                               ],
                             ),
                           ),
-                          if (i < apps.length - 1)
+                          if (i < visible.length - 1)
                             const Divider(height: 1, indent: 14, color: LaniOcean.line),
                         ],
                       ),

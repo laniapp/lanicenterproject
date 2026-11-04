@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
+import 'package:lanicenter_admin/widgets/admin_optimistic_switch.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
@@ -186,27 +187,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   return Column(
                     children: [
                       for (var i = 0; i < flags.length; i++)
-                        LaniTgCell(
+                        AdminOptimisticSwitch(
                           title: '${flags[i]['key']}',
-                          trailing: LaniSwitch(
-                            value: flags[i]['enabled'] == true,
-                            onChange: (v) async {
-                              try {
-                                await ref
-                                    .read(platformApiProvider)
-                                    .upsertFeatureFlag(
-                                      key: '${flags[i]['key']}',
-                                      enabled: v,
-                                    );
-                                ref.invalidate(featureFlagsProvider);
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ApiErrors.showSnack(context, ref, e);
-                                }
-                              }
-                            },
-                          ),
-                          showDivider: i < flags.length - 1,
+                          value: flags[i]['enabled'] == true,
+                          onSync: (v) => ref
+                              .read(platformApiProvider)
+                              .upsertFeatureFlag(
+                                key: '${flags[i]['key']}',
+                                enabled: v,
+                              ),
+                          onSynced: () =>
+                              ref.invalidate(featureFlagsProvider),
+                          onError: (e) {
+                            if (context.mounted) {
+                              ApiErrors.showSnack(context, ref, e);
+                            }
+                          },
                         ),
                     ],
                   );

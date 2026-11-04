@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/kyc/kyc_fix_issues.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/features/kyc/kyc_supplier_dossier_pdf.dart';
@@ -169,6 +170,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
   Map<String, dynamic>? _data;
   String? _error;
   bool _busy = false;
+  String? _verificationOverlay;
 
   @override
   void initState() {
@@ -233,20 +235,35 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     }
   }
 
+  String? _displayVerificationStatus(Map<String, dynamic>? seller) {
+    if (_verificationOverlay != null) return _verificationOverlay;
+    final raw = seller?['verificationStatus'];
+    return raw == null ? null : '$raw';
+  }
+
+  LaniTone _kycTone(String status) {
+    if (status == 'PENDING_REVIEW') return LaniTone.warning;
+    if (status == 'APPROVED') return LaniTone.success;
+    return LaniTone.danger;
+  }
+
   Future<void> _approve() async {
     final strings = ref.read(stringsProvider);
-    setState(() => _busy = true);
-    try {
-      await ref.read(platformApiProvider).approveKycSeller(widget.sellerId);
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('kyc_approved_toast'));
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final prior = _verificationOverlay;
+    await runOptimistic(
+      apply: () => setState(() => _verificationOverlay = 'APPROVED'),
+      revert: () => setState(() => _verificationOverlay = prior),
+      sync: () async {
+        await ref.read(platformApiProvider).approveKycSeller(widget.sellerId);
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr('kyc_approved_toast'));
+          Navigator.of(context).pop();
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<void> _reject() async {
@@ -386,22 +403,25 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       return;
     }
 
-    setState(() => _busy = true);
-    try {
-      await ref.read(platformApiProvider).rejectKycSeller(
-            widget.sellerId,
-            rejectionReason: reason.text.trim(),
-            issues: issues,
-          );
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('kyc_sent_back_toast'));
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final prior = _verificationOverlay;
+    await runOptimistic(
+      apply: () => setState(() => _verificationOverlay = 'REJECTED'),
+      revert: () => setState(() => _verificationOverlay = prior),
+      sync: () async {
+        await ref.read(platformApiProvider).rejectKycSeller(
+              widget.sellerId,
+              rejectionReason: reason.text.trim(),
+              issues: issues,
+            );
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr('kyc_sent_back_toast'));
+          Navigator.of(context).pop();
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<void> _suspend() async {
@@ -421,21 +441,24 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       ),
     );
     if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      await ref.read(platformApiProvider).suspendKycSeller(
-            widget.sellerId,
-            reason: reason.text.trim(),
-          );
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('kyc_suspended_toast'));
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final prior = _verificationOverlay;
+    await runOptimistic(
+      apply: () => setState(() => _verificationOverlay = 'SUSPENDED'),
+      revert: () => setState(() => _verificationOverlay = prior),
+      sync: () async {
+        await ref.read(platformApiProvider).suspendKycSeller(
+              widget.sellerId,
+              reason: reason.text.trim(),
+            );
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr('kyc_suspended_toast'));
+          Navigator.of(context).pop();
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   @override
@@ -508,9 +531,11 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                               LaniStatusBadge(
                                 label: kycStatusLabel(
                                   strings,
-                                  '${seller?['verificationStatus'] ?? ''}',
+                                  _displayVerificationStatus(seller) ?? '',
                                 ),
-                                tone: LaniTone.warning,
+                                tone: _kycTone(
+                                  _displayVerificationStatus(seller) ?? '',
+                                ),
                               ),
                               const SizedBox(height: 10),
                               _kv(strings.tr('kyc_field_national_id'), profile?['nationalIdNumber']),

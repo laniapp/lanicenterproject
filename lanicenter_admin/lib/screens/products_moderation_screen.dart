@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
@@ -30,6 +31,48 @@ class _ProductsModerationScreenState
   final _q = TextEditingController();
   String _query = '';
   _ModerationFilter _filter = _ModerationFilter.all;
+  final Map<String, bool> _availabilityOverlay = {};
+
+  bool _productAvailable(Map<String, dynamic> p) {
+    final id = '${p['id']}';
+    if (_availabilityOverlay.containsKey(id)) {
+      return _availabilityOverlay[id]!;
+    }
+    return p['isAvailable'] != false;
+  }
+
+  Future<void> _setProductHidden(
+    BuildContext context,
+    String productId,
+    bool currentlyAvailable,
+  ) async {
+    final nextAvailable = !currentlyAvailable;
+    final hadKey = _availabilityOverlay.containsKey(productId);
+    final previous = _availabilityOverlay[productId];
+    await runOptimistic(
+      apply: () => setState(() => _availabilityOverlay[productId] = nextAvailable),
+      revert: () => setState(() {
+        if (hadKey) {
+          _availabilityOverlay[productId] = previous!;
+        } else {
+          _availabilityOverlay.remove(productId);
+        }
+      }),
+      sync: () async {
+        await ref.read(platformApiProvider).hideProduct(
+              productId,
+              hide: currentlyAvailable,
+            );
+        ref.invalidate(productsModerationProvider(_query));
+        if (mounted) {
+          setState(() => _availabilityOverlay.remove(productId));
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
+  }
 
   @override
   void dispose() {
@@ -40,9 +83,9 @@ class _ProductsModerationScreenState
   List<Map<String, dynamic>> _applyFilter(List<Map<String, dynamic>> items) {
     switch (_filter) {
       case _ModerationFilter.available:
-        return items.where((p) => p['isAvailable'] != false).toList();
+        return items.where((p) => _productAvailable(p)).toList();
       case _ModerationFilter.hidden:
-        return items.where((p) => p['isAvailable'] == false).toList();
+        return items.where((p) => !_productAvailable(p)).toList();
       case _ModerationFilter.all:
         return items;
     }
@@ -114,7 +157,7 @@ class _ProductsModerationScreenState
                         AdminDeskRowData(
                           onTap: () {
                             LaniMotion.lightHaptic();
-                            final available = p['isAvailable'] != false;
+                            final available = _productAvailable(p);
                             final name =
                                 '${p['nameEn'] ?? p['nameCkb'] ?? p['brand'] ?? p['id']}';
                             showLaniSheet<void>(
@@ -132,21 +175,13 @@ class _ProductsModerationScreenState
                                     const SizedBox(height: 8),
                                     AdminPillButton(
                                       label: available ? s.tr('hide') : s.tr('unhide'),
-                                      onPress: () async {
+                                      onPress: () {
                                         Navigator.pop(ctx);
-                                        try {
-                                          await ref.read(platformApiProvider).hideProduct(
-                                                '${p['id']}',
-                                                hide: available,
-                                              );
-                                          ref.invalidate(
-                                            productsModerationProvider(_query),
-                                          );
-                                        } catch (e) {
-                                          if (context.mounted) {
-                                            ApiErrors.showSnack(context, ref, e);
-                                          }
-                                        }
+                                        _setProductHidden(
+                                          context,
+                                          '${p['id']}',
+                                          available,
+                                        );
                                       },
                                     ),
                                   ],
@@ -161,10 +196,10 @@ class _ProductsModerationScreenState
                             ),
                             adminDeskText('${p['sellerName'] ?? p['sellerId'] ?? ''}'),
                             LaniStatusBadge(
-                              label: p['isAvailable'] != false
+                              label: _productAvailable(p)
                                   ? s.tr('status_active')
                                   : s.tr('hidden'),
-                              tone: p['isAvailable'] != false
+                              tone: _productAvailable(p)
                                   ? LaniTone.success
                                   : LaniTone.muted,
                             ),
@@ -181,7 +216,7 @@ class _ProductsModerationScreenState
                           Builder(
                             builder: (context) {
                               final p = filtered[i];
-                              final available = p['isAvailable'] != false;
+                              final available = _productAvailable(p);
                               final name =
                                   '${p['nameEn'] ?? p['nameCkb'] ?? p['brand'] ?? p['id']}';
                               return LaniFadeRise(
@@ -238,29 +273,13 @@ class _ProductsModerationScreenState
                                             label: available
                                                 ? s.tr('hide')
                                                 : s.tr('unhide'),
-                                            onPress: () async {
+                                            onPress: () {
                                               Navigator.pop(ctx);
-                                              try {
-                                                await ref
-                                                    .read(platformApiProvider)
-                                                    .hideProduct(
-                                                      '${p['id']}',
-                                                      hide: available,
-                                                    );
-                                                ref.invalidate(
-                                                  productsModerationProvider(
-                                                    _query,
-                                                  ),
-                                                );
-                                              } catch (e) {
-                                                if (context.mounted) {
-                                                  ApiErrors.showSnack(
-                                                    context,
-                                                    ref,
-                                                    e,
-                                                  );
-                                                }
-                                              }
+                                              _setProductHidden(
+                                                context,
+                                                '${p['id']}',
+                                                available,
+                                              );
                                             },
                                           ),
                                         ],
@@ -269,23 +288,11 @@ class _ProductsModerationScreenState
                                   );
                                 },
                                 trailing: LaniSpringTap(
-                                  onTap: () async {
-                                    try {
-                                      await ref
-                                          .read(platformApiProvider)
-                                          .hideProduct(
-                                            '${p['id']}',
-                                            hide: available,
-                                          );
-                                      ref.invalidate(
-                                        productsModerationProvider(_query),
-                                      );
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        ApiErrors.showSnack(context, ref, e);
-                                      }
-                                    }
-                                  },
+                                  onTap: () => _setProductHidden(
+                                    context,
+                                    '${p['id']}',
+                                    available,
+                                  ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,

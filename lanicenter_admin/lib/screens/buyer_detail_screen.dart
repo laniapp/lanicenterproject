@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/l10n/status_labels.dart';
@@ -16,14 +17,23 @@ final buyerDetailProvider = FutureProvider.autoDispose
   return ref.watch(platformApiProvider).getBuyer(id);
 });
 
-class BuyerDetailScreen extends ConsumerWidget {
+class BuyerDetailScreen extends ConsumerStatefulWidget {
   const BuyerDetailScreen({super.key, required this.buyerId});
 
   final String buyerId;
 
+  @override
+  ConsumerState<BuyerDetailScreen> createState() => _BuyerDetailScreenState();
+}
+
+class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
+  bool? _activeOverlay;
+
+  bool _isActive(Map<String, dynamic> b) =>
+      _activeOverlay ?? (b['isActive'] != false);
+
   Future<void> _setActive(
     BuildContext context,
-    WidgetRef ref,
     bool isActive,
   ) async {
     final s = ref.read(stringsProvider).valueOrNull;
@@ -43,22 +53,29 @@ class BuyerDetailScreen extends ConsumerWidget {
       if (ok != true) return;
       reason = ctrl.text.trim();
     }
-    try {
-      await ref.read(platformApiProvider).setBuyerActive(
-            buyerId,
-            isActive: isActive,
-            reason: reason,
-          );
-      ref.invalidate(buyerDetailProvider(buyerId));
-      if (context.mounted) {
-        ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
-      }
-    } catch (e) {
-      if (context.mounted) ApiErrors.showSnack(context, ref, e);
-    }
+    final priorOverlay = _activeOverlay;
+    await runOptimistic(
+      apply: () => setState(() => _activeOverlay = isActive),
+      revert: () => setState(() => _activeOverlay = priorOverlay),
+      sync: () async {
+        await ref.read(platformApiProvider).setBuyerActive(
+              widget.buyerId,
+              isActive: isActive,
+              reason: reason,
+            );
+        ref.invalidate(buyerDetailProvider(widget.buyerId));
+        if (mounted) setState(() => _activeOverlay = null);
+        if (context.mounted) {
+          ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
-  Future<void> _copy(BuildContext context, WidgetRef ref, String text) async {
+  Future<void> _copy(BuildContext context, String text) async {
     if (text.trim().isEmpty) return;
     await Clipboard.setData(ClipboardData(text: text.trim()));
     if (!context.mounted) return;
@@ -71,11 +88,14 @@ class BuyerDetailScreen extends ConsumerWidget {
     String key,
     dynamic value,
     DateFormat df,
+    Map<String, dynamic> b,
   ) {
-    if (value == null) return '—';
     if (key == 'isActive') {
-      return value == false ? s.tr('status_suspended') : s.tr('status_active');
+      return _isActive(b)
+          ? s.tr('status_active')
+          : s.tr('status_suspended');
     }
+    if (value == null) return '—';
     if (value is Map) {
       final map = value.cast<String, dynamic>();
       return map.entries
@@ -100,9 +120,9 @@ class BuyerDetailScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
-    final async = ref.watch(buyerDetailProvider(buyerId));
+    final async = ref.watch(buyerDetailProvider(widget.buyerId));
     final nf = NumberFormat.decimalPattern();
     final df = DateFormat.yMMMd().add_Hm();
 
@@ -110,19 +130,19 @@ class BuyerDetailScreen extends ConsumerWidget {
       title: s.tr('buyer_detail'),
       nested: true,
       onBack: () => context.go('/buyers'),
-      onRefresh: () async => ref.invalidate(buyerDetailProvider(buyerId)),
+      onRefresh: () async => ref.invalidate(buyerDetailProvider(widget.buyerId)),
       child: AsyncBody(
         async: async,
-        onRetry: () => ref.invalidate(buyerDetailProvider(buyerId)),
+        onRetry: () => ref.invalidate(buyerDetailProvider(widget.buyerId)),
         builder: (b) {
-          final active = b['isActive'] != false;
+          final active = _isActive(b);
           final phone = '${b['phone'] ?? ''}';
           final email = '${b['email'] ?? ''}';
           final ordersQuery = phone.isNotEmpty
               ? phone
               : ('${b['name'] ?? ''}'.trim().isNotEmpty
                   ? '${b['name']}'
-                  : buyerId);
+                  : widget.buyerId);
           final orders = (b['recentOrders'] as List? ?? [])
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
@@ -143,6 +163,7 @@ class BuyerDetailScreen extends ConsumerWidget {
                         detailRows[i].key,
                         detailRows[i].value,
                         df,
+                        b,
                       ),
                       showDivider: i < detailRows.length - 1,
                     ),
@@ -165,23 +186,23 @@ class BuyerDetailScreen extends ConsumerWidget {
                   if (phone.isNotEmpty)
                     AdminPillButton(
                       label: s.tr('copy_phone'),
-                      onPress: () => _copy(context, ref, phone),
+                      onPress: () => _copy(context, phone),
                     ),
                   if (email.isNotEmpty)
                     AdminPillButton(
                       label: s.tr('copy_email'),
-                      onPress: () => _copy(context, ref, email),
+                      onPress: () => _copy(context, email),
                     ),
                   if (active)
                     AdminDestructivePill(
                       label: s.tr('ban_buyer'),
-                      onPress: () => _setActive(context, ref, false),
+                      onPress: () => _setActive(context, false),
                     )
                   else
                     AdminPillButton(
                       filled: true,
                       label: s.tr('unban_buyer'),
-                      onPress: () => _setActive(context, ref, true),
+                      onPress: () => _setActive(context, true),
                     ),
                 ],
               ),

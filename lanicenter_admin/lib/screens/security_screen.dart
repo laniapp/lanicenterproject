@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
@@ -26,6 +27,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
 
   bool _busy = false;
   bool _scheduleEnabled = false;
+  bool _persistedScheduleEnabled = false;
   String? _statusLine;
   SecurityScanDetail? _current;
   List<SecurityScanSummary> _history = [];
@@ -59,6 +61,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
           _urlCtrl.text = targets['storefrontUrl']!;
         }
         _scheduleEnabled = schedule.enabled;
+        _persistedScheduleEnabled = schedule.enabled;
         _scheduleUrlCtrl.text = schedule.targetUrl.isNotEmpty
             ? schedule.targetUrl
             : (targets['storefrontUrl'] ?? '');
@@ -124,20 +127,27 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
   }
 
   Future<void> _saveSchedule() async {
-    try {
-      await _api.saveSecuritySchedule(
-        enabled: _scheduleEnabled,
-        targetUrl: _scheduleUrlCtrl.text.trim(),
-      );
-      if (!mounted) return;
-      ApiErrors.showMessage(
-        context,
-        ref.read(stringsProvider).tr('toast_saved'),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ApiErrors.showSnack(context, ref, e);
-    }
+    final priorEnabled = _persistedScheduleEnabled;
+    await runOptimistic(
+      apply: () {},
+      revert: () => setState(() => _scheduleEnabled = priorEnabled),
+      sync: () async {
+        await _api.saveSecuritySchedule(
+          enabled: _scheduleEnabled,
+          targetUrl: _scheduleUrlCtrl.text.trim(),
+        );
+        if (!mounted) return;
+        setState(() => _persistedScheduleEnabled = _scheduleEnabled);
+        ApiErrors.showMessage(
+          context,
+          ref.read(stringsProvider).tr('toast_saved'),
+        );
+      },
+      onError: (e) {
+        if (!mounted) return;
+        ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Color _sevColor(String sev) {
@@ -385,23 +395,27 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                             destructive: true,
                                           );
                                           if (ok != true) return;
-                                          try {
-                                            await _api.deleteSecurityScan(
-                                                _current!.id);
-                                            if (!mounted) return;
-                                            setState(() {
-                                              _current = null;
-                                            });
-                                            final history = await _api
-                                                .securityHistory(pageSize: 40);
-                                            if (mounted) {
-                                              setState(
-                                                  () => _history = history);
-                                            }
-                                          } catch (e) {
-                                            if (!context.mounted) return;
-                                            ApiErrors.showSnack(context, ref, e);
-                                          }
+                                          final previous = _current;
+                                          await runOptimistic(
+                                            apply: () =>
+                                                setState(() => _current = null),
+                                            revert: () =>
+                                                setState(() => _current = previous),
+                                            sync: () async {
+                                              await _api.deleteSecurityScan(
+                                                previous!.id,
+                                              );
+                                              final history = await _api
+                                                  .securityHistory(pageSize: 40);
+                                              if (mounted) {
+                                                setState(() => _history = history);
+                                              }
+                                            },
+                                            onError: (e) {
+                                              if (!context.mounted) return;
+                                              ApiErrors.showSnack(context, ref, e);
+                                            },
+                                          );
                                         },
                                 ),
                               ],

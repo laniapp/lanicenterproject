@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
@@ -32,6 +33,10 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
   bool _creating = false;
   bool _otpSent = false;
   String? _phoneCode;
+  final Map<String, bool> _activeOverlay = {};
+
+  bool _operatorActive(PlatformOperator o) =>
+      _activeOverlay[o.id] ?? o.isActive;
 
   @override
   void dispose() {
@@ -142,21 +147,36 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
 
   Future<void> _toggle(PlatformOperator o) async {
     final s = ref.read(stringsProvider).valueOrNull;
-    try {
-      final pending = await ref
-          .read(platformApiProvider)
-          .setOwnerActive(o.id, isActive: !o.isActive);
-      ref.invalidate(ownersProvider);
-      if (!mounted) return;
-      if (pending != null && pending.isNotEmpty) {
-        ApiErrors.showMessage(
-          context,
-          s?.tr('err_ops_reactivate_pending') ?? pending,
-        );
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    }
+    final next = !_operatorActive(o);
+    final hadKey = _activeOverlay.containsKey(o.id);
+    final previous = _activeOverlay[o.id];
+    await runOptimistic(
+      apply: () => setState(() => _activeOverlay[o.id] = next),
+      revert: () => setState(() {
+        if (hadKey) {
+          _activeOverlay[o.id] = previous!;
+        } else {
+          _activeOverlay.remove(o.id);
+        }
+      }),
+      sync: () async {
+        final pending = await ref
+            .read(platformApiProvider)
+            .setOwnerActive(o.id, isActive: next);
+        ref.invalidate(ownersProvider);
+        if (mounted) setState(() => _activeOverlay.remove(o.id));
+        if (!mounted) return;
+        if (pending != null && pending.isNotEmpty) {
+          ApiErrors.showMessage(
+            context,
+            s?.tr('err_ops_reactivate_pending') ?? pending,
+          );
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<void> _resetPassword(PlatformOperator o) async {
@@ -389,10 +409,10 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                     .join(', '),
                             ].join(' · '),
                             trailing: LaniStatusBadge(
-                              label: list[i].isActive
+                              label: _operatorActive(list[i])
                                   ? strings.tr('status_active')
                                   : strings.tr('status_off'),
-                              tone: list[i].isActive
+                              tone: _operatorActive(list[i])
                                   ? LaniTone.success
                                   : LaniTone.muted,
                             ),
@@ -428,7 +448,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                             ),
                                             const SizedBox(height: 8),
                                             AdminPillButton(
-                                              label: person.isActive
+                                              label: _operatorActive(person)
                                                   ? strings.tr('deactivate')
                                                   : strings.tr('activate'),
                                               onPress: () {
