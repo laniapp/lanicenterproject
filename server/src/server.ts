@@ -3095,9 +3095,10 @@ httpServer.on('upgrade', (req, socket, head) => {
   socket.destroy();
 });
 
-httpServer.listen(Number(ENV.PORT) || 3000, '0.0.0.0', () => {
+const bindHost = String(process.env.BIND_HOST || '127.0.0.1').trim() || '127.0.0.1';
+httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
   console.log(`[Lani Center Core Backend Engine System Operational]`);
-  console.log(`Port binding: ${ENV.PORT}`);
+  console.log(`Port binding: ${bindHost}:${ENV.PORT}`);
   console.log(`Timezone lock verified: ${process.env.TZ || 'Asia/Baghdad'}`);
   const instance = String(process.env.NODE_APP_INSTANCE ?? '0');
   const isPrimaryWorker = instance === '0';

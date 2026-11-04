@@ -794,7 +794,10 @@ export class PlatformController {
   static async createOrganization(req: Request, res: Response) {
     try {
       const name = String(req.body?.name || '').trim();
-      const phone = String(req.body?.phone || '').trim() || '07700000000';
+      const phone = String(req.body?.phone || '').trim();
+      if (!phone) {
+        return res.status(400).json({ error: 'Seller phone is required', errorKey: 'err_phone_required' });
+      }
       const { parseBusinessTypeForAdmin, DEFAULT_NEW_SELLER_TYPE } = await import(
         '../services/sellerBusinessTypes.js'
       );

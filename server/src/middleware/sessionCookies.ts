@@ -18,7 +18,11 @@ export const orgSessionCookieName = () =>
 /** Alias for callers that historically imported ORG_SESS_COOKIE. */
 export const ORG_SESS_COOKIE = 'lani_sess';
 
-const secret = () => process.env.JWT_SECRET || 'lani-session-secret';
+const secret = () => {
+  const value = String(process.env.JWT_SECRET || '').trim();
+  if (!value) throw new Error('JWT_SECRET is required');
+  return value;
+};
 
 const sign = (payload: string) =>
   crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
