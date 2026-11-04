@@ -695,7 +695,7 @@ class _OpsWordmark extends StatelessWidget {
           'assets/brand/logo-wordmark.png',
           height: 22,
           filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) => Text(
+          errorBuilder: (_, error, stackTrace) => Text(
             strings.tr('app_name'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
