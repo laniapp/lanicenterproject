@@ -253,16 +253,7 @@ class AdminPage extends ConsumerWidget {
 
     final suffixes = <Widget>[
       if (onRefresh != null)
-        LaniSpringTap(
-          onTap: () {
-            LaniMotion.lightHaptic();
-            onRefresh?.call();
-          },
-          child: const Padding(
-            padding: EdgeInsets.all(12),
-            child: Icon(FLucideIcons.refreshCw, size: 22),
-          ),
-        ),
+        _AdminRefreshButton(onRefresh: onRefresh!, desktop: desktop),
       ...actions,
     ];
 
@@ -378,26 +369,64 @@ class AdminPage extends ConsumerWidget {
               ),
             ),
           );
-    return ColoredBox(
-      color: scheme.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          Expanded(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ColoredBox(color: scheme.surface, child: header),
+        Expanded(
+          child: ColoredBox(
+            color: desktop ? LaniColors.canvas : scheme.surface,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                desktop ? 28 : pad,
+                desktop ? 24 : pad,
                 desktop ? 20 : (phone ? 12 : 16),
-                desktop ? 28 : pad,
+                desktop ? 24 : pad,
                 desktop ? 24 : (phone ? 12 : 16),
               ),
               child: child,
             ),
           ),
-          ?footer,
-        ],
-      ),
+        ),
+        ?footer,
+      ],
+    );
+  }
+}
+
+class _AdminRefreshButton extends StatelessWidget {
+  const _AdminRefreshButton({
+    required this.onRefresh,
+    required this.desktop,
+  });
+
+  final Future<void> Function() onRefresh;
+  final bool desktop;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LaniSpringTap(
+      onTap: () {
+        LaniMotion.lightHaptic();
+        onRefresh();
+      },
+      child: desktop
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.8),
+                ),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(8),
+                child: Icon(FLucideIcons.refreshCw, size: 16),
+              ),
+            )
+          : const Padding(
+              padding: EdgeInsets.all(12),
+              child: Icon(FLucideIcons.refreshCw, size: 22),
+            ),
     );
   }
 }

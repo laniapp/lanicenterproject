@@ -342,13 +342,12 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         lastSection = section;
         out.add(
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 4),
             child: Text(
-              _sectionLabel(strings, section).toUpperCase(),
+              _sectionLabel(strings, section),
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
                 color: colors.mutedForeground,
               ),
             ),
@@ -358,7 +357,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       final sel = i == selected;
       out.add(
         Padding(
-          padding: const EdgeInsets.only(bottom: 2, left: 6, right: 6),
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 8, 2),
           child: _RailNavTile(
             selected: sel,
             desktop: desktop,
@@ -638,9 +637,9 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.9),
+              color: Colors.white,
               border: BorderDirectional(
-                end: BorderSide(color: LaniGlass.hairline(0.7), width: 0.5),
+                end: BorderSide(color: LaniOcean.line),
               ),
             ),
             child: SizedBox(
@@ -711,28 +710,38 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                   ),
                   Divider(color: colors.border, height: 1),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                    child: Column(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 12),
+                    child: Row(
                       children: [
-                        if (user != null) ...[
-                          Text(
-                            user.name,
-                            style: TextStyle(
-                              color: colors.foreground,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        if (user != null)
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  user.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.foreground,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  user.role == 'OWNER'
+                                      ? strings.tr('role_owner')
+                                      : strings.tr('role_staff'),
+                                  style: TextStyle(
+                                    color: colors.mutedForeground,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            user.role,
-                            style: TextStyle(
-                              color: colors.mutedForeground,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                          )
+                        else
+                          const Spacer(),
                         LaniSpringTap(
                           onTap: () async {
                             LaniMotion.lightHaptic();
@@ -744,6 +753,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                             child: Icon(
                               FLucideIcons.logOut,
                               color: colors.mutedForeground,
+                              size: 18,
                             ),
                           ),
                         ),
@@ -836,7 +846,7 @@ class _RailNavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final showLabel = desktop && !compact;
     return Material(
-      color: selected ? LaniOcean.canvas : Colors.transparent,
+      color: selected ? LaniStaff.primarySoft : Colors.transparent,
       borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
       clipBehavior: Clip.antiAlias,
       child: LaniSpringTap(
@@ -882,7 +892,7 @@ class _RailNavTile extends StatelessWidget {
                           color: selected ? foreground : muted,
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 13,
+                          fontSize: 14,
                         ),
                       ),
                     ),
