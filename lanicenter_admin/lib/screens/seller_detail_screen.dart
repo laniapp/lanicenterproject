@@ -415,9 +415,10 @@ class _OverviewTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final s = strings.valueOrNull;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.zero,
       children: [
-        Column(
+        LaniPanel(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
@@ -559,6 +560,7 @@ class _OverviewTab extends ConsumerWidget {
               ),
             ],
           ),
+        ),
       ],
     );
   }

@@ -9,6 +9,7 @@ import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/platform_dashboard.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -150,7 +151,58 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                 return Column(
                   children: [
                     Expanded(
-                      child: ListView(
+                      child: adminIsDesktop(context)
+                          ? AdminDeskTable(
+                              columns: [
+                                AdminDeskColumn(strings.tr('audit_logs'), flex: 2),
+                                AdminDeskColumn(strings.tr('email'), flex: 2),
+                                AdminDeskColumn(strings.tr('orders'), flex: 2),
+                                AdminDeskColumn(strings.tr('server_time')),
+                              ],
+                              rows: [
+                                for (final row in logs)
+                                  AdminDeskRowData(
+                                    onTap: () {
+                                      LaniMotion.lightHaptic();
+                                      showLaniSheet<void>(
+                                        context: context,
+                                        title: auditActionLabel(strings, row.action),
+                                        expandBody: false,
+                                        mainAxisMaxRatio: 0.5,
+                                        builder: (ctx) => Padding(
+                                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                                          child: Text(
+                                            [
+                                              '${row.actorName ?? ''} ${row.actorEmail ?? ''}'.trim(),
+                                              '${row.targetType}${row.targetId != null ? ' · ${row.targetId}' : ''}',
+                                              if (row.ip != null)
+                                                strings.tr('kyc_field_ip', {'ip': '${row.ip}'}),
+                                              df.format(row.createdAt.toLocal()),
+                                            ].where((e) => e.isNotEmpty).join('\n'),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    cells: [
+                                      adminDeskText(
+                                        auditActionLabel(strings, row.action),
+                                        strong: true,
+                                      ),
+                                      adminDeskText(
+                                        '${row.actorName ?? ''} ${row.actorEmail ?? ''}'.trim(),
+                                      ),
+                                      adminDeskText(
+                                        '${row.targetType}${row.targetId != null ? ' · ${row.targetId}' : ''}',
+                                      ),
+                                      adminDeskText(
+                                        df.format(row.createdAt.toLocal()),
+                                        numeric: true,
+                                      ),
+                                    ],
+                                  ),
+                              ],
+                            )
+                          : ListView(
                         padding: const EdgeInsets.only(bottom: 8),
                         children: [
                           LaniTgSection(

@@ -4,6 +4,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -118,6 +119,77 @@ class _ProductsModerationScreenState
                   return LaniEmptyBody(
                     message: s.tr('empty'),
                     lottie: LaniLottieAsset.document,
+                  );
+                }
+                if (adminIsDesktop(context)) {
+                  return AdminDeskTable(
+                    columns: [
+                      AdminDeskColumn(s.tr('moderation'), flex: 3),
+                      AdminDeskColumn(s.tr('supporters'), flex: 2),
+                      AdminDeskColumn(s.tr('status')),
+                    ],
+                    rows: [
+                      for (final p in filtered)
+                        AdminDeskRowData(
+                          onTap: () {
+                            LaniMotion.lightHaptic();
+                            final available = p['isAvailable'] != false;
+                            final name =
+                                '${p['nameEn'] ?? p['nameCkb'] ?? p['brand'] ?? p['id']}';
+                            showLaniSheet<void>(
+                              context: context,
+                              title: name,
+                              expandBody: false,
+                              mainAxisMaxRatio: 0.5,
+                              builder: (ctx) => Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text('${p['sellerName'] ?? p['sellerId'] ?? ''}'),
+                                    const SizedBox(height: 8),
+                                    LaniOutlineButton(
+                                      label: available ? s.tr('hide') : s.tr('unhide'),
+                                      onPress: () async {
+                                        Navigator.pop(ctx);
+                                        try {
+                                          await ref.read(platformApiProvider).hideProduct(
+                                                '${p['id']}',
+                                                hide: available,
+                                              );
+                                          ref.invalidate(
+                                            productsModerationProvider(_query),
+                                          );
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            ApiErrors.showSnack(context, ref, e);
+                                          }
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                          cells: [
+                            adminDeskText(
+                              '${p['nameEn'] ?? p['nameCkb'] ?? p['brand'] ?? p['id']}',
+                              strong: true,
+                            ),
+                            adminDeskText('${p['sellerName'] ?? p['sellerId'] ?? ''}'),
+                            LaniStatusBadge(
+                              label: p['isAvailable'] != false
+                                  ? s.tr('status_active')
+                                  : s.tr('hidden'),
+                              tone: p['isAvailable'] != false
+                                  ? LaniTone.success
+                                  : LaniTone.muted,
+                            ),
+                          ],
+                        ),
+                    ],
                   );
                 }
                 return ListView(

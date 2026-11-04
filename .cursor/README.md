@@ -53,6 +53,7 @@ Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/R
 | `lani-design-pack` | UI chrome / theme |
 | `strict-audit` | Pre-merge security review |
 | `zero-mistake-engine` | Complete edit + pack + verify in one pass |
+| `lani-motion-craft` | Pack motion and desktop tables; no GSAP/Lenis/React Bits |
 
 ## Hooks
 
