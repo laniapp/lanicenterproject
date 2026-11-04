@@ -14,26 +14,24 @@ class TokenStorage {
   static const _deviceKey = 'lani_admin_device_id';
 
   Future<void> saveToken(String accessToken) async {
-    await _storage.write(key: _accessKey, value: accessToken);
-    // Clear legacy prefs copy if present.
+    try {
+      await _storage.write(key: _accessKey, value: accessToken);
+    } catch (_) {}
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_accessKey);
+      await prefs.setString(_accessKey, accessToken);
     } catch (_) {}
   }
 
   Future<String?> get accessToken async {
-    final secure = await _storage.read(key: _accessKey);
-    if (secure != null && secure.isNotEmpty) return secure;
-    // Migrate from SharedPreferences fallback.
+    try {
+      final secure = await _storage.read(key: _accessKey);
+      if (secure != null && secure.isNotEmpty) return secure;
+    } catch (_) {}
     try {
       final prefs = await SharedPreferences.getInstance();
       final legacy = prefs.getString(_accessKey);
-      if (legacy != null && legacy.isNotEmpty) {
-        await _storage.write(key: _accessKey, value: legacy);
-        await prefs.remove(_accessKey);
-        return legacy;
-      }
+      if (legacy != null && legacy.isNotEmpty) return legacy;
     } catch (_) {}
     return null;
   }
@@ -49,21 +47,21 @@ class TokenStorage {
   }
 
   Future<String> deviceId() async {
-    final existing = await _storage.read(key: _deviceKey);
-    if (existing != null && existing.isNotEmpty) return existing;
-    // Prefer legacy prefs device id so OTP abuse keys stay stable.
+    try {
+      final existing = await _storage.read(key: _deviceKey);
+      if (existing != null && existing.isNotEmpty) return existing;
+    } catch (_) {}
     try {
       final prefs = await SharedPreferences.getInstance();
       final legacy = prefs.getString(_deviceKey);
-      if (legacy != null && legacy.isNotEmpty) {
-        await _storage.write(key: _deviceKey, value: legacy);
-        return legacy;
-      }
-    } catch (_) {}
-    final id =
-        'a_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}_${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
-    await _storage.write(key: _deviceKey, value: id);
-    return id;
+      if (legacy != null && legacy.isNotEmpty) return legacy;
+      final id =
+          'a_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+      await prefs.setString(_deviceKey, id);
+      return id;
+    } catch (_) {
+      return 'a_mac';
+    }
   }
 
   Future<void> clear() async {
