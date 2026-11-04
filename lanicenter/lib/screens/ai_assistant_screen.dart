@@ -417,6 +417,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
             actions: [
               ...softActions,
               if (isQuota && !_plusActive) AiChatAction(type: 'open_plus'),
+              if (isUnavailable) AiChatAction(type: 'open_report_bug'),
               if (softActions.isEmpty) AiChatAction(type: 'open_support'),
             ],
           ),
@@ -432,7 +433,10 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           _Bubble(
             role: 'assistant',
             text: s.tr('ai_assistant_unavailable'),
-            actions: [AiChatAction(type: 'open_support')],
+            actions: [
+              AiChatAction(type: 'open_report_bug'),
+              AiChatAction(type: 'open_support'),
+            ],
           ),
         );
         _sending = false;
@@ -468,6 +472,17 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           Uri(
             path: '/support/chat',
             queryParameters: {'source': 'ai_assistant'},
+          ).toString(),
+        );
+        break;
+      case 'open_report_bug':
+        context.push(
+          Uri(
+            path: '/report-bug',
+            queryParameters: {
+              'category': 'ai',
+              'errorKey': 'err_ai_unavailable',
+            },
           ).toString(),
         );
         break;
@@ -518,6 +533,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         return s.tr('ai_assistant_action_orders');
       case 'open_support':
         return s.tr('support_talk_human');
+      case 'open_report_bug':
+        return s.tr('report_bug_title');
       case 'open_wishlist':
         return s.tr('ai_assistant_action_wishlist');
       case 'open_plus':

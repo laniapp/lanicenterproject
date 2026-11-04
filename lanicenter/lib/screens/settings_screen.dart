@@ -147,6 +147,15 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
               _SettingsCell(
+                icon: FLucideIcons.bug,
+                title: s.tr('report_bug_title'),
+                subtitle: s.tr('report_bug_settings_sub'),
+                onTap: () {
+                  LaniMotion.lightHaptic();
+                  context.push('/report-bug');
+                },
+              ),
+              _SettingsCell(
                 icon: FLucideIcons.headset,
                 title: s.tr('support_live_chat'),
                 subtitle: s.tr('support_live_chat_sub'),

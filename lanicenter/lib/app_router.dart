@@ -21,6 +21,7 @@ import 'package:lanicenter/screens/product_detail_screen.dart';
 import 'package:lanicenter/screens/edit_profile_screen.dart';
 import 'package:lanicenter/screens/liquid_glass_lab_screen.dart';
 import 'package:lanicenter/screens/profile_screen.dart';
+import 'package:lanicenter/screens/report_bug_screen.dart';
 import 'package:lanicenter/screens/settings_screen.dart';
 import 'package:lanicenter/screens/support_chat_screen.dart';
 import 'package:lanicenter/screens/shell_screen.dart';
@@ -305,6 +306,27 @@ GoRouter createRouter() {
           fallback: '/profile',
           child: const SettingsScreen(),
         ),
+      ),
+      GoRoute(
+        path: '/report-bug',
+        name: 'report-bug',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final q = state.uri.queryParameters;
+          return _push(
+            state,
+            fallback: '/settings',
+            child: AuthRequiredGate(
+              reasonKey: 'auth_profile',
+              fallbackLocation: '/settings',
+              child: ReportBugScreen(
+                initialCategory: q['category'],
+                initialErrorKey: q['errorKey'],
+                initialMessage: q['message'],
+              ),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/notifications',
