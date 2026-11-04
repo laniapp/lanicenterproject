@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- OPS actions are optimistic (UI first, then API sync; revert on fail) on `area/admin`.
 - Lani OPS bug pass (spacing, equal pills, contrast, richer buyer/seller/finance ops, l10n, wordmark) on `area/admin`.
 - Lani OPS chrome matches supplier soft lift: no hairline borders on cards/table/pills — `LaniSurfaces` fill + `elevationSoft` + spring tap. Branch `area/admin` @ `HEAD` (borderless pass after skeleton unify).
 - Desks share `AdminPage` + `AdminToolbar` + hug `AdminPillButton`. Sidebar stays. Staff rose brand.
