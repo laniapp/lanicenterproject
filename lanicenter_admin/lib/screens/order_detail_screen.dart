@@ -42,6 +42,38 @@ class OrderDetailScreen extends ConsumerWidget {
     }
   }
 
+  Future<String?> _reason(
+    BuildContext context,
+    WidgetRef ref, {
+    required String titleKey,
+    required String saveKey,
+  }) async {
+    final s = ref.read(stringsProvider).valueOrNull;
+    final ctrl = TextEditingController();
+    final reason = await showAppFormSheetValue(
+      context: context,
+      title: Text(s?.tr(titleKey) ?? titleKey),
+      cancelLabel: s?.tr('cancel') ?? 'Cancel',
+      saveLabel: s?.tr(saveKey) ?? saveKey,
+      value: () => ctrl.text.trim(),
+      body: (ctx, _) => LaniTextField(
+        controller: ctrl,
+        label: s?.tr('suspend_reason') ?? 'Reason',
+      ),
+    );
+    if (reason == null) return null;
+    if (reason.isEmpty) {
+      if (context.mounted) {
+        ApiErrors.showMessage(
+          context,
+          s?.tr('err_suspend_reason_required') ?? 'Reason required',
+        );
+      }
+      return null;
+    }
+    return reason;
+  }
+
   Future<void> _noteDialog(BuildContext context, WidgetRef ref) async {
     final s = ref.read(stringsProvider).valueOrNull;
     final ctrl = TextEditingController();
@@ -87,6 +119,9 @@ class OrderDetailScreen extends ConsumerWidget {
           final buyer = o['buyer'] is Map
               ? Map<String, dynamic>.from(o['buyer'] as Map)
               : null;
+          final buyerId = '${buyer?['id'] ?? ''}';
+          final sellerId = '${seller?['id'] ?? ''}';
+          final buyerActive = buyer?['isActive'] != false;
 
           return ListView(
             padding: EdgeInsets.zero,
@@ -179,6 +214,108 @@ class OrderDetailScreen extends ConsumerWidget {
                       },
                     ),
                   ),
+                  if (buyerId.isNotEmpty)
+                    AdminActionSlot(
+                      child: LaniOutlineButton(
+                        expand: false,
+                        label: buyerActive
+                            ? s.tr('ban_buyer')
+                            : s.tr('unban_buyer'),
+                        onPress: () async {
+                          LaniMotion.lightHaptic();
+                          final reason = await _reason(
+                            context,
+                            ref,
+                            titleKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
+                            saveKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
+                          );
+                          if (reason == null || !context.mounted) return;
+                          try {
+                            await ref.read(platformApiProvider).setBuyerActive(
+                                  buyerId,
+                                  isActive: !buyerActive,
+                                  reason: reason,
+                                );
+                            ref.invalidate(orderDetailProvider(orderId));
+                            if (context.mounted) {
+                              ApiErrors.showMessage(
+                                context,
+                                s.tr('toast_saved'),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ApiErrors.showSnack(context, ref, e);
+                            }
+                          }
+                        },
+                      ),
+                    ),
+                  if (sellerId.isNotEmpty)
+                    AdminActionSlot(
+                      child: LaniOutlineButton(
+                        expand: false,
+                        label: s.tr('block_supplier'),
+                        onPress: () async {
+                          LaniMotion.lightHaptic();
+                          final reason = await _reason(
+                            context,
+                            ref,
+                            titleKey: 'block_supplier',
+                            saveKey: 'staff_btn_suspend',
+                          );
+                          if (reason == null || !context.mounted) return;
+                          try {
+                            await ref
+                                .read(platformApiProvider)
+                                .setOrganizationActive(
+                                  sellerId,
+                                  isActive: false,
+                                  reason: reason,
+                                );
+                            if (context.mounted) {
+                              ApiErrors.showMessage(
+                                context,
+                                s.tr('toast_supporter_suspended'),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ApiErrors.showSnack(context, ref, e);
+                            }
+                          }
+                        },
+                      ),
+                    ),
+                  AdminActionSlot(
+                    child: LaniDestructiveButton(
+                      expand: false,
+                      label: s.tr('delete_order'),
+                      onPress: () async {
+                        LaniMotion.lightHaptic();
+                        final ok = await showLaniConfirmSheet(
+                          context: context,
+                          title: s.tr('delete_order'),
+                          message: s.tr('delete_order_body'),
+                          confirmLabel: s.tr('delete_order'),
+                          cancelLabel: s.tr('cancel'),
+                          destructive: true,
+                        );
+                        if (ok != true || !context.mounted) return;
+                        try {
+                          await ref.read(platformApiProvider).orderAction(
+                                orderId,
+                                action: 'delete',
+                              );
+                          if (context.mounted) context.go('/orders');
+                        } catch (e) {
+                          if (context.mounted) {
+                            ApiErrors.showSnack(context, ref, e);
+                          }
+                        }
+                      },
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -190,15 +327,67 @@ class OrderDetailScreen extends ConsumerWidget {
                     margin: EdgeInsets.zero,
                     children: [
                       for (var i = 0; i < lines.length; i++)
-                        LaniTgCell(
-                          title:
-                              '${lines[i]['productName'] ?? lines[i]['name'] ?? lines[i]['id']}',
-                          subtitle:
-                              '${s.tr('qty_prefix')} ${lines[i]['qty'] ?? lines[i]['quantity'] ?? 1}',
-                          trailing: Text(
-                            '${lines[i]['unitPriceIqd'] ?? lines[i]['priceIqd'] ?? ''}',
-                          ),
-                          showDivider: i < lines.length - 1,
+                        Builder(
+                          builder: (context) {
+                            final line = lines[i];
+                            final productId =
+                                '${line['productId'] ?? line['product']?['id'] ?? ''}';
+                            final qty =
+                                line['qty'] ?? line['quantity'] ?? 1;
+                            final price = line['unitPriceIqd'] ??
+                                line['unitPrice'] ??
+                                line['priceIqd'] ??
+                                '';
+                            return LaniTgCell(
+                              title:
+                                  '${line['productName'] ?? line['name'] ?? line['id']}',
+                              subtitle: '${s.tr('qty_prefix')} $qty',
+                              trailing: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text('$price'),
+                                  if (productId.isNotEmpty)
+                                    LaniSpringTap(
+                                      onTap: () async {
+                                        LaniMotion.lightHaptic();
+                                        try {
+                                          await ref
+                                              .read(platformApiProvider)
+                                              .hideProduct(productId);
+                                          if (context.mounted) {
+                                            ApiErrors.showMessage(
+                                              context,
+                                              s.tr('hide_product'),
+                                            );
+                                          }
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            ApiErrors.showSnack(
+                                              context,
+                                              ref,
+                                              e,
+                                            );
+                                          }
+                                        }
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(
+                                          s.tr('hide_product'),
+                                          style: const TextStyle(
+                                            color: LaniStaff.primary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              showDivider: i < lines.length - 1,
+                            );
+                          },
                         ),
                     ],
                   ),

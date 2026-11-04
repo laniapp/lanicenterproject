@@ -568,5 +568,17 @@
   "kyc_kind_residence_card_back": "بطاقة الإقامة (الظهر)",
   "kyc_kind_selfie_with_id": "سيلفي مع الهوية",
   "kyc_kind_company_incorporation": "شهادة التأسيس",
-  "kyc_kind_commercial_license": "الرخصة التجارية"
+  "kyc_kind_commercial_license": "الرخصة التجارية",
+  "block_supplier": "احظر البائع",
+  "default_owner_name": "المالك",
+  "delete_order": "احذف الطلب",
+  "delete_order_body": "سيُحذف هذا الطلب من لاني سنتر. لن يراه المشتري ولا البائع بعد ذلك.",
+  "err_ops_reactivate_pending": "بانتظار موافقة المالك الآخر لإعادة التفعيل. موافقة واحدة ما زالت معلّقة.",
+  "fee_split": "العمولة {fee}٪ · البائع {supplier}٪",
+  "orders_queue_summary": "بانتظار {pending} · قيد التجهيز {processing} · تم الشحن {dispatched} · بانتظار الدفع {awaiting}",
+  "reply": "رد",
+  "settlement_amounts": "الإجمالي {gross} · العمولة {fee} · الصافي {net}",
+  "settlement_brief": "{mode} · تأخير {days} يوماً · أدنى سحب {min}",
+  "suspended_by_platform": "أوقفته المنصة",
+  "dropship_search_hint": "سماعات"
 }

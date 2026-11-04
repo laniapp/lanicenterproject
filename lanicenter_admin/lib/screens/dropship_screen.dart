@@ -437,7 +437,7 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
                   child: LaniTextField(
                     controller: _exploreQ,
                     label: s.tr('dropship_explore_query'),
-                    hint: 'wireless earbuds',
+                    hint: s.tr('dropship_search_hint'),
                   ),
                 ),
                 const SizedBox(width: 8),

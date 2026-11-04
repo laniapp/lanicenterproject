@@ -403,7 +403,9 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
 
   Future<void> _suspend() async {
     final strings = ref.read(stringsProvider);
-    final reason = TextEditingController(text: 'Suspended by platform');
+    final reason = TextEditingController(
+      text: strings.tr('suspended_by_platform'),
+    );
     final ok = await showAppFormSheetSave(
       context: context,
       title: Text(strings.tr('kyc_suspend_title')),

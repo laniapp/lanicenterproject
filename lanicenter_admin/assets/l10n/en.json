@@ -568,5 +568,17 @@
   "kyc_kind_residence_card_back": "Residence card (back)",
   "kyc_kind_selfie_with_id": "Selfie with ID",
   "kyc_kind_company_incorporation": "Incorporation cert",
-  "kyc_kind_commercial_license": "Commercial license"
+  "kyc_kind_commercial_license": "Commercial license",
+  "block_supplier": "Block supplier",
+  "default_owner_name": "Owner",
+  "delete_order": "Delete order",
+  "delete_order_body": "This removes the order from Lani Center. The buyer and the supplier will no longer see it.",
+  "err_ops_reactivate_pending": "Waiting for the other owner to approve reactivation. One approval is pending.",
+  "fee_split": "Fee {fee}% · supplier {supplier}%",
+  "orders_queue_summary": "Pending {pending} · Processing {processing} · Dispatched {dispatched} · Awaiting payment {awaiting}",
+  "reply": "Reply",
+  "settlement_amounts": "Gross {gross} · fee {fee} · net {net}",
+  "settlement_brief": "{mode} · delay {days} days · min payout {min}",
+  "suspended_by_platform": "Suspended by platform",
+  "dropship_search_hint": "wireless earbuds"
 }

@@ -96,10 +96,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
         return;
       }
       if (status == 'error') {
-        throw StateError('${job['error'] ?? 'Scan failed'}');
+        throw StateError(
+          '${job['error'] ?? ref.read(stringsProvider).tr('scan_failed')}',
+        );
       }
     }
-    throw StateError('Scan timed out');
+    throw StateError(ref.read(stringsProvider).tr('scan_timed_out'));
   }
 
   Future<void> _run(Future<String> Function() start) async {

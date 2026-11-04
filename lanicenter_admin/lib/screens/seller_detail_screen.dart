@@ -280,7 +280,9 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
     final s = ref.read(stringsProvider).valueOrNull;
     final email = TextEditingController();
     final password = TextEditingController();
-    final name = TextEditingController(text: 'Owner');
+    final name = TextEditingController(
+      text: s?.tr('default_owner_name') ?? 'Owner',
+    );
     final ok = await showAppFormSheetSave(
       context: context,
       title: Text(s?.tr('staff_add_supporter_owner') ?? 'Add owner'),
@@ -313,7 +315,9 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
             org.id,
             email: email.text.trim(),
             password: password.text,
-            name: name.text.trim().isEmpty ? 'Owner' : name.text.trim(),
+            name: name.text.trim().isEmpty
+                ? (s?.tr('default_owner_name') ?? 'Owner')
+                : name.text.trim(),
           );
       ref.invalidate(orgDetailProvider(widget.orgId));
       if (mounted) {
@@ -622,8 +626,12 @@ class _OpsTodayTab extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Pending ${sum['pending'] ?? 0} · Processing ${sum['processing'] ?? 0} · '
-              'Dispatched ${sum['dispatched'] ?? 0} · Awaiting payment ${sum['awaitingPayment'] ?? 0}',
+              strings.tr('orders_queue_summary', {
+                'pending': '${sum['pending'] ?? 0}',
+                'processing': '${sum['processing'] ?? 0}',
+                'dispatched': '${sum['dispatched'] ?? 0}',
+                'awaiting': '${sum['awaitingPayment'] ?? 0}',
+              }),
             ),
           ],
         );
@@ -864,10 +872,12 @@ class _MoneyTab extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            LaniOutlineButton(
-              expand: false,
-              onPress: onEditSettlement,
-              label: strings.tr('edit_supporter'),
+            AdminActionSlot(
+              child: LaniOutlineButton(
+                expand: false,
+                onPress: onEditSettlement,
+                label: strings.tr('edit_supporter'),
+              ),
             ),
           ],
         ),
@@ -875,12 +885,17 @@ class _MoneyTab extends ConsumerWidget {
         LaniTgSection(
           children: [
             LaniTgCell(
-              title:
-                  'Fee ${org.platformFeePercent.toStringAsFixed(1)}% · '
-                  'supplier ${(100 - org.platformFeePercent).toStringAsFixed(1)}%',
-              subtitle:
-                  '${org.settlementMode} · delay ${org.settlementDelayDays}d · '
-                  'min payout ${nf.format(org.payoutMinIqd)}',
+              title: strings.tr('fee_split', {
+                'fee': org.platformFeePercent.toStringAsFixed(1),
+                'supplier': (100 - org.platformFeePercent).toStringAsFixed(1),
+              }),
+              subtitle: strings.tr('settlement_brief', {
+                'mode': org.settlementMode == 'SCHEDULED'
+                    ? strings.tr('settlement_scheduled')
+                    : strings.tr('settlement_on_delivered'),
+                'days': '${org.settlementDelayDays}',
+                'min': nf.format(org.payoutMinIqd),
+              }),
               trailing: const SizedBox.shrink(),
               showDivider: false,
             ),
@@ -959,8 +974,11 @@ class _MoneyTab extends ConsumerWidget {
                               return LaniTgCell(
                                 title:
                                     '${settlementStatusLabel(strings, '${row['status'] ?? ''}')} · ${row['orderId']}',
-                                subtitle:
-                                    'Gross ${row['grossIqd']} · fee ${row['feeIqd']} · net ${row['netSellerIqd']}',
+                                subtitle: strings.tr('settlement_amounts', {
+                                  'gross': '${row['grossIqd']}',
+                                  'fee': '${row['feeIqd']}',
+                                  'net': '${row['netSellerIqd']}',
+                                }),
                                 trailing: row['status'] == 'HELD' ||
                                         row['status'] == 'RELEASABLE'
                                     ? LaniSpringTap(

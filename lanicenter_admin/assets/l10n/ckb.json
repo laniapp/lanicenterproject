@@ -568,5 +568,17 @@
   "kyc_kind_residence_card_back": "کارتی نیشتەجێبوون (دواوە)",
   "kyc_kind_selfie_with_id": "سێڵفی لەگەڵ ناسنامە",
   "kyc_kind_company_incorporation": "بەڵگەی دامەزراندن",
-  "kyc_kind_commercial_license": "مۆڵەتی بازرگانی"
+  "kyc_kind_commercial_license": "مۆڵەتی بازرگانی",
+  "block_supplier": "فرۆشیارەکە ببەستە",
+  "default_owner_name": "خاوەن",
+  "delete_order": "داواکارییەکە بسڕەوە",
+  "delete_order_body": "ئەم داواکارییە لە لانی سەنتەر دەسڕدرێتەوە. کڕیار و فرۆشیار چیتر نایبینن.",
+  "err_ops_reactivate_pending": "چاوەڕوانی پەسەندی خاوەنەکەی ترە بۆ چالاککردنەوە. یەک پەسەند هێشتا ماوە.",
+  "fee_split": "کرێ {fee}٪ · فرۆشیار {supplier}٪",
+  "orders_queue_summary": "چاوەڕوان {pending} · لە جێبەجێکردندا {processing} · نێردراو {dispatched} · چاوەڕوانی پارەدان {awaiting}",
+  "reply": "وەڵام",
+  "settlement_amounts": "کۆ {gross} · کرێ {fee} · پاک {net}",
+  "settlement_brief": "{mode} · دواکەوتن {days} ڕۆژ · کەمترین ڕاکێشان {min}",
+  "suspended_by_platform": "پلاتفۆرمەکە ڕایگرتووە",
+  "dropship_search_hint": "هێدفۆن"
 }

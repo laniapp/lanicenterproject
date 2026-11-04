@@ -1254,7 +1254,9 @@ class PlatformApi {
   Future<void> suspendKycSeller(String sellerId, {String? reason}) async {
     await _api.dio.post(
       ApiConstants.platformKycSuspend(sellerId),
-      data: {'reason': reason ?? 'Suspended by platform'},
+      data: {
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
     );
   }
 
