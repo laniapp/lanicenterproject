@@ -41,15 +41,11 @@ export const requirePlatformOwner = (req: Request, res: Response): boolean => {
 };
 
 /** Permission keys: money.write, money.read, orders.write, buyers.write, catalog.write, settings.write */
-export const platformHasPermission = (req: Request, key: string): boolean => {
+export const platformHasPermission = (req: Request, _key: string): boolean => {
   const actor = (req as any).PlatformOperator;
   if (!actor) return false;
-  // Staff has no ops permission. Only allowlisted active owners pass.
-  if (!opsSessionAllowed(actor)) return false;
-  if (actor.role === 'OWNER') return true;
-  const perms: string[] = Array.isArray(actor.permissions) ? actor.permissions : [];
-  if (perms.includes('*') || perms.includes(key)) return true;
-  return false;
+  // Active operators hide, edit, watch, and run every service.
+  return opsSessionAllowed(actor);
 };
 
 export const requirePlatformPermission = (

@@ -1,6 +1,7 @@
 /**
- * Office ops door — only Rand and Shankar may use platform ops
- * (admin app + every /api/platform route, including APK downloads).
+ * Office ops door — any active platform operator (owner or staff)
+ * may use the admin app and every /api/platform route.
+ * Rand and Shankar stay the only emails that can hold the OWNER role.
  *
  * Dual-approval reactivation state is stored in Setting:
  *   key: ops:reactivate:{operatorId}
@@ -40,16 +41,16 @@ export type OpsSessionSubject = {
   isActive?: boolean | null;
 };
 
-/** Sign-in / session allowed only when active OWNER with an allowlisted email. */
+/** Sign-in allowed for any active owner or staff operator. */
 export const opsSessionAllowed = (user: OpsSessionSubject | null | undefined): boolean => {
   if (!user) return false;
   if (!user.isActive) return false;
-  if (String(user.role || '').toUpperCase() !== 'OWNER') return false;
-  return isOpsOwnerEmail(user.email);
+  const role = String(user.role || '').toUpperCase();
+  return role === 'OWNER' || role === 'STAFF';
 };
 
 export const OPS_DENIED = {
-  error: 'Platform ops access is limited to Rand and Shankar',
+  error: 'This operator account cannot sign in',
   errorKey: 'err_ops_owner_only',
 } as const;
 

@@ -907,11 +907,8 @@ export class PlatformController {
       const isActive = Boolean(req.body?.isActive);
       const reason = String(req.body?.reason || '').trim() || null;
 
-      if (!isActive && actor?.role !== 'OWNER') {
-        return res.status(403).json({
-          error: 'Only platform OWNER can suspend organizations',
-          errorKey: 'err_only_platform_owner_staff'
-        });
+      if (!isActive && !opsSessionAllowed(actor)) {
+        return res.status(403).json({ ...OPS_DENIED });
       }
       if (!isActive && !reason) {
         return res.status(400).json({ error: 'Suspension reason is required', errorKey: 'err_suspend_reason_required' });
