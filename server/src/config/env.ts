@@ -180,7 +180,7 @@ export const ENV = {
   ).trim(),
   AI_MODEL_KURDISH_FALLBACK: String(
     process.env.AI_MODEL_KURDISH_FALLBACK ||
-      'claude-sonnet-4-5,gemini-3.8-flash'
+      'claude-sonnet-4-6,claude-sonnet-5'
   ).trim(),
   /**
    * Optional provider pin for g4f-style proxies only.
@@ -191,7 +191,7 @@ export const ENV = {
   GEMINI_FALLBACK_MODELS: String(
     process.env.GEMINI_FALLBACK_MODELS ||
       process.env.AI_MODEL_KURDISH_FALLBACK ||
-      'claude-sonnet-4-5,gemini-3.8-flash'
+      'claude-sonnet-4-6,claude-sonnet-5'
   ).trim(),
   /** Ephemeral prompt cache + SHA-256 response cache (default on). */
   AI_PROMPT_CACHE: String(process.env.AI_PROMPT_CACHE ?? '1').trim(),
@@ -214,7 +214,7 @@ export const ENV = {
     process.env.AI_MODEL_RESEARCH || process.env.AI_MODEL_KURDISH || 'claude-sonnet-5-5'
   ).trim(),
   AI_MODEL_RESEARCH_FALLBACK: String(
-    process.env.AI_MODEL_RESEARCH_FALLBACK || 'gemini-3.8-flash'
+    process.env.AI_MODEL_RESEARCH_FALLBACK || 'claude-sonnet-4-6'
   ).trim(),
   /** Cap chat completion tokens (default 420). */
   AI_CHAT_MAX_TOKENS: String(process.env.AI_CHAT_MAX_TOKENS || '420').trim(),
