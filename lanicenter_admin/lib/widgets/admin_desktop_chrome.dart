@@ -78,6 +78,7 @@ class _AdminDesktopChromeState extends State<AdminDesktopChrome>
     return LaniDesktopShell(
       titleBar: LaniDesktopTitleBar(
         title: widget.title,
+        showBrandMark: false,
         brand: LaniAppBrand.staff,
         subtitle: widget.subtitle,
         isMaximized: _maximized,

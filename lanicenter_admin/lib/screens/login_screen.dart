@@ -200,11 +200,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       textDirection: TextDirection.ltr,
                       child: Row(
                         children: [
-                          const LaniBrandMark(
-                            size: 52,
-                            brand: LaniAppBrand.staff,
-                            color: LaniStaff.primary,
-                            radius: 14,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.asset(
+                              'assets/brand/logo-mark.png',
+                              width: 52,
+                              height: 52,
+                              filterQuality: FilterQuality.medium,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
