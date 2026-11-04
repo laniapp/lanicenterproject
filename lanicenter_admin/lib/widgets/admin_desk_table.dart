@@ -36,56 +36,98 @@ class AdminDeskTable extends StatelessWidget {
     final fill = LaniSurfaces.fillOf(context);
     final divider = Theme.of(context).colorScheme.outlineVariant
         .withValues(alpha: 0.45);
-    return Align(
-      alignment: AlignmentDirectional.topCenter,
-      child: DecoratedBox(
+    final header = ColoredBox(
+      color: LaniColors.canvas,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: _DeskLine(
+          columns: columns,
+          cells: [
+            for (final column in columns)
+              Text(
+                column.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: column.numeric ? TextAlign.end : TextAlign.start,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: LaniOcean.muted,
+                  letterSpacing: 0.1,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    Widget card(Widget child) {
+      return DecoratedBox(
         decoration: LaniSurfaces.card(color: fill),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ColoredBox(
-                color: LaniColors.canvas,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: _DeskLine(
-                    columns: columns,
-                    cells: [
-                      for (final column in columns)
-                        Text(
-                          column.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: column.numeric
-                              ? TextAlign.end
-                              : TextAlign.start,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: LaniOcean.muted,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0)
-                  Divider(height: 1, thickness: 1, color: divider),
-                _DeskInkRow(
-                  columns: columns,
-                  row: rows[i],
-                  index: i,
-                  fill: fill,
-                ),
-              ],
-            ],
-          ),
+          child: child,
         ),
-      ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bounded = constraints.maxHeight.isFinite;
+        if (bounded) {
+          // Scroll rows inside the pane so pagination under the table never
+          // overflows (audit logs: BOTTOM OVERFLOWED BY 7.0 PIXELS).
+          return Align(
+            alignment: AlignmentDirectional.topCenter,
+            child: card(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  Expanded(
+                    child: ListView.separated(
+                      padding: EdgeInsets.zero,
+                      itemCount: rows.length,
+                      separatorBuilder: (_, __) => Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: divider,
+                      ),
+                      itemBuilder: (context, i) => _DeskInkRow(
+                        columns: columns,
+                        row: rows[i],
+                        index: i,
+                        fill: fill,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return Align(
+          alignment: AlignmentDirectional.topCenter,
+          child: card(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                header,
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0)
+                    Divider(height: 1, thickness: 1, color: divider),
+                  _DeskInkRow(
+                    columns: columns,
+                    row: rows[i],
+                    index: i,
+                    fill: fill,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

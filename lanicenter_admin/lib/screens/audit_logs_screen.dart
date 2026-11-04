@@ -275,26 +275,29 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                         ],
                       ),
                     ),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        AdminPillButton(
-                          label: strings.tr('prev_page'),
-                          onPress: _page > 1
-                              ? () => setState(() => _page -= 1)
-                              : null,
-                        ),
-                        Text('${strings.tr('page')} $_page'),
-                        AdminPillButton(
-                          label: strings.tr('next_page'),
-                          onPress: logs.length >= 40
-                              ? () => setState(() => _page += 1)
-                              : null,
-                        ),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AdminPillButton(
+                            label: strings.tr('prev_page'),
+                            onPress: _page > 1
+                                ? () => setState(() => _page -= 1)
+                                : null,
+                          ),
+                          Text('${strings.tr('page')} $_page'),
+                          AdminPillButton(
+                            label: strings.tr('next_page'),
+                            onPress: logs.length >= 40
+                                ? () => setState(() => _page += 1)
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 );
