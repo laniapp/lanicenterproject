@@ -145,7 +145,7 @@ class _AttentionTile extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: colors.mutedForeground,
-                            height: 1.25,
+                            height: 1.35,
                           ),
                     ),
                     const SizedBox(height: 6),

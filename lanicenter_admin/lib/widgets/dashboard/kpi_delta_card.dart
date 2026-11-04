@@ -33,7 +33,7 @@ class KpiDeltaCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: LaniSurfaces.card(color: LaniSurfaces.fillOf(context)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -45,6 +45,7 @@ class KpiDeltaCard extends StatelessWidget {
                   color: colors.mutedForeground,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
+                  height: 1.35,
                 ),
               ),
               const SizedBox(height: 10),
@@ -55,6 +56,7 @@ class KpiDeltaCard extends StatelessWidget {
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.6,
+                  height: 1.2,
                   color: colors.foreground,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),

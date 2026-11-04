@@ -290,6 +290,7 @@ class _MonetizationSettingsScreenState
     final settingsAsync = ref.watch(monetizationSettingsProvider);
     final promosAsync = ref.watch(activePromotionsProvider);
     final membershipsAsync = ref.watch(marketPlusMembershipsProvider);
+    final df = DateFormat.yMMMd().add_Hm();
     final nf = NumberFormat.decimalPattern();
 
     return AdminPage(
@@ -594,7 +595,10 @@ class _MonetizationSettingsScreenState
                           ].where((e) => e.isNotEmpty).join(' · '),
                           subtitle: [
                             if ('${items[i]['planId'] ?? ''}'.isNotEmpty)
-                              s.tr('promo_plan', {'id': '${items[i]['planId']}'}),
+                              monetizationPlanLabel(
+                                s,
+                                '${items[i]['planId']}',
+                              ),
                             if (items[i]['planDays'] != null)
                               s.tr('promo_days', {'n': '${items[i]['planDays']}'}),
                             if (items[i]['amountIqd'] != null)
@@ -613,15 +617,32 @@ class _MonetizationSettingsScreenState
                                 s,
                                 '${items[i]['paymentStatus']}',
                               ),
-                            if (items[i]['membershipEndsAt'] != null)
+                            if (items[i]['createdAt'] != null &&
+                                DateTime.tryParse(
+                                      '${items[i]['createdAt']}',
+                                    ) !=
+                                    null)
+                              df.format(
+                                DateTime.parse('${items[i]['createdAt']}')
+                                    .toLocal(),
+                              ),
+                            if (items[i]['membershipEndsAt'] != null &&
+                                DateTime.tryParse(
+                                      '${items[i]['membershipEndsAt']}',
+                                    ) !=
+                                    null)
                               s.tr('promo_ends', {
-                                'date': '${items[i]['membershipEndsAt']}',
+                                'date': df.format(
+                                  DateTime.parse(
+                                    '${items[i]['membershipEndsAt']}',
+                                  ).toLocal(),
+                                ),
                               }),
                           ].where((e) => e.isNotEmpty).join(' · '),
                           trailing: LaniStatusBadge(
                             label: payStatusLabel(
                               s,
-                              '${items[i]['paymentStatus'] ?? ''}',
+                              '${items[i]['paymentStatus'] ?? items[i]['membershipStatus'] ?? ''}',
                             ),
                             tone: switch (
                                 '${items[i]['paymentStatus'] ?? ''}'

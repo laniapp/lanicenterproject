@@ -435,21 +435,49 @@ class _OverviewTab extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text('${bizLabel(s, org.businessType)} · ${org.phone}'),
-              Text(
-                org.isActive
-                    ? strings.tr('status_active')
-                    : strings.tr('status_suspended'),
-              ),
-              if (org.suspendedReason != null && org.suspendedReason!.isNotEmpty)
-                Text(
-                  '${strings.tr('suspend_reason')}: ${knownStoredReason(strings, org.suspendedReason!)}',
-                ),
-              Text(
-                '${strings.tr('staff_count', {'n': '${org.users}'})} · '
-                '${strings.tr('products_count', {'n': '${org.products}'})} · '
-                '${strings.tr('orders_count', {'n': '${org.orders}'})}',
+              const SizedBox(height: 12),
+              LaniTgSection(
+                margin: EdgeInsets.zero,
+                children: [
+                  LaniTgCell(
+                    title: strings.tr('business_type'),
+                    subtitle: bizLabel(s, org.businessType),
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('phone'),
+                    subtitle: org.phone,
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('status'),
+                    subtitle: org.isActive
+                        ? strings.tr('status_active')
+                        : strings.tr('status_suspended'),
+                  ),
+                  if (org.suspendedReason != null &&
+                      org.suspendedReason!.isNotEmpty)
+                    LaniTgCell(
+                      title: strings.tr('suspend_reason'),
+                      subtitle: knownStoredReason(
+                        strings,
+                        org.suspendedReason!,
+                      ),
+                    ),
+                  LaniTgCell(
+                    title: strings.tr('tab_team'),
+                    subtitle: strings.tr('staff_count', {'n': '${org.users}'}),
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('tab_catalog'),
+                    subtitle:
+                        strings.tr('products_count', {'n': '${org.products}'}),
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('orders'),
+                    subtitle:
+                        strings.tr('orders_count', {'n': '${org.orders}'}),
+                    showDivider: false,
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               LaniSwitchTile(
@@ -494,19 +522,21 @@ class _OverviewTab extends ConsumerWidget {
                   }
                 },
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
                 strings.tr('risk'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Consumer(
                 builder: (context, ref, _) {
                   final riskAsync = ref.watch(orgRiskProvider(org.id));
                   return riskAsync.when(
-                    data: (r) => Wrap(
+                    data: (r) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Wrap(
                       spacing: 8,
-                      runSpacing: 8,
+                      runSpacing: 10,
                       children: [
                         LaniStatusBadge(
                           label: strings.tr('orders_chip', {
@@ -535,6 +565,7 @@ class _OverviewTab extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    ),
                     loading: () => const Center(
                 child: SizedBox(
                   width: 18,
@@ -542,17 +573,20 @@ class _OverviewTab extends ConsumerWidget {
                   child: FCircularProgress(),
                 ),
               ),
-                    error: (e, _) => Text('$e'),
+                    error: (e, _) => Text('$e', style: const TextStyle(height: 1.35)),
                   );
                 },
               ),
               const SizedBox(height: 16),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: AdminPillButton(
-                  label: strings.tr('staff_add_supporter_owner'),
-                  onPress: onAddOwner,
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AdminPillButton(
+                    label: strings.tr('staff_add_supporter_owner'),
+                    onPress: onAddOwner,
+                  ),
+                ],
               ),
             ],
           ),

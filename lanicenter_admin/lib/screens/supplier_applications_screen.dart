@@ -36,6 +36,121 @@ class SupplierApplicationsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _showDetail(
+    BuildContext context,
+    WidgetRef ref,
+    SupplierApplication app,
+  ) async {
+    final strings = ref.read(stringsProvider);
+    await showLaniSheet<void>(
+      context: context,
+      title: app.businessName,
+      expandBody: false,
+      mainAxisMaxRatio: 0.72,
+      builder: (ctx) {
+        final bottom = laniSheetBottomInset(ctx, breath: 8);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListView(
+                  children: [
+                    LaniTgSection(
+                      margin: EdgeInsets.zero,
+                      children: [
+                        LaniTgCell(
+                          title: strings.tr('owner_name'),
+                          subtitle: app.contactName,
+                        ),
+                        LaniTgCell(
+                          title: strings.tr('phone'),
+                          subtitle: app.phone,
+                        ),
+                        if ((app.email ?? '').isNotEmpty)
+                          LaniTgCell(
+                            title: strings.tr('owner_email'),
+                            subtitle: app.email!,
+                          ),
+                        LaniTgCell(
+                          title: strings.tr('city'),
+                          subtitle: app.city?.isNotEmpty == true
+                              ? app.city!
+                              : '—',
+                        ),
+                        LaniTgCell(
+                          title: strings.tr('sells'),
+                          subtitle: app.categories,
+                        ),
+                        if ((app.message ?? '').isNotEmpty)
+                          LaniTgCell(
+                            title: strings.tr('supplier_app_message'),
+                            subtitle: app.message!,
+                          ),
+                        if ((app.adminNote ?? '').isNotEmpty)
+                          LaniTgCell(
+                            title: strings.tr('admin_note'),
+                            subtitle: app.adminNote!,
+                          ),
+                        LaniTgCell(
+                          title: strings.tr('status'),
+                          subtitle: applicationStatusLabel(
+                            strings,
+                            app.status,
+                          ),
+                          showDivider: false,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AdminPillButton(
+                    label: strings.tr('status_reviewing'),
+                    onPress: () {
+                      Navigator.pop(ctx);
+                      _setStatus(context, ref, app, 'REVIEWING');
+                    },
+                  ),
+                  AdminPillButton(
+                    filled: true,
+                    label: strings.tr('status_approved'),
+                    onPress: () {
+                      Navigator.pop(ctx);
+                      _setStatus(context, ref, app, 'APPROVED');
+                    },
+                  ),
+                  AdminPillButton(
+                    label: strings.tr('status_rejected'),
+                    onPress: () {
+                      Navigator.pop(ctx);
+                      _setStatus(context, ref, app, 'REJECTED');
+                    },
+                  ),
+                  if (app.status == 'APPROVED')
+                    AdminPillButton(
+                      label: strings.tr('provision'),
+                      onPress: () {
+                        Navigator.pop(ctx);
+                        _provision(context, ref, app);
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _provision(
     BuildContext context,
     WidgetRef ref,
@@ -154,6 +269,14 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
+                                AdminPillButton(
+                                  label: strings.tr('supplier_app_view'),
+                                  onPress: () => _showDetail(
+                                    context,
+                                    ref,
+                                    apps[i],
+                                  ),
+                                ),
                                 AdminPillButton(
                                   label: strings.tr('status_reviewing'),
                                   onPress: () => _setStatus(

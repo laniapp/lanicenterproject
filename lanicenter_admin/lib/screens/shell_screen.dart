@@ -400,40 +400,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(
-                children: [
-                  const LaniBrandMark(
-                    size: 40,
-                    brand: LaniAppBrand.staff,
-                    color: LaniStaff.primary,
-                    radius: 10,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          strings.tr('app_name'),
-                          style: TextStyle(
-                            color: colors.foreground,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
-                        ),
-                        Text(
-                          strings.tr('ops_badge'),
-                          style: const TextStyle(
-                            color: LaniStaff.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              child: _OpsWordmark(strings: strings, showLabel: true),
             ),
             Expanded(
               child: ListView(
@@ -597,37 +564,10 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                 children: [
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, desktop ? 20 : 16, 16, 8),
-                    child: desktop
-                        ? Row(
-                            children: [
-                              const LaniBrandMark(
-                                size: 28,
-                                brand: LaniAppBrand.staff,
-                                color: LaniStaff.primary,
-                                radius: 12,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  strings.tr('app_name'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: LaniStaff.primary,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 18,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : const LaniBrandMark(
-                            size: 36,
-                            brand: LaniAppBrand.staff,
-                            color: LaniStaff.primary,
-                            radius: 12,
-                          ),
+                    child: _OpsWordmark(
+                      strings: strings,
+                      showLabel: desktop,
+                    ),
                   ),
                   Expanded(
                     child: ListView(
@@ -735,6 +675,45 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _OpsWordmark extends StatelessWidget {
+  const _OpsWordmark({required this.strings, required this.showLabel});
+
+  final AsyncValue<AppStrings> strings;
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    // Text mark (wordmark) — no boxed L circle chrome in the rail.
+    if (showLabel) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Image.asset(
+          'assets/brand/logo-wordmark.png',
+          height: 22,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, __, ___) => Text(
+            strings.tr('app_name'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: LaniStaff.primary,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+      );
+    }
+    return Image.asset(
+      'assets/brand/logo-mark.png',
+      width: 32,
+      height: 32,
+      filterQuality: FilterQuality.medium,
     );
   }
 }

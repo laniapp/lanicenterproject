@@ -32,6 +32,95 @@ final ledgerListProvider =
   return ref.watch(platformApiProvider).listLedger(pageSize: 40);
 });
 
+Future<void> _createPayoutFromFinance(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final s = ref.read(stringsProvider).valueOrNull;
+  final sellerCtrl = TextEditingController();
+  final amountCtrl = TextEditingController();
+  final noteCtrl = TextEditingController();
+  final ok = await showLaniSheet<bool>(
+    context: context,
+    title: s?.tr('create_payout') ?? 'Create payout',
+    expandBody: false,
+    mainAxisMaxRatio: 0.5,
+    builder: (ctx) {
+      final bottom = laniSheetBottomInset(ctx, breath: 8);
+      return Padding(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LaniTextField(
+              controller: sellerCtrl,
+              label: s?.tr('seller_id') ?? 'Seller ID',
+            ),
+            const SizedBox(height: 8),
+            LaniTextField(
+              controller: amountCtrl,
+              keyboardType: TextInputType.number,
+              label: s?.tr('amount_iqd') ?? 'Amount IQD',
+            ),
+            const SizedBox(height: 8),
+            LaniTextField(
+              controller: noteCtrl,
+              label: s?.tr('note') ?? 'Note',
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: AdminPillButton(
+                    label: s?.tr('cancel') ?? 'Cancel',
+                    onPress: () => Navigator.pop(ctx, false),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AdminPillButton(
+                    filled: true,
+                    label: s?.tr('save') ?? 'Save',
+                    onPress: () => Navigator.pop(ctx, true),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    },
+  );
+  if (ok != true) {
+    sellerCtrl.dispose();
+    amountCtrl.dispose();
+    noteCtrl.dispose();
+    return;
+  }
+  final sellerId = sellerCtrl.text.trim();
+  final amount = int.tryParse(amountCtrl.text.trim()) ?? 0;
+  final noteRaw = noteCtrl.text.trim();
+  sellerCtrl.dispose();
+  amountCtrl.dispose();
+  noteCtrl.dispose();
+  if (sellerId.isEmpty || amount <= 0) return;
+  try {
+    await ref.read(platformApiProvider).createPayout(
+          sellerId: sellerId,
+          amountIqd: amount,
+          note: noteRaw.isEmpty ? null : noteRaw,
+        );
+    ref.invalidate(payoutsListProvider);
+    ref.invalidate(financeSummaryProvider);
+    if (context.mounted) {
+      ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+    }
+  } catch (e) {
+    if (context.mounted) ApiErrors.showSnack(context, ref, e);
+  }
+}
+
 class FinanceScreen extends ConsumerWidget {
   const FinanceScreen({super.key});
 
@@ -107,6 +196,139 @@ class FinanceScreen extends ConsumerWidget {
                 ],
               );
             },
+          ),
+          const SizedBox(height: 24),
+          LaniPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  s.tr('finance_ops'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  s.tr('finance_ops_ledger_note'),
+                  style: TextStyle(
+                    color: Theme.of(context).hintColor,
+                    height: 1.35,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    AdminPillButton(
+                      label: s.tr('bulk_release'),
+                      onPress: () async {
+                        final items = settlementsAsync.valueOrNull ?? [];
+                        final ids = items
+                            .where((e) => e['status'] == 'RELEASABLE')
+                            .map((e) => '${e['id']}')
+                            .toList();
+                        if (ids.isEmpty) {
+                          ApiErrors.showMessage(context, s.tr('empty'));
+                          return;
+                        }
+                        try {
+                          final res = await ref
+                              .read(platformApiProvider)
+                              .bulkReleaseSettlements(ids);
+                          ref.invalidate(settlementsProvider);
+                          ref.invalidate(financeSummaryProvider);
+                          if (context.mounted) {
+                            ApiErrors.showMessage(
+                              context,
+                              s.tr('finance_released_n', {
+                                'count': '${res['released'] ?? 0}',
+                              }),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ApiErrors.showSnack(context, ref, e);
+                          }
+                        }
+                      },
+                    ),
+                    AdminPillButton(
+                      label: s.tr('create_payout'),
+                      onPress: () => _createPayoutFromFinance(context, ref),
+                    ),
+                    AdminPillButton(
+                      label: s.tr('refresh'),
+                      onPress: () async {
+                        ref.invalidate(financeSummaryProvider);
+                        ref.invalidate(settlementsProvider);
+                        ref.invalidate(payoutsListProvider);
+                        ref.invalidate(ledgerListProvider);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                AsyncBody(
+                  async: payoutsAsync,
+                  onRetry: () => ref.invalidate(payoutsListProvider),
+                  builder: (items) {
+                    final pending = items
+                        .where(
+                          (e) =>
+                              e['status'] == 'PENDING' ||
+                              e['status'] == 'PROCESSING',
+                        )
+                        .take(8)
+                        .toList();
+                    if (pending.isEmpty) {
+                      return Text(
+                        s.tr('finance_ops_no_pending_payouts'),
+                        style: TextStyle(
+                          color: Theme.of(context).hintColor,
+                          height: 1.35,
+                        ),
+                      );
+                    }
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final row in pending)
+                          AdminPillButton(
+                            filled: true,
+                            label: s.tr('finance_mark_payout_paid', {
+                              'amount': nf.format(
+                                ((row['amountIqd'] as num?)?.toDouble() ?? 0)
+                                    .round(),
+                              ),
+                            }),
+                            onPress: () async {
+                              try {
+                                await ref
+                                    .read(platformApiProvider)
+                                    .markPayoutPaid('${row['id']}');
+                                ref.invalidate(payoutsListProvider);
+                                ref.invalidate(financeSummaryProvider);
+                                if (context.mounted) {
+                                  ApiErrors.showMessage(
+                                    context,
+                                    s.tr('toast_saved'),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ApiErrors.showSnack(context, ref, e);
+                                }
+                              }
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           Row(

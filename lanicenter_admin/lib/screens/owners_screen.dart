@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/platform_operator.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
@@ -211,7 +212,10 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
         children: [
           for (final key in keys)
             LaniFilterChip(
-              label: key,
+              label: permissionLabel(
+                ref.read(stringsProvider),
+                key,
+              ),
               selected: selected.contains(key),
               onSelected: (on) {
                 setLocal(() {
@@ -380,7 +384,9 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                               list[i].email,
                               '${list[i].phone ?? '—'} · ${list[i].role == 'OWNER' ? strings.tr('role_owner') : strings.tr('role_staff')}',
                               if (list[i].permissions.isNotEmpty)
-                                list[i].permissions.join(', '),
+                                list[i].permissions
+                                    .map((p) => permissionLabel(strings, p))
+                                    .join(', '),
                             ].join(' · '),
                             trailing: LaniStatusBadge(
                               label: list[i].isActive

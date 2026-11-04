@@ -187,13 +187,9 @@ class OrderDetailScreen extends ConsumerWidget {
                     label: s.tr('mark_return'),
                     onPress: () => _action(context, ref, 'mark_return'),
                   ),
-                  LaniDestructiveButton(
-                    expand: false,
+                  AdminDestructivePill(
                     label: s.tr('force_cancel'),
-                    onPress: () {
-                      LaniMotion.lightHaptic();
-                      _action(context, ref, 'force_cancel');
-                    },
+                    onPress: () => _action(context, ref, 'force_cancel'),
                   ),
                   if (buyerId.isNotEmpty)
                     AdminPillButton(

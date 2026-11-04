@@ -293,10 +293,10 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             runSpacing: 8,
             children: [
               for (final k in kinds)
-                LaniFilterChip(
+                AdminPillButton(
+                  filled: activeDocKind == k,
                   label: strings.tr(kycDocKindL10nKey(k)),
-                  selected: activeDocKind == k,
-                  onSelected: (_) => setLocal(() => activeDocKind = k),
+                  onPress: () => setLocal(() => activeDocKind = k),
                 ),
             ],
           ),
@@ -307,16 +307,18 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
               runSpacing: 8,
               children: [
                 for (final meta in kycDocIssueCodes)
-                  LaniFilterChip(
+                  AdminPillButton(
+                    filled: selectedDoc.contains(
+                      '$activeDocKind|${meta.code}',
+                    ),
                     label: strings.tr(meta.l10nKey),
-                    selected: selectedDoc.contains('$activeDocKind|${meta.code}'),
-                    onSelected: (on) {
+                    onPress: () {
                       setLocal(() {
                         final key = '$activeDocKind|${meta.code}';
-                        if (on) {
-                          selectedDoc.add(key);
-                        } else {
+                        if (selectedDoc.contains(key)) {
                           selectedDoc.remove(key);
+                        } else {
+                          selectedDoc.add(key);
                         }
                       });
                     },
@@ -335,15 +337,15 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             runSpacing: 8,
             children: [
               for (final meta in kycProfileIssueCodes)
-                LaniFilterChip(
+                AdminPillButton(
+                  filled: selectedProfile.contains(meta.code),
                   label: strings.tr(meta.l10nKey),
-                  selected: selectedProfile.contains(meta.code),
-                  onSelected: (on) {
+                  onPress: () {
                     setLocal(() {
-                      if (on) {
-                        selectedProfile.add(meta.code);
-                      } else {
+                      if (selectedProfile.contains(meta.code)) {
                         selectedProfile.remove(meta.code);
+                      } else {
+                        selectedProfile.add(meta.code);
                       }
                     });
                   },

@@ -484,7 +484,9 @@ class AdminPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPress != null;
-    final background = filled ? LaniStaff.primary : LaniStaff.primarySoft;
+    // Rose soft must read on white — primarySoft alone is near-invisible.
+    const softFill = Color(0xFFFFE4E8);
+    final background = filled ? LaniStaff.primary : softFill;
     final foreground = filled ? Colors.white : LaniStaff.primary;
     return Semantics(
       button: true,
@@ -510,6 +512,56 @@ class AdminPillButton extends StatelessWidget {
               label,
               style: TextStyle(
                 color: foreground,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Destructive hug-width pill — same padding as [AdminPillButton].
+class AdminDestructivePill extends StatelessWidget {
+  const AdminDestructivePill({
+    super.key,
+    required this.label,
+    required this.onPress,
+  });
+
+  final String label;
+  final VoidCallback? onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPress != null;
+    const background = LaniStaff.primary;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: LaniSpringTap(
+        enabled: enabled,
+        onTap: onPress == null
+            ? null
+            : () {
+                LaniMotion.lightHaptic();
+                onPress!();
+              },
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: enabled ? background : background.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
               ),

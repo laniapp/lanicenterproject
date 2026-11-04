@@ -197,28 +197,57 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
     final price = TextEditingController();
     final url = TextEditingController();
     try {
-      final ok = await showAppFormSheetSave(
+      final ok = await showLaniSheet<bool>(
         context: context,
-        title: Text(s.tr('dropship_create')),
-        cancelLabel: s.tr('cancel'),
-        saveLabel: s.tr('save'),
-        body: (ctx, _) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LaniTextField(controller: name, label: s.tr('dropship_product_name')),
-            const SizedBox(height: 8),
-            LaniTextField(
-              controller: price,
-              label: s.tr('dropship_retail_price'),
-              keyboardType: TextInputType.number,
+        title: s.tr('dropship_create'),
+        expandBody: false,
+        mainAxisMaxRatio: 0.55,
+        builder: (ctx) {
+          final bottom = laniSheetBottomInset(ctx, breath: 8);
+          return Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LaniTextField(
+                  controller: name,
+                  label: s.tr('dropship_product_name'),
+                ),
+                const SizedBox(height: 8),
+                LaniTextField(
+                  controller: price,
+                  label: s.tr('dropship_retail_price'),
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 8),
+                LaniTextField(
+                  controller: url,
+                  label: s.tr('dropship_source_url'),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AdminPillButton(
+                        label: s.tr('cancel'),
+                        onPress: () => Navigator.pop(ctx, false),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: AdminPillButton(
+                        filled: true,
+                        label: s.tr('save'),
+                        onPress: () => Navigator.pop(ctx, true),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            LaniTextField(
-              controller: url,
-              label: s.tr('dropship_source_url'),
-            ),
-          ],
-        ),
+          );
+        },
       );
       if (ok != true || !mounted) return;
       final retail = int.tryParse(price.text.trim()) ?? 0;
@@ -251,36 +280,75 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
     final jsonCtrl = TextEditingController();
     var dryRun = true;
     try {
-      final ok = await showAppFormSheetSave(
+      final ok = await showLaniSheet<bool>(
         context: context,
-        title: Text(s.tr('dropship_repair_titles')),
-        cancelLabel: s.tr('cancel'),
-        saveLabel: s.tr('dropship_repair_titles'),
-        body: (ctx, setLocal) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              s.tr('dropship_repair_titles_hint'),
-              style: TextStyle(
-                color: Theme.of(ctx).hintColor,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 12),
-            LaniTextField(
-              controller: jsonCtrl,
-              label: s.tr('dropship_repair_titles_json'),
-              maxLines: 8,
-            ),
-            const SizedBox(height: 12),
-            LaniFilterChip(
-              label: s.tr('dropship_repair_titles_dry'),
-              selected: dryRun,
-              onSelected: (_) => setLocal(() => dryRun = !dryRun),
-            ),
-          ],
-        ),
+        title: s.tr('dropship_repair_titles'),
+        expandBody: false,
+        mainAxisMaxRatio: 0.72,
+        builder: (ctx) {
+          final bottom = laniSheetBottomInset(ctx, breath: 8);
+          return StatefulBuilder(
+            builder: (ctx, setLocal) {
+              return Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              s.tr('dropship_repair_titles_hint'),
+                              style: TextStyle(
+                                color: Theme.of(ctx).hintColor,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            LaniTextField(
+                              controller: jsonCtrl,
+                              label: s.tr('dropship_repair_titles_json'),
+                              maxLines: 8,
+                            ),
+                            const SizedBox(height: 12),
+                            LaniFilterChip(
+                              label: s.tr('dropship_repair_titles_dry'),
+                              selected: dryRun,
+                              onSelected: (_) =>
+                                  setLocal(() => dryRun = !dryRun),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AdminPillButton(
+                            label: s.tr('cancel'),
+                            onPress: () => Navigator.pop(ctx, false),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: AdminPillButton(
+                            filled: true,
+                            label: s.tr('dropship_repair_titles'),
+                            onPress: () => Navigator.pop(ctx, true),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
       );
       if (ok != true || !mounted) return;
 

@@ -25,10 +25,44 @@ String payStatusLabel(AsyncValue<AppStrings> s, String raw) {
     'PAID' => 'pay_status_paid',
     'FAILED' => 'pay_status_failed',
     'NOT_REQUIRED' => 'pay_status_not_required',
+    'CANCELLED' || 'CANCELED' => 'pay_status_cancelled',
+    'EXPIRED' => 'pay_status_expired',
     _ => '',
   };
   if (key.isEmpty) return raw;
   return s.softMin(key, raw);
+}
+
+String monetizationPlanLabel(AsyncValue<AppStrings> s, String raw) {
+  final slug = raw.trim().toLowerCase();
+  final key = switch (slug) {
+    'plus_30' || 'pro_30' => 'plan_plus_30',
+    'plus_90' => 'plan_plus_90',
+    'plus_365' => 'plan_plus_365',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  return _mapped(s, key, raw);
+}
+
+String permissionLabel(AsyncValue<AppStrings> s, String raw) {
+  final key = switch (raw) {
+    'money.read' => 'perm_money_read',
+    'money.write' => 'perm_money_write',
+    'orders.read' => 'perm_orders_read',
+    'orders.write' => 'perm_orders_write',
+    'catalog.read' => 'perm_catalog_read',
+    'catalog.write' => 'perm_catalog_write',
+    'kyc.review' => 'perm_kyc_review',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  return _mapped(s, key, raw);
+}
+
+String buyerFieldLabel(AsyncValue<AppStrings> s, String key) {
+  final trKey = 'buyer_field_$key';
+  return _mapped(s, trKey, key);
 }
 
 String applicationStatusLabel(AsyncValue<AppStrings> s, String raw) {
