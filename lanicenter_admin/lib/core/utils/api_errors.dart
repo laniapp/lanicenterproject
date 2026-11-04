@@ -62,8 +62,11 @@ class ApiErrors {
             blob.contains('network is unreachable') ||
             blob.contains('connection refused') ||
             blob.contains('connection reset') ||
+            blob.contains('connection failed') ||
+            blob.contains('operation not permitted') ||
             blob.contains('software caused connection abort') ||
             blob.contains('broken pipe') ||
+            blob.contains('handshake') ||
             blob.contains('timed out') ||
             blob.contains('os error');
       default:
