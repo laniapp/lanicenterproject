@@ -5,8 +5,7 @@ import type { Request, Response } from 'express';
 import multer from 'multer';
 import { ENV } from '../config/env.js';
 
-const WEBSITE_TOKEN =
-  String(process.env.SUPPORT_CHAT_WEBSITE_TOKEN || 'RAHKqfd1jN5naNgyQ7BjtXU3').trim();
+const WEBSITE_TOKEN = String(process.env.SUPPORT_CHAT_WEBSITE_TOKEN || '').trim();
 
 export const supportChatUpload = multer({
   storage: multer.memoryStorage(),
@@ -53,6 +52,9 @@ async function cw(
     form?: FormData;
   } = {}
 ) {
+  if (!WEBSITE_TOKEN) {
+    return { status: 503, json: { error: 'support_unavailable' } };
+  }
   const q = new URLSearchParams({
     website_token: WEBSITE_TOKEN,
     ...(opts.query || {})

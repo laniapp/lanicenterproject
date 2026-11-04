@@ -9,7 +9,7 @@ services:
       - postgres
       - redis
     ports:
-      - '0.0.0.0:3020:3000'
+      - '127.0.0.1:3020:3000'
     env_file: .env
     environment:
       NODE_ENV: production

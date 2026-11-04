@@ -225,7 +225,9 @@ export function createOtpCode(): string {
 const OTP_TTL_MS = Math.max(60_000, Number(process.env.OTP_TTL_MS) || 10 * 60 * 1000);
 
 function otpPepper(): string {
-  return String(process.env.OTP_HASH_PEPPER || process.env.JWT_SECRET || 'lanicenter-otp').trim();
+  const value = String(process.env.OTP_HASH_PEPPER || process.env.JWT_SECRET || '').trim();
+  if (!value) throw new Error('OTP_HASH_PEPPER or JWT_SECRET is required');
+  return value;
 }
 
 export function hashOtpCode(phoneRaw: string, code: string): string {

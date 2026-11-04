@@ -31,7 +31,7 @@ on:
       ref:
         description: Git ref to deploy (branch or tag)
         required: false
-        default: cursor/rename-sana-to-lani-f9e2
+        default: main
       skip_restart:
         description: Build only; skip systemctl restart
         required: false
@@ -71,7 +71,7 @@ jobs:
           workflow would run over SSH):
 
             cd /path/to/lanicenterproject   # or parent of current-server
-            git fetch origin && git checkout cursor/rename-sana-to-lani-f9e2
+            git fetch origin && git checkout main
             cd server && npm ci && npm run build
             sudo systemctl restart lanicenter-api.service
 
