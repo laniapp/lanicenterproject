@@ -33,7 +33,9 @@ class AdminDeskTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = LaniOcean.line.withValues(alpha: 0.9);
-    return DecoratedBox(
+    return Align(
+      alignment: AlignmentDirectional.topCenter,
+      child: DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
@@ -42,6 +44,7 @@ class AdminDeskTable extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             ColoredBox(
               color: LaniColors.canvas,
@@ -73,6 +76,7 @@ class AdminDeskTable extends StatelessWidget {
             ],
           ],
         ),
+      ),
       ),
     );
   }

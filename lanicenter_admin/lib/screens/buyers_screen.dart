@@ -55,24 +55,12 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
       onRefresh: () async => ref.invalidate(buyersProvider(_query)),
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: LaniTextField(
-                  controller: _q,
-                  label: s.tr('search'),
-                  prefix: const Icon(FLucideIcons.search),
-                ),
-              ),
-              const SizedBox(width: 8),
-              AdminActionSlot(
-                child: LaniOutlineButton(
-                  expand: false,
-                  label: s.tr('search'),
-                  onPress: () => setState(() => _query = _q.text.trim()),
-                ),
-              ),
-            ],
+          LaniSearchField(
+            controller: _q,
+            hint: s.tr('search'),
+            onChanged: (_) {},
+            onSubmitted: (value) =>
+                setState(() => _query = value.trim()),
           ),
           const SizedBox(height: 12),
           Expanded(

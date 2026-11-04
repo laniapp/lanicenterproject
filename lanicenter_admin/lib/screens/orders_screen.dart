@@ -89,11 +89,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 220,
-                child: LaniTextField(
+                width: 280,
+                child: LaniSearchField(
                   controller: _q,
-                  label: s.tr('search'),
-                  prefix: const Icon(FLucideIcons.search, size: 20),
+                  hint: s.tr('search'),
+                  onChanged: (_) {},
+                  onSubmitted: (_) => setState(() {}),
                 ),
               ),
               LaniTapScale(
@@ -159,11 +160,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     _ => s.tr('queues'),
                   },
                 ),
-              ),
-              LaniOutlineButton(
-                expand: false,
-                label: s.tr('search'),
-                onPress: () => setState(() {}),
               ),
             ],
           ),

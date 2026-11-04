@@ -107,34 +107,14 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
       ],
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: LaniTextField(
-                  controller: _action,
-                  label: strings.tr('action_filter'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              AdminActionSlot(
-                child: LaniOutlineButton(
-                  expand: false,
-                  label: strings.tr('search'),
-                  onPress: () => setState(() {
-                    _appliedAction = _action.text.trim();
-                    _page = 1;
-                  }),
-                ),
-              ),
-              const SizedBox(width: 8),
-              AdminActionSlot(
-                child: LaniOutlineButton(
-                  expand: false,
-                  label: strings.tr('export'),
-                  onPress: _exporting ? null : _export,
-                ),
-              ),
-            ],
+          LaniSearchField(
+            controller: _action,
+            hint: strings.tr('action_filter'),
+            onChanged: (_) {},
+            onSubmitted: (value) => setState(() {
+              _appliedAction = value.trim();
+              _page = 1;
+            }),
           ),
           const SizedBox(height: 12),
           Expanded(

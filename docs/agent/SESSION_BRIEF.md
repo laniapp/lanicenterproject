@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- Lani OPS desktop sidebar is back, in the buyer chrome and staff rose. Branch `area/admin`.
+- Lani OPS keeps the sidebar. Dashboard cards and search bars match the buyer chrome in staff rose. Branch `area/admin`.
 - Admin app matches the supplier shell (white rail, glass phone dock, light theme) and keeps the rose brand. Every active operator sees and can run every desk: hide products, send a WhatsApp code, edit operators, and open finance, security, and settings.
 - Buyer 1.0.139 (1789711403) is on Play closed testing and sent for review. Live support retries the session before it shows the unavailable screen. Testers stay on 1.0.138 until Play publishes 1.0.139.
 - Login codes stay on OTPIQ WhatsApp, then SMS.

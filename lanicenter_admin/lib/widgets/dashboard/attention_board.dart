@@ -55,13 +55,11 @@ class AttentionBoard extends StatelessWidget {
         LayoutBuilder(
           builder: (context, c) {
             final w = c.maxWidth;
-            final cols = w >= 1100
+            final cols = w >= 760
                 ? 4
-                : w >= 800
-                    ? 3
-                    : w >= 520
-                        ? 2
-                        : 1;
+                : w >= 480
+                    ? 2
+                    : 1;
             const gap = 10.0;
             final tileW =
                 ((w - gap * (cols - 1)) / cols).floorToDouble().clamp(0.0, w);
@@ -115,19 +113,10 @@ class _AttentionTile extends StatelessWidget {
         onTap: data.onTap,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(radius),
-          child: IntrinsicHeight(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ColoredBox(
-                  color: hot ? LaniStaff.primary : colors.border,
-                  child: const SizedBox(width: 3),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                    child: Row(
-                      children: [
                         DecoratedBox(
                           decoration: BoxDecoration(
                             color: hot
@@ -184,10 +173,6 @@ class _AttentionTile extends StatelessWidget {
                           color: colors.mutedForeground,
                           size: 18,
                         ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
