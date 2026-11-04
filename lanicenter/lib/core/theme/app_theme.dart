@@ -9,11 +9,11 @@ export 'package:lani_design/lani_design.dart';
 /// Buyer color aliases → Ocean / Forui.
 ///
 /// Surface rule (keep this everywhere):
-/// - Page / main background → grey ([canvasOf] / [LaniOcean.canvas])
+/// - Page / main background → light grey ([canvasOf] / [LaniOcean.canvas])
 /// - Cards / sheets / panels → white ([surfaceOf] / surfaceContainerLowest)
-/// - Text fields, search bars, light chrome → [fieldFill] /
-///   surfaceContainerHighest (recessed grey)
-/// - Primary CTAs stay Ocean blue; do not paint page chrome white.
+/// - Text fields, search, secondary chrome → white ([fieldFill]) — always
+///   lighter than the page grey so chrome stays readable on a light canvas
+/// - Primary CTAs stay Ocean blue
 class LaniColors {
   LaniColors._();
 

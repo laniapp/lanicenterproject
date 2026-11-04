@@ -20,9 +20,10 @@ abstract final class LaniOcean {
   static const Color canvas = Color(0xFFF2F2F7); // systemGroupedBackground
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surface2 = Color(0xFFF2F2F7);
-  /// Opaque recessed field fill — readable on white cards (never wash out).
-  static const Color fieldFill = Color(0xFFE5E7EB);
-  static const Color fieldFillDisabled = Color(0xB3E5E7EB);
+  /// Fields / search / light chrome — always lighter than [canvas] (white),
+  /// so components stay visible even when the page grey is already light.
+  static const Color fieldFill = Color(0xFFFFFFFF);
+  static const Color fieldFillDisabled = Color(0xB3FFFFFF);
   /// Skeleton shimmer base — visible on [canvas], softer than [fieldFill].
   static const Color shimmer = Color(0xFFD8D8DE);
 

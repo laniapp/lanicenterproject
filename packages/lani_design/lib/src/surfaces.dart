@@ -127,7 +127,7 @@ abstract final class LaniSurfaces {
   }
 
   /// Compact chip / qty stepper — capsule, borderless.
-  /// Unselected = surfaceContainerHighest; selected = secondaryContainer (M3).
+  /// Unselected = white (lighter than canvas); selected = brand soft.
   static BoxDecoration chip({
     bool selected = false,
     Color? selectedColor,
@@ -139,6 +139,9 @@ abstract final class LaniSurfaces {
               LaniBrandTokens.primary.withValues(alpha: 0.14))
           : (unselectedColor ?? LaniOcean.fieldFill),
       borderRadius: BorderRadius.circular(999),
+      border: selected
+          ? null
+          : Border.all(color: LaniOcean.slateLine),
       boxShadow: elevationSoft,
     );
   }
