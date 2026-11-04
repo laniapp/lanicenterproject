@@ -139,9 +139,6 @@ abstract final class LaniSurfaces {
               LaniBrandTokens.primary.withValues(alpha: 0.14))
           : (unselectedColor ?? LaniOcean.fieldFill),
       borderRadius: BorderRadius.circular(999),
-      border: selected
-          ? null
-          : Border.all(color: LaniOcean.slateLine),
       boxShadow: elevationSoft,
     );
   }
