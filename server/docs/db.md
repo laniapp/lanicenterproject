@@ -92,7 +92,7 @@ flowchart TB
 | `PlatformAuditLog` | `platform_audit_logs` | `actorId` → PlatformOperator | Ops audit |
 | `SupportDeskInvite` | `support_desk_invites` | `createdByOperatorId` → PlatformOperator | Expiring `/go/:token` desk unlock links (store token SHA-256 only) |
 | `AppInstallInvite` | `app_install_invites` | `createdByOperatorId` → PlatformOperator | Installer download invites |
-| `OpsServiceEvent` | `ops_service_events` | none (platform) | Append-only OTP/AI/client ops telemetry (masked phone; never OTP plaintext) |
+| `OpsServiceEvent` | `ops_service_events` | none (platform) | Append-only OTP/AI/client/payment/KYC ops telemetry (masked phone; never OTP plaintext). Kinds include `otp.*`, `ai.unavailable`, `client.*`, `payment.webhook_fail`, `kyc.upload_fail`. |
 | `OpsTicket` | `ops_tickets` | none (platform) | OPS inbox bugs/AI escalations (English title/summary) |
 
 **Enums:** `PlatformRole` = `OWNER` \| `STAFF`; `OpsTicketSource` = `BUYER` \| `SUPPLIER` \| `SYSTEM` \| `OPERATOR`; `OpsTicketStatus` = `OPEN` \| `TRIAGED` \| `RESOLVED` \| `CLOSED`

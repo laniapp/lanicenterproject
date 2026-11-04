@@ -16,6 +16,7 @@ import {
   type KycFixIssue
 } from './kycFixIssues.js';
 import fs from 'fs';
+import { recordKycUploadFail } from '../services/opsEventService.js';
 
 export const CURRENT_TERMS_VERSION = 'v1.0-2026';
 
@@ -378,6 +379,14 @@ export class KycController {
       });
     } catch (err: any) {
       const status = err.status || 500;
+      if (status >= 500) {
+        await recordKycUploadFail({
+          sellerId: staffSellerId(req),
+          staffId: staffId(req),
+          errorKey: err.errorKey || 'err_kyc_upload',
+          message: err.message || 'Upload failed'
+        });
+      }
       res.status(status).json({ error: err.message || 'Upload failed', errorKey: err.errorKey });
     }
   }

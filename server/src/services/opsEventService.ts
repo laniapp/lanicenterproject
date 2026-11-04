@@ -53,3 +53,36 @@ export async function recordOpsServiceEvent(input: OpsEventInput): Promise<void>
     console.warn('[ops-event] write failed', err instanceof Error ? err.message : err);
   }
 }
+
+export async function recordPaymentWebhookFail(
+  provider: string,
+  err: unknown
+): Promise<void> {
+  await recordOpsServiceEvent({
+    kind: 'payment.webhook_fail',
+    app: 'system',
+    success: false,
+    errorKey: 'err_payment_webhook',
+    channel: provider,
+    meta: {
+      message: err instanceof Error ? err.message : String(err || 'unknown')
+    }
+  });
+}
+
+export async function recordKycUploadFail(opts: {
+  sellerId?: string | null;
+  staffId?: string | null;
+  errorKey?: string | null;
+  message?: string | null;
+}): Promise<void> {
+  await recordOpsServiceEvent({
+    kind: 'kyc.upload_fail',
+    app: 'supplier',
+    sellerId: opts.sellerId,
+    staffId: opts.staffId,
+    success: false,
+    errorKey: opts.errorKey || 'err_kyc_upload',
+    meta: opts.message ? { message: opts.message.slice(0, 400) } : null
+  });
+}
