@@ -88,13 +88,9 @@ class MoneySnapshot extends StatelessWidget {
                       ),
                 ),
               ),
-              AdminActionSlot(
-                child: LaniOutlineButton(
-                  expand: false,
-                  size: FButtonSizeVariant.sm,
-                  label: openFinanceLabel,
-                  onPress: onOpenFinance,
-                ),
+              AdminPillButton(
+                label: openFinanceLabel,
+                onPress: onOpenFinance,
               ),
             ],
           ),

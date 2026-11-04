@@ -468,14 +468,12 @@ class _DropshipScreenState extends ConsumerState<DropshipScreen>
                     label: s.tr('dropship_source_url'),
                   ),
                 ),
-                LaniOutlineButton(
-                  expand: false,
+                AdminPillButton(
                   label: _addingUrl ? '…' : s.tr('dropship_preview'),
                   onPress:
                       _addingUrl ? null : () => _previewThenCreate(ai: false),
                 ),
-                LaniOutlineButton(
-                  expand: false,
+                AdminPillButton(
                   label: _addingUrl ? '…' : s.tr('dropship_preview_ai'),
                   onPress:
                       _addingUrl ? null : () => _previewThenCreate(ai: true),

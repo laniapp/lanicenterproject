@@ -84,58 +84,36 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
     return AdminPage(
       title: strings.tr('search'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LaniFadeRise(
-            child: Row(
-              children: [
-                Expanded(
-                  child: LaniSearchField(
-                    controller: _q,
-                    hint: strings.tr('search_hint'),
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) {
-                      if (!_busy) _run();
-                    },
-                  ),
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _q,
+          hint: strings.tr('search_hint'),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) {
+            if (!_busy) _run();
+          },
+        ),
+        actions: [
+          AdminPillButton(
+            label: strings.tr('search'),
+            filled: true,
+            onPress: _busy ? null : _run,
+          ),
+        ],
+        filters: q.isEmpty
+            ? const []
+            : [
+                AdminPillButton(
+                  label: strings.tr('search_orders_quick'),
+                  onPress: _goOrders,
                 ),
-                const SizedBox(width: 12),
-                AdminActionSlot(
-                  child: LaniPrimaryButton(
-                    label: strings.tr('search'),
-                    expand: false,
-                    onPress: _busy ? null : _run,
-                  ),
+                AdminPillButton(
+                  label: strings.tr('search_buyers_quick'),
+                  onPress: _goBuyers,
                 ),
               ],
-            ),
-          ),
-          if (q.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            LaniFadeRise(
-              delay: const Duration(milliseconds: 40),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  LaniOutlineButton(
-                    expand: false,
-                    label: strings.tr('search_orders_quick'),
-                    onPress: _goOrders,
-                  ),
-                  LaniOutlineButton(
-                    expand: false,
-                    label: strings.tr('search_buyers_quick'),
-                    onPress: _goBuyers,
-                  ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Expanded(
-            child: _busy
+      ),
+      child: _busy
                 ? const Center(child: FCircularProgress())
                 : _results == null
                     ? Center(
@@ -192,9 +170,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               ],
                             ),
                           ),
-          ),
-        ],
-      ),
     );
   }
 }

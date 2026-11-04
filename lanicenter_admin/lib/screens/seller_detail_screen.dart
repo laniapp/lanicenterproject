@@ -429,12 +429,9 @@ class _OverviewTab extends ConsumerWidget {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
-                  AdminActionSlot(
-                    child: LaniOutlineButton(
-                      expand: false,
-                      onPress: onEdit,
-                      label: strings.tr('edit_supporter'),
-                    ),
+                  AdminPillButton(
+                    label: strings.tr('edit_supporter'),
+                    onPress: onEdit,
                   ),
                 ],
               ),
@@ -552,10 +549,9 @@ class _OverviewTab extends ConsumerWidget {
               const SizedBox(height: 16),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: LaniOutlineButton(
-                  expand: false,
-                  onPress: onAddOwner,
+                child: AdminPillButton(
                   label: strings.tr('staff_add_supporter_owner'),
+                  onPress: onAddOwner,
                 ),
               ),
             ],
@@ -818,10 +814,9 @@ class _TeamTab extends ConsumerWidget {
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: LaniOutlineButton(
-            expand: false,
-            onPress: onAddOwner,
+          child: AdminPillButton(
             label: strings.tr('staff_add_supporter_owner'),
+            onPress: onAddOwner,
           ),
         ),
         const SizedBox(height: 12),
@@ -876,12 +871,9 @@ class _MoneyTab extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            AdminActionSlot(
-              child: LaniOutlineButton(
-                expand: false,
-                onPress: onEditSettlement,
-                label: strings.tr('edit_supporter'),
-              ),
+            AdminPillButton(
+              label: strings.tr('edit_supporter'),
+              onPress: onEditSettlement,
             ),
           ],
         ),

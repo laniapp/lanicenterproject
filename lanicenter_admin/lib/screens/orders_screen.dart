@@ -80,95 +80,84 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     return AdminPage(
       title: s.tr('orders'),
       onRefresh: () async => ref.invalidate(ordersProvider(_f)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 280,
-                child: LaniSearchField(
-                  controller: _q,
-                  hint: s.tr('search'),
-                  onChanged: (_) {},
-                  onSubmitted: (_) => setState(() {}),
-                ),
-              ),
-              LaniTapScale(
-                onTap: () async {
-                  final next = await showLaniOptionSheet<String>(
-                    context: context,
-                    title: s.tr('status'),
-                    selected: _status ?? '__all__',
-                    options: [
-                      (value: '__all__', label: s.tr('all')),
-                      for (final st in const [
-                        'PENDING',
-                        'AWAITING_PAYMENT',
-                        'PROCESSING',
-                        'DISPATCHED',
-                        'DELIVERED',
-                        'RETURNED',
-                        'FAILED',
-                      ])
-                        (
-                          value: st,
-                          label: orderStatusLabel(s, st),
-                        ),
-                    ],
-                  );
-                  if (next == null) return;
-                  setState(() => _status = next == '__all__' ? null : next);
-                },
-                child: LaniMenuChip(
-                  leading: const Icon(FLucideIcons.listFilter, size: 16),
-                  label: _status == null
-                      ? s.tr('status')
-                      : orderStatusLabel(s, _status!),
-                ),
-              ),
-              LaniTapScale(
-                onTap: () async {
-                  final next = await showLaniOptionSheet<String>(
-                    context: context,
-                    title: s.tr('queues'),
-                    selected: _filter ?? '__all__',
-                    options: [
-                      (value: '__all__', label: s.tr('all')),
-                      (
-                        value: 'stuck_payment',
-                        label: s.tr('stuck_payment'),
-                      ),
-                      (value: 'undelivered', label: s.tr('undelivered')),
-                      (value: 'cod_risk', label: s.tr('cod_risk')),
-                      (value: 'returns', label: s.tr('returns')),
-                    ],
-                  );
-                  if (next == null) return;
-                  setState(() => _filter = next == '__all__' ? null : next);
-                },
-                child: LaniMenuChip(
-                  leading: const Icon(FLucideIcons.inbox, size: 16),
-                  label: switch (_filter) {
-                    'stuck_payment' => s.tr('stuck_payment'),
-                    'undelivered' => s.tr('undelivered'),
-                    'cod_risk' => s.tr('cod_risk'),
-                    'returns' => s.tr('returns'),
-                    _ => s.tr('queues'),
-                  },
-                ),
-              ),
-            ],
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _q,
+          hint: s.tr('search'),
+          onChanged: (_) {},
+          onSubmitted: (_) => setState(() {}),
+        ),
+        filters: [
+          LaniTapScale(
+            onTap: () async {
+              final next = await showLaniOptionSheet<String>(
+                context: context,
+                title: s.tr('status'),
+                selected: _status ?? '__all__',
+                options: [
+                  (value: '__all__', label: s.tr('all')),
+                  for (final st in const [
+                    'PENDING',
+                    'AWAITING_PAYMENT',
+                    'PROCESSING',
+                    'DISPATCHED',
+                    'DELIVERED',
+                    'RETURNED',
+                    'FAILED',
+                  ])
+                    (
+                      value: st,
+                      label: orderStatusLabel(s, st),
+                    ),
+                ],
+              );
+              if (next == null) return;
+              setState(() => _status = next == '__all__' ? null : next);
+            },
+            child: LaniMenuChip(
+              leading: const Icon(FLucideIcons.listFilter, size: 16),
+              label: _status == null
+                  ? s.tr('status')
+                  : orderStatusLabel(s, _status!),
+            ),
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: AsyncBody(
-              async: async,
-              onRetry: () => ref.invalidate(ordersProvider(_f)),
-              builder: (items) {
+          LaniTapScale(
+            onTap: () async {
+              final next = await showLaniOptionSheet<String>(
+                context: context,
+                title: s.tr('queues'),
+                selected: _filter ?? '__all__',
+                options: [
+                  (value: '__all__', label: s.tr('all')),
+                  (
+                    value: 'stuck_payment',
+                    label: s.tr('stuck_payment'),
+                  ),
+                  (value: 'undelivered', label: s.tr('undelivered')),
+                  (value: 'cod_risk', label: s.tr('cod_risk')),
+                  (value: 'returns', label: s.tr('returns')),
+                ],
+              );
+              if (next == null) return;
+              setState(() => _filter = next == '__all__' ? null : next);
+            },
+            child: LaniMenuChip(
+              leading: const Icon(FLucideIcons.inbox, size: 16),
+              label: switch (_filter) {
+                'stuck_payment' => s.tr('stuck_payment'),
+                'undelivered' => s.tr('undelivered'),
+                'cod_risk' => s.tr('cod_risk'),
+                'returns' => s.tr('returns'),
+                _ => s.tr('queues'),
+              },
+            ),
+          ),
+        ],
+      ),
+      child: AsyncBody(
+        async: async,
+        onRetry: () => ref.invalidate(ordersProvider(_f)),
+        builder: (items) {
                 if (items.isEmpty) {
                   return LaniEmptyBody(
                     message: s.tr('empty'),
@@ -289,10 +278,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     ),
                   ],
                 );
-              },
-            ),
-          ),
-        ],
+        },
       ),
     );
   }

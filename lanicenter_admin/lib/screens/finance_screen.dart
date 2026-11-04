@@ -117,10 +117,8 @@ class FinanceScreen extends ConsumerWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              AdminActionSlot(
-                child: LaniOutlineButton(
-                  expand: false,
-                  label: s.tr('bulk_release'),
+              AdminPillButton(
+                label: s.tr('bulk_release'),
                 onPress: () async {
                   final items = settlementsAsync.valueOrNull ?? [];
                   final ids = items
@@ -154,7 +152,6 @@ class FinanceScreen extends ConsumerWidget {
                     }
                   }
                 },
-                ),
               ),
             ],
           ),

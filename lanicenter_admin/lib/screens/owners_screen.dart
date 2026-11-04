@@ -341,8 +341,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                 strings.tr('login_otp_hint'),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                              LaniOutlineButton(
-                                expand: false,
+                              AdminPillButton(
                                 label: strings.tr('continue_btn'),
                                 onPress: _creating ? null : _sendPhoneOtp,
                               ),
@@ -412,7 +411,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.stretch,
                                           children: [
-                                            LaniOutlineButton(
+                                            AdminPillButton(
                                               label: strings.tr(
                                                 'edit_permissions',
                                               ),
@@ -422,7 +421,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                               },
                                             ),
                                             const SizedBox(height: 8),
-                                            LaniOutlineButton(
+                                            AdminPillButton(
                                               label: person.isActive
                                                   ? strings.tr('deactivate')
                                                   : strings.tr('activate'),
@@ -432,7 +431,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                               },
                                             ),
                                             const SizedBox(height: 8),
-                                            LaniOutlineButton(
+                                            AdminPillButton(
                                               label: strings.tr(
                                                 'reset_password',
                                               ),

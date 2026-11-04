@@ -294,6 +294,93 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
           onPress: _creating ? null : _openCreateSheet,
         ),
       ],
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _search,
+          hint: strings.tr('search_hint'),
+          onChanged: _applySearch,
+        ),
+        filters: [
+          LaniFilterChip(
+            label: strings.tr('filter_all'),
+            selected:
+                _filterType == null && _filterActive == null && !_verifiedOnly,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() {
+                _filterType = null;
+                _filterActive = null;
+                _verifiedOnly = false;
+                _query = OrgListQuery(q: _search.text.trim());
+              });
+            },
+          ),
+          LaniFilterChip(
+            label: bizLabel(s, 'JWMLA_SELLER'),
+            selected: _filterType == 'JWMLA_SELLER',
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(type: v ? 'JWMLA_SELLER' : '');
+            },
+          ),
+          LaniFilterChip(
+            label: bizLabel(s, 'MWFRED_SELLER'),
+            selected: _filterType == 'MWFRED_SELLER',
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(type: v ? 'MWFRED_SELLER' : '');
+            },
+          ),
+          LaniFilterChip(
+            label: bizLabel(s, 'DIVIDER'),
+            selected: _filterType == 'DIVIDER',
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(type: v ? 'DIVIDER' : '');
+            },
+          ),
+          LaniFilterChip(
+            label: strings.tr('status_active'),
+            selected: _filterActive == true,
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              setState(() {
+                _filterActive = v ? true : null;
+                _query = OrgListQuery(
+                  q: _search.text.trim(),
+                  businessType: _filterType,
+                  isActive: _filterActive,
+                  verifiedOnly: _verifiedOnly,
+                );
+              });
+            },
+          ),
+          LaniFilterChip(
+            label: strings.tr('status_suspended'),
+            selected: _filterActive == false,
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              setState(() {
+                _filterActive = v ? false : null;
+                _query = OrgListQuery(
+                  q: _search.text.trim(),
+                  businessType: _filterType,
+                  isActive: _filterActive,
+                  verifiedOnly: _verifiedOnly,
+                );
+              });
+            },
+          ),
+          LaniFilterChip(
+            label: strings.tr('filter_verified'),
+            selected: _verifiedOnly,
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(verified: v);
+            },
+          ),
+        ],
+      ),
       child: AsyncBody(
         async: async,
         onRetry: () => ref.invalidate(organizationsProvider(_query)),
@@ -315,98 +402,6 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              LaniSearchField(
-                controller: _search,
-                hint: strings.tr('search_hint'),
-                onChanged: _applySearch,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  LaniFilterChip(
-                    label: strings.tr('filter_all'),
-                    selected: _filterType == null &&
-                        _filterActive == null &&
-                        !_verifiedOnly,
-                    onSelected: (_) {
-                      LaniMotion.lightHaptic();
-                      setState(() {
-                        _filterType = null;
-                        _filterActive = null;
-                        _verifiedOnly = false;
-                        _query = OrgListQuery(q: _search.text.trim());
-                      });
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: bizLabel(s, 'JWMLA_SELLER'),
-                    selected: _filterType == 'JWMLA_SELLER',
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(type: v ? 'JWMLA_SELLER' : '');
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: bizLabel(s, 'MWFRED_SELLER'),
-                    selected: _filterType == 'MWFRED_SELLER',
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(type: v ? 'MWFRED_SELLER' : '');
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: bizLabel(s, 'DIVIDER'),
-                    selected: _filterType == 'DIVIDER',
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(type: v ? 'DIVIDER' : '');
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: strings.tr('status_active'),
-                    selected: _filterActive == true,
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      setState(() {
-                        _filterActive = v ? true : null;
-                        _query = OrgListQuery(
-                          q: _search.text.trim(),
-                          businessType: _filterType,
-                          isActive: _filterActive,
-                          verifiedOnly: _verifiedOnly,
-                        );
-                      });
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: strings.tr('status_suspended'),
-                    selected: _filterActive == false,
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      setState(() {
-                        _filterActive = v ? false : null;
-                        _query = OrgListQuery(
-                          q: _search.text.trim(),
-                          businessType: _filterType,
-                          isActive: _filterActive,
-                          verifiedOnly: _verifiedOnly,
-                        );
-                      });
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: strings.tr('filter_verified'),
-                    selected: _verifiedOnly,
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(verified: v);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(32),

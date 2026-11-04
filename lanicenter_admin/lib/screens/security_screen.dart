@@ -212,8 +212,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                           ),
                                         ),
                               ),
-                              LaniOutlineButton(
-                                expand: false,
+                              AdminPillButton(
                                 label: strings.tr('sec_scan_self'),
                                 onPress: _busy
                                     ? null
@@ -251,8 +250,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                               const SizedBox(height: 12),
                               Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: LaniOutlineButton(
-                                  expand: false,
+                                child: AdminPillButton(
                                   label: strings.tr('sec_schedule_save'),
                                   onPress: _busy ? null : _saveSchedule,
                                 ),
@@ -315,8 +313,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('sec_pdf'),
                                   onPress: _busy
                                       ? null
@@ -337,8 +334,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                           }
                                         },
                                 ),
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('sec_diff'),
                                   onPress: _busy
                                       ? null
@@ -373,8 +369,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                           }
                                         },
                                 ),
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('sec_delete'),
                                   onPress: _busy
                                       ? null

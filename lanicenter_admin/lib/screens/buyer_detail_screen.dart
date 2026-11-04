@@ -108,8 +108,7 @@ class BuyerDetailScreen extends ConsumerWidget {
                           _setActive(context, ref, false);
                         },
                       )
-                    : LaniOutlineButton(
-                        expand: false,
+                    : AdminPillButton(
                         label: s.tr('unban_buyer'),
                         onPress: () {
                           LaniMotion.lightHaptic();

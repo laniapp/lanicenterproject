@@ -623,16 +623,23 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_print_dossier'),
-                          onPress:
-                              _busy ? null : () => _printDossier(share: false),
-                        ),
-                        const SizedBox(height: 8),
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_share_dossier'),
-                          onPress:
-                              _busy ? null : () => _printDossier(share: true),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            AdminPillButton(
+                              label: strings.tr('kyc_print_dossier'),
+                              onPress: _busy
+                                  ? null
+                                  : () => _printDossier(share: false),
+                            ),
+                            AdminPillButton(
+                              label: strings.tr('kyc_share_dossier'),
+                              onPress: _busy
+                                  ? null
+                                  : () => _printDossier(share: true),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 12),
                         LaniPrimaryButton(
@@ -640,14 +647,19 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                           onPress: _busy ? null : _approve,
                         ),
                         const SizedBox(height: 8),
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_send_back'),
-                          onPress: _busy ? null : _reject,
-                        ),
-                        const SizedBox(height: 8),
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_suspend'),
-                          onPress: _busy ? null : _suspend,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            AdminPillButton(
+                              label: strings.tr('kyc_send_back'),
+                              onPress: _busy ? null : _reject,
+                            ),
+                            AdminPillButton(
+                              label: strings.tr('kyc_suspend'),
+                              onPress: _busy ? null : _suspend,
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 24),
                       ],

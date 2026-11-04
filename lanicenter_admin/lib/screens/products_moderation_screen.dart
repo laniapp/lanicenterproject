@@ -57,51 +57,44 @@ class _ProductsModerationScreenState
       title: s.tr('moderation'),
       onRefresh: () async =>
           ref.invalidate(productsModerationProvider(_query)),
-      child: Column(
-        children: [
-          LaniSearchField(
-            controller: _q,
-            hint: s.tr('search'),
-            onChanged: (_) {},
-            onSubmitted: (value) =>
-                setState(() => _query = value.trim()),
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _q,
+          hint: s.tr('search'),
+          onChanged: (_) {},
+          onSubmitted: (value) => setState(() => _query = value.trim()),
+        ),
+        filters: [
+          LaniFilterChip(
+            label: s.tr('filter_available'),
+            selected: _filter == _ModerationFilter.available,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() => _filter = _ModerationFilter.available);
+            },
           ),
-          const SizedBox(height: 12),
-          LaniChoiceGroup(
-            children: [
-              LaniFilterChip(
-                label: s.tr('filter_available'),
-                selected: _filter == _ModerationFilter.available,
-                onSelected: (_) {
-                  LaniMotion.lightHaptic();
-                  setState(() => _filter = _ModerationFilter.available);
-                },
-              ),
-              LaniFilterChip(
-                label: s.tr('hidden'),
-                selected: _filter == _ModerationFilter.hidden,
-                onSelected: (_) {
-                  LaniMotion.lightHaptic();
-                  setState(() => _filter = _ModerationFilter.hidden);
-                },
-              ),
-              LaniFilterChip(
-                label: s.tr('filter_all'),
-                selected: _filter == _ModerationFilter.all,
-                onSelected: (_) {
-                  LaniMotion.lightHaptic();
-                  setState(() => _filter = _ModerationFilter.all);
-                },
-              ),
-            ],
+          LaniFilterChip(
+            label: s.tr('hidden'),
+            selected: _filter == _ModerationFilter.hidden,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() => _filter = _ModerationFilter.hidden);
+            },
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: AsyncBody(
-              async: async,
-              onRetry: () =>
-                  ref.invalidate(productsModerationProvider(_query)),
-              builder: (items) {
+          LaniFilterChip(
+            label: s.tr('filter_all'),
+            selected: _filter == _ModerationFilter.all,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() => _filter = _ModerationFilter.all);
+            },
+          ),
+        ],
+      ),
+      child: AsyncBody(
+        async: async,
+        onRetry: () => ref.invalidate(productsModerationProvider(_query)),
+        builder: (items) {
                 final filtered = _applyFilter(items);
                 if (filtered.isEmpty) {
                   return LaniEmptyBody(
@@ -137,7 +130,7 @@ class _ProductsModerationScreenState
                                   children: [
                                     Text('${p['sellerName'] ?? p['sellerId'] ?? ''}'),
                                     const SizedBox(height: 8),
-                                    LaniOutlineButton(
+                                    AdminPillButton(
                                       label: available ? s.tr('hide') : s.tr('unhide'),
                                       onPress: () async {
                                         Navigator.pop(ctx);
@@ -241,7 +234,7 @@ class _ProductsModerationScreenState
                                             ),
                                           ],
                                           const SizedBox(height: 12),
-                                          LaniOutlineButton(
+                                          AdminPillButton(
                                             label: available
                                                 ? s.tr('hide')
                                                 : s.tr('unhide'),
@@ -315,10 +308,7 @@ class _ProductsModerationScreenState
                     ),
                   ],
                 );
-              },
-            ),
-          ),
-        ],
+        },
       ),
     );
   }

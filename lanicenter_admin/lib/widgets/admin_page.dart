@@ -215,12 +215,13 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Page chrome. Glass title bar and the same dock language as the buyer app.
+/// Page chrome. One skeleton for every desk: title, optional toolbar, body.
 class AdminPage extends ConsumerWidget {
   const AdminPage({
     super.key,
     required this.title,
     required this.child,
+    this.toolbar,
     this.actions = const [],
     this.onRefresh,
     this.footer,
@@ -230,6 +231,9 @@ class AdminPage extends ConsumerWidget {
 
   final String title;
   final Widget child;
+
+  /// Optional filter row under the title (search + chips + pills).
+  final Widget? toolbar;
   final List<Widget> actions;
   final Future<void> Function()? onRefresh;
   final Widget? footer;
@@ -354,6 +358,12 @@ class AdminPage extends ConsumerWidget {
               ),
             ),
           );
+    final bodyPad = EdgeInsets.fromLTRB(
+      desktop ? 28 : pad,
+      desktop ? 16 : (phone ? 12 : 16),
+      desktop ? 28 : pad,
+      desktop ? 28 : (phone ? 12 : 16),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -365,17 +375,57 @@ class AdminPage extends ConsumerWidget {
           child: ColoredBox(
             color: desktop ? LaniColors.canvas : scheme.surface,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                desktop ? 24 : pad,
-                desktop ? 20 : (phone ? 12 : 16),
-                desktop ? 24 : pad,
-                desktop ? 24 : (phone ? 12 : 16),
+              padding: bodyPad,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (toolbar != null) ...[
+                    toolbar!,
+                    SizedBox(height: desktop ? 16 : 12),
+                  ],
+                  Expanded(
+                    child: LaniFadeRise(
+                      child: child,
+                    ),
+                  ),
+                ],
               ),
-              child: child,
             ),
           ),
         ),
         ?footer,
+      ],
+    );
+  }
+}
+
+/// Shared search + filter + pill row for every list desk.
+class AdminToolbar extends StatelessWidget {
+  const AdminToolbar({
+    super.key,
+    this.search,
+    this.filters = const [],
+    this.actions = const [],
+  });
+
+  final Widget? search;
+  final List<Widget> filters;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (search != null)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 220, maxWidth: 420),
+            child: search!,
+          ),
+        ...filters,
+        ...actions,
       ],
     );
   }
@@ -436,22 +486,36 @@ class AdminPillButton extends StatelessWidget {
     final enabled = onPress != null;
     final background = filled ? LaniStaff.primary : LaniStaff.primarySoft;
     final foreground = filled ? Colors.white : LaniStaff.primary;
-    return LaniSpringTap(
+    return Semantics(
+      button: true,
       enabled: enabled,
-      onTap: onPress,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: enabled ? background : background.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: foreground,
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
+      label: label,
+      child: LaniSpringTap(
+        enabled: enabled,
+        onTap: onPress == null
+            ? null
+            : () {
+                LaniMotion.lightHaptic();
+                onPress!();
+              },
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: enabled ? background : background.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: filled && enabled ? LaniSurfaces.elevationSoft : null,
+            border: filled
+                ? null
+                : Border.all(color: LaniOcean.line.withValues(alpha: 0.7)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: foreground,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
             ),
           ),
         ),

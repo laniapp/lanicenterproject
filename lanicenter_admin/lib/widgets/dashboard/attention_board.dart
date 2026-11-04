@@ -28,7 +28,7 @@ class AttentionBoard extends StatelessWidget {
                 color: colors.foreground,
               ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         if (loading)
           SizedBox(
             height: 2,
@@ -40,7 +40,10 @@ class AttentionBoard extends StatelessWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               color: colors.destructive.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(LaniSpace.radiusSm),
+              border: Border.all(
+                color: colors.destructive.withValues(alpha: 0.2),
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -60,17 +63,20 @@ class AttentionBoard extends StatelessWidget {
                 : w >= 480
                     ? 2
                     : 1;
-            const gap = 10.0;
+            const gap = 12.0;
             final tileW =
                 ((w - gap * (cols - 1)) / cols).floorToDouble().clamp(0.0, w);
             return Wrap(
               spacing: gap,
               runSpacing: gap,
               children: [
-                for (final t in tiles)
+                for (var i = 0; i < tiles.length; i++)
                   SizedBox(
                     width: tileW,
-                    child: _AttentionTile(data: t),
+                    child: LaniFadeRise(
+                      delay: Duration(milliseconds: 28 * i.clamp(0, 10)),
+                      child: _AttentionTile(data: tiles[i]),
+                    ),
                   ),
               ],
             );
@@ -105,76 +111,72 @@ class _AttentionTile extends StatelessWidget {
     final colors = context.theme.colors;
     final hot = data.count > 0;
     final accent = hot ? LaniStaff.primary : colors.mutedForeground;
-    // Match LaniPanel radiusMd — radiusLg ClipRRect was cutting icons/corners.
-    const radius = LaniSpace.radiusMd;
-    return LaniPanel(
-      padding: EdgeInsets.zero,
-      child: LaniSpringTap(
-        onTap: data.onTap,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            child: Row(
-              children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: hot
-                                ? LaniStaff.primarySoft
-                                : colors.mutedForeground
-                                    .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
+    return LaniSpringTap(
+      onTap: data.onTap,
+      child: DecoratedBox(
+        decoration: LaniSurfaces.card(
+          color: hot ? LaniStaff.primarySoft : Colors.white,
+        ).copyWith(
+          border: Border.all(
+            color: hot
+                ? LaniStaff.primary.withValues(alpha: 0.22)
+                : LaniOcean.line.withValues(alpha: 0.85),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          child: Row(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: hot
+                      ? Colors.white.withValues(alpha: 0.7)
+                      : colors.mutedForeground.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(data.icon, size: 20, color: accent),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colors.mutedForeground,
+                            height: 1.25,
                           ),
-                          child: SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Icon(data.icon, size: 20, color: accent),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${data.count}',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            height: 1,
+                            color: colors.foreground,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                data.label,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: colors.mutedForeground,
-                                      height: 1.25,
-                                    ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${data.count}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.5,
-                                      height: 1,
-                                      color: colors.foreground,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Icon(
-                          Directionality.of(context) == TextDirection.rtl
-                              ? FLucideIcons.chevronLeft
-                              : FLucideIcons.chevronRight,
-                          color: colors.mutedForeground,
-                          size: 18,
-                        ),
-              ],
-            ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? FLucideIcons.chevronLeft
+                    : FLucideIcons.chevronRight,
+                color: colors.mutedForeground,
+                size: 18,
+              ),
+            ],
           ),
         ),
       ),

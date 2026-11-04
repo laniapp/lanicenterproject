@@ -53,106 +53,100 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
     return AdminPage(
       title: s.tr('buyers'),
       onRefresh: () async => ref.invalidate(buyersProvider(_query)),
-      child: Column(
-        children: [
-          LaniSearchField(
-            controller: _q,
-            hint: s.tr('search'),
-            onChanged: (_) {},
-            onSubmitted: (value) =>
-                setState(() => _query = value.trim()),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: AsyncBody(
-              async: async,
-              onRetry: () => ref.invalidate(buyersProvider(_query)),
-              builder: (items) {
-                if (items.isEmpty) {
-                  return LaniEmptyBody(
-                    message: s.tr('empty'),
-                    lottie: LaniLottieAsset.emptyResults,
-                  );
-                }
-                if (adminIsDesktop(context)) {
-                  return AdminDeskTable(
-                    columns: [
-                      AdminDeskColumn(s.tr('buyers'), flex: 2),
-                      AdminDeskColumn(s.tr('phone')),
-                      AdminDeskColumn(s.tr('email'), flex: 2),
-                      AdminDeskColumn(s.tr('orders'), numeric: true),
-                      AdminDeskColumn(s.tr('status')),
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _q,
+          hint: s.tr('search'),
+          onChanged: (_) {},
+          onSubmitted: (value) => setState(() => _query = value.trim()),
+        ),
+      ),
+      child: AsyncBody(
+        async: async,
+        onRetry: () => ref.invalidate(buyersProvider(_query)),
+        builder: (items) {
+          if (items.isEmpty) {
+            return LaniEmptyBody(
+              message: s.tr('empty'),
+              lottie: LaniLottieAsset.emptyResults,
+            );
+          }
+          if (adminIsDesktop(context)) {
+            return AdminDeskTable(
+              columns: [
+                AdminDeskColumn(s.tr('buyers'), flex: 2),
+                AdminDeskColumn(s.tr('phone')),
+                AdminDeskColumn(s.tr('email'), flex: 2),
+                AdminDeskColumn(s.tr('orders'), numeric: true),
+                AdminDeskColumn(s.tr('status')),
+              ],
+              rows: [
+                for (final b in items)
+                  AdminDeskRowData(
+                    onTap: () {
+                      LaniMotion.lightHaptic();
+                      context.go('/buyers/${b['id']}');
+                    },
+                    cells: [
+                      adminDeskText('${b['name'] ?? '—'}', strong: true),
+                      adminDeskText('${b['phone'] ?? ''}', numeric: true),
+                      adminDeskText('${b['email'] ?? ''}'),
+                      adminDeskText('${b['orders'] ?? 0}', numeric: true),
+                      LaniStatusBadge(
+                        label: b['isActive'] != false
+                            ? s.tr('status_active')
+                            : s.tr('status_suspended'),
+                        tone: b['isActive'] != false
+                            ? LaniTone.success
+                            : LaniTone.danger,
+                      ),
                     ],
-                    rows: [
-                      for (final b in items)
-                        AdminDeskRowData(
-                          onTap: () {
-                            LaniMotion.lightHaptic();
-                            context.go('/buyers/${b['id']}');
-                          },
-                          cells: [
-                            adminDeskText('${b['name'] ?? '—'}', strong: true),
-                            adminDeskText('${b['phone'] ?? ''}', numeric: true),
-                            adminDeskText('${b['email'] ?? ''}'),
-                            adminDeskText('${b['orders'] ?? 0}', numeric: true),
-                            LaniStatusBadge(
-                              label: b['isActive'] != false
+                  ),
+              ],
+            );
+          }
+          return ListView(
+            children: [
+              LaniTgSection(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Builder(
+                      builder: (context) {
+                        final b = items[i];
+                        final id = '${b['id']}';
+                        final active = b['isActive'] != false;
+                        return LaniFadeRise(
+                          key: ValueKey('admin-buyer-$id'),
+                          delay: Duration(
+                            milliseconds: 28 * i.clamp(0, 14),
+                          ),
+                          child: LaniTgCell(
+                            title: '${b['name'] ?? '—'}',
+                            subtitle:
+                                '${b['phone'] ?? ''} · ${b['email'] ?? ''} · '
+                                '${s.tr('orders_count', {'n': '${b['orders'] ?? 0}'})}',
+                            showDivider: i < items.length - 1,
+                            trailing: LaniStatusBadge(
+                              label: active
                                   ? s.tr('status_active')
                                   : s.tr('status_suspended'),
-                              tone: b['isActive'] != false
+                              tone: active
                                   ? LaniTone.success
                                   : LaniTone.danger,
                             ),
-                          ],
-                        ),
-                    ],
-                  );
-                }
-                return ListView(
-                  children: [
-                    LaniTgSection(
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          Builder(
-                            builder: (context) {
-                              final b = items[i];
-                              final id = '${b['id']}';
-                              final active = b['isActive'] != false;
-                              return LaniFadeRise(
-                                key: ValueKey('admin-buyer-$id'),
-                                delay: Duration(
-                                  milliseconds: 28 * i.clamp(0, 14),
-                                ),
-                                child: LaniTgCell(
-                                title: '${b['name'] ?? '—'}',
-                                subtitle:
-                                    '${b['phone'] ?? ''} · ${b['email'] ?? ''} · '
-                                    '${s.tr('orders_count', {'n': '${b['orders'] ?? 0}'})}',
-                                showDivider: i < items.length - 1,
-                                trailing: LaniStatusBadge(
-                                  label: active
-                                      ? s.tr('status_active')
-                                      : s.tr('status_suspended'),
-                                  tone: active
-                                      ? LaniTone.success
-                                      : LaniTone.danger,
-                                ),
-                                onTap: () {
-                                  LaniMotion.lightHaptic();
-                                  context.go('/buyers/$id');
-                                },
-                              ),
-                              );
+                            onTap: () {
+                              LaniMotion.lightHaptic();
+                              context.go('/buyers/$id');
                             },
                           ),
-                      ],
+                        );
+                      },
                     ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

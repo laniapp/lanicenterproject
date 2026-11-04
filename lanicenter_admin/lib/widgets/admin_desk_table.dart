@@ -20,6 +20,7 @@ class AdminDeskRowData {
 }
 
 /// Desktop record table. Rows open on tap. Digits stay tabular.
+/// The white card hugs the last row — it does not stretch to fill the pane.
 class AdminDeskTable extends StatelessWidget {
   const AdminDeskTable({
     super.key,
@@ -36,57 +37,63 @@ class AdminDeskTable extends StatelessWidget {
     return Align(
       alignment: AlignmentDirectional.topCenter,
       child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
-        border: Border.all(color: line),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ColoredBox(
-              color: LaniColors.canvas,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: _DeskLine(
-                  columns: columns,
-                  cells: [
-                    for (final column in columns)
-                      Text(
-                        column.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign:
-                            column.numeric ? TextAlign.end : TextAlign.start,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: LaniOcean.muted,
+        decoration: LaniSurfaces.card(color: Colors.white).copyWith(
+          border: Border.all(color: line),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ColoredBox(
+                color: LaniColors.canvas,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: _DeskLine(
+                    columns: columns,
+                    cells: [
+                      for (final column in columns)
+                        Text(
+                          column.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: column.numeric
+                              ? TextAlign.end
+                              : TextAlign.start,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: LaniOcean.muted,
+                            letterSpacing: 0.1,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) Divider(height: 1, thickness: 1, color: line),
-              _DeskInkRow(columns: columns, row: rows[i]),
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, color: line),
+                _DeskInkRow(columns: columns, row: rows[i], index: i),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
       ),
     );
   }
 }
 
 class _DeskInkRow extends StatefulWidget {
-  const _DeskInkRow({required this.columns, required this.row});
+  const _DeskInkRow({
+    required this.columns,
+    required this.row,
+    required this.index,
+  });
 
   final List<AdminDeskColumn> columns;
   final AdminDeskRowData row;
+  final int index;
 
   @override
   State<_DeskInkRow> createState() => _DeskInkRowState();
@@ -97,16 +104,27 @@ class _DeskInkRowState extends State<_DeskInkRow> {
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: Material(
-        color: _hover ? LaniStaff.primarySoft : Colors.white,
-        child: InkWell(
-          onTap: widget.row.onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: _DeskLine(columns: widget.columns, cells: widget.row.cells),
+    return LaniFadeRise(
+      delay: Duration(milliseconds: 24 * widget.index.clamp(0, 12)),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: Material(
+          color: _hover ? LaniStaff.primarySoft : Colors.white,
+          child: InkWell(
+            onTap: widget.row.onTap == null
+                ? null
+                : () {
+                    LaniMotion.lightHaptic();
+                    widget.row.onTap!();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: _DeskLine(
+                columns: widget.columns,
+                cells: widget.row.cells,
+              ),
+            ),
           ),
         ),
       ),
@@ -159,9 +177,7 @@ Widget adminDeskText(
       fontSize: 14,
       fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
       color: color ?? LaniOcean.ink,
-      fontFeatures: numeric
-          ? const [FontFeature.tabularFigures()]
-          : null,
+      fontFeatures: numeric ? const [FontFeature.tabularFigures()] : null,
     ),
   );
 }

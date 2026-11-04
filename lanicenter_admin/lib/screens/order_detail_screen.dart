@@ -174,110 +174,84 @@ class OrderDetailScreen extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  AdminActionSlot(
-                    child: LaniOutlineButton(
-                      expand: false,
-                      label: s.tr('add_note'),
-                      onPress: () {
-                        LaniMotion.lightHaptic();
-                        _noteDialog(context, ref);
-                      },
-                    ),
+                  AdminPillButton(
+                    label: s.tr('add_note'),
+                    onPress: () => _noteDialog(context, ref),
                   ),
-                  AdminActionSlot(
-                    child: LaniOutlineButton(
-                      expand: false,
-                      label: s.tr('payment_exception'),
-                      onPress: () {
-                        LaniMotion.lightHaptic();
-                        _action(context, ref, 'payment_exception');
-                      },
-                    ),
+                  AdminPillButton(
+                    label: s.tr('payment_exception'),
+                    onPress: () =>
+                        _action(context, ref, 'payment_exception'),
                   ),
-                  AdminActionSlot(
-                    child: LaniOutlineButton(
-                      expand: false,
-                      label: s.tr('mark_return'),
-                      onPress: () {
-                        LaniMotion.lightHaptic();
-                        _action(context, ref, 'mark_return');
-                      },
-                    ),
+                  AdminPillButton(
+                    label: s.tr('mark_return'),
+                    onPress: () => _action(context, ref, 'mark_return'),
                   ),
-                  AdminActionSlot(
-                    child: LaniDestructiveButton(
-                      expand: false,
-                      label: s.tr('force_cancel'),
-                      onPress: () {
-                        LaniMotion.lightHaptic();
-                        _action(context, ref, 'force_cancel');
-                      },
-                    ),
+                  LaniDestructiveButton(
+                    expand: false,
+                    label: s.tr('force_cancel'),
+                    onPress: () {
+                      LaniMotion.lightHaptic();
+                      _action(context, ref, 'force_cancel');
+                    },
                   ),
                   if (buyerId.isNotEmpty)
-                    AdminActionSlot(
-                      child: LaniOutlineButton(
-                        expand: false,
-                        label: buyerActive
-                            ? s.tr('ban_buyer')
-                            : s.tr('unban_buyer'),
-                        onPress: () async {
-                          LaniMotion.lightHaptic();
-                          final reason = await _reason(
-                            context,
-                            ref,
-                            titleKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
-                            saveKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
-                          );
-                          if (reason == null || !context.mounted) return;
-                          try {
-                            await ref.read(platformApiProvider).setBuyerActive(
-                                  buyerId,
-                                  isActive: !buyerActive,
-                                  reason: reason,
-                                );
-                            ref.invalidate(orderDetailProvider(orderId));
-                            if (context.mounted) {
-                              ApiErrors.showMessage(
-                                context,
-                                s.tr('toast_saved'),
+                    AdminPillButton(
+                      label: buyerActive
+                          ? s.tr('ban_buyer')
+                          : s.tr('unban_buyer'),
+                      onPress: () async {
+                        final reason = await _reason(
+                          context,
+                          ref,
+                          titleKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
+                          saveKey: buyerActive ? 'ban_buyer' : 'unban_buyer',
+                        );
+                        if (reason == null || !context.mounted) return;
+                        try {
+                          await ref.read(platformApiProvider).setBuyerActive(
+                                buyerId,
+                                isActive: !buyerActive,
+                                reason: reason,
                               );
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ApiErrors.showSnack(context, ref, e);
-                            }
+                          ref.invalidate(orderDetailProvider(orderId));
+                          if (context.mounted) {
+                            ApiErrors.showMessage(
+                              context,
+                              s.tr('toast_saved'),
+                            );
                           }
-                        },
-                      ),
+                        } catch (e) {
+                          if (context.mounted) {
+                            ApiErrors.showSnack(context, ref, e);
+                          }
+                        }
+                      },
                     ),
                   if (sellerId.isNotEmpty)
-                    AdminActionSlot(
-                      child: LaniOutlineButton(
-                        expand: false,
-                        label: s.tr('block_supplier'),
-                        onPress: () async {
-                          LaniMotion.lightHaptic();
-                          final reason = await _reason(
-                            context,
-                            ref,
-                            titleKey: 'block_supplier',
-                            saveKey: 'staff_btn_suspend',
-                          );
-                          if (reason == null || !context.mounted) return;
-                          try {
-                            await ref
-                                .read(platformApiProvider)
-                                .setOrganizationActive(
-                                  sellerId,
-                                  isActive: false,
-                                  reason: reason,
-                                );
-                            if (context.mounted) {
-                              ApiErrors.showMessage(
-                                context,
-                                s.tr('toast_supporter_suspended'),
+                    AdminPillButton(
+                      label: s.tr('block_supplier'),
+                      onPress: () async {
+                        final reason = await _reason(
+                          context,
+                          ref,
+                          titleKey: 'block_supplier',
+                          saveKey: 'staff_btn_suspend',
+                        );
+                        if (reason == null || !context.mounted) return;
+                        try {
+                          await ref
+                              .read(platformApiProvider)
+                              .setOrganizationActive(
+                                sellerId,
+                                isActive: false,
+                                reason: reason,
                               );
+                          if (context.mounted) {
+                            ApiErrors.showMessage(
+                              context,
+                              s.tr('toast_supporter_suspended'),
+                            );
                             }
                           } catch (e) {
                             if (context.mounted) {
@@ -286,12 +260,10 @@ class OrderDetailScreen extends ConsumerWidget {
                           }
                         },
                       ),
-                    ),
-                  AdminActionSlot(
-                    child: LaniDestructiveButton(
-                      expand: false,
-                      label: s.tr('delete_order'),
-                      onPress: () async {
+                  LaniDestructiveButton(
+                    expand: false,
+                    label: s.tr('delete_order'),
+                    onPress: () async {
                         LaniMotion.lightHaptic();
                         final ok = await showLaniConfirmSheet(
                           context: context,
@@ -315,7 +287,6 @@ class OrderDetailScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: 24),

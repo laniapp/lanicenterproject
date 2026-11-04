@@ -48,8 +48,8 @@ class InquiriesScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: LaniPrimaryButton(
-                    expand: false,
+                  child: AdminPillButton(
+                    filled: true,
                     label: s.tr('open_support_desk'),
                     onPress: () => context.go('/support-desk'),
                   ),
