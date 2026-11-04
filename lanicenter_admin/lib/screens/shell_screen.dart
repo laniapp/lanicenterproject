@@ -252,24 +252,6 @@ class ShellScreen extends ConsumerStatefulWidget {
 
 class _ShellScreenState extends ConsumerState<ShellScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
-  final List<String> _history = [];
-  String? _lastLocation;
-
-  void _track(String location) {
-    if (_lastLocation == location) return;
-    if (_history.isNotEmpty && _history.last == location) {
-      _history.removeLast();
-    } else if (_lastLocation != null) {
-      _history.add(_lastLocation!);
-      if (_history.length > 30) _history.removeAt(0);
-    }
-    _lastLocation = location;
-  }
-
-  void _goBack() {
-    if (_history.isEmpty) return;
-    context.go(_history.last);
-  }
 
   @override
   void initState() {
@@ -398,7 +380,6 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     final strings = ref.watch(stringsProvider);
     final user = ref.watch(authProvider).user;
     final location = GoRouterState.of(context).uri.toString();
-    _track(location);
     final width = MediaQuery.sizeOf(context).width;
     final phone = LaniBreakpoints.isPhone(width);
     final desktop = LaniBreakpoints.isDesktop(width);
@@ -552,30 +533,26 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       ),
     );
 
-    final shellChild = AdminNavHistory(
-      canBack: _history.isNotEmpty,
-      onBack: _goBack,
-      child: phone
-          ? _phoneShell(
-              strings: strings,
-              items: items,
-              idx: idx,
-              colors: colors,
-              drawer: drawer,
-              goItem: goItem,
-            )
-          : _desktopShell(
-              strings: strings,
-              user: user,
-              location: location,
-              items: items,
-              idx: idx,
-              colors: colors,
-              desktop: desktop,
-              goItem: goItem,
-            ),
+    if (phone) {
+      return _phoneShell(
+        strings: strings,
+        items: items,
+        idx: idx,
+        colors: colors,
+        drawer: drawer,
+        goItem: goItem,
+      );
+    }
+    return _desktopShell(
+      strings: strings,
+      user: user,
+      location: location,
+      items: items,
+      idx: idx,
+      colors: colors,
+      desktop: desktop,
+      goItem: goItem,
     );
-    return shellChild;
   }
 
   Widget _phoneShell({

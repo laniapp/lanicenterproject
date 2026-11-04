@@ -20,27 +20,6 @@ class AdminActionSlot extends StatelessWidget {
   }
 }
 
-/// Desktop back stack for rail and drill-down pages. [context.go] does not
-/// push, so the shell records the previous location.
-class AdminNavHistory extends InheritedWidget {
-  const AdminNavHistory({
-    super.key,
-    required this.canBack,
-    required this.onBack,
-    required super.child,
-  });
-
-  final bool canBack;
-  final VoidCallback onBack;
-
-  static AdminNavHistory? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AdminNavHistory>();
-
-  @override
-  bool updateShouldNotify(AdminNavHistory oldWidget) =>
-      canBack != oldWidget.canBack;
-}
-
 /// Header icon for [AdminPage] — never [FHeaderAction] (no FHeader ancestor).
 class AdminHeaderAction extends StatelessWidget {
   const AdminHeaderAction({
@@ -267,9 +246,8 @@ class AdminPage extends ConsumerWidget {
     final pad = LaniBreakpoints.ofWidth(width).pagePadding;
     final scope = AdminShellScope.maybeOf(context);
     final showMenu = phone && scope?.openDrawer != null;
-    final history = AdminNavHistory.maybeOf(context);
-    final VoidCallback? backAction =
-        onBack ?? ((history != null && history.canBack) ? history.onBack : null);
+    final VoidCallback? backAction = onBack ??
+        (nested ? () => Navigator.of(context).maybePop() : null);
     final showDesktopBack = desktop && backAction != null;
     final useNested = nested || onBack != null || showMenu;
 
