@@ -162,31 +162,27 @@ class LaniFrostActionPill extends StatelessWidget {
   }
 }
 
-/// Solid floating CTA bar — Lani / M3 surface over content (not Liquid Glass).
+/// Solid CTA dock — one surface color through the home-indicator inset
+/// (no white bar over a grey safe-area strip).
 class LaniFrostBuyBar extends StatelessWidget {
   const LaniFrostBuyBar({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.fromLTRB(14, 10, 14, 10),
   });
 
   final Widget child;
-  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
-        child: Padding(
-          padding: padding,
-          child: SizedBox(width: double.infinity, child: child),
-        ),
+    final scheme = Theme.of(context).colorScheme;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    // Match product sheet / cards (white), not recessed field grey.
+    final fill = scheme.surfaceContainerLowest;
+    return ColoredBox(
+      color: fill,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
+        child: SizedBox(width: double.infinity, child: child),
       ),
     );
   }

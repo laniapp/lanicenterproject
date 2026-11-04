@@ -861,19 +861,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                   ),
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.only(bottom: viewPad.bottom),
-                child: _BottomBuyBar(
-                  canBuy: canBuy,
-                  unavailableLabel: s.tr('out_of_stock'),
-                  single: true,
-                  addLabel: s.tr('add_to_cart'),
-                  buyLabel: s.tr('add_to_cart'),
-                  singleLabel: s.tr('add_to_cart'),
-                  onAdd: () async {},
-                  onBuy: () async {},
-                  onSingle: () => _addSelected(product, variant),
-                ),
+              // Safe-area inset lives inside LaniFrostBuyBar so the dock
+              // color is continuous (no white CTA over a grey home strip).
+              _BottomBuyBar(
+                canBuy: canBuy,
+                unavailableLabel: s.tr('out_of_stock'),
+                single: true,
+                addLabel: s.tr('add_to_cart'),
+                buyLabel: s.tr('add_to_cart'),
+                singleLabel: s.tr('add_to_cart'),
+                onAdd: () async {},
+                onBuy: () async {},
+                onSingle: () => _addSelected(product, variant),
               ),
             ],
           );
