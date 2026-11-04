@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- OPS Services + tickets live: `area/server` @ `6d13eda`, Services desk on `area/admin`; buyer/supplier Report bug → English OPS inbox. Apply migration `20261104230000_ops_services_tickets`.
 - Dashboard charts: roomy padding + 640ms grow-in + soft rose touch dots on `area/admin` @ `4d6cf2f`.
 - OPS actions are optimistic (UI first, then API sync; revert on fail) on `area/admin`.
 - Lani OPS bug pass (spacing, equal pills, contrast, richer buyer/seller/finance ops, l10n, wordmark) on `area/admin`.
