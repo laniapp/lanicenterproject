@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Lani OPS bug pass (spacing, equal pills, contrast, richer buyer/seller/finance ops, l10n, wordmark) on `area/admin`.
 - Lani OPS chrome matches supplier soft lift: no hairline borders on cards/table/pills — `LaniSurfaces` fill + `elevationSoft` + spring tap. Branch `area/admin` @ `HEAD` (borderless pass after skeleton unify).
 - Desks share `AdminPage` + `AdminToolbar` + hug `AdminPillButton`. Sidebar stays. Staff rose brand.
 - Admin app matches the supplier shell (white rail, glass phone dock, light theme) and keeps the rose brand. Every active operator sees and can run every desk: hide products, send a WhatsApp code, edit operators, and open finance, security, and settings.
