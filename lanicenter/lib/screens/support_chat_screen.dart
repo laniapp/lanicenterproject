@@ -665,7 +665,10 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                 Expanded(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: LaniColors.canvasOf(context),
+                      // Same white as header + composer — no grey chat well.
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerLowest,
                     ),
                     child: ListView.builder(
                       controller: _scroll,
