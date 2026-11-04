@@ -8,6 +8,7 @@ import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/models/organization.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -412,6 +413,55 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
                   child: Center(
                     child: Text(strings.tr('staff_no_supporters')),
                   ),
+                )
+              else if (adminIsDesktop(context))
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final group in [
+                      (strings.tr('staff_section_jwmla'), jwmla),
+                      (strings.tr('staff_section_mwfred'), mwfred),
+                      (strings.tr('biz_type_divider'), divider),
+                      (strings.tr('staff_section_other'), other),
+                    ])
+                      if (group.$2.isNotEmpty) ...[
+                        Text(
+                          group.$1,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        AdminDeskTable(
+                          columns: [
+                            AdminDeskColumn(strings.tr('supporters'), flex: 2),
+                            AdminDeskColumn(strings.tr('phone')),
+                            AdminDeskColumn(strings.tr('business_type')),
+                            AdminDeskColumn(strings.tr('orders'), numeric: true),
+                            AdminDeskColumn(strings.tr('status')),
+                          ],
+                          rows: [
+                            for (final org in group.$2)
+                              AdminDeskRowData(
+                                onTap: () => context.go('/suppliers/${org.id}'),
+                                cells: [
+                                  adminDeskText(org.name, strong: true),
+                                  adminDeskText(org.phone, numeric: true),
+                                  adminDeskText(bizLabel(s, org.businessType)),
+                                  adminDeskText('${org.orders}', numeric: true),
+                                  LaniStatusBadge(
+                                    label: org.isActive
+                                        ? strings.tr('status_active')
+                                        : strings.tr('status_suspended'),
+                                    tone: org.isActive
+                                        ? LaniTone.success
+                                        : LaniTone.danger,
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                  ],
                 )
               else
                 Column(

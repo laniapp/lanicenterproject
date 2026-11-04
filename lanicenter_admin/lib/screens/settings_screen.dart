@@ -132,13 +132,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final k in _keys) ...[
-                          LaniTextField(
-                            controller: _ctrl(k, settings[k] ?? ''),
-                            label: _label(s, k),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            for (final k in _keys)
+                              SizedBox(
+                                width: 320,
+                                child: LaniTextField(
+                                  controller: _ctrl(k, settings[k] ?? ''),
+                                  label: _label(s, k),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
                         LaniPrimaryButton(
                           onPress: _saving ? null : _save,
                           label: s.tr('save'),

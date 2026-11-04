@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:lanicenter_admin/core/theme/app_theme.dart';
+
+bool adminIsDesktop(BuildContext context) =>
+    LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width);
+
+class AdminDeskColumn {
+  const AdminDeskColumn(this.label, {this.flex = 1, this.numeric = false});
+
+  final String label;
+  final int flex;
+  final bool numeric;
+}
+
+class AdminDeskRowData {
+  const AdminDeskRowData({required this.cells, this.onTap});
+
+  final List<Widget> cells;
+  final VoidCallback? onTap;
+}
+
+/// Desktop record table. Rows open on tap. Digits stay tabular.
+class AdminDeskTable extends StatelessWidget {
+  const AdminDeskTable({
+    super.key,
+    required this.columns,
+    required this.rows,
+  });
+
+  final List<AdminDeskColumn> columns;
+  final List<AdminDeskRowData> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = LaniOcean.line.withValues(alpha: 0.9);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: line),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          children: [
+            ColoredBox(
+              color: LaniColors.canvas,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: _DeskLine(
+                  columns: columns,
+                  cells: [
+                    for (final column in columns)
+                      Text(
+                        column.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign:
+                            column.numeric ? TextAlign.end : TextAlign.start,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: LaniOcean.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0) Divider(height: 1, thickness: 1, color: line),
+              _DeskInkRow(columns: columns, row: rows[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DeskInkRow extends StatefulWidget {
+  const _DeskInkRow({required this.columns, required this.row});
+
+  final List<AdminDeskColumn> columns;
+  final AdminDeskRowData row;
+
+  @override
+  State<_DeskInkRow> createState() => _DeskInkRowState();
+}
+
+class _DeskInkRowState extends State<_DeskInkRow> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Material(
+        color: _hover ? LaniStaff.primarySoft : Colors.white,
+        child: InkWell(
+          onTap: widget.row.onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: _DeskLine(columns: widget.columns, cells: widget.row.cells),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DeskLine extends StatelessWidget {
+  const _DeskLine({required this.columns, required this.cells});
+
+  final List<AdminDeskColumn> columns;
+  final List<Widget> cells;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < columns.length; i++)
+          Expanded(
+            flex: columns[i].flex,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                end: i == columns.length - 1 ? 0 : 12,
+              ),
+              child: Align(
+                alignment: columns[i].numeric
+                    ? AlignmentDirectional.centerEnd
+                    : AlignmentDirectional.centerStart,
+                child: i < cells.length ? cells[i] : const SizedBox.shrink(),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+Widget adminDeskText(
+  String text, {
+  bool strong = false,
+  bool numeric = false,
+  Color? color,
+}) {
+  return Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: numeric ? TextAlign.end : TextAlign.start,
+    style: TextStyle(
+      fontSize: 14,
+      fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
+      color: color ?? LaniOcean.ink,
+      fontFeatures: numeric
+          ? const [FontFeature.tabularFigures()]
+          : null,
+    ),
+  );
+}

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -83,6 +84,40 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
                   return LaniEmptyBody(
                     message: s.tr('empty'),
                     lottie: LaniLottieAsset.emptyResults,
+                  );
+                }
+                if (adminIsDesktop(context)) {
+                  return AdminDeskTable(
+                    columns: [
+                      AdminDeskColumn(s.tr('buyers'), flex: 2),
+                      AdminDeskColumn(s.tr('phone')),
+                      AdminDeskColumn(s.tr('email'), flex: 2),
+                      AdminDeskColumn(s.tr('orders'), numeric: true),
+                      AdminDeskColumn(s.tr('status')),
+                    ],
+                    rows: [
+                      for (final b in items)
+                        AdminDeskRowData(
+                          onTap: () {
+                            LaniMotion.lightHaptic();
+                            context.go('/buyers/${b['id']}');
+                          },
+                          cells: [
+                            adminDeskText('${b['name'] ?? '—'}', strong: true),
+                            adminDeskText('${b['phone'] ?? ''}', numeric: true),
+                            adminDeskText('${b['email'] ?? ''}'),
+                            adminDeskText('${b['orders'] ?? 0}', numeric: true),
+                            LaniStatusBadge(
+                              label: b['isActive'] != false
+                                  ? s.tr('status_active')
+                                  : s.tr('status_suspended'),
+                              tone: b['isActive'] != false
+                                  ? LaniTone.success
+                                  : LaniTone.danger,
+                            ),
+                          ],
+                        ),
+                    ],
                   );
                 }
                 return ListView(

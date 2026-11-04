@@ -398,13 +398,20 @@ class _MonetizationSettingsScreenState
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
-                  for (final k in _priceKeys) ...[
-                    LaniTextField(
-                      controller: _ctrl(k),
-                      label: s.tr('price_$k'),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final k in _priceKeys)
+                        SizedBox(
+                          width: 280,
+                          child: LaniTextField(
+                            controller: _ctrl(k),
+                            label: s.tr('price_$k'),
+                          ),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     s.tr('promo_slot_caps'),

@@ -6,6 +6,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -176,6 +177,51 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   return LaniEmptyBody(
                     message: s.tr('empty'),
                     lottie: LaniLottieAsset.emptyResults,
+                  );
+                }
+                if (adminIsDesktop(context)) {
+                  return AdminDeskTable(
+                    columns: [
+                      AdminDeskColumn(s.tr('buyers'), flex: 2),
+                      AdminDeskColumn(s.tr('supporters'), flex: 2),
+                      AdminDeskColumn(s.tr('status')),
+                      AdminDeskColumn(s.tr('payment_mix')),
+                      AdminDeskColumn(s.tr('amount_iqd'), numeric: true),
+                    ],
+                    rows: [
+                      for (final o in items)
+                        AdminDeskRowData(
+                          onTap: '${o['id'] ?? ''}'.isEmpty
+                              ? null
+                              : () {
+                                  LaniMotion.lightHaptic();
+                                  context.go('/orders/${o['id']}');
+                                },
+                          cells: [
+                            adminDeskText('${o['customerName'] ?? '—'}', strong: true),
+                            adminDeskText('${o['sellerName'] ?? '—'}'),
+                            adminDeskText(
+                              orderStatusLabel(s, '${o['status'] ?? ''}'),
+                            ),
+                            adminDeskText(
+                              [
+                                if ('${o['paymentMethod'] ?? ''}'.isNotEmpty)
+                                  paymentMethodLabel(s, '${o['paymentMethod']}'),
+                                if ('${o['paymentStatus'] ?? ''}'.isNotEmpty)
+                                  payStatusLabel(s, '${o['paymentStatus']}'),
+                              ].join(' · '),
+                            ),
+                            adminDeskText(
+                              nf.format(
+                                ((o['totalIqd'] as num?)?.toDouble() ?? 0)
+                                    .round(),
+                              ),
+                              strong: true,
+                              numeric: true,
+                            ),
+                          ],
+                        ),
+                    ],
                   );
                 }
                 return ListView(
