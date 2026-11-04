@@ -757,7 +757,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
-      backgroundColor: scheme.surface,
+      backgroundColor: LaniColors.canvasOf(context),
       appBar: LaniCompactBar.of(
         context,
         title: s.tr('ai_assistant_title'),
@@ -1050,15 +1050,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                           unawaited(_finishVoiceMessage(send: true)),
                     )
                   : Material(
-                      color: scheme.surfaceContainerHighest
-                          .withValues(alpha: 0.55),
+                      // Recessed field grey on page canvas (not a white card).
+                      color: LaniColors.fieldFill,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(28),
-                        side: BorderSide(
-                          color: scheme.outlineVariant
-                              .withValues(alpha: 0.65),
-                        ),
                       ),
                       child: Padding(
                         padding: const EdgeInsetsDirectional.fromSTEB(
@@ -1093,6 +1089,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                 decoration: InputDecoration(
                                   hintText: s.tr('ai_assistant_hint'),
                                   border: InputBorder.none,
+                                  filled: false,
                                   isDense: true,
                                   contentPadding:
                                       const EdgeInsets.symmetric(

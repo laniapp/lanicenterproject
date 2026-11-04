@@ -665,10 +665,8 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                 Expanded(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      // Same white as header + composer — no grey chat well.
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerLowest,
+                      // Page grey; header/composer stay white cards.
+                      color: LaniColors.canvasOf(context),
                     ),
                     child: ListView.builder(
                       controller: _scroll,
@@ -1148,9 +1146,10 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canSend = enabled && !sending;
+    // Page-grey dock; LaniTextField supplies recessed field grey.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+        color: LaniColors.canvasOf(context),
       ),
       child: SafeArea(
         top: false,

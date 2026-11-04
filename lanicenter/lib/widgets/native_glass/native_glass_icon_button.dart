@@ -4,7 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show BuildContext, Theme;
 import 'package:flutter/services.dart';
-import 'package:lani_design/lani_design.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
 Decoration _solidFill(
@@ -162,8 +162,8 @@ class LaniFrostActionPill extends StatelessWidget {
   }
 }
 
-/// Solid CTA dock — one surface color through the home-indicator inset
-/// (no white bar over a grey safe-area strip).
+/// Solid CTA dock — page-grey through the home-indicator inset.
+/// Primary button stays Ocean; dock is not a white card.
 class LaniFrostBuyBar extends StatelessWidget {
   const LaniFrostBuyBar({
     super.key,
@@ -174,12 +174,9 @@ class LaniFrostBuyBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    // Match product sheet / cards (white), not recessed field grey.
-    final fill = scheme.surfaceContainerLowest;
     return ColoredBox(
-      color: fill,
+      color: LaniColors.canvasOf(context),
       child: Padding(
         padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
         child: SizedBox(width: double.infinity, child: child),
