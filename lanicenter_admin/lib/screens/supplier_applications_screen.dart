@@ -154,8 +154,7 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('status_reviewing'),
                                   onPress: () => _setStatus(
                                     context,
@@ -164,8 +163,8 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                                     'REVIEWING',
                                   ),
                                 ),
-                                LaniPrimaryButton(
-                                  expand: false,
+                                AdminPillButton(
+                                  filled: true,
                                   label: strings.tr('status_approved'),
                                   onPress: () => _setStatus(
                                     context,
@@ -174,8 +173,7 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                                     'APPROVED',
                                   ),
                                 ),
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('status_rejected'),
                                   onPress: () => _setStatus(
                                     context,
@@ -184,8 +182,7 @@ class SupplierApplicationsScreen extends ConsumerWidget {
                                     'REJECTED',
                                   ),
                                 ),
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('provision'),
                                   onPress: () =>
                                       _provision(context, ref, apps[i]),

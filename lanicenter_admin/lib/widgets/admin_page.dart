@@ -417,7 +417,50 @@ class _AdminRefreshButton extends StatelessWidget {
   }
 }
 
-/// Responsive card grid — 1→4 columns by width.
+/// Hug-width action. Kit buttons contain [Flexible] and stretch to the
+/// full row when they sit in a [Wrap].
+class AdminPillButton extends StatelessWidget {
+  const AdminPillButton({
+    super.key,
+    required this.label,
+    required this.onPress,
+    this.filled = false,
+  });
+
+  final String label;
+  final VoidCallback? onPress;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPress != null;
+    final background = filled ? LaniStaff.primary : LaniStaff.primarySoft;
+    final foreground = filled ? Colors.white : LaniStaff.primary;
+    return LaniSpringTap(
+      enabled: enabled,
+      onTap: onPress,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: enabled ? background : background.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Responsive card grid — 2 or 4 columns so a set of four stays even.
 class AdminStatGrid extends StatelessWidget {
   const AdminStatGrid({super.key, required this.children});
 
@@ -428,13 +471,11 @@ class AdminStatGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth;
-        final cols = w >= 1200
+        final cols = w >= 880
             ? 4
-            : w >= 900
-                ? 3
-                : w >= 600
-                    ? 2
-                    : 1;
+            : w >= 520
+                ? 2
+                : 1;
         const gap = 12.0;
         // Floor so Wrap never overflows by a sub-pixel and clips the last tile.
         final tileW =
