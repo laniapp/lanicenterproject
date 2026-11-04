@@ -880,6 +880,7 @@
   "cart_remove_title": "Remove item?",
   "cart_remove_body": "This removes the item from your cart.",
   "cart_remove": "Remove",
+  "cart_remove_all": "Remove all",
   "loyalty_how_earn_title": "How to earn points",
   "loyalty_how_earn_body": "Complete orders to earn points. Higher tiers unlock better rates. Points appear after payment succeeds.",
   "loyalty_profile_sub": "Points, tiers, and rewards",

@@ -1,4 +1,6 @@
 // File: lib/screens/cart_screen.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -260,6 +262,8 @@ class CartScreen extends ConsumerWidget {
                                           removeTitle: s.tr('cart_remove_title'),
                                           removeBody: s.tr('cart_remove_body'),
                                           removeLabel: s.tr('cart_remove'),
+                                          removeAllLabel:
+                                              s.tr('cart_remove_all'),
                                           onChanged: (q) {
                                             HapticFeedback.selectionClick();
                                             ref
@@ -372,19 +376,13 @@ class CartScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      // Trust strip — 2-line labels so Kurdish isn’t clipped.
+                      // Trust strip — secure pay + returns only (no free-ship badge).
                       Row(
                         children: [
                           Expanded(
                             child: _CartTrustTile(
                               icon: FLucideIcons.shieldCheck,
                               label: s.tr('checkout_secure_pay'),
-                            ),
-                          ),
-                          Expanded(
-                            child: _CartTrustTile(
-                              icon: FLucideIcons.truck,
-                              label: s.tr('feature_free_shipping'),
                             ),
                           ),
                           Expanded(
@@ -513,6 +511,7 @@ class _CartQty extends StatelessWidget {
     required this.removeTitle,
     required this.removeBody,
     required this.removeLabel,
+    required this.removeAllLabel,
     this.maxQuantity = kMaxBuyQuantity,
   });
 
@@ -525,6 +524,7 @@ class _CartQty extends StatelessWidget {
   final String removeTitle;
   final String removeBody;
   final String removeLabel;
+  final String removeAllLabel;
 
   Future<void> _confirmRemove(BuildContext context) async {
     final ok = await showLaniConfirmDialog(
@@ -559,14 +559,41 @@ class _CartQty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     // Keep minus armed at qty 1 so remove can be confirmed (min=1).
-    return LaniQuantityStepper(
-      quantity: quantity,
-      min: 1,
-      max: maxQuantity,
-      onChanged: onChanged,
-      onMinusAtMin: () => _confirmRemove(context),
-      onEdit: () => _editQty(context),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LaniQuantityStepper(
+          quantity: quantity,
+          min: 1,
+          max: maxQuantity,
+          onChanged: onChanged,
+          onMinusAtMin: () => _confirmRemove(context),
+          onEdit: () => _editQty(context),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: scheme.errorContainer.withValues(alpha: 0.55),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              unawaited(_confirmRemove(context));
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Icon(
+                FLucideIcons.trash2,
+                size: 18,
+                color: scheme.error,
+                semanticLabel: removeAllLabel,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
