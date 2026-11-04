@@ -58,6 +58,17 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   int? _limit;
   bool _plusActive = false;
 
+  /// Free on-device STT (OS speech engine — no cloud API bill).
+  final SpeechToText _speech = SpeechToText();
+  bool _speechReady = false;
+  bool _voiceRecording = false;
+  bool _voiceConverting = false;
+  bool _voiceFinishing = false;
+  String _voicePartial = '';
+  String _voiceFinal = '';
+  int _voiceSeconds = 0;
+  Timer? _voiceTimer;
+
   @override
   void initState() {
     super.initState();
@@ -195,19 +206,175 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     });
   }
 
-  Future<void> _voice() async {
-    final speech = SpeechToText();
-    final ready = await speech.initialize();
-    if (!ready || !mounted) return;
-    await speech.listen(
-      listenOptions: SpeechListenOptions(listenMode: ListenMode.confirmation),
-      onResult: (result) {
-        final words = result.recognizedWords.trim();
-        if (result.finalResult && words.isNotEmpty && mounted) {
-          unawaited(_send(words));
+  Future<String?> _speechLocaleId(AppLang lang) async {
+    final locales = await _speech.locales();
+    final preferred = switch (lang) {
+      AppLang.ar => const ['ar_IQ', 'ar-IQ', 'ar_SA', 'ar-SA', 'ar'],
+      AppLang.en || AppLang.kmr => const ['en_US', 'en-US', 'en_GB', 'en'],
+      // Kurdish engines are rare on devices — try ku/ckb then Arabic/English.
+      _ => const [
+          'ckb_IQ',
+          'ckb-IQ',
+          'ku_IQ',
+          'ku-IQ',
+          'ckb',
+          'ku',
+          'ar_IQ',
+          'ar-IQ',
+          'ar',
+          'en_US',
+          'en-US',
+        ],
+    };
+    for (final want in preferred) {
+      final norm = want.toLowerCase().replaceAll('-', '_');
+      for (final loc in locales) {
+        final id = loc.localeId.toLowerCase().replaceAll('-', '_');
+        if (id == norm || id.startsWith('${norm}_') || id.startsWith(norm)) {
+          return loc.localeId;
+        }
+      }
+    }
+    return (await _speech.systemLocale())?.localeId;
+  }
+
+  Future<bool> _ensureSpeech() async {
+    if (_speechReady) return true;
+    final ok = await _speech.initialize(
+      onError: (e) {
+        if (!mounted) return;
+        setState(() {
+          _voiceRecording = false;
+          _voiceConverting = false;
+        });
+        _voiceTimer?.cancel();
+      },
+      onStatus: (status) {
+        if (!mounted || _voiceFinishing) return;
+        if (status == 'notListening' && _voiceRecording && !_voiceConverting) {
+          // Engine ended the session (silence) — finish like a voice message.
+          unawaited(_finishVoiceMessage(send: true));
         }
       },
     );
+    _speechReady = ok;
+    return ok;
+  }
+
+  Future<void> _startVoiceMessage() async {
+    if (_sending || _voiceRecording || _voiceConverting) return;
+    final s = ref.read(stringsProvider);
+    final ready = await _ensureSpeech();
+    if (!mounted) return;
+    if (!ready) {
+      showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
+      return;
+    }
+    final localeId = await _speechLocaleId(ref.read(localeProvider));
+    if (!mounted) return;
+    setState(() {
+      _voiceRecording = true;
+      _voiceConverting = false;
+      _voicePartial = '';
+      _voiceFinal = '';
+      _voiceSeconds = 0;
+    });
+    _voiceTimer?.cancel();
+    _voiceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_voiceRecording) return;
+      setState(() => _voiceSeconds += 1);
+      if (_voiceSeconds >= 120) {
+        unawaited(_finishVoiceMessage(send: true));
+      }
+    });
+    try {
+      await _speech.listen(
+        onResult: (result) {
+          if (!mounted) return;
+          final words = result.recognizedWords.trim();
+          setState(() {
+            _voicePartial = words;
+            if (result.finalResult) _voiceFinal = words;
+          });
+        },
+        listenOptions: SpeechListenOptions(
+          localeId: localeId,
+          listenMode: ListenMode.dictation,
+          cancelOnError: true,
+          partialResults: true,
+          // Device OS speech (Android / iOS) — $0 for Lani; no cloud STT key.
+          onDevice: false,
+          listenFor: const Duration(minutes: 2),
+          pauseFor: const Duration(seconds: 4),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _voiceTimer?.cancel();
+      setState(() {
+        _voiceRecording = false;
+        _voiceConverting = false;
+      });
+      showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
+    }
+  }
+
+  Future<void> _finishVoiceMessage({required bool send}) async {
+    if (_voiceFinishing) return;
+    if (!_voiceRecording && !_voiceConverting) return;
+    _voiceFinishing = true;
+    _voiceTimer?.cancel();
+    final s = ref.read(stringsProvider);
+    setState(() {
+      _voiceRecording = false;
+      _voiceConverting = send;
+    });
+    try {
+      await _speech.stop();
+    } catch (_) {}
+    // Let the engine flush a final result.
+    await Future<void>.delayed(const Duration(milliseconds: 280));
+    if (!mounted) {
+      _voiceFinishing = false;
+      return;
+    }
+    final text = (_voiceFinal.isNotEmpty ? _voiceFinal : _voicePartial).trim();
+    setState(() => _voiceConverting = false);
+    if (!send) {
+      setState(() {
+        _voicePartial = '';
+        _voiceFinal = '';
+        _voiceSeconds = 0;
+      });
+      _voiceFinishing = false;
+      return;
+    }
+    if (text.isEmpty) {
+      showLaniToast(context, title: s.tr('ai_assistant_voice_empty'));
+      setState(() {
+        _voicePartial = '';
+        _voiceFinal = '';
+        _voiceSeconds = 0;
+      });
+      _voiceFinishing = false;
+      return;
+    }
+    // Voice message → text in the composer, then send (same as typing).
+    _composer.text = text;
+    _composer.selection = TextSelection.collapsed(offset: text.length);
+    setState(() {
+      _voicePartial = '';
+      _voiceFinal = '';
+      _voiceSeconds = 0;
+    });
+    _voiceFinishing = false;
+    await _send(text);
+  }
+
+  String _voiceClock(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '${latinDigits('$m')}:${latinDigits(s.toString().padLeft(2, '0'))}';
   }
 
   Future<void> _photo() async {
@@ -243,6 +410,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   @override
   void dispose() {
     _cancel?.cancel('dispose');
+    _voiceTimer?.cancel();
+    unawaited(_speech.cancel());
     _composer.dispose();
     _scroll.dispose();
     super.dispose();
@@ -865,72 +1034,110 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
             top: false,
             child: Padding(
               padding: EdgeInsets.fromLTRB(12, 4, 12, 10 + pad.bottom * 0.15),
-              child: Material(
-                color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                  side: BorderSide(
-                    color: scheme.outlineVariant.withValues(alpha: 0.65),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 6, 6),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        onPressed:
-                            _sending ? null : () => unawaited(_photo()),
-                        icon: Icon(
-                          FLucideIcons.image,
-                          color: scheme.onSurfaceVariant,
+              child: (_voiceRecording || _voiceConverting)
+                  ? _VoiceMessageBar(
+                      secondsLabel: _voiceClock(_voiceSeconds),
+                      preview: _voicePartial.isNotEmpty
+                          ? _voicePartial
+                          : s.tr('ai_assistant_voice_listening'),
+                      converting: _voiceConverting,
+                      convertingLabel: s.tr('ai_assistant_voice_to_text'),
+                      cancelLabel: s.tr('cancel'),
+                      sendLabel: s.tr('ai_assistant_voice_send'),
+                      onCancel: () =>
+                          unawaited(_finishVoiceMessage(send: false)),
+                      onSend: () =>
+                          unawaited(_finishVoiceMessage(send: true)),
+                    )
+                  : Material(
+                      color: scheme.surfaceContainerHighest
+                          .withValues(alpha: 0.55),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        side: BorderSide(
+                          color: scheme.outlineVariant
+                              .withValues(alpha: 0.65),
                         ),
                       ),
-                      Expanded(
-                        child: TextField(
-                          controller: _composer,
-                          enabled: !_sending,
-                          maxLines: 4,
-                          minLines: 1,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (v) => unawaited(_send(v)),
-                          style: Theme.of(context).textTheme.bodyLarge,
-                          decoration: InputDecoration(
-                            hintText: s.tr('ai_assistant_hint'),
-                            border: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 10,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          6,
+                          6,
+                          6,
+                          6,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              onPressed: _sending
+                                  ? null
+                                  : () => unawaited(_photo()),
+                              icon: Icon(
+                                FLucideIcons.image,
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
+                            Expanded(
+                              child: TextField(
+                                controller: _composer,
+                                enabled: !_sending,
+                                maxLines: 4,
+                                minLines: 1,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (v) => unawaited(_send(v)),
+                                style:
+                                    Theme.of(context).textTheme.bodyLarge,
+                                decoration: InputDecoration(
+                                  hintText: s.tr('ai_assistant_hint'),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 10,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onLongPressStart: _sending
+                                  ? null
+                                  : (_) => unawaited(_startVoiceMessage()),
+                              onLongPressEnd: _sending
+                                  ? null
+                                  : (_) => unawaited(
+                                        _finishVoiceMessage(send: true),
+                                      ),
+                              child: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: s.tr('ai_assistant_voice_hint'),
+                                onPressed: _sending
+                                    ? null
+                                    : () => unawaited(_startVoiceMessage()),
+                                icon: Icon(
+                                  FLucideIcons.mic,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            LaniPrimaryIconButton(
+                              icon: FLucideIcons.arrowUp,
+                              size: 40,
+                              iconSize: 20,
+                              borderRadius: 999,
+                              busy: _sending,
+                              onPress: _sending
+                                  ? null
+                                  : () =>
+                                      unawaited(_send(_composer.text)),
+                            ),
+                          ],
                         ),
                       ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        onPressed:
-                            _sending ? null : () => unawaited(_voice()),
-                        icon: Icon(
-                          FLucideIcons.mic,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      LaniPrimaryIconButton(
-                        icon: FLucideIcons.arrowUp,
-                        size: 40,
-                        iconSize: 20,
-                        borderRadius: 999,
-                        busy: _sending,
-                        onPress: _sending
-                            ? null
-                            : () => unawaited(_send(_composer.text)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+                    ),
             ),
           ),
         ],
@@ -938,6 +1145,97 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     );
   }
 }
+
+/// Voice-message style capture bar — records on-device, converts to text.
+class _VoiceMessageBar extends StatelessWidget {
+  const _VoiceMessageBar({
+    required this.secondsLabel,
+    required this.preview,
+    required this.converting,
+    required this.convertingLabel,
+    required this.cancelLabel,
+    required this.sendLabel,
+    required this.onCancel,
+    required this.onSend,
+  });
+
+  final String secondsLabel;
+  final String preview;
+  final bool converting;
+  final String convertingLabel;
+  final String cancelLabel;
+  final String sendLabel;
+  final VoidCallback onCancel;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: LaniOcean.primary.withValues(alpha: 0.08),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(
+          color: LaniOcean.primary.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 8),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: cancelLabel,
+              onPressed: converting ? null : onCancel,
+              icon: Icon(
+                FLucideIcons.x,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: converting ? scheme.onSurfaceVariant : LaniOcean.danger,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              secondsLabel,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                converting ? convertingLabel : preview,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurface,
+                      height: 1.3,
+                    ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            LaniPrimaryIconButton(
+              icon: converting ? FLucideIcons.loaderCircle : FLucideIcons.check,
+              size: 40,
+              iconSize: 20,
+              borderRadius: 999,
+              busy: converting,
+              tooltip: sendLabel,
+              onPress: converting ? null : onSend,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _AiCards extends ConsumerWidget {
   const _AiCards({
     required this.cards,
