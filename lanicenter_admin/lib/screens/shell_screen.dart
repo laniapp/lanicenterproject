@@ -159,6 +159,13 @@ class AdminNav {
           ownerOnly: true,
         ),
         AdminNavItem(
+          id: 'services',
+          path: '/services',
+          icon: FLucideIcons.wrench,
+          labelKey: 'services',
+          sectionKey: system,
+        ),
+        AdminNavItem(
           id: 'owners',
           path: '/owners',
           icon: FLucideIcons.shieldCheck,

@@ -218,4 +218,13 @@ class ApiConstants {
   static const String platformSelfUpdateLink = '/api/platform/self-update-link';
   static String platformInstallInviteRevoke(String id) =>
       '/api/platform/install-invites/$id/revoke';
+
+  static const String platformServicesEvents = '/api/platform/services/events';
+  static const String platformServicesOtpResend =
+      '/api/platform/services/otp/resend';
+  static const String platformServicesAbuseReset =
+      '/api/platform/services/abuse/reset';
+  static const String platformOpsTickets = '/api/platform/ops-tickets';
+  static String platformOpsTicket(String id) =>
+      '/api/platform/ops-tickets/$id';
 }

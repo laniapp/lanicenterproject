@@ -685,5 +685,17 @@
   "invite_status_active": "نشط",
   "invite_status_exhausted": "استُنفد",
   "invite_status_revoked": "أُلغي",
-  "invite_status_expired": "منتهٍ"
+  "invite_status_expired": "منتهٍ",
+  "services": "الخدمات",
+  "services_events": "أحداث الخدمة",
+  "services_search_hint": "هاتف أو مفتاح خطأ أو نوع الحدث",
+  "services_phone_actions": "إجراءات الهاتف",
+  "resend_otp": "إعادة إرسال الرمز",
+  "reset_abuse": "إعادة حد اليوم",
+  "otp_resend_ok": "تم طلب إرسال الرمز",
+  "abuse_reset_ok": "تمت إعادة حد اليوم",
+  "ops_inbox": "صندوق OPS",
+  "ops_inbox_empty": "لا تذاكر بعد",
+  "kind": "النوع",
+  "channel": "القناة"
 }

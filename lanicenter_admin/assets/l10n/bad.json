@@ -685,5 +685,17 @@
   "invite_status_active": "چالاکە",
   "invite_status_exhausted": "ب دوماهیک هات",
   "invite_status_revoked": "هاتە هەلوەشاندن",
-  "invite_status_expired": "ب سەری چوو"
+  "invite_status_expired": "ب سەری چوو",
+  "services": "خزمەتگوزاریێت",
+  "services_events": "ڕووداوێت خزمەتگوزاریێ",
+  "services_search_hint": "ژمارە، کلیلا هەڵەیێ، یان جۆرێ ڕووداوی",
+  "services_phone_actions": "کریارێت ژمارەیێ",
+  "resend_otp": "ژێ دوبارە هنارتنا کۆدی",
+  "reset_abuse": "ڕێسێتا سنوورێ ڕۆژانە",
+  "otp_resend_ok": "داخوازیا هنارتنا کۆدی هاتەکرن",
+  "abuse_reset_ok": "سنوورێ ڕۆژانە هاتە ڕێسێتکرن",
+  "ops_inbox": "سندووقا OPS",
+  "ops_inbox_empty": "هێشتا تیکێت نینە",
+  "kind": "جۆر",
+  "channel": "کەناڵ"
 }

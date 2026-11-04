@@ -685,5 +685,17 @@
   "invite_status_active": "Active",
   "invite_status_exhausted": "Used up",
   "invite_status_revoked": "Revoked",
-  "invite_status_expired": "Expired"
+  "invite_status_expired": "Expired",
+  "services": "Services",
+  "services_events": "Service events",
+  "services_search_hint": "Phone, error key, or event kind",
+  "services_phone_actions": "Phone actions",
+  "resend_otp": "Resend OTP",
+  "reset_abuse": "Reset daily limit",
+  "otp_resend_ok": "OTP send requested",
+  "abuse_reset_ok": "Daily limit reset",
+  "ops_inbox": "OPS inbox",
+  "ops_inbox_empty": "No tickets yet",
+  "kind": "Kind",
+  "channel": "Channel"
 }

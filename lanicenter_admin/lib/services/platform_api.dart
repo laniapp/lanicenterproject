@@ -1327,6 +1327,99 @@ class PlatformApi {
     );
     return Map<String, dynamic>.from(res.data as Map);
   }
+
+  Future<Map<String, dynamic>> listServiceEvents({
+    int page = 1,
+    int pageSize = 40,
+    String? q,
+    String? kind,
+    String? phone,
+    String? app,
+  }) async {
+    final res = await _api.dio.get(
+      ApiConstants.platformServicesEvents,
+      queryParameters: {
+        'page': page,
+        'pageSize': pageSize,
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (kind != null && kind.isNotEmpty) 'kind': kind,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (app != null && app.isNotEmpty) 'app': app,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> resendServiceOtp({
+    required String phone,
+    String app = 'buyer',
+    String purpose = 'login',
+    String channel = 'whatsapp',
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformServicesOtpResend,
+      data: {
+        'phone': phone,
+        'app': app,
+        'purpose': purpose,
+        'channel': channel,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> resetServiceAbuse({
+    required String keyType,
+    required String raw,
+    String action = 'otp_start',
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformServicesAbuseReset,
+      data: {
+        'keyType': keyType,
+        'raw': raw,
+        'action': action,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> listOpsTickets({
+    int page = 1,
+    int pageSize = 40,
+    String? q,
+    String? status,
+    String? source,
+    String? category,
+  }) async {
+    final res = await _api.dio.get(
+      ApiConstants.platformOpsTickets,
+      queryParameters: {
+        'page': page,
+        'pageSize': pageSize,
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (source != null && source.isNotEmpty) 'source': source,
+        if (category != null && category.isNotEmpty) 'category': category,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> patchOpsTicket({
+    required String id,
+    String? status,
+    String? assigneeId,
+  }) async {
+    final res = await _api.dio.patch(
+      ApiConstants.platformOpsTicket(id),
+      data: {
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (assigneeId != null) 'assigneeId': assigneeId,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
 }
 
 class SupplierApplication {
