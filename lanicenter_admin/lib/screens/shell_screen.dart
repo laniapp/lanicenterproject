@@ -687,15 +687,26 @@ class _OpsWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Text mark (wordmark) — no boxed L circle chrome in the rail.
-    if (showLabel) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Image.asset(
-          'assets/brand/logo-wordmark.png',
-          height: 22,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, error, stackTrace) => Text(
+    // Brand landmark (L mark) — same pattern as supplier rail.
+    if (!showLabel) {
+      return const LaniBrandMark(
+        size: 36,
+        brand: LaniAppBrand.staff,
+        color: LaniStaff.primary,
+        radius: 12,
+      );
+    }
+    return Row(
+      children: [
+        const LaniBrandMark(
+          size: 28,
+          brand: LaniAppBrand.staff,
+          color: LaniStaff.primary,
+          radius: 12,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
             strings.tr('app_name'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -707,13 +718,7 @@ class _OpsWordmark extends StatelessWidget {
             ),
           ),
         ),
-      );
-    }
-    return Image.asset(
-      'assets/brand/logo-mark.png',
-      width: 32,
-      height: 32,
-      filterQuality: FilterQuality.medium,
+      ],
     );
   }
 }
