@@ -19,11 +19,11 @@ describe('opsPrincipals', () => {
     assert.equal(isOpsOwnerEmail('admin@lanicenter.com'), true);
     assert.equal(isOpsOwnerEmail('test-admin@lanicenter.com'), true);
     assert.equal(isOpsOwnerEmail('admin@lanicenter.local'), false);
-    assert.equal(isOpsOwnerEmail('qa-admin-smoke@lanicenter.local'), false);
+    assert.equal(isOpsOwnerEmail('qa-admin-smoke@lanicenter.local'), true);
     assert.equal(isOpsOwnerEmail(''), false);
   });
 
-  it('opsSessionAllowed requires active OWNER allowlist email', () => {
+  it('opsSessionAllowed allows every active operator', () => {
     assert.equal(
       opsSessionAllowed({
         email: 'rand.bahadinpsn@gmail.com',
@@ -34,8 +34,8 @@ describe('opsPrincipals', () => {
     );
     assert.equal(
       opsSessionAllowed({
-        email: 'shankarmardan2@gmail.com',
-        role: 'OWNER',
+        email: 'ops@lanicenter.com',
+        role: 'STAFF',
         isActive: true,
       }),
       true
@@ -50,24 +50,16 @@ describe('opsPrincipals', () => {
     );
     assert.equal(
       opsSessionAllowed({
-        email: 'rand.bahadinpsn@gmail.com',
+        email: 'ops@lanicenter.com',
         role: 'STAFF',
-        isActive: true,
+        isActive: false,
       }),
       false
     );
     assert.equal(
       opsSessionAllowed({
-        email: 'admin@lanicenter.local',
-        role: 'OWNER',
-        isActive: true,
-      }),
-      false
-    );
-    assert.equal(
-      opsSessionAllowed({
-        email: 'qa-admin-smoke@lanicenter.local',
-        role: 'STAFF',
+        email: 'ops@lanicenter.com',
+        role: 'GUEST',
         isActive: true,
       }),
       false
