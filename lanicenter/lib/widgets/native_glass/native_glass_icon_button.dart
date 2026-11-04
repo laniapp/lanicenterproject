@@ -17,7 +17,6 @@ Decoration _solidFill(
     shape: circle ? BoxShape.circle : BoxShape.rectangle,
     borderRadius: circle ? null : radius,
     color: Theme.of(context).colorScheme.surfaceContainerLowest,
-    border: Border.all(color: LaniOcean.slateLine),
     boxShadow: LaniSurfaces.elevationSoft,
   );
 }

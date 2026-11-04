@@ -880,7 +880,6 @@ class _CheckoutFieldGroup extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: LaniOcean.slateLine),
         boxShadow: LaniSurfaces.elevationSoft,
       ),
       child: Material(

@@ -318,7 +318,6 @@ class _SearchFieldChrome extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: LaniOcean.slateLine),
         boxShadow: LaniSurfaces.elevationSoft,
       ),
       child: child,
