@@ -1,7 +1,7 @@
 # Session brief (rolling)
 
 - **“migrate”** = `prisma migrate deploy` on Linux live (`/opt/lanicenter/server`) + any Mac DB in use. No asking. See playbook §11.
-- Support desk buyer-typing strip is conversation-only (login/inbox hidden). `area/server` @ `a6b8bec` live on homeserver.
+- Support desk buyer-typing strip shows in open chats only (not login/inbox). V5 inject live. `area/server` @ `ef1df42`.
 
 - Admin app matches the supplier shell (white rail, glass phone dock, light theme) and keeps the rose brand. Every active operator sees and can run every desk: hide products, send a WhatsApp code, edit operators, and open finance, security, and settings.
 - Buyer 1.0.139 (1789711403) is on Play closed testing and sent for review. Live support retries the session before it shows the unavailable screen. Testers stay on 1.0.138 until Play publishes 1.0.139.
