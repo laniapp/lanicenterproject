@@ -91,9 +91,11 @@ flowchart TB
 | `PlatformOperator` | `platform_operators` | none | Marketplace ops login |
 | `PlatformAuditLog` | `platform_audit_logs` | `actorId` → PlatformOperator | Ops audit |
 | `SupportDeskInvite` | `support_desk_invites` | `createdByOperatorId` → PlatformOperator | Expiring `/go/:token` desk unlock links (store token SHA-256 only) |
-| `PlatformAuditLog` | `platform_audit_logs` | optional `actorId` | Org suspend, fee changes, etc. |
+| `AppInstallInvite` | `app_install_invites` | `createdByOperatorId` → PlatformOperator | Installer download invites |
+| `OpsServiceEvent` | `ops_service_events` | none (platform) | Append-only OTP/AI/client ops telemetry (masked phone; never OTP plaintext) |
+| `OpsTicket` | `ops_tickets` | none (platform) | OPS inbox bugs/AI escalations (English title/summary) |
 
-**Enum:** `PlatformRole` = `OWNER` \| `STAFF`
+**Enums:** `PlatformRole` = `OWNER` \| `STAFF`; `OpsTicketSource` = `BUYER` \| `SUPPLIER` \| `SYSTEM` \| `OPERATOR`; `OpsTicketStatus` = `OPEN` \| `TRIAGED` \| `RESOLVED` \| `CLOSED`
 
 ### 3.3 Seller tenant / auth — `seller-tenant.prisma`
 

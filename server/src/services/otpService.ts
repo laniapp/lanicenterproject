@@ -266,21 +266,57 @@ export async function storePhoneOtp(phoneRaw: string, code: string): Promise<str
 /** Verify + consume hashed OTP. Returns false if missing, wrong, or expired. */
 export async function consumePhoneOtpCode(phoneRaw: string, code: string): Promise<boolean> {
   const { prisma } = await import('../db.js');
+  const { recordOpsServiceEvent } = await import('./opsEventService.js');
   const phone = normalizeIraqPhone(phoneRaw);
-  if (!phone || !code) return false;
+  if (!phone || !code) {
+    await recordOpsServiceEvent({
+      kind: 'otp.verify_fail',
+      phone: phoneRaw,
+      success: false,
+      errorKey: 'err_otp_missing'
+    });
+    return false;
+  }
 
   const row = await prisma.phoneOtp.findUnique({ where: { phone } });
-  if (!row) return false;
+  if (!row) {
+    await recordOpsServiceEvent({
+      kind: 'otp.verify_fail',
+      phone,
+      success: false,
+      errorKey: 'err_otp_not_found'
+    });
+    return false;
+  }
 
   if (row.expiresAt.getTime() <= Date.now()) {
     await prisma.phoneOtp.delete({ where: { phone } }).catch(() => undefined);
+    await recordOpsServiceEvent({
+      kind: 'otp.verify_fail',
+      phone,
+      success: false,
+      errorKey: 'err_otp_expired'
+    });
     return false;
   }
 
   const expected = hashOtpCode(phone, code);
   const ok = timingSafeEqualHex(row.codeHash, expected);
-  if (!ok) return false;
+  if (!ok) {
+    await recordOpsServiceEvent({
+      kind: 'otp.verify_fail',
+      phone,
+      success: false,
+      errorKey: 'err_otp_wrong'
+    });
+    return false;
+  }
 
   await prisma.phoneOtp.delete({ where: { phone } }).catch(() => undefined);
+  await recordOpsServiceEvent({
+    kind: 'otp.verify_ok',
+    phone,
+    success: true
+  });
   return true;
 }

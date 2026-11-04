@@ -4002,6 +4002,20 @@ export class StorefrontController {
       // Never burn a daily credit when Gemini is not configured.
       if (!geminiConfigured()) {
         const peek = await getAiChatQuota(buyerId);
+        try {
+          const { recordOpsServiceEvent } = await import(
+            '../services/opsEventService.js'
+          );
+          await recordOpsServiceEvent({
+            kind: 'ai.unavailable',
+            app: 'buyer',
+            buyerId,
+            success: false,
+            errorKey: 'err_ai_unavailable'
+          });
+        } catch {
+          /* never block */
+        }
         return res.status(503).json({
           error: 'AI assistant is temporarily unavailable',
           errorKey: 'err_ai_unavailable',

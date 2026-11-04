@@ -12,6 +12,7 @@ import {
   type OtpProvider
 } from './otpService.js';
 import { assertDailyAbuse } from './dailyAbuseService.js';
+import { recordOpsServiceEvent } from './opsEventService.js';
 
 export type PhoneApp = 'admin' | 'supplier' | 'buyer' | 'seller-web';
 export type PhonePurpose = 'login' | 'signup' | 'verify';
@@ -91,15 +92,34 @@ export async function startPhoneVerification(opts: {
   }
 
   const app = normalizePhoneApp(opts.app);
+  const purpose = normalizePhonePurpose(opts.purpose);
   const rawChannel =
     String(opts.channel || '').trim().toLowerCase() || defaultVerifyChannel(app);
 
-  await assertDailyAbuse({
-    action: 'otp_start',
-    ip: opts.requesterIp,
-    phone,
-    deviceId: opts.deviceId
-  });
+  try {
+    await assertDailyAbuse({
+      action: 'otp_start',
+      ip: opts.requesterIp,
+      phone,
+      deviceId: opts.deviceId
+    });
+  } catch (err: any) {
+    await recordOpsServiceEvent({
+      kind: 'otp.abuse',
+      app,
+      purpose,
+      phone,
+      success: false,
+      errorKey: err?.errorKey || 'err_daily_limit',
+      channel: rawChannel,
+      meta: {
+        limitType: err?.limitType || null,
+        used: err?.used ?? null,
+        limit: err?.limit ?? null
+      }
+    });
+    throw err;
+  }
 
   const preferred = normalizeUserOtpProvider(rawChannel) as OtpProvider | null;
   const code = createOtpCode();
@@ -111,11 +131,31 @@ export async function startPhoneVerification(opts: {
   });
 
   if (!send.delivered && !send.mock) {
+    await recordOpsServiceEvent({
+      kind: 'otp.fail',
+      app,
+      purpose,
+      phone,
+      success: false,
+      errorKey: 'err_otp_delivery_failed',
+      channel: send.providerUsed || preferred || rawChannel,
+      meta: { attempts: send.attempts || [] }
+    });
     throw Object.assign(
       new Error('The code could not be sent. Try again.'),
       { status: 502, errorKey: 'err_otp_delivery_failed', attempts: send.attempts }
     );
   }
+
+  await recordOpsServiceEvent({
+    kind: 'otp.send',
+    app,
+    purpose,
+    phone,
+    success: true,
+    channel: send.providerUsed || preferred || rawChannel,
+    meta: { mock: Boolean(send.mock), attempts: send.attempts || [] }
+  });
 
   return {
     mode: 'otp',
