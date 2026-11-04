@@ -27,7 +27,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
   final _password = TextEditingController();
   final _otp = TextEditingController();
   String _role = 'STAFF';
-  String _channel = 'sms';
+  static const _channel = 'whatsapp';
   bool _creating = false;
   bool _otpSent = false;
   String? _phoneCode;
@@ -124,7 +124,6 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
         _role = 'STAFF';
         _otpSent = false;
         _phoneCode = null;
-        _channel = 'sms';
       });
       ref.invalidate(ownersProvider);
       if (mounted) {
@@ -250,7 +249,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(ownersProvider);
     final me = ref.watch(authProvider).user;
-    final isOwner = me?.isOwner == true;
+    final canOperate = me != null && me.isActive;
 
     return AdminPage(
       title: strings.tr('owners'),
@@ -263,7 +262,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
             child: ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                if (isOwner)
+                if (canOperate)
                   LaniPanel(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -338,33 +337,13 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                   ],
                                 ),
                               ),
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  for (final id in const [
-                                    'sms',
-                                    'whatsapp',
-                                    'telegram'
-                                  ])
-                                    LaniFilterChip(
-                                      label: strings.tr(
-                                        id == 'sms'
-                                            ? 'otp_channel_sms'
-                                            : id == 'telegram'
-                                                ? 'otp_channel_telegram'
-                                                : 'otp_channel_whatsapp',
-                                      ),
-                                      selected: _channel == id,
-                                      onSelected: (_) {
-                                        if (_creating || _otpSent) return;
-                                        setState(() => _channel = id);
-                                      },
-                                    ),
-                                ],
+                              Text(
+                                strings.tr('login_otp_hint'),
+                                style: Theme.of(context).textTheme.bodySmall,
                               ),
                               LaniOutlineButton(
                                 expand: false,
-                                label: strings.tr('continue_with_messenger'),
+                                label: strings.tr('continue_btn'),
                                 onPress: _creating ? null : _sendPhoneOtp,
                               ),
                               if (_otpSent)
@@ -416,7 +395,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                       ? LaniTone.success
                                       : LaniTone.muted,
                                 ),
-                                if (isOwner) ...[
+                                if (canOperate) ...[
                                   LaniOutlineButton(
                                     expand: false,
                                     label: strings.tr('edit_permissions'),

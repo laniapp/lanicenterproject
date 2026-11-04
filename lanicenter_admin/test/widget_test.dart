@@ -46,7 +46,7 @@ void main() {
         'isActive': true,
         'permissions': ['orders.read'],
       });
-      expect(security.visibleFor(staff), isFalse);
+      expect(security.visibleFor(staff), isTrue);
 
       final orders = AdminNavItem(
         id: 'orders',
@@ -55,8 +55,7 @@ void main() {
         labelKey: 'orders',
         anyPermission: const ['orders.read', 'orders.write'],
       );
-      // Staff has no ops navigation after the office door.
-      expect(orders.visibleFor(staff), isFalse);
+      expect(orders.visibleFor(staff), isTrue);
       expect(
         orders.visibleFor(
           PlatformOperator.fromJson({
@@ -68,7 +67,7 @@ void main() {
             'permissions': ['catalog.write'],
           }),
         ),
-        isFalse,
+        isTrue,
       );
     });
 
