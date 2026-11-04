@@ -685,39 +685,23 @@ class _OpsWordmark extends StatelessWidget {
   final AsyncValue<AppStrings> strings;
   final bool showLabel;
 
-  static const _markAsset = 'assets/brand/logo-mark.png';
-
   @override
   Widget build(BuildContext context) {
-    // Real logo landmark PNG (login lockup) — not the geometric LaniBrandMark icon.
-    final mark = ClipRRect(
-      borderRadius: BorderRadius.circular(showLabel ? 12 : 14),
-      child: Image.asset(
-        _markAsset,
-        width: showLabel ? 40 : 44,
-        height: showLabel ? 40 : 44,
-        filterQuality: FilterQuality.medium,
-      ),
-    );
-    if (!showLabel) return mark;
-    return Row(
-      children: [
-        mark,
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            strings.tr('app_name'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: LaniStaff.primary,
-              fontWeight: FontWeight.w800,
-              fontSize: 18,
-              letterSpacing: -0.3,
-            ),
-          ),
-        ),
-      ],
+    // Same chip lockup as buyer profile BrandWordmark — staff rose, “Lani OPS”.
+    if (!showLabel) {
+      return const LaniBrandMark(
+        size: 36,
+        brand: LaniAppBrand.staff,
+        color: LaniStaff.primary,
+        radius: 12,
+      );
+    }
+    return LaniBrandWordmark(
+      height: 32,
+      maxWidth: 168,
+      brand: LaniAppBrand.staff,
+      color: LaniStaff.primary,
+      label: strings.tr('app_name'),
     );
   }
 }
