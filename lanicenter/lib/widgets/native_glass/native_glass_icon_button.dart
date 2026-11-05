@@ -163,9 +163,8 @@ class LaniFrostActionPill extends StatelessWidget {
   }
 }
 
-/// CTA dock — page canvas, not a white slab and not a looping wash.
-/// A product dock is seen constantly; motion here only slows the tap.
-/// Primary button stays Ocean.
+/// CTA dock — same white as the product sheet, including the home-indicator inset.
+/// A grey canvas dock reads as a second background under the blue button.
 class LaniFrostBuyBar extends StatelessWidget {
   const LaniFrostBuyBar({
     super.key,
@@ -178,7 +177,7 @@ class LaniFrostBuyBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return ColoredBox(
-      color: LaniColors.canvasOf(context),
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
       child: Padding(
         padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
         child: SizedBox(width: double.infinity, child: child),
