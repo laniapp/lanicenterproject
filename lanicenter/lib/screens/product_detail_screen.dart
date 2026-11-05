@@ -27,6 +27,7 @@ import 'package:lanicenter/widgets/product_image_gallery.dart';
 import 'package:lanicenter/widgets/product_reviews_section.dart';
 import 'package:lanicenter/widgets/product_variant_picker.dart';
 import 'package:lanicenter/widgets/source_store_badge.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/state_views.dart';
 

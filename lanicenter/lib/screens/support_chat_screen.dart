@@ -740,13 +740,14 @@ class _HeaderBar extends StatelessWidget {
             height: 40,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 shape: BoxShape.circle,
+                boxShadow: LaniSurfaces.elevationSoft,
               ),
               child: Center(
                 child: Icon(
                   FLucideIcons.headset,
-                  color: Theme.of(context).colorScheme.onSurface,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -1045,13 +1046,13 @@ class _Bubble extends ConsumerWidget {
                           placeholder: (_, _) => ColoredBox(
                             color: Theme.of(
                               context,
-                            ).colorScheme.surfaceContainerHighest,
+                            ).colorScheme.surfaceContainerLowest,
                             child: const SizedBox(width: 180, height: 140),
                           ),
                           errorWidget: (_, _, _) => ColoredBox(
                             color: Theme.of(
                               context,
-                            ).colorScheme.surfaceContainerHighest,
+                            ).colorScheme.surfaceContainerLowest,
                             child: SizedBox(
                               width: 180,
                               height: 140,

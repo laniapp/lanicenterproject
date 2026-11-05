@@ -9,6 +9,7 @@ import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 
 final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   if (!ref.watch(authProvider).isAuthenticated) return null;
@@ -51,7 +52,7 @@ class SubscriptionCard extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: LaniPanel(
+      child: LaniBuyerPanel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

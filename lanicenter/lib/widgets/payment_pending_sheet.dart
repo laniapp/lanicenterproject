@@ -15,6 +15,7 @@ import 'package:lanicenter/screens/wallet_pay_webview_screen.dart';
 import 'package:lanicenter/services/saved_card_store.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
 import 'package:lanicenter/widgets/price_text.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef PaymentStatusFetcher = Future<Map<String, dynamic>> Function(
@@ -799,7 +800,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
   }
 
   Widget _codeBlock(AsyncValue<AppStrings> s, String code) {
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 10, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1027,7 +1028,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
                         ],
                         if (!_isQiInAppCard && qr != null) ...[
                           const SizedBox(height: 18),
-                          LaniPanel(
+                          LaniBuyerPanel(
                             padding: const EdgeInsets.all(14),
                             child: Column(
                               children: [

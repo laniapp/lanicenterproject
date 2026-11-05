@@ -20,6 +20,7 @@ import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/profile/subscription_card.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 class _Bubble {
   _Bubble({
     required this.role,
@@ -730,10 +731,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.85),
-            ),
-            color: scheme.surface.withValues(alpha: 0.55),
+            color: scheme.surfaceContainerLowest,
+            boxShadow: LaniSurfaces.elevationSoft,
           ),
           child: Text(
             label,
@@ -1169,14 +1168,19 @@ class _VoiceMessageBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: LaniOcean.primary.withValues(alpha: 0.08),
+      color: scheme.surfaceContainerLowest,
+      elevation: 0,
+      shadowColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(28),
-        side: BorderSide(
-          color: LaniOcean.primary.withValues(alpha: 0.28),
-        ),
       ),
-      child: Padding(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          color: scheme.surfaceContainerLowest,
+          boxShadow: LaniSurfaces.elevationSoft,
+        ),
+        child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 8),
         child: Row(
           children: [
@@ -1227,6 +1231,7 @@ class _VoiceMessageBar extends StatelessWidget {
               onPress: converting ? null : onSend,
             ),
           ],
+        ),
         ),
       ),
     );
@@ -1332,7 +1337,7 @@ class _ProductRowState extends State<_ProductRow> {
   Widget build(BuildContext context) {
     final card = widget.card;
     final scheme = Theme.of(context).colorScheme;
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.all(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1429,7 +1434,7 @@ class _CompareBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.all(10),
       child: Column(
         children: [
@@ -1454,7 +1459,7 @@ class _NoteBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.all(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1475,7 +1480,7 @@ class _AddressBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.all(10),
       selected: card.isDefault,
       child: ListTile(
@@ -1500,7 +1505,7 @@ class _CartRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.all(10),
       selected: true,
       child: Column(
@@ -1562,7 +1567,7 @@ class _OrderRow extends ConsumerWidget {
     final lang = ref.watch(localeProvider).code;
     final kurdish = lang == 'ckb' || lang == 'bad' || lang == 'hac';
     final items = _nativeItemLine(card.items, kurdish);
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.all(10),
       child: InkWell(
         onTap: onOpen,

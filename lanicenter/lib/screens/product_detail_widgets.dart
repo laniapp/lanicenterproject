@@ -36,7 +36,7 @@ class _ProductFeatureRow extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: LaniPanel(
+      child: LaniBuyerPanel(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         child: Row(
           children: [

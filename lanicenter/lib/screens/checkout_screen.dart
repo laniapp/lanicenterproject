@@ -25,6 +25,7 @@ import 'package:lanicenter/widgets/intl_phone_field.dart';
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
 import 'package:lanicenter/widgets/price_text.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 import 'package:lani_map/lani_map.dart';
 
 part 'checkout_widgets.dart';
@@ -717,7 +718,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 if (ref.watch(authProvider).buyer?.phoneVerified != true)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: LaniPanel(
+                    child: LaniBuyerPanel(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

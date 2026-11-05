@@ -25,7 +25,7 @@ class _SummaryStep extends StatelessWidget {
       children: [
         LaniStagger(
           children: [
-            LaniPanel(
+            LaniBuyerPanel(
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
               child: Column(
@@ -486,7 +486,7 @@ class _PaymentStep extends StatelessWidget {
       children: [
         LaniStagger(
           children: [
-            LaniPanel(
+            LaniBuyerPanel(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

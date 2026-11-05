@@ -93,7 +93,6 @@ class StoresSection extends StatelessWidget {
                     decoration: LaniSurfaces.cardM3(
                       Theme.of(context).colorScheme,
                     ).copyWith(
-                      boxShadow: null,
                       borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
                     ),
                     child: SizedBox(
