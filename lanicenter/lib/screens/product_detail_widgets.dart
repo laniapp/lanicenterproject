@@ -148,8 +148,21 @@ class _SellerRow extends ConsumerWidget {
                   ],
                 ),
               ),
-              LaniDirectionalIcons.chevronForward(
-                color: Theme.of(context).colorScheme.primary,
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: LaniOcean.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Center(
+                    child: LaniDirectionalIcons.chevronForward(
+                      size: 18,
+                      color: LaniOcean.onPrimary,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

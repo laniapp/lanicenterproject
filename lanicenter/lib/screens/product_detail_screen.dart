@@ -418,7 +418,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 28),
                                 _fadeSlide(
                                   index: 1,
                                   child: Row(
