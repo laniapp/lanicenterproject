@@ -12,7 +12,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | Area | Branch | Allowed paths | Owner | Status | Current task | Updated |
 |------|--------|---------------|-------|--------|--------------|---------|
 | Server / API | `area/server` | `server/**` | Shankar Mardan | claimed | KYC auth-only media + ZAP harden | 2026-10-31 |
-| Buyer app | `area/buyer` | `lanicenter/**` | Shankar Mardan | claimed | PDP dock wash + honest delivery + apply sheet | 2026-11-05 |
+| Buyer app | `area/buyer` | `lanicenter/**` | Shankar Mardan | claimed | PDP sheet flush with the white cart dock | 2026-11-05 |
 | Supplier app | `area/supplier` | `lanicenter_supplier/**` | `Shankar Mardan` | claimed | Supplier app work | 2026-10-29 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | Shankar Mardan | claimed | In-app KYC docs (no api.* browser) | 2026-10-31 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
