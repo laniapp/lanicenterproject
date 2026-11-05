@@ -1659,7 +1659,9 @@ class LaniProgressSteps extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: on
                         ? (current ? brand : brand.withValues(alpha: 0.45))
-                        : scheme.surfaceContainerHighest,
+                        // Inactive track: brand soft (visible on white or grey),
+                        // never a darker grey well.
+                        : scheme.secondaryContainer,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),

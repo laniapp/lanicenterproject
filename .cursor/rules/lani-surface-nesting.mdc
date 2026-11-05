@@ -1,0 +1,41 @@
+---
+description: Nested surfaces — child chrome lighter than its parent (visibility)
+alwaysApply: true
+---
+
+# Lani surface nesting (visibility)
+
+Canonical tokens: `LaniOcean.canvas` / `surface` / `fieldFill` in [`packages/lani_design`](../../packages/lani_design). Pack note: [`DESIGN_PACK.md`](../../packages/lani_design/DESIGN_PACK.md) § Surface nesting.
+
+## Law
+
+**An object painted on another object must be lighter than that parent's background** so it stays visible. Never put a darker well on a lighter parent (ugly grey fields on white cards).
+
+## Ladder (light mode)
+
+| Layer | Role | Token |
+|-------|------|--------|
+| Page | Darkest neutral | `canvas` `#F2F2F7` |
+| Card / sheet / panel | Lighter than page | `surface` / `surfaceContainerLowest` white |
+| Field / search / chip / light control | Lighter than page; never darker than its parent | `fieldFill` white |
+
+Primary CTAs stay brand Ocean (or app brand). Text/icons use ink tokens, not fills.
+
+## When the parent is already white
+
+You cannot go lighter than white. Then:
+
+- Same white fill + soft shadow (`LaniSurfaces.elevationSoft`) — **no hairline borders**
+- Or no fill (transparent) and rely on typography / brand tint (`primarySoft`)
+- **Never** recessed grey (`#E5E7EB`, `gray5`, old `fieldFill`) on white
+
+## Never
+
+- Darker nested fills for “definition”
+- Mixing white and grey siblings for the same control type (search white, bell grey)
+- Outline borders to fake contrast on white chrome
+- Inventing a second neutral ladder outside Ocean tokens
+
+## Agent check
+
+Before shipping UI: for every filled control, name its parent color and confirm the child is lighter (or same-white + soft shadow). If not, fix the fill — do not add borders.

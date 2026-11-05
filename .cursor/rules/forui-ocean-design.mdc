@@ -15,10 +15,15 @@ Agent skill: [`.cursor/skills/lani-design-pack/SKILL.md`](../skills/lani-design-
 - Wire apps with `LaniAppShell` + `LaniTheme` + `laniApplyMaterialChrome`.
 - Web: Ocean CSS from `packages/lani_design/web/lani-ocean.css` (or equivalent `--lani-*` / `--lc-*` / `--tb-*` mapped to Ocean).
 
+## Surfaces
+
+Nested fill law: **child lighter than parent** — see [`lani-surface-nesting.mdc`](lani-surface-nesting.mdc). Page = canvas grey; cards/fields/search = white; no darker wells on white; no hairline borders for contrast.
+
 ## Never
 
 - App-local button/card/input kits
 - Forest / gold / teal / indigo as brand primary for UI chrome
 - Raw Material `ElevatedButton` / `TextField` / `Card` / `FilterChip` for new chrome
+- Darker nested greys on lighter parents (ugly wells)
 
 When creating a **new** Lani app or screen, follow the pack bootstrap template first — do not invent a new design system.
