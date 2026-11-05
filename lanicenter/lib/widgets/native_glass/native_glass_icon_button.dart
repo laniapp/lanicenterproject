@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show BuildContext, Theme;
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
-import 'package:lanicenter/widgets/living_canvas.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
 Decoration _solidFill(
@@ -164,7 +163,8 @@ class LaniFrostActionPill extends StatelessWidget {
   }
 }
 
-/// CTA dock — live Ocean wash, not a white slab matching the sheet.
+/// CTA dock — page canvas, not a white slab and not a looping wash.
+/// A product dock is seen constantly; motion here only slows the tap.
 /// Primary button stays Ocean.
 class LaniFrostBuyBar extends StatelessWidget {
   const LaniFrostBuyBar({
@@ -177,15 +177,11 @@ class LaniFrostBuyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return ClipRect(
-      child: Stack(
-        children: [
-          const Positioned.fill(child: LaniLivingCanvas(vivid: true)),
-          Padding(
-            padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
-            child: SizedBox(width: double.infinity, child: child),
-          ),
-        ],
+    return ColoredBox(
+      color: LaniColors.canvasOf(context),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
+        child: SizedBox(width: double.infinity, child: child),
       ),
     );
   }

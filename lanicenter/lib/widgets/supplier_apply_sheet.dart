@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
-import 'package:lanicenter/widgets/living_canvas.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/input_validators.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
@@ -113,11 +112,9 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
         final screen = MediaQuery.sizeOf(context).height;
         final lifted = constraints.maxHeight.isFinite &&
             constraints.maxHeight <= screen - kb + 8;
-        return Stack(
-      fit: StackFit.expand,
-      children: [
-        const LaniLivingCanvas(vivid: true),
-        Padding(
+        return ColoredBox(
+      color: LaniColors.canvasOf(context),
+      child: Padding(
         padding: EdgeInsets.only(bottom: lifted ? 0 : kb),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -265,7 +262,6 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
           ],
         ),
       ),
-      ],
     );
       },
     );

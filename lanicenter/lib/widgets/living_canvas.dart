@@ -31,6 +31,11 @@ class _LaniLivingCanvasState extends State<LaniLivingCanvas>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return IgnorePointer(
+        child: ColoredBox(color: LaniColors.canvasOf(context)),
+      );
+    }
     final primary = Theme.of(context).colorScheme.primary;
     final sky = LaniColors.accent;
     final a = widget.vivid ? 0.28 : 0.10;
