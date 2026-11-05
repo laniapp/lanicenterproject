@@ -550,9 +550,7 @@ class _OrderProtectionCard extends ConsumerWidget {
         }
         body = _humanizePaymentCopy(body, s);
         return DecoratedBox(
-          decoration: LaniSurfaces.card(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-          ),
+          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
