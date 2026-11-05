@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- Buyer **1.0.157+1793888097**: favourite heart and cart badge paint from the saved copy, then sync. Product title sits below the photo. Store chevron is solid Ocean. Installed on the Honor. `area/buyer` @ `50161c8`.
+- Buyer **1.0.158+1793888098**: white controls on the product sheet use a deeper shadow so they stay visible. Installed on the Honor. `area/buyer` @ `cfc80b3`.
 - Buyer **1.0.154**: product sheet no longer leaves a grey strip above the cart button.
 - Project skills `from-video` and `minimum-change` plus always-on rule `from-video-and-minimum`. Public packs stay in ~/.agents/skills (Taste, Impeccable, Emil, video-effects, PostZen). No monorepo rewrite. `area/buyer`.
 - Buyer **1.0.153** white buy bar; **1.0.152** honest delivery tile. `area/buyer`.
