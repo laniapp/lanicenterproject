@@ -17,11 +17,12 @@ abstract final class LaniOcean {
   static const Color mutedSoft = Color(0x4D3C3C43); // ~30% tertiary
   static const Color line = Color(0x4A3C3C43); // ~29% separator
   static const Color lineStrong = Color(0xFFC6C6C8);
-  static const Color canvas = Color(0xFFF2F2F7); // systemGroupedBackground
-  static const Color surface = Color(0xFFFFFFFF);
+  // Surface nesting: child fill lighter than parent (see DESIGN_PACK § nesting).
+  static const Color canvas = Color(0xFFF2F2F7); // page — darkest neutral
+  static const Color surface = Color(0xFFFFFFFF); // cards — lighter than canvas
   static const Color surface2 = Color(0xFFF2F2F7);
-  /// Fields / search / light chrome — always lighter than [canvas] (white),
-  /// so components stay visible even when the page grey is already light.
+  /// Fields / search / chips — white, lighter than [canvas]. On white cards
+  /// use the same fill + soft shadow only (never a darker recessed grey).
   static const Color fieldFill = Color(0xFFFFFFFF);
   static const Color fieldFillDisabled = Color(0xB3FFFFFF);
   /// Skeleton shimmer base — visible on [canvas], softer than [fieldFill].

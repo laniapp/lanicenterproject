@@ -38,6 +38,22 @@ Each app passes `LaniAppBrand` into `LaniAppShell` + `LaniTheme.ofBrightness(...
 
 ---
 
+## Surface nesting (visibility)
+
+**Child fills must be lighter than the parent background.** Darker wells on lighter parents look broken.
+
+| Layer | Light fill |
+|-------|------------|
+| Page | `LaniOcean.canvas` `#F2F2F7` |
+| Card / sheet / panel | `LaniOcean.surface` white |
+| Field / search / chip / light control | `LaniOcean.fieldFill` white (lighter than canvas) |
+
+On an already-white parent: same white + soft shadow only — **no hairline borders**, never recessed grey (`#E5E7EB` / `gray5`). Brand CTAs and text/icons are exempt from the neutral ladder.
+
+Agent rule: [`.cursor/rules/lani-surface-nesting.mdc`](../../.cursor/rules/lani-surface-nesting.mdc).
+
+---
+
 ## Flutter — required wiring
 
 ```dart

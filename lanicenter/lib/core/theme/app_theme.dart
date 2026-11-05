@@ -8,12 +8,12 @@ export 'package:lani_design/lani_design.dart';
 
 /// Buyer color aliases → Ocean / Forui.
 ///
-/// Surface rule (keep this everywhere):
-/// - Page / main background → light grey ([canvasOf] / [LaniOcean.canvas])
-/// - Cards / sheets / panels → white ([surfaceOf] / surfaceContainerLowest)
-/// - Text fields, search, secondary chrome → white ([fieldFill]) — always
-///   lighter than the page grey so chrome stays readable on a light canvas
-/// - Primary CTAs stay Ocean blue
+/// Surface nesting (keep this everywhere):
+/// - Child fill must be **lighter** than its parent background (visibility).
+/// - Page → canvas grey; card/field/search → white ([fieldFill] / surface).
+/// - On white parents: same white + soft shadow — never darker grey wells,
+///   never hairline borders for contrast.
+/// - Primary CTAs stay Ocean blue. See `.cursor/rules/lani-surface-nesting.mdc`.
 class LaniColors {
   LaniColors._();
 
