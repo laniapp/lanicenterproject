@@ -34,6 +34,9 @@ Future<void> main() async {
   await runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      // Overlap asset and prefs reads with the native chrome init.
+      final warmStrings = AppStrings.load(AppLang.ckb);
+      final warmOnboarding = OnboardingPrefs.isDone();
       // Same solid Lani chrome on iOS and Android.
       await Fresnel.ensureInitialized();
       // Same solid chrome on iOS and Android. Do not turn the glass probe on.
@@ -73,6 +76,8 @@ Future<void> main() async {
         ),
       );
       // Show UI immediately — push/telemetry warm up after first frame.
+      unawaited(warmStrings);
+      unawaited(warmOnboarding);
       runApp(
         laniWebPreviewRoot(
           builder: (context) => const ProviderScope(child: LaniCenterApp()),
@@ -199,6 +204,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
     });
 
     return stringsAsync.when(
+      skipLoadingOnReload: true,
       loading: () => MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: theme,

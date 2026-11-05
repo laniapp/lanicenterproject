@@ -18,14 +18,12 @@ final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async
 });
 
 Future<void> showSubscriptionPlans(BuildContext context, WidgetRef ref) async {
-  // Never cancel or touch an active membership here. Pending wallet attempts
-  // are cleared only when the buyer explicitly starts a new checkout.
-  ref.invalidate(membershipPlusProvider);
-  if (!context.mounted) return;
+  // Open immediately. The sheet paints its own loading state. Waiting on
+  // getPlus() made the button feel dead until the request finished.
+  final cached = ref.read(membershipPlusProvider).valueOrNull;
+  final active = cached != null && cached['active'] == true;
   final s = ref.read(stringsProvider);
-  final data = await ref.read(membershipPlusProvider.future);
   if (!context.mounted) return;
-  final active = data != null && data['active'] == true;
   await showLaniSheet<void>(
     context: context,
     title: active
@@ -33,8 +31,21 @@ Future<void> showSubscriptionPlans(BuildContext context, WidgetRef ref) async {
         : s.tr('market_plus_title'),
     expandBody: true,
     mainAxisMaxRatio: 0.92,
-    builder: (ctx) => active ? const _ActivePlusSheet() : const _PlanSheet(),
+    builder: (ctx) => const _PlusGate(),
   );
+}
+
+class _PlusGate extends ConsumerWidget {
+  const _PlusGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(membershipPlusProvider).valueOrNull;
+    if (data != null && data['active'] == true) {
+      return const _ActivePlusSheet();
+    }
+    return const _PlanSheet();
+  }
 }
 
 /// Profile subscription: current plan, then Plus / Pro options and features.
