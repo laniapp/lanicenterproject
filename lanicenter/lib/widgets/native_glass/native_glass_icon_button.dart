@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show BuildContext, Theme;
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/widgets/living_canvas.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
 Decoration _solidFill(
@@ -163,8 +164,8 @@ class LaniFrostActionPill extends StatelessWidget {
   }
 }
 
-/// Solid CTA dock — page-grey through the home-indicator inset.
-/// Primary button stays Ocean; dock is not a white card.
+/// CTA dock — live Ocean wash, not a white slab matching the sheet.
+/// Primary button stays Ocean.
 class LaniFrostBuyBar extends StatelessWidget {
   const LaniFrostBuyBar({
     super.key,
@@ -176,11 +177,15 @@ class LaniFrostBuyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return ColoredBox(
-      color: LaniColors.canvasOf(context),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
-        child: SizedBox(width: double.infinity, child: child),
+    return ClipRect(
+      child: Stack(
+        children: [
+          const Positioned.fill(child: LaniLivingCanvas(vivid: true)),
+          Padding(
+            padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
+            child: SizedBox(width: double.infinity, child: child),
+          ),
+        ],
       ),
     );
   }

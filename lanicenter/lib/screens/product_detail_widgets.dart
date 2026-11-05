@@ -21,14 +21,11 @@ class _ProductFeatureRow extends ConsumerWidget {
       items.add((icon: FLucideIcons.circleCheck, label: v));
       if (items.length >= 2) break;
     }
-    if (protection != null && protection.isNotEmpty) {
+    // Order protection is payments/refunds/support — never a free-delivery promise.
+    if (protection?['freeShipping'] == true) {
       items.add((
         icon: FLucideIcons.truck,
         label: s.tr('feature_free_shipping'),
-      ));
-      items.add((
-        icon: FLucideIcons.rotateCcw,
-        label: s.tr('feature_easy_returns'),
       ));
     }
     if (items.isEmpty) return const SizedBox.shrink();

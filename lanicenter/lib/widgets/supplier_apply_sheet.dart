@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/widgets/living_canvas.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/input_validators.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
@@ -105,7 +106,6 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final bottom = laniSheetBottomInset(context, breath: 8);
-    final fill = Theme.of(context).colorScheme.surfaceContainerLowest;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -113,9 +113,11 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
         final screen = MediaQuery.sizeOf(context).height;
         final lifted = constraints.maxHeight.isFinite &&
             constraints.maxHeight <= screen - kb + 8;
-        return ColoredBox(
-      color: fill,
-      child: Padding(
+        return Stack(
+      fit: StackFit.expand,
+      children: [
+        const LaniLivingCanvas(vivid: true),
+        Padding(
         padding: EdgeInsets.only(bottom: lifted ? 0 : kb),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -263,6 +265,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
           ],
         ),
       ),
+      ],
     );
       },
     );
