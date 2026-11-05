@@ -967,5 +967,6 @@
   "report_bug_cat_ai": "Assistant",
   "report_bug_cat_other": "Other",
   "err_google_signin_config": "Google Sign-In is misconfigured for this install. Use the Play Store build, or ask support to refresh Firebase SHA keys.",
-  "err_google_signin_sha": "Google Sign-In cannot verify this app signature. Install the Play Store or release APK."
+  "err_google_signin_sha": "Google Sign-In cannot verify this app signature. Install the Play Store or release APK.",
+  "section_price_under": "Under {amount}"
 }

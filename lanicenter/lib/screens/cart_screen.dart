@@ -148,7 +148,11 @@ class CartScreen extends ConsumerWidget {
                           delay: Duration(milliseconds: 35 + index * 22),
                           child: Padding(
                           padding: const EdgeInsets.only(bottom: 10),
-                          child: LaniPanel(
+                          child: DecoratedBox(
+                            decoration: LaniSurfaces.cardM3(
+                              Theme.of(context).colorScheme,
+                            ),
+                            child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,6 +285,7 @@ class CartScreen extends ConsumerWidget {
                                 ),
                               ],
                             ),
+                          ),
                           ),
                           ),
                         );
@@ -573,24 +578,18 @@ class _CartQty extends StatelessWidget {
           onEdit: () => _editQty(context),
         ),
         const SizedBox(width: 8),
-        Material(
-          color: scheme.errorContainer.withValues(alpha: 0.55),
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              unawaited(_confirmRemove(context));
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: Icon(
-                FLucideIcons.trash2,
-                size: 18,
-                color: scheme.error,
-                semanticLabel: removeAllLabel,
-              ),
-            ),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          tooltip: removeAllLabel,
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            unawaited(_confirmRemove(context));
+          },
+          icon: Icon(
+            FLucideIcons.trash2,
+            size: 18,
+            color: scheme.error,
+            semanticLabel: removeAllLabel,
           ),
         ),
       ],

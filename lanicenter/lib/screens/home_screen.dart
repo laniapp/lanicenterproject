@@ -19,11 +19,14 @@ import 'package:lanicenter/models/product_filter.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/providers/connectivity_provider.dart';
 import 'package:lanicenter/screens/verticals/classified_home_shell.dart';
-import 'package:lanicenter/widgets/home/circular_category_grid.dart';
+import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/widgets/home/deals_rail.dart';
 import 'package:lanicenter/widgets/home/featured_rail.dart';
 import 'package:lanicenter/widgets/home/hero_banners.dart';
+import 'package:lanicenter/widgets/home/home_browse_chips.dart';
 import 'package:lanicenter/widgets/home/home_shop_tabs.dart';
+import 'package:lanicenter/widgets/home/photo_category_grid.dart';
+import 'package:lanicenter/widgets/home/price_under_rail.dart';
 import 'package:lanicenter/widgets/home/recent_order_rail.dart';
 import 'package:lanicenter/widgets/home/shop_search_row.dart';
 import 'package:lanicenter/widgets/home/sponsored_section.dart';
@@ -41,19 +44,37 @@ Widget _homeChrome({
   required AppVertical vertical,
   required double pad,
   required ValueChanged<AppVertical> onVertical,
+  required List<CategoryModel> categories,
 }) {
   final column = Column(
     children: [
       VerticalSwitcher(value: vertical, padding: pad, onChanged: onVertical),
       ShopSearchRow(padding: pad),
+      HomeBrowseChips(categories: categories),
     ],
   );
-  // Solid canvas behind the controls. Search, vertical chips, and market
-  // tabs each host their own pane on iOS 26+. One wrapping pane would nest
-  // glass (fresnel forbids that) and hide the controls under an opaque fill.
+  // Soft Ocean wash → canvas (iBazar atmosphere cue). Search/chips host
+  // their own panes on iOS 26+ — do not wrap in a glass pane.
   return Builder(
-    builder: (context) =>
-        ColoredBox(color: LaniColors.canvasOf(context), child: column),
+    builder: (context) {
+      final canvas = LaniColors.canvasOf(context);
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(
+                LaniColors.primary.withValues(alpha: 0.10),
+                canvas,
+              ),
+              canvas,
+            ],
+          ),
+        ),
+        child: column,
+      );
+    },
   );
 }
 
@@ -382,6 +403,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _homeChrome(
             vertical: vertical,
             pad: pad,
+            categories: cats,
             onVertical: (v) =>
                 ref.read(appVerticalProvider.notifier).setVertical(v),
           ),
@@ -413,7 +435,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
 
             SliverToBoxAdapter(
-              child: CircularCategoryGrid(categories: cats, compact: true),
+              child: PhotoCategoryGrid(categories: cats),
+            ),
+
+            SliverToBoxAdapter(
+              child: PriceUnderRail(
+                onProduct: (p) {
+                  trackProductClick(ref, p.id);
+                  context.push('/product/${p.id}');
+                },
+                onAddToCart: _addToCart,
+              ),
             ),
 
             const SliverToBoxAdapter(child: DealsRail()),
