@@ -1,5 +1,6 @@
 // File: lib/screens/product_detail_screen.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -390,8 +391,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                         ),
                       ),
                       SliverToBoxAdapter(
-                        child: Transform.translate(
-                          offset: const Offset(0, -28),
+                        child: _PullUp(
+                          offset: 28,
                           child: Container(
                             decoration: BoxDecoration(
                               color: Theme.of(
@@ -400,7 +401,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(28),
                               ),
-                              boxShadow: LaniSurfaces.elevationSoft,
                             ),
                             padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
                             child: Column(
@@ -880,5 +880,60 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
         },
       ),
     );
+  }
+}
+
+/// Overlaps the sheet onto the gallery without leaving a canvas strip
+/// under the buy bar. [Transform.translate] keeps the full layout height,
+/// so the last [offset] pixels of the scroll were grey scaffold.
+class _PullUp extends SingleChildRenderObjectWidget {
+  const _PullUp({required this.offset, required super.child});
+
+  final double offset;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPullUp(offset);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPullUp renderObject) {
+    renderObject.offset = offset;
+  }
+}
+
+class _RenderPullUp extends RenderProxyBox {
+  _RenderPullUp(this._offset);
+
+  double _offset;
+
+  set offset(double value) {
+    if (_offset == value) return;
+    _offset = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = Size.zero;
+      return;
+    }
+    child.layout(constraints, parentUsesSize: true);
+    final height = (child.size.height - _offset).clamp(0.0, double.infinity);
+    size = Size(child.size.width, height);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    context.paintChild(child, offset - Offset(0, _offset));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = this.child;
+    if (child == null) return false;
+    return child.hitTest(result, position: position + Offset(0, _offset));
   }
 }
