@@ -40,6 +40,20 @@ class LaniColors {
   static const Color slateLine = LaniOcean.slateLine;
   static const Color fieldFill = LaniOcean.fieldFill;
 
+  /// White control on a white sheet. The pack's soft shadow is too faint.
+  static const List<BoxShadow> sheetLift = [
+    BoxShadow(
+      color: Color(0x24000000),
+      blurRadius: 18,
+      offset: Offset(0, 8),
+    ),
+    BoxShadow(
+      color: Color(0x14000000),
+      blurRadius: 2,
+      offset: Offset(0, 1),
+    ),
+  ];
+
   /// Theme-aware page canvas (light Ocean / dark Ocean).
   static Color canvasOf(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;

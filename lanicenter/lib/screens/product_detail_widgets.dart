@@ -96,6 +96,7 @@ class _SellerRow extends ConsumerWidget {
       child: DecoratedBox(
         decoration: LaniSurfaces.panel().copyWith(
           color: LaniSurfaces.fillOf(context),
+          boxShadow: LaniColors.sheetLift,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
