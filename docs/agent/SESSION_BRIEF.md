@@ -1,6 +1,7 @@
 # Session brief (rolling)
 
-- Buyer **1.0.154+1793888094**: the product sheet no longer leaves a grey canvas strip above the cart button. White sheet meets the white dock. Installed on the Honor. `area/buyer` @ `8267914`.
+- Buyer **1.0.155+1793888095**: order-protection card is the lightest white surface on the product sheet. Installed on the Honor. `area/buyer` @ `4bc0791`.
+- Buyer **1.0.154**: product sheet no longer leaves a grey strip above the cart button.
 - Project skills `from-video` and `minimum-change` plus always-on rule `from-video-and-minimum`. Public packs stay in ~/.agents/skills (Taste, Impeccable, Emil, video-effects, PostZen). No monorepo rewrite. `area/buyer`.
 - Buyer **1.0.153** white buy bar; **1.0.152** honest delivery tile. `area/buyer`.
 - Prior: **1.0.150** iBazar home lift; **1.0.149** nested surface law.
