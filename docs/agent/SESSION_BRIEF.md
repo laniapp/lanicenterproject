@@ -1,5 +1,17 @@
 # Session brief
 
+**Host:** Linux homeserver — Shankar owner  
+**KYC polish 2026-11-06:**
+- area/supplier 05bfdddb
+- area/server ac9c58d3 (live)
+- area/admin 3d497b68
+
+**Integration:** GitHub PR13 server MERGED, PR14 supplier MERGED; admin MR needed on Forgejo (main protected). Phone QA pending device/APK. No APK this turn.
+
+
+## Prior
+# Session brief
+
 **Host:** Linux homeserver (lanicenter) — Shankar owner  
 **KYC bank-lite (2026-11-06):**
 - `area/supplier` `fc6870a3` — camera-only CamScanner harden + ML Kit OCR/face gate
