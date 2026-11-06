@@ -34,6 +34,16 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     return s?.softMin(key, fallback) ?? fallback;
   }
 
+  String _copyLabel() {
+    final lang = ref.watch(localeProvider);
+    final fallback = switch (lang) {
+      AppLang.ckb || AppLang.bad => 'کۆپی',
+      AppLang.ar => 'نسخ',
+      AppLang.en => 'Copy',
+    };
+    return ref.watch(stringsProvider).softMin('copy_id', fallback);
+  }
+
   Future<void> _lookup() async {
     final id = _id.text.trim();
     if (id.length < 4) return;
@@ -208,12 +218,26 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   }
 
   Widget _copyLine(Object? value, VoidCallback onCopy) {
-    final text = value == null ? '—' : '$value';
-    return InkWell(
-      onTap: text == '—' ? null : onCopy,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text),
+    final text = value == null || '$value'.trim().isEmpty ? '—' : '$value';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          SelectableText(
+            text,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.4,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 12),
+          AdminPillButton(
+            label: _copyLabel(),
+            onPress: text == '—' ? null : onCopy,
+          ),
+        ],
       ),
     );
   }

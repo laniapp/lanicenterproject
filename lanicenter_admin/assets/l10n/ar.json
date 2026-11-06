@@ -719,6 +719,7 @@
   "people_reviews": "التقييمات",
   "people_sent": "تم إرسال الإشعار",
   "people_none": "لا حساب بهذا المعرّف",
+  "copy_id": "نسخ",
   "svc_kind_otp_send": "إرسال الرمز",
   "svc_kind_otp_fail": "فشل الإرسال",
   "svc_kind_otp_abuse": "حد اليوم",

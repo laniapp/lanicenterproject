@@ -719,6 +719,7 @@
   "people_reviews": "Reviews",
   "people_sent": "Notification sent",
   "people_none": "No account for that id",
+  "copy_id": "Copy",
   "svc_kind_otp_send": "Code sent",
   "svc_kind_otp_fail": "Code failed",
   "svc_kind_otp_abuse": "Daily limit",

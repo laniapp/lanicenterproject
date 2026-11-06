@@ -74,7 +74,7 @@ flowchart TB
 
 | Model | Table | Ownership | Purpose |
 |-------|-------|-----------|---------|
-| `Buyer` | `buyers` | self | Customer account (+ optional `avatarUrl`, `googleSub`, `mfaSecret` / `mfaEnabled` authenticator). `publicId` is written once by a trigger and cannot be updated. |
+| `Buyer` | `buyers` | self | Customer account (+ optional `avatarUrl`, `googleSub`, `mfaSecret` / `mfaEnabled` authenticator). `publicId` is a short code (one letter plus 4 characters), written once by a trigger and cannot be updated. |
 | `BuyerDeviceToken` | `buyer_device_tokens` | `buyerId` → Buyer | FCM tokens |
 | `BuyerAddress` | `buyer_addresses` | `buyerId` → Buyer | Checkout addresses (+ lat/lng) |
 | `BuyerAiMemory` | `buyer_ai_memory` | `buyerId` → Buyer | Assistant budget, city, size, and brand notes |
@@ -100,8 +100,8 @@ flowchart TB
 
 | Model | Table | Ownership | Purpose |
 |-------|-------|-----------|---------|
-| `Seller` | `sellers` | root | Vendor/business tenant. `publicId` is written once and locked. |
-| `SellerStaff` | `seller_staff` | `sellerId?` → Seller | Panel users. `publicId` is written once and locked. |
+| `Seller` | `sellers` | root | Vendor/business tenant. `publicId` is a short locked code. |
+| `SellerStaff` | `seller_staff` | `sellerId?` → Seller | Panel users. `publicId` is a short locked code. |
 | `SellerDeviceToken` | `seller_device_tokens` | `sellerStaffId` | Staff FCM |
 | `Passkey` | `passkeys` | `sellerStaffId` | WebAuthn |
 | `SellerSecuritySession` | `seller_security_sessions` | `sellerStaffId` (+ optional `sellerId`) | Revocable panel/app sessions (hashed session + CSRF) |
