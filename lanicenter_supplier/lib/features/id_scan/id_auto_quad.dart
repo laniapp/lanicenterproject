@@ -34,7 +34,19 @@ IdQuad detectIdQuadOrDefault({
     }
   }
 
-  OffsetPx bestInWindow({
+  // Global edge baseline — weak texture → keep default frame (fewer false corners).
+  var magSum = 0.0;
+  var magN = 0;
+  for (var y = 1; y < h - 1; y += step * 2) {
+    for (var x = 1; x < w - 1; x += step * 2) {
+      magSum += mag[y * w + x];
+      magN++;
+    }
+  }
+  final magMean = magN == 0 ? 0.0 : magSum / magN;
+  if (magMean < 8.0) return fallback;
+
+  ({OffsetPx pt, double score}) bestInWindow({
     required double cx,
     required double cy,
     required double rw,
@@ -61,15 +73,17 @@ IdQuad detectIdQuadOrDefault({
         }
       }
     }
-    return best;
+    return (pt: best, score: bestScore);
   }
 
   final base = fallback;
   final boxW = (base.tr.x - base.tl.x).abs();
   final boxH = (base.bl.y - base.tl.y).abs();
-  final search = math.max(24.0, math.min(boxW, boxH) * 0.22);
+  // Narrower search → less drift on busy backgrounds.
+  final search = math.max(18.0, math.min(boxW, boxH) * 0.16);
+  final minCornerEdge = math.max(18.0, magMean * 1.8);
 
-  final tl = bestInWindow(
+  final tlHit = bestInWindow(
     cx: base.tl.x,
     cy: base.tl.y,
     rw: search,
@@ -77,7 +91,7 @@ IdQuad detectIdQuadOrDefault({
     preferDx: -1,
     preferDy: -1,
   );
-  final tr = bestInWindow(
+  final trHit = bestInWindow(
     cx: base.tr.x,
     cy: base.tr.y,
     rw: search,
@@ -85,7 +99,7 @@ IdQuad detectIdQuadOrDefault({
     preferDx: 1,
     preferDy: -1,
   );
-  final br = bestInWindow(
+  final brHit = bestInWindow(
     cx: base.br.x,
     cy: base.br.y,
     rw: search,
@@ -93,7 +107,7 @@ IdQuad detectIdQuadOrDefault({
     preferDx: 1,
     preferDy: 1,
   );
-  final bl = bestInWindow(
+  final blHit = bestInWindow(
     cx: base.bl.x,
     cy: base.bl.y,
     rw: search,
@@ -102,12 +116,34 @@ IdQuad detectIdQuadOrDefault({
     preferDy: 1,
   );
 
-  final quad = IdQuad(tl: tl, tr: tr, br: br, bl: bl);
-  if (!_quadPlausible(quad, w: w, h: h)) return fallback;
+  // Require strong edges at most corners; otherwise stick to overlay frame.
+  final strong = [
+    tlHit.score,
+    trHit.score,
+    brHit.score,
+    blHit.score,
+  ].where((s) => s >= minCornerEdge).length;
+  if (strong < 3) return fallback;
+
+  final quad = IdQuad(
+    tl: tlHit.pt,
+    tr: trHit.pt,
+    br: brHit.pt,
+    bl: blHit.pt,
+  );
+  if (!idQuadIsPlausible(quad, w: w, h: h)) return fallback;
+  // Reject quads that drifted far from the guided frame.
+  final drift = (_dist(quad.tl, base.tl) +
+          _dist(quad.tr, base.tr) +
+          _dist(quad.br, base.br) +
+          _dist(quad.bl, base.bl)) /
+      4;
+  if (drift > search * 1.35) return fallback;
   return quad;
 }
 
-bool _quadPlausible(IdQuad q, {required int w, required int h}) {
+/// Exposed for unit tests.
+bool idQuadIsPlausible(IdQuad q, {required int w, required int h}) {
   final pts = q.corners;
   for (final p in pts) {
     if (p.x < 1 || p.y < 1 || p.x > w - 2 || p.y > h - 2) return false;
@@ -121,12 +157,10 @@ bool _quadPlausible(IdQuad q, {required int w, required int h}) {
   final avgH = (left + right) / 2;
   if (avgH <= 1) return false;
   final aspect = avgW / avgH;
-  // ID-1 ≈ 1.586; allow loose range for angled cards.
-  if (aspect < 1.15 || aspect > 2.15) return false;
+  // ID-1 ≈ 1.586; tighter than first ship to cut wild false positives.
+  if (aspect < 1.25 || aspect > 2.0) return false;
   // Rough convex: diagonals cross inside.
-  final cross =
-      _segmentsIntersect(q.tl, q.br, q.tr, q.bl);
-  return cross;
+  return _segmentsIntersect(q.tl, q.br, q.tr, q.bl);
 }
 
 double _dist(OffsetPx a, OffsetPx b) {

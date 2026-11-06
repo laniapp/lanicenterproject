@@ -1139,5 +1139,6 @@
   "kyc_face_unavailable": "Face check unavailable on this device. Retry, or contact support.",
   "kyc_ocr_filled": "National ID digits filled from your ID photo. Check they are correct.",
   "kyc_ocr_suggest": "ID photo may show {id}. Update the national ID field if that matches your card.",
-  "kyc_assist_disclosure": "Lani uses on-device ID text assist and face framing. Images are stored privately for verification. No paid biometric vendor is used."
+  "kyc_assist_disclosure": "Lani uses on-device ID text assist and face framing. Images are stored privately for verification. No paid biometric vendor is used.",
+  "kyc_face_pre_shutter": "One face in the oval. We check after you capture — retake if the check fails."
 }

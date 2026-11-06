@@ -196,6 +196,20 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: Text(
+                    strings.tr('kyc_face_pre_shutter'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Text(
                     strings.tr('kyc_selfie_guide'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white70, height: 1.35),

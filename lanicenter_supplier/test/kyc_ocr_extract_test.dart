@@ -16,7 +16,25 @@ void main() {
     );
   });
 
+  test('maps eastern arabic-indic digits', () {
+    expect(
+      KycOcrService.extractNationalId12('۶۵۴۳۲۱۰۹۸۷۶۵'),
+      '654321098765',
+    );
+  });
+
+  test('ignores spaces and punctuation in digit runs', () {
+    expect(
+      KycOcrService.extractNationalId12('ID: 1234-5678-9012'),
+      '123456789012',
+    );
+  });
+
   test('returns null when too short', () {
     expect(KycOcrService.extractNationalId12('12345'), isNull);
+  });
+
+  test('returns null on empty', () {
+    expect(KycOcrService.extractNationalId12(''), isNull);
   });
 }
