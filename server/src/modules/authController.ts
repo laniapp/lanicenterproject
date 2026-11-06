@@ -42,6 +42,7 @@ import {
   deviceIdFromRequest,
   auditSecurity
 } from '../services/sellerLoginPipeline.js';
+import { applyActiveStore, listStaffStores } from '../services/staffStores.js';
 import { issuePosAccessResponse } from '../services/posLoginService.js';
 import {
   assertSellerPosAllowed,
@@ -1316,16 +1317,41 @@ export class AuthController {
         storeTopRated =
           String(map.get(`seller:${user.sellerId}:publicTopRated`) || '').toLowerCase() === 'true';
       }
+      const stores = await listStaffStores(user.id, user.sellerId);
+      const activeStore = stores.find((row) => row.active);
       res.json({
         status: 'ok',
         user: {
           ...authUserPayload(enriched),
           storeVerified,
-          storeTopRated
+          storeTopRated,
+          storeRole: activeStore?.storeRole || '',
+          stores
         },
         mfaEnrollment,
         passkeyCount
       });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  static async switchStore(req: Request, res: Response) {
+    try {
+      const authUser = (req as any).user;
+      if (!authUser?.id) return res.status(401).json({ error: 'Unauthorized request', errorKey: 'err_unauthorized' });
+      const sellerId = String(req.body?.sellerId || '').trim();
+      if (!sellerId) return res.status(400).json({ error: 'Choose a store', errorKey: 'err_store_required' });
+      const updated = await applyActiveStore(String(authUser.id), sellerId);
+      if (!updated) {
+        return res.status(403).json({
+          error: 'That store is not on this account',
+          errorKey: 'err_store_not_member'
+        });
+      }
+      const user = await prisma.sellerStaff.findUnique({ where: { id: String(authUser.id) } });
+      if (!user) return res.status(404).json({ error: 'User not found', errorKey: 'err_user_not_found' });
+      return issueSessionResponse(user, req, res, {});
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

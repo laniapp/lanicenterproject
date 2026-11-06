@@ -38,6 +38,7 @@ import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:share_plus/share_plus.dart';
 
 final productsProvider = FutureProvider.autoDispose<ProductsPage>((ref) {
+  watchActiveSeller(ref);
   return ref.watch(sellerApiProvider).listProductsPage(
         page: ref.watch(productPageProvider),
         pageSize: ref.watch(productPageSizeProvider),

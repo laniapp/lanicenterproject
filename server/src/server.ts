@@ -1715,6 +1715,7 @@ app.delete('/api/platform/push-token', platformAuthorize, unregisterPlatformPush
 app.get('/api/platform/people', platformAuthorize, lookupPerson);
 app.post('/api/platform/people/notify', platformAuthorize, sendPersonNote);
 app.post('/api/platform/people/device-ban', platformAuthorize, banPersonDevices);
+app.post('/api/platform/people/profile', platformAuthorize, PlatformOpsController.updatePersonProfile);
 app.post('/api/device/attest', authLimiter, attestDevice);
 app.post('/api/platform/orders/:id/not-received', platformAuthorize, flagNotReceived);
 app.post('/api/platform/change-password', platformAuthorize, PlatformController.changePassword);
@@ -1772,6 +1773,7 @@ app.post('/api/platform/owners/:id/reset-password', platformAuthorize, PlatformC
   app.get('/api/platform/organizations/:id/risk', platformAuthorize, PlatformOpsController.sellerRisk);
   app.get('/api/platform/organizations/:id/ops-summary', platformAuthorize, PlatformOpsController.organizationOpsSummary);
   app.get('/api/platform/organizations/:id/store-settings', platformAuthorize, PlatformOpsController.organizationStoreSettings);
+  app.post('/api/platform/organizations/:id/store-settings', platformAuthorize, PlatformOpsController.updateStoreSettings);
   app.get('/api/platform/organizations/:id/tenant-audit', platformAuthorize, PlatformOpsController.organizationTenantAudit);
 app.get('/api/platform/finance/summary', platformAuthorize, PlatformFinanceController.financeSummary);
 app.get('/api/platform/settlements', platformAuthorize, PlatformFinanceController.listSettlements);
@@ -1877,6 +1879,7 @@ app.post('/api/auth/totp/confirm', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WARE
 app.post('/api/auth/totp/disable', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.totpDisable);
 app.post('/api/auth/logout', AuthController.logout);
 app.get('/api/auth/me', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.me);
+app.post('/api/auth/stores/switch', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.switchStore);
 app.get('/api/auth/csrf', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), issueCsrfForSession);
 app.post(
   '/api/auth/self-update-link',
@@ -3139,6 +3142,9 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
     import('./modules/storefrontTokens.js')
       .then(({ purgeDueBuyerDeletions }) => purgeDueBuyerDeletions())
       .catch((err) => console.warn('[buyer-delete] purge failed', err?.message || err));
+    import('./services/staffStores.js')
+      .then(({ ensureLaniCenterStore }) => ensureLaniCenterStore())
+      .catch((err) => console.warn('[lani-center] setup failed', err?.message || err));
     import('./utils/productVariants.js')
       .then(({ migrateLegacyVariantSkus }) => migrateLegacyVariantSkus())
       .then((n) => {

@@ -16,6 +16,8 @@ class StaffUser {
     this.notifPrefs = const {'orders': true, 'chat': true, 'stock': true},
     this.storeVerified = false,
     this.storeTopRated = false,
+    this.storeRole = '',
+    this.stores = const [],
   });
 
   final String id;
@@ -34,6 +36,8 @@ class StaffUser {
   final Map<String, bool> notifPrefs;
   final bool storeVerified;
   final bool storeTopRated;
+  final String storeRole;
+  final List<StaffStore> stores;
 
   bool get isOwner => role == 'SUPER_ADMIN';
   bool get canAdmin => role == 'SUPER_ADMIN' || role == 'ADMIN';
@@ -98,6 +102,8 @@ class StaffUser {
       notifPrefs: prefs,
       storeVerified: json['storeVerified'] == true,
       storeTopRated: json['storeTopRated'] == true,
+      storeRole: '${json['storeRole'] ?? ''}',
+      stores: StaffStore.listFrom(json['stores']),
     );
   }
 
@@ -130,7 +136,42 @@ class StaffUser {
       notifPrefs: notifPrefs ?? this.notifPrefs,
       storeVerified: storeVerified,
       storeTopRated: storeTopRated,
+      storeRole: storeRole,
+      stores: stores,
     );
+  }
+}
+
+class StaffStore {
+  const StaffStore({
+    required this.sellerId,
+    required this.name,
+    required this.storeRole,
+    required this.active,
+  });
+
+  final String sellerId;
+  final String name;
+  final String storeRole;
+  final bool active;
+
+  static List<StaffStore> listFrom(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <StaffStore>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      final sellerId = '${item['sellerId'] ?? ''}'.trim();
+      if (sellerId.isEmpty) continue;
+      out.add(
+        StaffStore(
+          sellerId: sellerId,
+          name: '${item['name'] ?? ''}',
+          storeRole: '${item['storeRole'] ?? ''}',
+          active: item['active'] == true,
+        ),
+      );
+    }
+    return out;
   }
 }
 

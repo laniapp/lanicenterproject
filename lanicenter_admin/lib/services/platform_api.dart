@@ -208,10 +208,57 @@ class PlatformApi {
     required String email,
     required String password,
     String name = 'Owner',
+    String storeRole = 'OWNER',
   }) async {
     await _api.dio.post(
       ApiConstants.platformOrganizationOwners(orgId),
-      data: {'email': email, 'password': password, 'name': name},
+      data: {
+        'email': email,
+        'password': password,
+        'name': name,
+        'storeRole': storeRole,
+      },
+    );
+  }
+
+  Future<void> updateStoreSettings(
+    String orgId, {
+    required Map<String, String> settings,
+    bool? verified,
+  }) async {
+    await _api.dio.post(
+      ApiConstants.platformOrganizationStoreSettings(orgId),
+      data: {
+        'settings': settings,
+        'verified': ?verified,
+      },
+    );
+  }
+
+  Future<void> updatePersonProfile({
+    required String id,
+    required String kind,
+    String? name,
+    String? phone,
+    String? email,
+    String? avatarUrl,
+    String? password,
+    String? logo,
+    bool? verified,
+  }) async {
+    await _api.dio.post(
+      ApiConstants.platformPeopleProfile,
+      data: {
+        'id': id,
+        'kind': kind,
+        'name': ?name,
+        'phone': ?phone,
+        'email': ?email,
+        'avatarUrl': ?avatarUrl,
+        'password': ?password,
+        'logo': ?logo,
+        'verified': ?verified,
+      },
     );
   }
 

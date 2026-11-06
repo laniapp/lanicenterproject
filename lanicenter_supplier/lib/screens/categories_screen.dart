@@ -9,6 +9,7 @@ import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 
 final categoriesProvider = FutureProvider.autoDispose<List<CategoryItem>>((ref) {
+  watchActiveSeller(ref);
   return ref.watch(sellerApiProvider).listCategories();
 });
 

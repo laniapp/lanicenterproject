@@ -103,7 +103,8 @@ flowchart TB
 | Model | Table | Ownership | Purpose |
 |-------|-------|-----------|---------|
 | `Seller` | `sellers` | root | Vendor/business tenant. `publicId` is a short locked code. |
-| `SellerStaff` | `seller_staff` | `sellerId?` → Seller | Panel users. `publicId` is a short locked code. |
+| `SellerStaff` | `seller_staff` | `sellerId?` → Seller | Panel users. `publicId` is a short locked code. `sellerId` is the store open right now. |
+| `SellerStaffStore` | `seller_staff_stores` | staff + seller | One login can be owner, co-owner, or staff on more than one store. |
 | `SellerDeviceToken` | `seller_device_tokens` | `sellerStaffId` | Staff FCM |
 | `Passkey` | `passkeys` | `sellerStaffId` | WebAuthn |
 | `SellerSecuritySession` | `seller_security_sessions` | `sellerStaffId` (+ optional `sellerId`) | Revocable panel/app sessions (hashed session + CSRF) |

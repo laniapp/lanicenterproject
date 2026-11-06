@@ -75,6 +75,7 @@ class ApiConstants {
   static const String authDeviceVerify = '/api/auth/device/verify';
   static const String authDeviceResend = '/api/auth/device/resend';
   static const String authMe = '/api/auth/me';
+  static const String authSwitchStore = '/api/auth/stores/switch';
   static const String authSelfUpdateLink = '/api/auth/self-update-link';
   static const String authLogout = '/api/auth/logout';
   static const String authUpdateAccount = '/api/auth/update-account';

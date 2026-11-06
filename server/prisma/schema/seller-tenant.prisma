@@ -61,6 +61,7 @@ model Seller {
   legalAcceptances     SellerLegalAcceptance[]
   forensicEvents       SellerForensicEvent[]
   kycDocuments         SellerKycDocument[]
+  staffStores          SellerStaffStore[]
 
   @@index([dataLane])
   @@index([verificationStatus])
@@ -111,10 +112,28 @@ model SellerStaff {
   trustedDevices SellerTrustedDevice[]
   authChallenges SellerAuthChallenge[]
   notifPrefsJson String?
+  stores        SellerStaffStore[]
 
   @@index([lockoutUntil])
   @@index([mfaRequiredAfter])
   @@map("seller_staff")
+}
+
+/// One login can be owner of one store and staff of another.
+/// SellerStaff.sellerId stays the store that is open right now.
+model SellerStaffStore {
+  id            String      @id @default(uuid())
+  sellerStaffId String
+  sellerId      String
+  /// OWNER | CO_OWNER | STAFF
+  storeRole     String      @default("STAFF")
+  createdAt     DateTime    @default(now())
+  staff         SellerStaff @relation(fields: [sellerStaffId], references: [id], onDelete: Cascade)
+  seller        Seller      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@unique([sellerStaffId, sellerId])
+  @@index([sellerId])
+  @@map("seller_staff_stores")
 }
 
 /// FCM device tokens for seller-staff order alarms.

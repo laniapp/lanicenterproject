@@ -285,12 +285,13 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
     final name = TextEditingController(
       text: s?.tr('default_owner_name') ?? 'Owner',
     );
+    var storeRole = 'OWNER';
     final ok = await showAppFormSheetSave(
       context: context,
       title: Text(s?.tr('staff_add_supporter_owner') ?? 'Add owner'),
       cancelLabel: s?.tr('cancel') ?? 'Cancel',
       saveLabel: s?.tr('create') ?? 'Create',
-      body: (ctx, _) => Column(
+      body: (ctx, setLocal) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           LaniTextField(
@@ -308,6 +309,32 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
             obscure: true,
             label: s?.tr('owner_password'),
           ),
+          const SizedBox(height: 6),
+          Text(s?.softMin('people_password_hint', 'Leave blank to keep the current password') ??
+              'Leave blank to keep the current password'),
+          const LaniFieldGap(),
+          LaniChoiceGroup(
+            children: [
+              for (final role in const ['OWNER', 'CO_OWNER', 'STAFF'])
+                LaniFilterChip(
+                  label: s?.softMin(
+                        role == 'OWNER'
+                            ? 'store_role_owner'
+                            : role == 'CO_OWNER'
+                                ? 'store_role_co_owner'
+                                : 'store_role_staff',
+                        role == 'OWNER'
+                            ? 'Owner'
+                            : role == 'CO_OWNER'
+                                ? 'Co-owner'
+                                : 'Staff',
+                      ) ??
+                      role,
+                  selected: storeRole == role,
+                  onSelected: (_) => setLocal(() => storeRole = role),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -317,6 +344,7 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
             org.id,
             email: email.text.trim(),
             password: password.text,
+            storeRole: storeRole,
             name: name.text.trim().isEmpty
                 ? (s?.tr('default_owner_name') ?? 'Owner')
                 : name.text.trim(),
@@ -1131,6 +1159,62 @@ class _AuditTab extends ConsumerWidget {
   }
 }
 
+Future<void> _editStoreSettings(
+  BuildContext context,
+  WidgetRef ref,
+  String orgId,
+  Map<String, dynamic> settings,
+  Map<String, dynamic> data,
+) async {
+  final s = ref.read(stringsProvider).valueOrNull;
+  final name = TextEditingController(text: '${settings['companyName'] ?? data['name'] ?? ''}');
+  final phone = TextEditingController(text: '${settings['sysSupportPhone'] ?? data['phone'] ?? ''}');
+  final logo = TextEditingController(text: '${settings['companyLogo'] ?? ''}');
+  var verified = '${settings['publicVerified'] ?? ''}'.toLowerCase() == 'true';
+  final ok = await showAppFormSheetSave(
+    context: context,
+    title: Text(s?.tr('edit_supporter') ?? 'Edit'),
+    cancelLabel: s?.tr('cancel') ?? 'Cancel',
+    saveLabel: s?.tr('save') ?? 'Save',
+    body: (ctx, setLocal) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LaniTextField(controller: name, label: s?.tr('supporter_name')),
+        const LaniFieldGap(),
+        LaniTextField(controller: phone, label: s?.tr('supporter_phone')),
+        const LaniFieldGap(),
+        LaniTextField(controller: logo, label: s?.tr('logo')),
+        const LaniFieldGap(),
+        LaniFilterChip(
+          label: s?.softMin('people_verified_store', 'Verified store') ?? 'Verified store',
+          selected: verified,
+          onSelected: (_) => setLocal(() => verified = !verified),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await ref.read(platformApiProvider).updateStoreSettings(
+          orgId,
+          settings: {
+            'companyName': name.text.trim(),
+            'sysSupportPhone': phone.text.trim(),
+            if (logo.text.trim().isNotEmpty) 'companyLogo': logo.text.trim(),
+            'publicVerified': verified ? 'true' : 'false',
+          },
+          verified: verified,
+        );
+    ref.invalidate(orgStoreSettingsProvider(orgId));
+    ref.invalidate(orgDetailProvider(orgId));
+    if (context.mounted) {
+      ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+    }
+  } catch (e) {
+    if (context.mounted) ApiErrors.showSnack(context, ref, e);
+  }
+}
+
 class _SettingsTab extends ConsumerWidget {
   const _SettingsTab({required this.orgId});
 
@@ -1180,6 +1264,11 @@ class _SettingsTab extends ConsumerWidget {
                   showDivider: false,
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+            LaniPrimaryButton(
+              label: strings.tr('edit_supporter'),
+              onPress: () => _editStoreSettings(context, ref, orgId, settings, data),
             ),
             const SizedBox(height: 16),
             Text(strings.tr('managed_in_supplier_app')),

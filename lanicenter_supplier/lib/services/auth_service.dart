@@ -62,6 +62,17 @@ class AuthService {
     return result;
   }
 
+  Future<StaffUser> switchStore(String sellerId) async {
+    final res = await _api.dio.post(
+      ApiConstants.authSwitchStore,
+      data: {'sellerId': sellerId},
+    );
+    final data = Map<String, dynamic>.from(res.data as Map);
+    final token = '${data['token'] ?? ''}';
+    if (token.isNotEmpty) await _tokens.saveToken(token);
+    return StaffUser.fromJson(Map<String, dynamic>.from(data['user'] as Map));
+  }
+
   /// Phone sign-in via OTPIQ (Telegram / WhatsApp codes). No VerifySpeed.
   Future<PhoneVerifyStart> startPhoneLogin({
     required String phoneNumber,

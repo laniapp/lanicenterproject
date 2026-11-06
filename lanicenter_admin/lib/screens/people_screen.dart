@@ -95,6 +95,109 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     }
   }
 
+  Future<void> _editPerson() async {
+    final dossier = _dossier;
+    if (dossier == null) return;
+    final kind = '${dossier['kind'] ?? ''}';
+    final person = dossier['person'] is Map
+        ? Map<String, dynamic>.from(dossier['person'] as Map)
+        : <String, dynamic>{};
+    final store = dossier['store'] is Map
+        ? Map<String, dynamic>.from(dossier['store'] as Map)
+        : null;
+    final id = '${person['id'] ?? ''}';
+    if (id.length < 8) return;
+    final name = TextEditingController(text: '${person['name'] ?? ''}');
+    final phone = TextEditingController(text: '${person['phone'] ?? ''}');
+    final email = TextEditingController(text: '${person['email'] ?? ''}');
+    final avatar = TextEditingController(text: '${person['avatarUrl'] ?? ''}');
+    final password = TextEditingController();
+    final logo = TextEditingController();
+    var verified =
+        '${store?['verificationStatus'] ?? person['verificationStatus'] ?? ''}' ==
+            'APPROVED';
+    final ok = await showAppFormSheetSave(
+      context: context,
+      title: Text(_t('people_edit', 'Edit this person')),
+      cancelLabel: _t('cancel', 'Cancel'),
+      saveLabel: _t('save', 'Save'),
+      body: (ctx, setLocal) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LaniTextField(controller: name, label: _t('name', 'Name')),
+          const LaniFieldGap(),
+          LaniTextField(controller: phone, label: _t('phone', 'Phone')),
+          if (kind != 'seller') ...[
+            const LaniFieldGap(),
+            LaniTextField(controller: email, label: _t('email', 'Email')),
+            const LaniFieldGap(),
+            LaniTextField(controller: avatar, label: _t('avatar', 'Photo')),
+            const LaniFieldGap(),
+            LaniTextField(
+              controller: password,
+              obscure: true,
+              label: _t('people_new_password', 'New password'),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _t(
+                'people_password_hint',
+                'Leave blank to keep the current password',
+              ),
+            ),
+          ],
+          if (kind != 'buyer') ...[
+            const LaniFieldGap(),
+            LaniTextField(controller: logo, label: _t('people_logo', 'Store logo')),
+            const LaniFieldGap(),
+            LaniFilterChip(
+              label: _t('people_verified_store', 'Verified store'),
+              selected: verified,
+              onSelected: (_) => setLocal(() => verified = !verified),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (ok != true) {
+      name.dispose();
+      phone.dispose();
+      email.dispose();
+      avatar.dispose();
+      password.dispose();
+      logo.dispose();
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(platformApiProvider).updatePersonProfile(
+            id: id,
+            kind: kind,
+            name: name.text.trim(),
+            phone: phone.text.trim(),
+            email: kind == 'seller' ? null : email.text.trim(),
+            avatarUrl: kind == 'seller' ? null : avatar.text.trim(),
+            password: password.text.trim().isEmpty ? null : password.text,
+            logo: kind == 'buyer' || logo.text.trim().isEmpty ? null : logo.text.trim(),
+            verified: kind == 'buyer' ? null : verified,
+          );
+      if (!mounted) return;
+      await _lookup();
+      if (!mounted) return;
+      ApiErrors.showMessage(context, _t('people_edit_saved', 'Saved'));
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      name.dispose();
+      phone.dispose();
+      email.dispose();
+      avatar.dispose();
+      password.dispose();
+      logo.dispose();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _setDeviceBan(bool active) async {
     final id = _id.text.trim();
     if (id.length < 4) return;
@@ -213,6 +316,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   ),
                 _line(t('people_wallet', 'Wallet'), '${dossier?['walletIqd'] ?? 0} IQD'),
                 if (person['avatarUrl'] != null) _line(t('avatar', 'Photo'), person['avatarUrl']),
+                if (dossier?['stores'] is List)
+                  for (final store in (dossier!['stores'] as List))
+                    if (store is Map)
+                      _line(
+                        t('stores', 'Stores'),
+                        '${store['name'] ?? ''} · ${store['storeRole'] ?? ''}',
+                      ),
                 if (person['suspendedReason'] != null)
                   _line(t('reason', 'Reason'), person['suspendedReason']),
               ],
@@ -224,6 +334,11 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             _block(t('people_devices', 'Devices'), _listLines(dossier?['devices'])),
             _block(t('people_hardware', 'Device ban'), _hardwareLines(dossier?['hardware'])),
             if (targetId != null) ...[
+              const SizedBox(height: 8),
+              LaniPrimaryButton(
+                onPress: _busy ? null : _editPerson,
+                label: t('people_edit', 'Edit this person'),
+              ),
               const SizedBox(height: 8),
               LaniPrimaryButton(
                 onPress: _busy ? null : () => _setDeviceBan(true),

@@ -52,10 +52,12 @@ String _compactIqd(double value) {
 }
 
 final dashboardProvider = FutureProvider.autoDispose<DashboardStats>((ref) {
+  watchActiveSeller(ref);
   return ref.watch(sellerApiProvider).dashboard();
 });
 
 final lowStockProvider = FutureProvider.autoDispose<List<ProductItem>>((ref) {
+  watchActiveSeller(ref);
   return ref
       .watch(sellerApiProvider)
       .listLowStock(threshold: _lowStockThreshold, limit: 8);
@@ -64,6 +66,7 @@ final lowStockProvider = FutureProvider.autoDispose<List<ProductItem>>((ref) {
 final attentionOrdersProvider = FutureProvider.autoDispose<List<OrderItem>>((
   ref,
 ) async {
+  watchActiveSeller(ref);
   final api = ref.watch(sellerApiProvider);
   final results = await Future.wait([
     api.listOrders(status: 'RETURNED', pageSize: 10),

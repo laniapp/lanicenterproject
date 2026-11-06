@@ -13,6 +13,7 @@ import {
 } from '../utils/publishedAppVersion.js';
 import { requirePlatformPermission, writePlatformAudit } from '../modules/platformShared.js';
 import { devicesForAccounts, setBanForAccounts } from './deviceBan.js';
+import { listStaffStores } from './staffStores.js';
 
 const BUYER_CHANNEL = 'lani_orders_v2';
 const SELLER_CHANNEL = 'lani_seller_alarm_v2';
@@ -397,14 +398,15 @@ export async function lookupDossier(key: string) {
 
   const staff = await findStaff(needle);
   if (staff) {
-    const [devices, seen, store, identity] = await Promise.all([
+    const [devices, seen, store, identity, stores] = await Promise.all([
       rows(
         `SELECT platform, lang, "updatedAt" FROM seller_device_tokens WHERE "sellerStaffId" = $1 ORDER BY "updatedAt" DESC LIMIT 8`,
         staff.id
       ),
       staffSessions(staff.id),
       staff.sellerId ? sellerSlice(staff.sellerId) : Promise.resolve(null),
-      staff.sellerId ? sellerIdentity(staff.sellerId) : Promise.resolve(null)
+      staff.sellerId ? sellerIdentity(staff.sellerId) : Promise.resolve(null),
+      listStaffStores(staff.id, staff.sellerId)
     ]);
     const latestSession = seen.sessions[0] || null;
     return {
@@ -454,6 +456,7 @@ export async function lookupDossier(key: string) {
       notReceived: store?.notReceived || [],
       reviews: store?.reviews || [],
       flags: store?.flags || [],
+      stores,
       hardware: await devicesForAccounts([], [staff.id], staff.id)
     };
   }

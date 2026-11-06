@@ -140,6 +140,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 }
 
+void watchActiveSeller(Ref ref) {
+  ref.watch(authProvider.select((s) => s.user?.sellerId));
+}
+
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   final notifier = AuthNotifier(
     ref.watch(authServiceProvider),

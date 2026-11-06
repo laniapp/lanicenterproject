@@ -25,6 +25,7 @@ import 'package:lani_kyant_glass/lani_kyant_glass.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final settingsProvider = FutureProvider.autoDispose<List<SettingRow>>((ref) {
+  watchActiveSeller(ref);
   return ref.watch(sellerApiProvider).getSettings();
 });
 

@@ -10,6 +10,7 @@ import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/core/utils/role_labels.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/catalog_extra.dart';
+import 'package:lanicenter_supplier/models/staff_user.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/services/passkey_ceremony.dart';
 import 'package:lanicenter_supplier/widgets/intl_phone_field.dart';
@@ -622,6 +623,31 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
     }
   }
 
+  String _storeRoleLabel(String role) {
+    final strings = ref.read(stringsProvider);
+    return switch (role) {
+      'OWNER' => strings.tr('store_role_owner'),
+      'CO_OWNER' => strings.tr('store_role_co_owner'),
+      'STAFF' => strings.tr('store_role_staff'),
+      _ => role,
+    };
+  }
+
+  Future<void> _switchStore(String sellerId) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final user = await ref.read(authServiceProvider).switchStore(sellerId);
+      ref.read(authProvider.notifier).setUser(user);
+      if (!mounted) return;
+      context.go('/');
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
@@ -637,10 +663,38 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
             LaniPanelHeader(
               title: strings.tr('profile'),
               badge: LaniStatusBadge(
-                label: formatSystemRoleLabel(strings, user?.role),
+                label: user?.storeRole == 'CO_OWNER'
+                    ? strings.tr('store_role_co_owner')
+                    : user?.storeRole == 'STAFF'
+                        ? strings.tr('store_role_staff')
+                        : formatSystemRoleLabel(strings, user?.role),
                 tone: LaniTone.primary,
               ),
             ),
+            if ((user?.stores.length ?? 0) > 1) ...[
+              const LaniFieldGap(),
+              Text(
+                strings.tr('stores'),
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final store in user?.stores ?? const <StaffStore>[])
+                    LaniFilterChip(
+                      label:
+                          '${store.name} · ${_storeRoleLabel(store.storeRole)}',
+                      selected: store.active,
+                      onSelected: (_) {
+                        if (store.active || _busy) return;
+                        _switchStore(store.sellerId);
+                      },
+                    ),
+                ],
+              ),
+            ],
             LaniSpringTap(
               onTap: _busy ? null : _changeAvatar,
               child: Padding(
