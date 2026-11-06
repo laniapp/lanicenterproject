@@ -18,6 +18,7 @@ model PlatformOperator {
   auditLogs    PlatformAuditLog[]
   deskInvites  SupportDeskInvite[]
   installInvites AppInstallInvite[]
+  deviceTokens PlatformOperatorDeviceToken[]
 
   @@index([dataLane])
   @@map("platform_operators")
@@ -26,6 +27,21 @@ model PlatformOperator {
 enum PlatformRole {
   OWNER
   STAFF
+}
+
+/// FCM device tokens for the platform ops app.
+model PlatformOperatorDeviceToken {
+  id                 String           @id @default(uuid())
+  platformOperatorId String
+  platformOperator   PlatformOperator @relation(fields: [platformOperatorId], references: [id], onDelete: Cascade)
+  token              String           @unique
+  platform           String           @default("unknown")
+  lang               String           @default("ckb")
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([platformOperatorId])
+  @@map("platform_operator_device_tokens")
 }
 
 /// Platform console actions (org suspend, fee change, etc.).

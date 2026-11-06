@@ -518,6 +518,14 @@ export class KycController {
           fixIssues: Prisma.DbNull
         }
       });
+      void import('../services/adminPush.js').then(({ notifyPlatformOperators }) =>
+        notifyPlatformOperators({
+          type: 'kyc',
+          route: '/kyc-review',
+          sellerId,
+          payload: { sellerId }
+        })
+      );
 
       await writeSellerForensic({
         sellerId,

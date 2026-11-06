@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/models/platform_operator.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/services/push_bootstrap.dart';
 import 'package:lanicenter_admin/widgets/admin_hover.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/app_update_gate.dart';
@@ -266,10 +268,21 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (!mounted) return;
+      await _syncPush();
       if (mounted && !QaSmokeLaunch.isActive) {
         await AppUpdateGate.checkAndPrompt(context, ref, throttle: true);
       }
     });
+  }
+
+  Future<void> _syncPush() async {
+    final auth = ref.read(authProvider);
+    if (auth.status != AuthStatus.authenticated) return;
+    await PushBootstrap.instance.syncToken(
+      api: ref.read(apiClientProvider),
+      lang: ref.read(localeProvider).code,
+    );
   }
 
   String _label(AsyncValue<AppStrings> s, AdminNavItem item) =>

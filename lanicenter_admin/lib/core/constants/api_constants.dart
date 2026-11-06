@@ -215,6 +215,7 @@ class ApiConstants {
   static String platformSupportDeskInviteRevoke(String id) =>
       '/api/platform/support-desk/invites/$id/revoke';
   static const String platformInstallInvites = '/api/platform/install-invites';
+  static const String platformPushToken = '/api/platform/push-token';
   static const String platformSelfUpdateLink = '/api/platform/self-update-link';
   static String platformInstallInviteRevoke(String id) =>
       '/api/platform/install-invites/$id/revoke';

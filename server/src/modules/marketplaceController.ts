@@ -340,6 +340,14 @@ export class MarketplaceController {
           status: 'OPEN'
         }
       });
+      void import('../services/adminPush.js').then(({ notifyPlatformOperators }) =>
+        notifyPlatformOperators({
+          type: 'inquiry',
+          route: '/inquiries',
+          sellerId,
+          payload: { inquiryId: String(row.id) }
+        })
+      );
       res.status(201).json({
         inquiry: {
           id: row.id,
@@ -967,6 +975,13 @@ export class MarketplaceController {
         }
       }
 
+      void import('../services/adminPush.js').then(({ notifyPlatformOperators }) =>
+        notifyPlatformOperators({
+          type: 'application',
+          route: '/supplier-applications',
+          payload: { applicationId: String(row.id) }
+        })
+      );
       res.status(201).json({ application: row });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to submit application' });

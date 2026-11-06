@@ -3297,6 +3297,13 @@ export class StorefrontController {
               type: 'order_new',
               payload: { orderId: order.id, action: 'create' }
             });
+            const { notifyPlatformOperators } = await import('../services/adminPush.js');
+            void notifyPlatformOperators({
+              type: 'order_new',
+              route: '/orders',
+              sellerId: sid,
+              payload: { orderId: String(order.id) }
+            });
           } catch { /* live bus optional */ }
 
           createdOrders.push({

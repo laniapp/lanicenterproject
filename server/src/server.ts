@@ -21,6 +21,10 @@ import rateLimit from 'express-rate-limit';
 import { AdminController } from './modules/adminController.js';
 import { AuthController } from './modules/authController.js';
 import { PlatformController, platformAuthorize } from './modules/platformController.js';
+import {
+  registerPlatformPushToken,
+  unregisterPlatformPushToken
+} from './services/adminPush.js';
 import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
@@ -1691,6 +1695,8 @@ app.post('/api/platform/auth/verify-login-mfa', authLimiter, PlatformController.
 app.post('/api/platform/auth/send-signup-otp', authLimiter, PlatformController.sendSignupOtp);
 app.post('/api/platform/logout', PlatformController.logout);
 app.get('/api/platform/me', platformAuthorize, PlatformController.me);
+app.post('/api/platform/push-token', platformAuthorize, registerPlatformPushToken);
+app.delete('/api/platform/push-token', platformAuthorize, unregisterPlatformPushToken);
 app.post('/api/platform/change-password', platformAuthorize, PlatformController.changePassword);
 app.get('/api/platform/dashboard', platformAuthorize, PlatformController.dashboard);
 app.get('/api/platform/funnel/summary', platformAuthorize, FunnelEventsController.summary);

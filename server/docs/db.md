@@ -89,6 +89,7 @@ flowchart TB
 | Model | Table | Ownership | Purpose |
 |-------|-------|-----------|---------|
 | `PlatformOperator` | `platform_operators` | none | Marketplace ops login |
+| `PlatformOperatorDeviceToken` | `platform_operator_device_tokens` | `platformOperatorId` | Ops app FCM |
 | `PlatformAuditLog` | `platform_audit_logs` | `actorId` → PlatformOperator | Ops audit |
 | `SupportDeskInvite` | `support_desk_invites` | `createdByOperatorId` → PlatformOperator | Expiring `/go/:token` desk unlock links (store token SHA-256 only) |
 | `PlatformAuditLog` | `platform_audit_logs` | optional `actorId` | Org suspend, fee changes, etc. |
