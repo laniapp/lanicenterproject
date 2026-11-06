@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Supplier desktop matches Lani OPS: solid white rail, emerald chip, logout, large page title, and no Liquid Glass Lab. Public city and bio are in the app language. `area/admin` @ `a66a5c6`.
 - The supplier Mac app icon is the teal L. The Flutter bird is gone from that icon set. `area/admin` @ `817d1fc`.
 - Swift package pins for the admin Mac app and the supplier iPhone app are committed. `area/admin` @ `c7f9401`.
 - People purchases show the order status and payment method in the app language. The IMEI line is gone. `area/admin` @ `b5cf392`.
