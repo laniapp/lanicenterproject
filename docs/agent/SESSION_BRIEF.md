@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- Lani Supplier now has a Mac build and can run on this computer next to Lani OPS. `area/admin` @ `a1f3cd9`.
+- Supplier sign-in sends the code on WhatsApp and uses SMS only when WhatsApp does not deliver. Telegram is gone from the supplier login. The Mac app keeps the session. `area/admin` @ `7bc4aaf`.
 - One supplier login can be owner of one store and staff of another. Lani OPS can edit a person's name, phone, photo, logo, and set a new password. The Lani Center supplier store is verified. Shankar Mardan is the owner and Rand Bahadin is the co-owner. Live API. `area/admin` @ `bbb5af2`.
 - A buyer who asked to close their account is removed after 30 days, once no order is still open and the wallet ledger is empty. The buyers list and people search no longer show that row. Live API. `area/admin` @ `25f9e1e`.
 - Banning a person blocks that account on the website and in the apps. iPhone DeviceCheck and Android Play Integrity bits are written when the Apple key and Play Integrity scope are on the server. The Android id ban stays. IMEI is not stored. Live API. `area/admin` @ `f8855d6`.
