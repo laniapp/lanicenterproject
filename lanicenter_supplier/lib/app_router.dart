@@ -20,6 +20,7 @@ import 'package:lanicenter_supplier/screens/products_screen.dart';
 import 'package:lanicenter_supplier/screens/promote_product_screen.dart';
 import 'package:lanicenter_supplier/screens/reports_screen.dart';
 import 'package:lanicenter_supplier/screens/reviews_audit_screen.dart';
+import 'package:lanicenter_supplier/screens/report_bug_screen.dart';
 import 'package:lanicenter_supplier/screens/settings_screen.dart';
 import 'package:lanicenter_supplier/screens/shell_screen.dart';
 import 'package:lanicenter_supplier/screens/splash_screen.dart';
@@ -241,6 +242,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         name: 'settings',
         builder: (_, _) => const SettingsScreen(),
+      ),
+      _overlayRoute(
+        path: '/report-bug',
+        name: 'report-bug',
+        builder: (_, _) => const ReportBugScreen(),
       ),
       _overlayRoute(
         path: '/notifications',

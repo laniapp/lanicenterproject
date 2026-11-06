@@ -326,6 +326,9 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     Uint8List bytes, {
     required bool cameraCapture,
     required KycCaptureKind qualityKind,
+    String captureSource = 'camera',
+    String clientQuality = 'ok',
+    String? ocrNationalIdHint,
   }) async {
     final strings = ref.read(stringsProvider);
     final q = assessKycImage(bytes, kind: qualityKind);
@@ -344,6 +347,9 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
             kind: kind,
             dataUrl: dataUrl,
             cameraCapture: cameraCapture,
+            captureSource: captureSource,
+            clientQuality: clientQuality,
+            ocrNationalIdHint: ocrNationalIdHint,
           );
       setState(() {
         _uploadedKinds.add(kind);
@@ -405,11 +411,15 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
   Future<void> _scanNationalId() async {
     final pack = await openSupplierVerificationScanner(context);
     if (pack == null || !mounted) return;
+    _applyOcrNationalIdHint(pack.ocrNationalIdHint);
     await _uploadBytes(
       'NATIONAL_ID_FRONT',
       pack.idFrontBytes,
       cameraCapture: true,
       qualityKind: KycCaptureKind.idCard,
+      captureSource: pack.captureSource,
+      clientQuality: pack.clientQuality,
+      ocrNationalIdHint: pack.ocrNationalIdHint,
     );
     if (!mounted) return;
     if (pack.hasBack) {
@@ -418,6 +428,8 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         pack.idBackBytes,
         cameraCapture: true,
         qualityKind: KycCaptureKind.idCard,
+        captureSource: pack.captureSource,
+        clientQuality: pack.clientQuality,
       );
       if (!mounted) return;
     }
@@ -426,6 +438,24 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       pack.selfieBytes,
       cameraCapture: true,
       qualityKind: KycCaptureKind.selfie,
+      captureSource: pack.captureSource,
+      clientQuality: pack.clientQuality,
+    );
+  }
+
+  void _applyOcrNationalIdHint(String? hint) {
+    if (hint == null || hint.length != 12) return;
+    final strings = ref.read(stringsProvider);
+    final current = _nationalId.text.trim();
+    if (current.isEmpty) {
+      setState(() => _nationalId.text = hint);
+      ApiErrors.showMessage(context, strings.tr('kyc_ocr_filled'));
+      return;
+    }
+    if (current == hint) return;
+    ApiErrors.showMessage(
+      context,
+      strings.tr('kyc_ocr_suggest').replaceAll('{id}', hint),
     );
   }
 
@@ -440,6 +470,9 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       pack.idFrontBytes,
       cameraCapture: true,
       qualityKind: KycCaptureKind.idCard,
+      captureSource: pack.captureSource,
+      clientQuality: pack.clientQuality,
+      ocrNationalIdHint: pack.ocrNationalIdHint,
     );
     if (!mounted) return;
     if (pack.hasBack) {
@@ -448,6 +481,8 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
         pack.idBackBytes,
         cameraCapture: true,
         qualityKind: KycCaptureKind.idCard,
+        captureSource: pack.captureSource,
+        clientQuality: pack.clientQuality,
       );
       if (!mounted) return;
     }
@@ -456,6 +491,8 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       pack.selfieBytes,
       cameraCapture: true,
       qualityKind: KycCaptureKind.selfie,
+      captureSource: pack.captureSource,
+      clientQuality: pack.clientQuality,
     );
   }
 

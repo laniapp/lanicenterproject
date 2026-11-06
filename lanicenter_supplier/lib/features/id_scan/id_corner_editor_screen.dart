@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
+import 'package:lanicenter_supplier/features/id_scan/id_auto_quad.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_perspective.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 
@@ -15,12 +16,17 @@ Future<Uint8List?> openIdCornerEditor(
   BuildContext context, {
   required Uint8List rawBytes,
   String? title,
+  bool strictQuality = true,
 }) {
   return laniNavigatorPush<Uint8List>(
     context,
     fullscreenDialog: true,
     rootNavigator: true,
-    page: IdCornerEditorScreen(rawBytes: rawBytes, title: title),
+    page: IdCornerEditorScreen(
+      rawBytes: rawBytes,
+      title: title,
+      strictQuality: strictQuality,
+    ),
   );
 }
 
@@ -29,10 +35,14 @@ class IdCornerEditorScreen extends ConsumerStatefulWidget {
     super.key,
     required this.rawBytes,
     this.title,
+    this.strictQuality = true,
   });
 
   final Uint8List rawBytes;
   final String? title;
+
+  /// When true (KYC default), blur/low-res cannot be forced through.
+  final bool strictQuality;
 
   @override
   ConsumerState<IdCornerEditorScreen> createState() =>
@@ -75,7 +85,7 @@ class _IdCornerEditorScreenState extends ConsumerState<IdCornerEditorScreen> {
     final oriented = img.bakeOrientation(decoded);
     _imgW = oriented.width;
     _imgH = oriented.height;
-    _quad = defaultIdFrameQuad(imageWidth: _imgW, imageHeight: _imgH);
+    _quad = detectIdQuadOrDefault(oriented: oriented);
     final codec = await ui.instantiateImageCodec(
       Uint8List.fromList(img.encodeJpg(oriented, quality: 88)),
     );
@@ -213,10 +223,19 @@ class _IdCornerEditorScreenState extends ConsumerState<IdCornerEditorScreen> {
         ApiErrors.showMessage(
           context,
           strings.tr(
-            result.isBlurry ? 'id_scan_quality_blur' : 'id_scan_quality_lowres',
+            result.isBlurry
+                ? (widget.strictQuality
+                    ? 'id_scan_quality_blur_hard'
+                    : 'id_scan_quality_blur')
+                : (widget.strictQuality
+                    ? 'id_scan_quality_lowres_hard'
+                    : 'id_scan_quality_lowres'),
           ),
         );
-        // Still allow confirm after warn — user taps again.
+        if (widget.strictQuality) {
+          setState(() => _previewFlat = null);
+          return;
+        }
         setState(() => _previewFlat = result.bytes);
         return;
       }
@@ -231,6 +250,10 @@ class _IdCornerEditorScreenState extends ConsumerState<IdCornerEditorScreen> {
   }
 
   Future<void> _confirmForced() async {
+    if (widget.strictQuality) {
+      await _confirm();
+      return;
+    }
     if (_previewFlat != null) {
       Navigator.of(context).pop(_previewFlat);
       return;
@@ -253,7 +276,7 @@ class _IdCornerEditorScreenState extends ConsumerState<IdCornerEditorScreen> {
           TextButton(
             onPressed: _busy ? null : _confirmForced,
             child: Text(
-              _previewFlat != null
+              (!widget.strictQuality && _previewFlat != null)
                   ? strings.tr('id_scan_use_anyway')
                   : strings.tr('id_scan_apply_crop'),
               style: const TextStyle(
@@ -397,7 +420,7 @@ class _IdCornerEditorScreenState extends ConsumerState<IdCornerEditorScreen> {
                   ),
                   const SizedBox(height: 12),
                   LaniPrimaryButton(
-                    label: _previewFlat != null
+                    label: (!widget.strictQuality && _previewFlat != null)
                         ? strings.tr('id_scan_use_anyway')
                         : strings.tr('id_scan_apply_crop'),
                     onPress: _busy ? null : _confirmForced,

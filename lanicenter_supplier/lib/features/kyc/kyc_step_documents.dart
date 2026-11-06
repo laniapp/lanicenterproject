@@ -49,6 +49,15 @@ class KycStepDocuments extends StatelessWidget {
         children: [
           LaniPanelHeader(title: strings.tr('kyc_step_documents')),
           const SizedBox(height: 8),
+          Text(
+            strings.tr('kyc_assist_disclosure'),
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: LaniColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
           LaniTextField(
             controller: nationalId,
             label: strings.tr('kyc_national_id'),

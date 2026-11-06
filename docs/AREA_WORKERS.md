@@ -13,7 +13,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 |------|--------|---------------|-------|--------|--------------|---------|
 | Server / API | `area/server` | `server/**` | Shankar Mardan | claimed | OPS Services events + tickets APIs | 2026-11-04 |
 | Buyer app | `area/buyer` | `lanicenter/**` | Shankar Mardan | claimed | Google Sign-In SHA + API phone login | 2026-10-29 |
-| Supplier app | `area/supplier` | `lanicenter_supplier/**` | `Shankar Mardan` | claimed | Supplier app work | 2026-10-29 |
+| Supplier app | `area/supplier` | `lanicenter_supplier/**` | `Shankar Mardan` | claimed | Report bug + OPS tickets | 2026-11-04 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | Shankar Mardan | claimed | In-app KYC docs (no api.* browser) | 2026-10-31 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
 | Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Lani Design v2 3.0.0 | 2026-10-29 |
