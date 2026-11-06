@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Admin push: closed app receives new order, seller application, identity review, and shop question. Token table is live. Four notes arrived on the Honor. `area/admin` @ `343388f`.
 - Homeserver DB: `20261104230000_ops_services_tickets` applied; `ops_tickets` / `ops_service_events` live; `lanicenter-api` restarted.
 - OPS Services + tickets live: `area/server` @ `6d13eda`, Services desk on `area/admin`; buyer/supplier Report bug → English OPS inbox. Apply migration `20261104230000_ops_services_tickets`.
 - Dashboard charts: roomy padding + 640ms grow-in + soft rose touch dots on `area/admin` @ `4d6cf2f`.
