@@ -91,9 +91,11 @@ flowchart TB
 | `PlatformOperator` | `platform_operators` | none | Marketplace ops login |
 | `PlatformAuditLog` | `platform_audit_logs` | `actorId` → PlatformOperator | Ops audit |
 | `SupportDeskInvite` | `support_desk_invites` | `createdByOperatorId` → PlatformOperator | Expiring `/go/:token` desk unlock links (store token SHA-256 only) |
-| `PlatformAuditLog` | `platform_audit_logs` | optional `actorId` | Org suspend, fee changes, etc. |
+| `AppInstallInvite` | `app_install_invites` | `createdByOperatorId` → PlatformOperator | Installer download invites |
+| `OpsServiceEvent` | `ops_service_events` | none (platform) | Append-only OTP/AI/client/payment/KYC ops telemetry (masked phone; never OTP plaintext). Kinds include `otp.*`, `ai.unavailable`, `client.*`, `payment.webhook_fail`, `kyc.upload_fail`. |
+| `OpsTicket` | `ops_tickets` | none (platform) | OPS inbox bugs/AI escalations (English title/summary) |
 
-**Enum:** `PlatformRole` = `OWNER` \| `STAFF`
+**Enums:** `PlatformRole` = `OWNER` \| `STAFF`; `OpsTicketSource` = `BUYER` \| `SUPPLIER` \| `SYSTEM` \| `OPERATOR`; `OpsTicketStatus` = `OPEN` \| `TRIAGED` \| `RESOLVED` \| `CLOSED`
 
 ### 3.3 Seller tenant / auth — `seller-tenant.prisma`
 
@@ -120,7 +122,7 @@ flowchart TB
 
 **Seller lifecycle:** `isActive`, `suspendedAt` / `suspendedReason` / `suspendedByOperatorId`, fee/settlement policy fields on `Seller`.
 
-**Seller KYC / verification:** `verificationStatus` (`DRAFT` \| `PENDING_REVIEW` \| `APPROVED` \| `REJECTED` \| `SUSPENDED`), `rejectionReason`, `verifiedAt`, `verifiedByOperatorId`, legal archive `archivedAt` / `archivedReason`. Product create/update requires `APPROVED` (and not suspended/archived). Models in [`seller-kyc.prisma`](../prisma/schema/seller-kyc.prisma): `SellerKycProfile`, `SellerKycDocument` (private `LANI_DATA_ROOT/kyc/…`). Operators load media via Bearer `GET /api/platform/kyc/sellers/:id/documents/:docId/file` (never open `api.*` in a browser tab). Legacy HMAC `/api/kyc-private/*` rejects document navigation. `SellerLegalAcceptance`, `SellerForensicEvent`. Permission key for platform reviewers: `kyc.review` (OWNER implies all). Terms version constant: `v1.0-2026`.
+**Seller KYC / verification:** `verificationStatus` (`DRAFT` \| `PENDING_REVIEW` \| `APPROVED` \| `REJECTED` \| `SUSPENDED`), `rejectionReason`, `verifiedAt`, `verifiedByOperatorId`, legal archive `archivedAt` / `archivedReason`. Product create/update requires `APPROVED` (and not suspended/archived). Models in [`seller-kyc.prisma`](../prisma/schema/seller-kyc.prisma): `SellerKycProfile`, `SellerKycDocument` (private `LANI_DATA_ROOT/kyc/…`). Operators load media via Bearer `GET /api/platform/kyc/sellers/:id/documents/:docId/file` (never open `api.*` in a browser tab). Legacy HMAC `/api/kyc-private/*` rejects document navigation. `SellerLegalAcceptance`, `SellerForensicEvent` (includes `KYC_DOC_UPLOAD` with `captureSource` / `clientQuality` / `ocrNationalIdHint` metadata). Camera required for `NATIONAL_ID_*`, `RESIDENCE_CARD_*`, `SELFIE_WITH_ID` (`cameraCapture` or `X-Kyc-Capture: camera`; gate helper `kycCaptureGate.ts`). Company docs may still use gallery. Platform `GET …/kyc/sellers/:id` returns stable `captureAssist` for admin mismatch badges. Migration `20261106163000_kyc_doc_upload_forensic` adds enum value; API boot also `ADD VALUE IF NOT EXISTS` so live hosts stay consistent if migrate deploy was blocked. Permission key for platform reviewers: `kyc.review` (OWNER implies all). Terms version constant: `v1.0-2026`.
 
 **`businessType`:** `JWMLA_SELLER` (wholesale) | `DIVIDER` | legacy `MWFRED_SELLER` (retail). **New supplier signup/apply only allows JWMLA + DIVIDER.** Retail stores cannot join as suppliers; wholesalers/dividers still sell at retail prices to shoppers. Admin may convert existing types. KYC `accountType` (`INDIVIDUAL` \| `COMPANY`) is separate from `businessType`.
 
@@ -218,7 +220,7 @@ Source of truth in code: `TENANT_SETTING_KEYS` in [`adminController.ts`](../src/
 | Group | Keys |
 |-------|------|
 | Brand / public | `companyName`, `companyNameCkb`, `companyNameAr`, `companyLogo`, `publicBioEn`, `publicBioCkb`, `publicBioAr`, `publicCity`, `publicCover`, `publicWebsite`, `publicCapabilities`, `publicCertifications`, `publicStaffBand`, `publicFacilityM2`, `publicYears` |
-| Supplier KYC images | `idCardFront`, `idCardBack` — cropped ID-1 photos (data URL upload → `brand/id-card-*`). Admin app should show these on a supplier-info window (pending). |
+| Supplier KYC images (legacy) | `idCardFront`, `idCardBack` — migrated into private `SellerKycDocument` via `kycMigrateSettings`. Prefer KYC docs + admin Bearer viewer; do not build new UI on settings keys. |
 | Store ops | `sysStorePaused`, `sysSupportPhone`, `sysSupportWhatsapp`, `storeBranches` |
 | Appearance | `sysLang`, `sysTheme`, `sysFontEn`, `sysFontAr`, `sysFontCkb`, `sysFontSize` |
 | FX | `sysExchangeCity`, `sysExchangeCurrency`, `pricesCanonicalIqd` |

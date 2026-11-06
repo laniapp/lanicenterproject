@@ -230,3 +230,30 @@ export async function getEmailOtpDailyLimitSettings(): Promise<{
     device: await capFor('email_otp', 'device')
   };
 }
+
+/**
+ * Reset today's counters for one key (phone / device / ip / email).
+ * Used by OPS Services desk after verifying the support case.
+ */
+export async function resetDailyAbuseKey(opts: {
+  action?: AbuseAction;
+  keyType: AbuseKeyType;
+  raw: string;
+}): Promise<{ deleted: number; day: string; keyType: AbuseKeyType }> {
+  const action: AbuseAction = opts.action || 'otp_start';
+  const day = baghdadDay();
+  let raw = String(opts.raw || '').trim();
+  if (opts.keyType === 'phone') raw = normalizeIraqPhone(raw);
+  if (opts.keyType === 'email') raw = raw.toLowerCase();
+  if (!raw) {
+    throw Object.assign(new Error('Key value is required'), {
+      status: 400,
+      errorKey: 'err_abuse_key_required'
+    });
+  }
+  const keyHash = hashKey(raw);
+  const result = await (prisma as any).dailyAbuseCounter.deleteMany({
+    where: { day, action, keyType: opts.keyType, keyHash }
+  });
+  return { deleted: Number(result?.count) || 0, day, keyType: opts.keyType };
+}

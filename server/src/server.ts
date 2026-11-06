@@ -25,6 +25,7 @@ import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
 import { PlatformOpsController } from './modules/platformOpsController.js';
+import { OpsServicesController } from './modules/opsServicesController.js';
 import {
   StorefrontController,
   authorizeBuyer,
@@ -1698,6 +1699,13 @@ app.get('/api/platform/funnel/leak-report', platformAuthorize, FunnelEventsContr
 app.get('/api/platform/lead-magnets/summary', platformAuthorize, LeadMagnetController.summary);
 app.get('/api/platform/search', platformAuthorize, PlatformController.search);
 app.get('/api/platform/audit-logs', platformAuthorize, PlatformController.auditLogs);
+app.get('/api/platform/services/health', platformAuthorize, OpsServicesController.health);
+app.get('/api/platform/services/events', platformAuthorize, OpsServicesController.listEvents);
+app.post('/api/platform/services/otp/resend', platformAuthorize, OpsServicesController.resendOtp);
+app.post('/api/platform/services/abuse/reset', platformAuthorize, OpsServicesController.resetAbuse);
+app.get('/api/platform/ops-tickets', platformAuthorize, OpsServicesController.listTickets);
+app.post('/api/platform/ops-tickets', platformAuthorize, OpsServicesController.createTicket);
+app.patch('/api/platform/ops-tickets/:id', platformAuthorize, OpsServicesController.patchTicket);
 app.get('/api/platform/support-desk/invites', platformAuthorize, listSupportDeskInvites);
 app.post('/api/platform/support-desk/invites', platformAuthorize, createSupportDeskInvite);
 app.post(
@@ -1997,6 +2005,16 @@ app.post('/api/products/import', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHO
 app.post('/api/products/localize-missing', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.localizeMissingProducts);
 app.post('/api/admin/ai/translate-copy', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.translateCopy);
 app.post('/api/admin/ai/enhance-product-image', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.enhanceProductImage);
+app.post(
+  '/api/admin/ops/tickets',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']),
+  (req, res) => OpsServicesController.submitClientTicket(req, res, 'SUPPLIER')
+);
+app.post(
+  '/api/admin/ops/diagnose',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']),
+  (req, res) => OpsServicesController.diagnoseClient(req, res, 'SUPPLIER')
+);
 app.post('/api/products/search-reindex', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.reindexSearch);
 app.get('/api/products/export', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), AdminController.exportProducts);
 app.patch('/api/products/:id/visibility', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.toggleProductVisibility);
@@ -2391,6 +2409,18 @@ app.post(
 );
 app.post('/api/storefront/ai-search', aiSearchLimiter, StorefrontController.aiSearch);
 app.post('/api/storefront/ai-chat', aiSearchLimiter, authorizeBuyer, StorefrontController.aiChat);
+app.post(
+  '/api/storefront/ops/tickets',
+  authLimiter,
+  authorizeBuyer,
+  (req, res) => OpsServicesController.submitClientTicket(req, res, 'BUYER')
+);
+app.post(
+  '/api/storefront/ops/diagnose',
+  authLimiter,
+  authorizeBuyer,
+  (req, res) => OpsServicesController.diagnoseClient(req, res, 'BUYER')
+);
 
 app.post('/api/storefront/auth/register', authLimiter, StorefrontController.register);
 app.post(
@@ -3112,6 +3142,13 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
         if (n) console.log(`[sku] rewrote ${n} legacy P-/prefix IDs to LC-********`);
       })
       .catch((err) => console.warn('[sku] migrate failed', err?.message || err));
+    // Idempotent: Prisma migrate may be blocked on this host; keep enum in sync for KYC uploads.
+    prisma
+      .$executeRawUnsafe(
+        `ALTER TYPE "SellerForensicAction" ADD VALUE IF NOT EXISTS 'KYC_DOC_UPLOAD'`
+      )
+      .then(() => console.log('[kyc] SellerForensicAction KYC_DOC_UPLOAD ensured'))
+      .catch((err) => console.warn('[kyc] enum ensure failed', err?.message || err));
     import('./services/securityAuditSchedule.js')
       .then(({ startSecurityAuditScheduler }) => startSecurityAuditScheduler())
       .catch((err) => console.warn('[securityAudit] scheduler boot failed', err?.message || err));

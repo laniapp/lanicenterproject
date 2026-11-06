@@ -90,3 +90,82 @@ model AppInstallInvite {
   @@index([createdByOperatorId])
   @@map("app_install_invites")
 }
+
+/// Append-only platform ops telemetry (OTP delivery, abuse, AI, push, etc.).
+/// Never store raw OTP codes or full secrets.
+model OpsServiceEvent {
+  id        String   @id @default(uuid())
+  /// otp.send | otp.fail | otp.abuse | otp.verify_ok | otp.verify_fail | ai.unavailable | push.fail | payment.webhook_fail | kyc.upload_fail | client.incident | client.repair
+  kind      String
+  /// buyer | supplier | admin | seller-web | system
+  app       String?
+  purpose   String?
+  /// Masked display e.g. ****1234 — never full MSISDN in API if avoidable
+  phoneMask String?
+  /// SHA-256 hex for lookup (not reversible for display)
+  phoneHash String?
+  buyerId   String?
+  sellerId  String?
+  staffId   String?
+  success   Boolean  @default(false)
+  errorKey  String?
+  channel   String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([kind, createdAt])
+  @@index([phoneHash, createdAt])
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
+  @@map("ops_service_events")
+}
+
+enum OpsTicketSource {
+  BUYER
+  SUPPLIER
+  SYSTEM
+  OPERATOR
+}
+
+enum OpsTicketStatus {
+  OPEN
+  TRIAGED
+  RESOLVED
+  CLOSED
+}
+
+/// Bug / AI escalations for Lani OPS inbox. Operator-facing text is English.
+model OpsTicket {
+  id             String          @id @default(uuid())
+  source         OpsTicketSource
+  category       String
+  status         OpsTicketStatus @default(OPEN)
+  title          String
+  summary        String
+  steps          String?
+  originalText   String?
+  originalLocale String?
+  buyerId        String?
+  sellerId       String?
+  staffId        String?
+  phoneMask      String?
+  phoneHash      String?
+  appVersion     String?
+  platform       String?
+  deviceInfo     String?
+  errorKey       String?
+  breadcrumbs    Json?
+  attachmentMeta Json?
+  assigneeId     String?
+  resolvedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([status, createdAt])
+  @@index([source, createdAt])
+  @@index([category, createdAt])
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
+  @@map("ops_tickets")
+}
