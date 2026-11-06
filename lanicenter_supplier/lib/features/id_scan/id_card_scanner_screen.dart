@@ -27,6 +27,8 @@ Future<IdCardPhotos?> openIdCardScanner(
   IdScanCardMode mode = IdScanCardMode.nationalId,
   bool skipReview = false,
   bool allowSkipBack = false,
+  bool cameraOnly = true,
+  bool strictQuality = true,
 }) {
   return laniNavigatorPush<IdCardPhotos>(
     context,
@@ -35,6 +37,8 @@ Future<IdCardPhotos?> openIdCardScanner(
       mode: mode,
       skipReview: skipReview,
       allowSkipBack: allowSkipBack,
+      cameraOnly: cameraOnly,
+      strictQuality: strictQuality,
     ),
   );
 }
@@ -47,11 +51,19 @@ class IdCardScannerScreen extends ConsumerStatefulWidget {
     this.mode = IdScanCardMode.nationalId,
     this.skipReview = false,
     this.allowSkipBack = false,
+    this.cameraOnly = true,
+    this.strictQuality = true,
   });
 
   final IdScanCardMode mode;
   final bool skipReview;
   final bool allowSkipBack;
+
+  /// KYC path disables gallery import.
+  final bool cameraOnly;
+
+  /// Hard reject blur/low-res in corner editor.
+  final bool strictQuality;
 
   @override
   ConsumerState<IdCardScannerScreen> createState() =>
@@ -170,6 +182,7 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
   }
 
   Future<void> _fromGallery() async {
+    if (widget.cameraOnly) return;
     final strings = ref.read(stringsProvider);
     if (_busy) return;
     setState(() => _busy = true);
@@ -203,7 +216,7 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
     final q = assessKycImage(raw, kind: KycCaptureKind.idCard);
     if (!q.passed) {
       ApiErrors.showMessage(context, strings.tr(q.messageKey));
-      // Continue into editor so user can still try — warn only.
+      if (widget.strictQuality) return;
     }
 
     final sideTitle = _side == _CaptureSide.front
@@ -213,6 +226,7 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
       context,
       rawBytes: raw,
       title: sideTitle,
+      strictQuality: widget.strictQuality,
     );
     if (!mounted || flattened == null || flattened.isEmpty) return;
 
@@ -379,11 +393,12 @@ class _IdCardScannerScreenState extends ConsumerState<IdCardScannerScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _RoundAction(
-                        icon: Icons.photo_library_outlined,
-                        label: strings.tr('id_scan_gallery'),
-                        onTap: _busy ? null : _fromGallery,
-                      ),
+                      if (!widget.cameraOnly)
+                        _RoundAction(
+                          icon: Icons.photo_library_outlined,
+                          label: strings.tr('id_scan_gallery'),
+                          onTap: _busy ? null : _fromGallery,
+                        ),
                       GestureDetector(
                         onTap: _busy || !_ready ? null : _capture,
                         child: Container(

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_perspective.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_face_gate.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_image_quality.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -104,6 +105,17 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
         });
         if (mounted) {
           ApiErrors.showMessage(context, strings.tr(q.messageKey));
+        }
+        return;
+      }
+      final face = await KycFaceGate.assessSelfie(bytes);
+      if (!face.passed) {
+        kycLog('kyc_capture_fail_face', extras: {
+          'kind': 'SELFIE_WITH_ID',
+          'fail': face.fail.name,
+        });
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr(face.messageKey));
         }
         return;
       }

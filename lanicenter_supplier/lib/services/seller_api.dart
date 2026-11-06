@@ -477,6 +477,9 @@ class SellerApi {
     required String kind,
     required String dataUrl,
     bool cameraCapture = false,
+    String? captureSource,
+    String? clientQuality,
+    String? ocrNationalIdHint,
   }) async {
     final res = await _api.dio.post(
       ApiConstants.sellerKycDocuments,
@@ -484,6 +487,10 @@ class SellerApi {
         'kind': kind,
         'image': dataUrl,
         'cameraCapture': cameraCapture,
+        if (captureSource != null) 'captureSource': captureSource,
+        if (clientQuality != null) 'clientQuality': clientQuality,
+        if (ocrNationalIdHint != null && ocrNationalIdHint.isNotEmpty)
+          'ocrNationalIdHint': ocrNationalIdHint,
       },
       options: Options(
         headers: {
