@@ -11,6 +11,7 @@ import {
   clearOrgSessionCookie
 } from '../middleware/sessionCookies.js';
 import { normalizeIraqPhone, consumePhoneOtpCode, debugCodeField } from '../services/otpService.js';
+import { publicIdsFor, sellerIdsForQuery } from '../services/peopleDesk.js';
 import {
   startPhoneVerification,
 } from '../services/phoneVerifyOrchestrator.js';
@@ -178,6 +179,7 @@ const mapOrgRow = (
   settlementScheduleCron: o.settlementScheduleCron ?? null,
   settlementDelayDays: Number(o.settlementDelayDays ?? 0),
   payoutMinIqd: Number(o.payoutMinIqd ?? 0),
+  publicId: (o as { publicId?: string | null }).publicId || null,
   verified: !!flags?.verified,
   topRated: !!flags?.topRated,
   posEnabled: !!flags?.posEnabled,
@@ -622,9 +624,11 @@ export class PlatformController {
 
       const where: any = sellerLaneWhere(lane);
       if (q) {
+        const matchedIds = await sellerIdsForQuery(q);
         where.OR = [
           { name: { contains: q, mode: 'insensitive' } },
-          { phone: { contains: q } }
+          { phone: { contains: q } },
+          ...(matchedIds.length ? [{ id: { in: matchedIds } }] : [])
         ];
       }
       if (['JWMLA_SELLER', 'MWFRED_SELLER', 'DIVIDER'].includes(businessType)) {
@@ -647,8 +651,11 @@ export class PlatformController {
         })
       ]);
 
+      const codes = await publicIdsFor('sellers', orgs.map((o) => o.id));
       const withFlags = await Promise.all(
-        orgs.map(async (o) => mapOrgRow(o as any, await loadSellerFlags(o.id)))
+        orgs.map(async (o) =>
+          mapOrgRow({ ...(o as any), publicId: codes.get(o.id) || null }, await loadSellerFlags(o.id))
+        )
       );
 
       res.json({
@@ -706,10 +713,11 @@ export class PlatformController {
       }
 
       const flags = await loadSellerFlags(org.id);
+      const codes = await publicIdsFor('sellers', [org.id]);
       res.json({
         status: 'ok',
         organization: {
-          ...mapOrgRow(org as any, flags),
+          ...mapOrgRow({ ...(org as any), publicId: codes.get(org.id) || null }, flags),
           staff: org.staff,
           recentOrders: org.orders.map((o) => ({
             id: o.id,
@@ -1458,17 +1466,20 @@ export class PlatformController {
         return res.json({ status: 'ok', organizations: [] });
       }
 
+      const matchedIds = await sellerIdsForQuery(q);
       const orgs = await prisma.seller.findMany({
         where: {
           OR: [
             { name: { contains: q, mode: 'insensitive' } },
             { phone: { contains: q } },
+            ...(matchedIds.length ? [{ id: { in: matchedIds } }] : []),
             {
               staff: {
                 some: {
                   OR: [
                     { email: { contains: q, mode: 'insensitive' } },
-                    { name: { contains: q, mode: 'insensitive' } }
+                    { name: { contains: q, mode: 'insensitive' } },
+                    { phoneNumber: { contains: q } }
                   ]
                 }
               }
@@ -1480,7 +1491,13 @@ export class PlatformController {
         include: { _count: { select: { staff: true, products: true, orders: true } } }
       });
 
-      res.json({ status: 'ok', organizations: orgs.map((o) => mapOrgRow(o as any)) });
+      const searchCodes = await publicIdsFor('sellers', orgs.map((o) => o.id));
+      res.json({
+        status: 'ok',
+        organizations: orgs.map((o) =>
+          mapOrgRow({ ...(o as any), publicId: searchCodes.get(o.id) || null })
+        )
+      });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

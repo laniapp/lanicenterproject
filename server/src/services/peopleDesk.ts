@@ -44,37 +44,105 @@ async function rows<T = any>(sql: string, ...args: unknown[]): Promise<T[]> {
   return prisma.$queryRawUnsafe<T[]>(sql, ...args);
 }
 
+function phoneVariants(raw: string): { variants: string[]; last10: string } {
+  const digits = raw.replace(/\D/g, '');
+  const variants = new Set<string>();
+  const trimmed = raw.trim();
+  if (trimmed) variants.add(trimmed);
+  if (digits) variants.add(digits);
+  if (digits.startsWith('964') && digits.length > 3) {
+    variants.add(`0${digits.slice(3)}`);
+    variants.add(digits.slice(3));
+  }
+  if (digits.startsWith('0') && digits.length > 1) variants.add(`964${digits.slice(1)}`);
+  return { variants: [...variants], last10: digits.length >= 10 ? digits.slice(-10) : '' };
+}
+
+function phoneMatch(column: string): string {
+  return `(${column} = ANY($2::text[]) OR ($3 <> '' AND right(regexp_replace(coalesce(${column}, ''), '[^0-9]', '', 'g'), 10) = $3))`;
+}
+
 async function findBuyer(key: string) {
+  const phone = phoneVariants(key);
   const list = await rows(
     `SELECT id, "publicId", name, phone, email, "phoneVerified", "googleSub", "avatarUrl", "isActive", "createdAt"
      FROM buyers
-     WHERE "publicId" = $1 OR id = $1
+     WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
      LIMIT 1`,
-    key
+    key,
+    phone.variants,
+    phone.last10
   );
   return list[0] || null;
 }
 
 async function findStaff(key: string) {
+  const phone = phoneVariants(key);
   const list = await rows(
     `SELECT id, "publicId", name, username, email, "phoneNumber", "avatarUrl", "isActive", status, "sellerId", "createdAt"
      FROM seller_staff
-     WHERE "publicId" = $1 OR id = $1 OR username = $1
+     WHERE upper("publicId") = upper($1) OR id = $1 OR username = $1 OR ${phoneMatch('"phoneNumber"')}
      LIMIT 1`,
-    key
+    key,
+    phone.variants,
+    phone.last10
   );
   return list[0] || null;
 }
 
 async function findSeller(key: string) {
+  const phone = phoneVariants(key);
   const list = await rows(
     `SELECT id, "publicId", name, phone, "isActive", "verificationStatus", "suspendedAt", "suspendedReason", "rejectionReason", "createdAt"
      FROM sellers
-     WHERE "publicId" = $1 OR id = $1
+     WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
      LIMIT 1`,
-    key
+    key,
+    phone.variants,
+    phone.last10
   );
   return list[0] || null;
+}
+
+export async function buyerIdsForQuery(q: string): Promise<string[]> {
+  const phone = phoneVariants(q);
+  const list = await rows<{ id: string }>(
+    `SELECT id FROM buyers
+     WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
+     LIMIT 40`,
+    q.trim(),
+    phone.variants,
+    phone.last10
+  );
+  return list.map((row) => row.id);
+}
+
+export async function sellerIdsForQuery(q: string): Promise<string[]> {
+  const phone = phoneVariants(q);
+  const list = await rows<{ id: string }>(
+    `SELECT id FROM sellers
+     WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
+     UNION
+     SELECT "sellerId" FROM seller_staff
+     WHERE "sellerId" IS NOT NULL AND (
+       upper("publicId") = upper($1) OR id = $1 OR username = $1 OR ${phoneMatch('"phoneNumber"')}
+     )
+     LIMIT 40`,
+    q.trim(),
+    phone.variants,
+    phone.last10
+  );
+  return list.map((row) => row.id);
+}
+
+export async function publicIdsFor(table: 'buyers' | 'sellers', ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const sql =
+    table === 'buyers'
+      ? `SELECT id, "publicId" FROM buyers WHERE id = ANY($1::text[])`
+      : `SELECT id, "publicId" FROM sellers WHERE id = ANY($1::text[])`;
+  const list = await rows<{ id: string; publicId: string | null }>(sql, ids);
+  return new Map(list.map((row) => [row.id, row.publicId || '']));
 }
 
 async function buyerOrders(buyerId: string) {

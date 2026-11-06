@@ -438,7 +438,12 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
                               AdminDeskRowData(
                                 onTap: () => context.go('/suppliers/${org.id}'),
                                 cells: [
-                                  adminDeskText(org.name, strong: true),
+                                  adminDeskText(
+                                    org.publicId.isEmpty
+                                        ? org.name
+                                        : '${org.publicId} · ${org.name}',
+                                    strong: true,
+                                  ),
                                   adminDeskText(org.phone, numeric: true),
                                   adminDeskText(bizLabel(s, org.businessType)),
                                   adminDeskText('${org.orders}', numeric: true),
@@ -536,7 +541,7 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
       key: ValueKey('admin-org-${org.id}'),
       delay: Duration(milliseconds: 28 * index.clamp(0, 14)),
       child: LaniTgCell(
-      title: org.name,
+      title: org.publicId.isEmpty ? org.name : '${org.publicId} · ${org.name}',
       subtitle: meta,
       showDivider: showDivider,
       onTap: () => context.go('/suppliers/${org.id}'),

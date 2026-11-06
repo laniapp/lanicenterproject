@@ -1,6 +1,7 @@
 class Organization {
   const Organization({
     required this.id,
+    this.publicId = '',
     required this.name,
     required this.phone,
     required this.businessType,
@@ -24,6 +25,7 @@ class Organization {
   });
 
   final String id;
+  final String publicId;
   final String name;
   final String phone;
   final String businessType;
@@ -59,6 +61,7 @@ class Organization {
   }) {
     return Organization(
       id: id,
+      publicId: publicId,
       name: name,
       phone: phone,
       businessType: businessType,
@@ -86,6 +89,7 @@ class Organization {
   factory Organization.fromJson(Map<String, dynamic> json) {
     return Organization(
       id: '${json['id'] ?? ''}',
+      publicId: '${json['publicId'] ?? ''}',
       name: '${json['name'] ?? ''}',
       phone: '${json['phone'] ?? ''}',
       businessType: '${json['businessType'] ?? ''}',

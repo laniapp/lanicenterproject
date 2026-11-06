@@ -11,6 +11,7 @@ import {
 } from './platformShared.js';
 import { publicProductId, resolveProductId } from '../utils/productVariants.js';
 import { buyerLaneWhere, requestDataLane } from '../services/dataLane.js';
+import { buyerIdsForQuery, publicIdsFor } from '../services/peopleDesk.js';
 
 const orderTotalIqd = (o: any) => Number(o.codAmountIqd ?? o.totalUsd ?? 0);
 
@@ -203,10 +204,12 @@ export class PlatformOpsController {
       const lane = requestDataLane(req as any);
       const where: any = buyerLaneWhere(lane);
       if (q) {
+        const matchedIds = await buyerIdsForQuery(q);
         where.OR = [
           { name: { contains: q, mode: 'insensitive' } },
           { phone: { contains: q } },
-          { email: { contains: q, mode: 'insensitive' } }
+          { email: { contains: q, mode: 'insensitive' } },
+          ...(matchedIds.length ? [{ id: { in: matchedIds } }] : [])
         ];
       }
       if (isActiveRaw === 'true' || isActiveRaw === 'false') {
@@ -224,6 +227,7 @@ export class PlatformOpsController {
         })
       ]);
 
+      const codes = await publicIdsFor('buyers', rows.map((b) => b.id));
       res.json({
         status: 'ok',
         page,
@@ -231,6 +235,7 @@ export class PlatformOpsController {
         total,
         items: rows.map((b) => ({
           id: b.id,
+          publicId: codes.get(b.id) || null,
           name: b.name,
           phone: b.phone,
           email: b.email,

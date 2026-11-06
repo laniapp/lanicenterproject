@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -437,6 +438,32 @@ class _OverviewTab extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
+              if (org.publicId.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      SelectableText(
+                        org.publicId,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.4,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      AdminPillButton(
+                        label: strings.softMin('copy_id', 'کۆپی'),
+                        onPress: () async {
+                          await Clipboard.setData(ClipboardData(text: org.publicId));
+                          if (!context.mounted) return;
+                          ApiErrors.showMessage(context, strings.tr('copied'));
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               LaniTgSection(
                 margin: EdgeInsets.zero,
                 children: [

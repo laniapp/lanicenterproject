@@ -56,7 +56,7 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
       toolbar: AdminToolbar(
         search: LaniSearchField(
           controller: _q,
-          hint: s.tr('search'),
+          hint: s.tr('search_hint'),
           onChanged: (_) {},
           onSubmitted: (value) => setState(() => _query = value.trim()),
         ),
@@ -88,7 +88,12 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
                       context.go('/buyers/${b['id']}');
                     },
                     cells: [
-                      adminDeskText('${b['name'] ?? '—'}', strong: true),
+                      adminDeskText(
+                        '${b['publicId'] ?? ''}'.isEmpty
+                            ? '${b['name'] ?? '—'}'
+                            : '${b['publicId']} · ${b['name'] ?? '—'}',
+                        strong: true,
+                      ),
                       adminDeskText('${b['phone'] ?? ''}', numeric: true),
                       adminDeskText('${b['email'] ?? ''}'),
                       adminDeskText('${b['orders'] ?? 0}', numeric: true),
@@ -121,7 +126,9 @@ class _BuyersScreenState extends ConsumerState<BuyersScreen> {
                             milliseconds: 28 * i.clamp(0, 14),
                           ),
                           child: LaniTgCell(
-                            title: '${b['name'] ?? '—'}',
+                            title: '${b['publicId'] ?? ''}'.isEmpty
+                                ? '${b['name'] ?? '—'}'
+                                : '${b['publicId']} · ${b['name'] ?? '—'}',
                             subtitle:
                                 '${b['phone'] ?? ''} · ${b['email'] ?? ''} · '
                                 '${s.tr('orders_count', {'n': '${b['orders'] ?? 0}'})}',
