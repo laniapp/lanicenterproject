@@ -770,7 +770,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: Text(
-                                      '${row['createdAt']} · ${row['action']} · ${row['ipAddress'] ?? ''}',
+                                      '${row['createdAt']} · ${auditActionLabel(strings, '${row['action'] ?? ''}')} · ${row['ipAddress'] ?? ''}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         height: 1.35,

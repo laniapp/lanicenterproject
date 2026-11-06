@@ -47,7 +47,10 @@ class HealthScreen extends ConsumerWidget {
         async: async,
         onRetry: () => ref.invalidate(healthOpsProvider),
         builder: (health) {
-          final status = '${health['status'] ?? health['ok'] ?? '—'}';
+          final status = healthValueLabel(
+            s,
+            '${health['status'] ?? health['ok'] ?? '—'}',
+          );
           final job = health['settlementJob'];
           final jobAt = job is Map ? job['lastAt']?.toString() : null;
           return ListView(

@@ -8,6 +8,7 @@ import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/services/platform_api.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
@@ -82,7 +83,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
       setState(() {
         _statusLine = phases.isNotEmpty
             ? phases.last
-            : '${job['status'] ?? 'running'}';
+            : dropshipJobStatusLabel(
+                ref.read(stringsProvider),
+                '${job['status'] ?? 'running'}',
+              );
       });
       final status = '${job['status'] ?? ''}';
       if (status == 'done' && job['scanId'] != null) {

@@ -910,7 +910,8 @@ class _TeamTab extends ConsumerWidget {
               for (var i = 0; i < org.staff.length; i++)
                 LaniTgCell(
                   title: org.staff[i].name,
-                  subtitle: '${org.staff[i].email} · ${org.staff[i].role}',
+                  subtitle:
+                      '${org.staff[i].email} · ${accountRoleLabel(strings, org.staff[i].role, store: true)}',
                   trailing: Text(
                     org.staff[i].isActive
                         ? strings.tr('status_active')
@@ -1144,7 +1145,7 @@ class _AuditTab extends ConsumerWidget {
               children: [
                 for (var i = 0; i < items.length; i++)
                   LaniTgCell(
-                    title: '${items[i]['action']}',
+                    title: auditActionLabel(strings, '${items[i]['action']}'),
                     subtitle:
                         '${items[i]['staffName'] ?? items[i]['staffEmail'] ?? ''} · ${items[i]['ipAddress'] ?? ''}',
                     trailing: Text('${items[i]['timestamp'] ?? ''}'),

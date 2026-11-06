@@ -224,14 +224,46 @@ String healthFieldLabel(AsyncValue<AppStrings> s, String raw) {
   return _mapped(s, key, raw);
 }
 
+String accountRoleLabel(
+  AsyncValue<AppStrings> s,
+  String raw, {
+  bool store = false,
+}) {
+  final key = switch (raw.trim().toUpperCase()) {
+    'OWNER' || 'SUPER_ADMIN' => store ? 'store_role_owner' : 'role_owner',
+    'CO_OWNER' => 'store_role_co_owner',
+    'STAFF' || 'ADMIN' => store ? 'store_role_staff' : 'role_staff',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  final label = s.softMin(key, raw);
+  return label == key ? raw : label;
+}
+
+String healthValueLabel(AsyncValue<AppStrings> s, String raw) {
+  final key = switch (raw.trim().toLowerCase()) {
+    'ok' || 'true' || 'healthy' || 'up' => 'health_value_ok',
+    'down' || 'false' || 'unhealthy' || 'error' => 'health_value_down',
+    _ => '',
+  };
+  if (key.isEmpty) return raw;
+  final label = s.softMin(key, raw);
+  return label == key ? raw : label;
+}
+
 String paymentMethodLabel(AsyncValue<AppStrings> s, String raw) {
   final key = switch (raw.toUpperCase()) {
-    'COD' || 'CASH' || 'CASH_ON_DELIVERY' => 'pay_method_cod',
+    'COD' || 'CASH_ON_DELIVERY' => 'pay_method_cod',
+    'CASH' => 'pay_method_cash',
     'QI' || 'QI_CARD' || 'QICARD' => 'pay_method_qi',
     'FIB' || 'FIB_CARD' => 'pay_method_fib',
     'ZAIN' || 'ZAINCASH' || 'ZAIN_CASH' => 'pay_method_zain',
+    'FASTPAY' => 'pay_method_fastpay',
+    'ASIAPAY' || 'ASIA_PAY' => 'pay_method_asiapay',
+    'OPS' => 'pay_method_ops',
+    'BANK' => 'pay_method_bank',
     'CARD' || 'CREDIT_CARD' => 'pay_method_card',
-    'WALLET' => 'pay_method_wallet',
+    'WALLET' || 'LANI_WALLET' => 'pay_method_wallet',
     _ => '',
   };
   if (key.isEmpty) return raw;

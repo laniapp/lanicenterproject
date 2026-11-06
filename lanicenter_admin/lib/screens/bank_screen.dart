@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
@@ -75,7 +76,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
                     children: [
                       for (final id in const ['OPS', 'BANK', 'CASH', 'FIB', 'FASTPAY', 'ZAIN', 'QI', 'ASIAPAY'])
                         LaniFilterChip(
-                          label: id,
+                          label: paymentMethodLabel(s, id),
                           selected: rail == id,
                           onSelected: (_) => setLocal(() => rail = id),
                         ),

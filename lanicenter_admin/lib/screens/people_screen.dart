@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 
@@ -42,6 +43,38 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       AppLang.en => 'Copy',
     };
     return ref.watch(stringsProvider).softMin('copy_id', fallback);
+  }
+
+  String _roleLabel(String raw, {required bool store}) {
+    return accountRoleLabel(ref.watch(stringsProvider), raw, store: store);
+  }
+
+  String _statusLabel(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty) return value;
+    final strings = ref.watch(stringsProvider);
+    final order = orderStatusLabel(strings, value);
+    if (order != value) return order;
+    final application = applicationStatusLabel(strings, value);
+    if (application != value) return application;
+    final key = switch (value.toUpperCase()) {
+      'ACTIVE' => 'status_active',
+      'SUSPENDED' => 'status_suspended',
+      _ => '',
+    };
+    if (key.isEmpty) return value;
+    return _t(key, value);
+  }
+
+  String _bizLabel(String raw) {
+    final key = switch (raw.trim().toUpperCase()) {
+      'JWMLA_SELLER' => 'biz_type_jwmla',
+      'MWFRED_SELLER' => 'biz_type_mwfred',
+      'DIVIDER' => 'biz_type_divider',
+      _ => '',
+    };
+    if (key.isEmpty) return raw;
+    return _t(key, raw);
   }
 
   Future<void> _lookup() async {
@@ -295,12 +328,14 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 _line(t('phone', 'Phone'), person['phone']),
                 _line(t('email', 'Email'), person['email']),
                 _line(t('people_verified', 'Phone verified'), _yesNo(person['phoneVerified'])),
-                if (person['role'] != null) _line(t('role', 'Role'), person['role']),
-                if (person['status'] != null) _line(t('status', 'Status'), person['status']),
+                if (person['role'] != null)
+                  _line(t('role', 'Role'), _roleLabel('${person['role']}', store: false)),
+                if (person['status'] != null)
+                  _line(t('status', 'Status'), _statusLabel('${person['status']}')),
                 if (person['businessType'] != null)
-                  _line(t('business_type', 'Business'), person['businessType']),
+                  _line(t('business_type', 'Business'), _bizLabel('${person['businessType']}')),
                 if (person['verificationStatus'] != null)
-                  _line(t('status', 'Status'), person['verificationStatus']),
+                  _line(t('status', 'Status'), _statusLabel('${person['verificationStatus']}')),
                 if (kind == 'buyer')
                   _line(
                     t('people_google', 'Google account'),
@@ -312,7 +347,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 if (dossier?['membership'] is Map)
                   _line(
                     t('people_membership', 'Membership'),
-                    '${(dossier!['membership'] as Map)['plan'] ?? ''} · ${(dossier['membership'] as Map)['endsAt'] ?? ''}',
+                    '${monetizationPlanLabel(ref.watch(stringsProvider), '${(dossier!['membership'] as Map)['plan'] ?? ''}')} · ${(dossier['membership'] as Map)['endsAt'] ?? ''}',
                   ),
                 _line(t('people_wallet', 'Wallet'), '${dossier?['walletIqd'] ?? 0} IQD'),
                 if (person['avatarUrl'] != null) _line(t('avatar', 'Photo'), person['avatarUrl']),
@@ -321,7 +356,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     if (store is Map)
                       _line(
                         t('stores', 'Stores'),
-                        '${store['name'] ?? ''} · ${store['storeRole'] ?? ''}',
+                        '${store['name'] ?? ''} · ${_roleLabel('${store['storeRole'] ?? ''}', store: true)}',
                       ),
                 if (person['suspendedReason'] != null)
                   _line(t('reason', 'Reason'), person['suspendedReason']),
@@ -475,41 +510,44 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     if (kind == 'install' && (platform == null || platform.isEmpty)) {
       return _t('people_install', 'App install');
     }
-    switch (platform) {
-      case 'android':
-        return 'Android';
-      case 'ios':
-        return 'iPhone';
-      case 'macos':
-        return 'Mac';
-      case 'windows':
-        return 'Windows';
-      case 'linux':
-        return 'Linux';
-      case 'web':
-        return 'Web';
-      default:
-        return _t('people_install', 'App install');
-    }
+    final key = switch (platform) {
+      'android' => 'platform_android',
+      'ios' => 'platform_ios',
+      'macos' => 'platform_macos',
+      'windows' => 'platform_windows',
+      'linux' => 'platform_linux',
+      'web' => 'platform_web',
+      _ => '',
+    };
+    final fallback = switch (platform) {
+      'android' => 'Android',
+      'ios' => 'iPhone',
+      'macos' => 'Mac',
+      'windows' => 'Windows',
+      'linux' => 'Linux',
+      'web' => 'Web',
+      _ => '',
+    };
+    if (key.isEmpty) return _t('people_install', 'App install');
+    return _t(key, fallback);
   }
 
   List<Widget> _deviceLines(Object? raw) {
-    if (raw is! Map) {
-      return [
-        _line(_t('people_imei', 'IMEI'), _t('people_imei_none', 'The phone does not share IMEI')),
-      ];
-    }
+    if (raw is! Map) return const [];
     final row = Map<String, dynamic>.from(raw);
     final deviceId = '${row['deviceId'] ?? ''}'.trim();
     return [
-      _line(_t('people_devices', 'Devices'), row['platform']),
+      _line(
+        _t('people_devices', 'Devices'),
+        _hardwareLabel(row['platform']?.toString(), null),
+      ),
       if (row['model'] != null) _line(_t('people_model', 'Model'), row['model']),
       if (row['os'] != null) _line(_t('people_os', 'System'), row['os']),
       if (deviceId.isNotEmpty) _line(_t('people_device_id', 'Device id'), deviceId),
-      _line(_t('people_imei', 'IMEI'), _t('people_imei_none', 'The phone does not share IMEI')),
       if (row['ip'] != null) _line(_t('people_ip', 'IP'), row['ip']),
       if (row['label'] != null) _line(_t('name', 'Name'), row['label']),
-      if (row['updatedAt'] != null) _line(_t('kind', 'Updated'), row['updatedAt']),
+      if (row['updatedAt'] != null)
+        _line(_t('people_updated', 'Updated'), row['updatedAt']),
     ];
   }
 
@@ -522,7 +560,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       _line(_t('phone', 'Phone'), row['phoneE164']),
       _line(_t('people_address', 'Address'),
           '${row['governorate'] ?? ''} ${row['city'] ?? ''} ${row['district'] ?? ''} ${row['addressDetail'] ?? ''} ${row['storeAddress'] ?? ''}'),
-      _line(_t('people_wallet', 'Wallet'), '${row['walletRail'] ?? ''} ${row['walletNumber'] ?? ''}'),
+      _line(
+        _t('people_wallet', 'Wallet'),
+        '${paymentMethodLabel(ref.watch(stringsProvider), '${row['walletRail'] ?? ''}')} ${row['walletNumber'] ?? ''}',
+      ),
       if (row['storeLat'] != null)
         _line(_t('location', 'Location'), '${row['storeLat']}, ${row['storeLng']}'),
     ];
@@ -535,7 +576,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
         if (item is Map)
           _line(
             '${item['publicId'] ?? ''} ${item['name'] ?? ''}',
-            '${item['phoneNumber'] ?? item['phone'] ?? ''} · ${item['email'] ?? ''} · ${item['role'] ?? ''}',
+            '${item['phoneNumber'] ?? item['phone'] ?? ''} · ${item['email'] ?? ''} · ${_roleLabel('${item['role'] ?? ''}', store: true)}',
           ),
     ];
   }
@@ -560,7 +601,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       for (final item in raw)
         if (item is Map)
           _line(
-            '${item['platform'] ?? item['label'] ?? ''}',
+            '${item['platform'] == null || '${item['platform']}'.isEmpty ? item['label'] ?? '' : _hardwareLabel('${item['platform']}', null)}',
             item['model'] ?? item['ip'] ?? item['updatedAt'] ?? item['lastSeenAt'],
           ),
     ];
@@ -578,7 +619,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${item['status'] ?? ''} · ${item['paymentMethod'] ?? ''} · ${item['totalIqd'] ?? ''} IQD · ${item['phone'] ?? ''}',
+                  '${orderStatusLabel(ref.watch(stringsProvider), '${item['status'] ?? ''}')} · ${paymentMethodLabel(ref.watch(stringsProvider), '${item['paymentMethod'] ?? ''}')} · ${item['totalIqd'] ?? ''} IQD · ${item['phone'] ?? ''}',
                 ),
                 Text(
                   '${item['governorate'] ?? ''} ${item['district'] ?? ''} ${item['landmark'] ?? ''}',
@@ -624,7 +665,12 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     if (sessions is List) {
       for (final item in sessions) {
         if (item is Map) {
-          lines.add(_line('IP ${item['ip'] ?? '—'}', item['model'] ?? item['label']));
+          lines.add(
+            _line(
+              '${_t('people_ip', 'IP')} ${item['ip'] ?? '—'}',
+              item['model'] ?? item['label'],
+            ),
+          );
         }
       }
     }
