@@ -660,12 +660,16 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
     if (!ok) {
       return hideApiSurface(res);
     }
-    // ntfy SSE / publish (self-hosted push) — not JSON API
+    // Push stream is allowed only for an app topic, never the web UI or health.
     if (path === '/ntfy' || path.startsWith('/ntfy/')) {
+      if (!/^\/ntfy\/lani-[bs]-[A-Za-z0-9_-]{8,80}\/(sse|json|ws)$/.test(path)) {
+        return hideApiSurface(res);
+      }
       return next();
     }
-    // Health is always visible so phones/ops can verify API reachability.
+    // Health is for the apps (they send X-Client). A bare probe gets nothing.
     if (req.method === 'GET' && path === '/api/health') {
+      if (!xClient && !hasAuth) return hideApiSurface(res);
       return next();
     }
     // App / JSON clients only (Flutter sends Accept: application/json + X-Client).
