@@ -375,6 +375,7 @@
   "err_sms_login_not_allowed": "SMS sign-in is admin-only. Use WhatsApp or Telegram.",
   "err_store_logo_required": "Store logo is required",
   "err_unauthorized": "Please sign in again.",
+  "err_device_banned": "This device is blocked.",
   "err_user_not_found": "User not found.",
   "err_username_format": "Username must be 3–20 lowercase letters/numbers; _ or - allowed in the middle only.",
   "err_validation": "Please check the form and try again.",

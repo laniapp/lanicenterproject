@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:lanicenter_supplier/core/constants/api_constants.dart';
 import 'package:lanicenter_supplier/core/debug/device_log.dart';
+import 'package:lanicenter_supplier/core/network/hardware_id.dart';
 import 'package:lanicenter_supplier/core/network/token_storage.dart';
 
 typedef LanguageCodeGetter = String Function();
@@ -88,6 +89,10 @@ class ApiClient {
           options.headers['X-Client'] = 'lanicenter-supplier-flutter';
           final deviceId = await _tokenStorage.deviceId();
           options.headers['X-Device-Id'] = deviceId;
+          final hardware = await hardwareHeader();
+          if (hardware != null && hardware.isNotEmpty) {
+            options.headers['X-Hardware-Id'] = hardware;
+          }
           handler.next(options);
         },
         onError: (error, handler) async {

@@ -335,3 +335,34 @@ model SupplierApplication {
   @@index([phone])
   @@map("supplier_applications")
 }
+
+/// SHA-256 of an OS device id or an app install id. Raw ids are not stored.
+model DeviceBan {
+  id         String   @id @default(uuid())
+  keyHash    String   @unique @db.VarChar(64)
+  kind       String   @db.VarChar(16)
+  platform   String?  @db.VarChar(16)
+  reason     String?  @db.VarChar(240)
+  isActive   Boolean  @default(true)
+  sourceKind String?  @db.VarChar(32)
+  sourceId   String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+
+  @@index([isActive])
+  @@map("device_bans")
+}
+
+/// Device keys last seen on a buyer or seller-staff request.
+model SeenDevice {
+  id          String   @id @default(uuid())
+  keyHash     String   @db.VarChar(64)
+  kind        String   @db.VarChar(16)
+  platform    String?  @db.VarChar(16)
+  accountKind String   @db.VarChar(32)
+  accountId   String   @db.VarChar(64)
+  lastSeenAt  DateTime @default(now())
+
+  @@unique([keyHash, accountKind, accountId])
+  @@index([accountKind, accountId])
+  @@map("seen_devices")
+}

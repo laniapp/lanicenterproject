@@ -157,6 +157,7 @@ class ApiConstants {
       '/api/platform/orders/$id/action';
   static const String platformPeople = '/api/platform/people';
   static const String platformPeopleNotify = '/api/platform/people/notify';
+  static const String platformPeopleDeviceBan = '/api/platform/people/device-ban';
   static String platformOrderNotReceived(String id) =>
       '/api/platform/orders/$id/not-received';
   static const String platformBuyers = '/api/platform/buyers';

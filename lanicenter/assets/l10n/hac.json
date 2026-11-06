@@ -223,6 +223,7 @@
   "err_review_rating": "ئاستی هەڵسەنگاندن دەبێت لە 1 بۆ 5 بێت",
   "err_sms_login_not_allowed": "کۆدێ د واتساپێ دا دێ. ئەگەر ئەڤ ژمارە واتساپ نەبیت، ب کورتەنامێ دێ.",
   "err_unauthorized": "تکایە دووبارە بچۆ ژوورەوە.",
+  "err_device_banned": "ئەم ئامێرە قەدەغە کراوە.",
   "err_verifyspeed_unconfigured": "پشتڕاستکرنا واتساپێ نوکە بەردەست نینە",
   "err_wrong_password": "وشەی نهێنی ئێستا هەڵەیە.",
   "error_title": "هەڵە",

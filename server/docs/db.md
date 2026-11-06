@@ -90,6 +90,8 @@ flowchart TB
 |-------|-------|-----------|---------|
 | `PlatformOperator` | `platform_operators` | none | Marketplace ops login |
 | `PlatformOperatorDeviceToken` | `platform_operator_device_tokens` | `platformOperatorId` | Ops app FCM |
+| `DeviceBan` | `device_bans` | none (platform) | SHA-256 of the OS device id or the app install id. `isActive` blocks buyer and supplier API calls. Raw ids and IMEI are not stored. |
+| `SeenDevice` | `seen_devices` | `accountKind` + `accountId` (buyer or seller staff) | Last device key seen on an authenticated request. |
 | `PlatformAuditLog` | `platform_audit_logs` | `actorId` → PlatformOperator | Ops audit |
 | `SupportDeskInvite` | `support_desk_invites` | `createdByOperatorId` → PlatformOperator | Expiring `/go/:token` desk unlock links (store token SHA-256 only) |
 | `PlatformAuditLog` | `platform_audit_logs` | optional `actorId` | Org suspend, fee changes, etc. |

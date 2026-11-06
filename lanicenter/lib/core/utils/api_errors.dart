@@ -9,6 +9,7 @@ class ApiErrors {
     'err_network': 'Network problem. Please try again.',
     'err_timeout': 'The server took too long. Please try again.',
     'err_unauthorized': 'Please sign in again.',
+    'err_device_banned': 'This device is blocked.',
     'err_generic': 'Something went wrong. Try again.',
     'err_open_orders': 'Finish open orders before closing the account.',
     'err_otp_invalid': 'Invalid or expired code.',

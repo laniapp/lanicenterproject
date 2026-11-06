@@ -25,7 +25,8 @@ import {
   registerPlatformPushToken,
   unregisterPlatformPushToken
 } from './services/adminPush.js';
-import { flagNotReceived, lookupPerson, sendPersonNote } from './services/peopleDesk.js';
+import { banPersonDevices, flagNotReceived, lookupPerson, sendPersonNote } from './services/peopleDesk.js';
+import { rejectBannedDevice, rememberDevice } from './services/deviceBan.js';
 import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
@@ -271,6 +272,17 @@ app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 app.use('/api', apiLimiter);
 // Cookie-session CSRF + Origin checks for seller mutations.
 app.use(requireSellerCsrf);
+
+// Refuse a banned phone or computer before login or any later API call.
+app.use('/api', async (req, res, next) => {
+  try {
+    if (await rejectBannedDevice(req, res)) return;
+    await rememberDevice(req);
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // After MFA grace expires, only enrollment/security API routes remain for Flutter.
 // Web portal (/downloads) is never blocked — MFA enrollment is app-only.
@@ -1701,6 +1713,7 @@ app.post('/api/platform/push-token', platformAuthorize, registerPlatformPushToke
 app.delete('/api/platform/push-token', platformAuthorize, unregisterPlatformPushToken);
 app.get('/api/platform/people', platformAuthorize, lookupPerson);
 app.post('/api/platform/people/notify', platformAuthorize, sendPersonNote);
+app.post('/api/platform/people/device-ban', platformAuthorize, banPersonDevices);
 app.post('/api/platform/orders/:id/not-received', platformAuthorize, flagNotReceived);
 app.post('/api/platform/change-password', platformAuthorize, PlatformController.changePassword);
 app.get('/api/platform/dashboard', platformAuthorize, PlatformController.dashboard);

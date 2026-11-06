@@ -227,6 +227,7 @@
   "err_review_rating": "يجب أن يكون التقييم من 1 إلى 5 نجوم",
   "err_sms_login_not_allowed": "نرسل الرمز على واتساب. إذا لم يكن الرقم على واتساب، يصل برسالة نصية.",
   "err_unauthorized": "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.",
+  "err_device_banned": "هذا الجهاز محظور.",
   "err_verifyspeed_unconfigured": "التحقق عبر واتساب غير متاح الآن",
   "err_wrong_password": "كلمة المرور الحالية غير صحيحة.",
   "error_title": "خطأ",

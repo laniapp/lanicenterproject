@@ -95,6 +95,46 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     }
   }
 
+  Future<void> _setDeviceBan(bool active) async {
+    final id = _id.text.trim();
+    if (id.length < 4) return;
+    final ok = await showAppFormSheetSave(
+      context: context,
+      title: Text(
+        active
+            ? _t('people_ban_device', 'Ban this person\'s devices')
+            : _t('people_unban_device', 'Allow this person\'s devices'),
+      ),
+      cancelLabel: _t('cancel', 'Cancel'),
+      saveLabel: active
+          ? _t('people_ban_device', 'Ban this person\'s devices')
+          : _t('people_unban_device', 'Allow this person\'s devices'),
+      body: (ctx, _) => Text(
+        active
+            ? _t('people_ban_device', 'Ban this person\'s devices')
+            : _t('people_unban_device', 'Allow this person\'s devices'),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(platformApiProvider).setPersonDeviceBan(id: id, active: active);
+      final dossier = await ref.read(platformApiProvider).lookupPerson(id);
+      if (!mounted) return;
+      setState(() => _dossier = dossier);
+      ApiErrors.showMessage(
+        context,
+        active
+            ? _t('people_ban_done', 'Devices blocked')
+            : _t('people_unban_done', 'Devices allowed'),
+      );
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _flag(String orderId) async {
     setState(() => _busy = true);
     try {
@@ -182,6 +222,19 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             _block(t('people_address', 'Address'), _addressLines(dossier)),
             _block(t('people_current', 'Current device'), _deviceLines(dossier?['currentDevice'])),
             _block(t('people_devices', 'Devices'), _listLines(dossier?['devices'])),
+            _block(t('people_hardware', 'Device ban'), _hardwareLines(dossier?['hardware'])),
+            if (targetId != null) ...[
+              const SizedBox(height: 8),
+              LaniPrimaryButton(
+                onPress: _busy ? null : () => _setDeviceBan(true),
+                label: t('people_ban_device', 'Ban this person\'s devices'),
+              ),
+              const SizedBox(height: 8),
+              LaniPrimaryButton(
+                onPress: _busy ? null : () => _setDeviceBan(false),
+                label: t('people_unban_device', 'Allow this person\'s devices'),
+              ),
+            ],
             _block(t('people_orders', 'Purchases'), _orderLines(dossier)),
             _block(t('people_reviews', 'Reviews'), _reviewLines(dossier)),
             const SizedBox(height: 16),
@@ -280,6 +333,48 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     if (value == true) return _t('yes', 'Yes');
     if (value == false) return _t('no', 'No');
     return '—';
+  }
+
+  List<Widget> _hardwareLines(Object? raw) {
+    if (raw is! List || raw.isEmpty) {
+      return [
+        _line(
+          _t('people_hardware', 'Device ban'),
+          _t('people_ban_empty', 'This account has not opened the app yet'),
+        ),
+      ];
+    }
+    return [
+      for (final item in raw)
+        if (item is Map)
+          _line(
+            _hardwareLabel(item['platform']?.toString(), item['kind']?.toString()),
+            '${item['banned'] == true ? _t('people_ban_done', 'Devices blocked') : _t('people_unban_done', 'Devices allowed')}'
+            '${item['lastSeenAt'] != null ? ' · ${item['lastSeenAt']}' : ''}',
+          ),
+    ];
+  }
+
+  String _hardwareLabel(String? platform, String? kind) {
+    if (kind == 'install' && (platform == null || platform.isEmpty)) {
+      return _t('people_install', 'App install');
+    }
+    switch (platform) {
+      case 'android':
+        return 'Android';
+      case 'ios':
+        return 'iPhone';
+      case 'macos':
+        return 'Mac';
+      case 'windows':
+        return 'Windows';
+      case 'linux':
+        return 'Linux';
+      case 'web':
+        return 'Web';
+      default:
+        return _t('people_install', 'App install');
+    }
   }
 
   List<Widget> _deviceLines(Object? raw) {

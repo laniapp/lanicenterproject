@@ -1,7 +1,7 @@
 /**
  * Operator dossier and outbound notes.
  * publicId is created by the database and cannot be edited here.
- * IMEI is not collected: a normal app cannot read it.
+ * IMEI is not collected. Device ban uses the OS id each system gives the app.
  */
 import type { Request, Response } from 'express';
 import { prisma } from '../db.js';
@@ -12,6 +12,7 @@ import {
   readPublishedSellerAppVersion
 } from '../utils/publishedAppVersion.js';
 import { requirePlatformPermission, writePlatformAudit } from '../modules/platformShared.js';
+import { devicesForAccounts, setBanForAccounts } from './deviceBan.js';
 
 const BUYER_CHANNEL = 'lani_orders_v2';
 const SELLER_CHANNEL = 'lani_seller_alarm_v2';
@@ -248,7 +249,8 @@ async function buyerDossier(buyer: any) {
     orders,
     notReceived: openOrders(orders),
     reviews: { products: productReviews, stores: storeReviews },
-    flags: storeReviews.filter((r: any) => Number(r.rating) <= 2)
+    flags: storeReviews.filter((r: any) => Number(r.rating) <= 2),
+    hardware: await devicesForAccounts([buyer.id], [], buyer.id)
   };
 }
 
@@ -449,7 +451,8 @@ export async function lookupDossier(key: string) {
       orders: store?.orders || [],
       notReceived: store?.notReceived || [],
       reviews: store?.reviews || [],
-      flags: store?.flags || []
+      flags: store?.flags || [],
+      hardware: await devicesForAccounts([], [staff.id], staff.id)
     };
   }
 
@@ -495,7 +498,12 @@ export async function lookupDossier(key: string) {
       ...(store?.flags || []),
       ...(seller.suspendedReason ? [{ rating: 0, comment: seller.suspendedReason, createdAt: seller.suspendedAt }] : []),
       ...(seller.rejectionReason ? [{ rating: 0, comment: seller.rejectionReason, createdAt: null }] : [])
-    ]
+    ],
+    hardware: await devicesForAccounts(
+      [],
+      people.map((row: { id?: string }) => String(row.id || '')).filter((id: string) => id.length > 0),
+      seller.id
+    )
   };
 }
 
@@ -680,6 +688,53 @@ export async function lookupPerson(req: Request, res: Response) {
     res.json({ status: 'ok', dossier });
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'lookup failed' });
+  }
+}
+
+export async function banPersonDevices(req: Request, res: Response) {
+  try {
+    if (!requirePlatformPermission(req, res, 'buyers.write')) return;
+    const id = String(req.body?.id || '').trim();
+    if (id.length < 4 || id.length > 80) return res.status(400).json({ error: 'id required' });
+    if (typeof req.body?.active !== 'boolean') {
+      return res.status(400).json({ error: 'active required', errorKey: 'err_validation' });
+    }
+    const dossier = await lookupDossier(id);
+    if (!dossier) return res.status(404).json({ error: 'No account for that id' });
+    const person = dossier.person as { id?: string };
+    const sourceId = String(person?.id || '').trim();
+    if (!sourceId) return res.status(404).json({ error: 'No account for that id' });
+    const buyerIds = dossier.kind === 'buyer' ? [sourceId] : [];
+    const staffRows =
+      dossier.kind === 'seller' && 'staff' in dossier && Array.isArray(dossier.staff) ? dossier.staff : [];
+    const staffIds =
+      dossier.kind === 'seller_staff'
+        ? [sourceId]
+        : staffRows
+            .map((row: { id?: string }) => String(row.id || ''))
+            .filter((rowId: string) => rowId.length > 0);
+    const reason = String(req.body?.reason || '').trim().slice(0, 240) || null;
+    const count = await setBanForAccounts({
+      buyerIds,
+      staffIds,
+      active: req.body.active,
+      reason,
+      sourceKind: String(dossier.kind || ''),
+      sourceId
+    });
+    if (req.body.active === true && count === 0) {
+      return res.status(409).json({
+        error: 'This account has not opened the app yet.',
+        errorKey: 'err_no_device'
+      });
+    }
+    await writePlatformAudit(req, req.body.active ? 'device_ban' : 'device_unban', String(dossier.kind), sourceId, {
+      devices: count
+    });
+    res.json({ status: 'ok', active: req.body.active, devices: count });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'device ban failed';
+    res.status(500).json({ error: message });
   }
 }
 

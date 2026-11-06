@@ -227,6 +227,7 @@
   "err_review_rating": "Rating must be 1–5",
   "err_sms_login_not_allowed": "The code goes to WhatsApp. If this number has no WhatsApp, it arrives by text message.",
   "err_unauthorized": "Please sign in again.",
+  "err_device_banned": "This device is blocked.",
   "err_verifyspeed_unconfigured": "WhatsApp verification is not available right now",
   "err_wrong_password": "Current password is incorrect.",
   "error_title": "Error",

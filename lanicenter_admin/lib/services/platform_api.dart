@@ -611,6 +611,17 @@ class PlatformApi {
     return Map<String, dynamic>.from(data['dossier'] as Map? ?? {});
   }
 
+  Future<Map<String, dynamic>> setPersonDeviceBan({
+    required String id,
+    required bool active,
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformPeopleDeviceBan,
+      data: {'id': id, 'active': active},
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
   Future<Map<String, dynamic>> notifyPerson({
     required String audience,
     String? id,
