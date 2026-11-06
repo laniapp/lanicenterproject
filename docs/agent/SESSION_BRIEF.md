@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- The supplier Mac app icon is the teal L. The Flutter bird is gone from that icon set. `area/admin` @ `817d1fc`.
 - Swift package pins for the admin Mac app and the supplier iPhone app are committed. `area/admin` @ `c7f9401`.
 - People purchases show the order status and payment method in the app language. The IMEI line is gone. `area/admin` @ `b5cf392`.
 - The supplier back arrow on pushed pages such as income now leaves the page. `area/admin` @ `a889a4d`.
