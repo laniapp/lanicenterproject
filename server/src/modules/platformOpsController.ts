@@ -276,10 +276,16 @@ export class PlatformOpsController {
         return res.status(404).json({ error: 'Buyer not found', errorKey: 'err_buyer_not_found' });
       }
 
+      const publicRows = await prisma.$queryRawUnsafe<{ publicId: string | null }[]>(
+        `SELECT "publicId" FROM buyers WHERE id = $1 LIMIT 1`,
+        buyer.id
+      );
+
       res.json({
         status: 'ok',
         buyer: {
           id: buyer.id,
+          publicId: publicRows[0]?.publicId ?? null,
           name: buyer.name,
           phone: buyer.phone,
           email: buyer.email,

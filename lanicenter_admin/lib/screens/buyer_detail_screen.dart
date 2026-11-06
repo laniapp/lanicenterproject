@@ -95,6 +95,18 @@ class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
           ? s.tr('status_active')
           : s.tr('status_suspended');
     }
+    if (key == 'counts' && value is Map) {
+      final map = value.cast<String, dynamic>();
+      String bit(String field, String labelKey, String fallback) {
+        final label = s.softMin(labelKey, fallback);
+        return '$label: ${map[field] ?? 0}';
+      }
+      return [
+        bit('orders', 'orders', 'داواکاری'),
+        bit('addresses', 'buyer_count_addresses', 'ناونیشان'),
+        bit('reviews', 'buyer_count_reviews', 'هەڵسەنگاندن'),
+      ].join(' · ');
+    }
     if (value == null) return '—';
     if (value is Map) {
       final map = value.cast<String, dynamic>();
@@ -114,8 +126,13 @@ class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
   }
 
   List<MapEntry<String, dynamic>> _detailEntries(Map<String, dynamic> b) {
-    const skip = {'recentOrders'};
+    final skip = <String>{'recentOrders'};
+    if ('${b['publicId'] ?? ''}'.trim().isNotEmpty) skip.add('id');
     final keys = b.keys.where((k) => !skip.contains(k)).toList()..sort();
+    if (keys.contains('publicId')) {
+      keys.remove('publicId');
+      keys.insert(0, 'publicId');
+    }
     return [for (final k in keys) MapEntry(k, b[k])];
   }
 
@@ -124,7 +141,7 @@ class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
     final s = ref.watch(stringsProvider);
     final async = ref.watch(buyerDetailProvider(widget.buyerId));
     final nf = NumberFormat.decimalPattern();
-    final df = DateFormat.yMMMd().add_Hm();
+    final df = DateFormat('y-MM-dd HH:mm');
 
     return AdminPage(
       title: s.tr('buyer_detail'),
@@ -138,6 +155,7 @@ class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
           final active = _isActive(b);
           final phone = '${b['phone'] ?? ''}';
           final email = '${b['email'] ?? ''}';
+          final publicId = '${b['publicId'] ?? ''}';
           final ordersQuery = phone.isNotEmpty
               ? phone
               : ('${b['name'] ?? ''}'.trim().isNotEmpty
@@ -166,6 +184,10 @@ class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
                         b,
                       ),
                       showDivider: i < detailRows.length - 1,
+                      onTap: detailRows[i].key == 'publicId' &&
+                              '${detailRows[i].value ?? ''}'.trim().isNotEmpty
+                          ? () => _copy(context, '${detailRows[i].value}')
+                          : null,
                     ),
                 ],
               ),
@@ -183,6 +205,12 @@ class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
                       );
                     },
                   ),
+                  if (publicId.isNotEmpty)
+                    AdminPillButton(
+                      filled: true,
+                      label: s.softMin('copy_buyer_id', 'ناسنامە کۆپی بکە'),
+                      onPress: () => _copy(context, publicId),
+                    ),
                   if (phone.isNotEmpty)
                     AdminPillButton(
                       label: s.tr('copy_phone'),

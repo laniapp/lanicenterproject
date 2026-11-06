@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Buyer detail shows the 5-character account id and a Copy id button. The long internal id stays off that card. Live buyer lookup returns `publicId`. `area/admin`.
 - Account ids are 5 characters and have a Copy button on the people desk. `area/admin`.
 - Services desk: Kurdish labels, full phone numbers, and a manual WhatsApp or SMS send that skips the daily limit. Live API returns the number. `area/admin` @ `8b1399e`.
 - People desk: paste a locked public id to see the account, devices, orders, wallet, and reviews. Operators can send one note or a new-version note. A missing delivery is flagged, not refunded. IMEI is not available. Version note arrived on the Honor. `area/admin` @ `ee9b7a6`.
