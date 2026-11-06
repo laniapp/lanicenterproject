@@ -13,28 +13,28 @@ type Lang = 'en' | 'ckb' | 'ar' | 'bad';
 
 const COPY: Record<string, Record<Lang, { title: string; body: string }>> = {
   order_new: {
-    en: { title: 'New order', body: 'A new order arrived.' },
-    ckb: { title: 'داواکاری نوێ', body: 'داواکارییەکی نوێ گەیشت.' },
-    ar: { title: 'طلب جديد', body: 'وصل طلب جديد.' },
-    bad: { title: 'داواکارییا نوێ', body: 'داواکارییەکا نوێ هات.' }
+    en: { title: '🛒 New order', body: 'A new order arrived.' },
+    ckb: { title: '🛒 داواکاری نوێ', body: 'داواکارییەکی نوێ گەیشت.' },
+    ar: { title: '🛒 طلب جديد', body: 'وصل طلب جديد.' },
+    bad: { title: '🛒 داواکارییا نوێ', body: 'داواکارییەکا نوێ هات.' }
   },
   application: {
-    en: { title: 'Seller application', body: 'A new seller asked to open a shop.' },
-    ckb: { title: 'داواکاری فرۆشیار', body: 'فرۆشیارێکی نوێ داوای کردنەوەی دووکانی کرد.' },
-    ar: { title: 'طلب بائع', body: 'بائع جديد طلب فتح متجر.' },
-    bad: { title: 'داخوازییا فرۆشیاری', body: 'فرۆشیارەکێ نوێ داخوازییا دووکانێ کر.' }
+    en: { title: '🏪 Seller application', body: 'A new seller asked to open a shop.' },
+    ckb: { title: '🏪 داواکاری فرۆشیار', body: 'فرۆشیارێکی نوێ داوای کردنەوەی دووکانی کرد.' },
+    ar: { title: '🏪 طلب بائع', body: 'بائع جديد طلب فتح متجر.' },
+    bad: { title: '🏪 داخوازییا فرۆشیاری', body: 'فرۆشیارەکێ نوێ داخوازییا دووکانێ کر.' }
   },
   kyc: {
-    en: { title: 'Identity review', body: 'A seller sent documents for review.' },
-    ckb: { title: 'پێداچوونەوەی ناسنامە', body: 'فرۆشیارێک بەڵگەکانی نارد بۆ پێداچوونەوە.' },
-    ar: { title: 'مراجعة الهوية', body: 'أرسل بائع مستنداته للمراجعة.' },
-    bad: { title: 'پشکنینا ناسنامێ', body: 'فرۆشیارەکی بەڵگەیێن خۆ ناردین بۆ پشکنینێ.' }
+    en: { title: '🪪 Identity review', body: 'A seller sent documents for review.' },
+    ckb: { title: '🪪 پێداچوونەوەی ناسنامە', body: 'فرۆشیارێک بەڵگەکانی نارد بۆ پێداچوونەوە.' },
+    ar: { title: '🪪 مراجعة الهوية', body: 'أرسل بائع مستنداته للمراجعة.' },
+    bad: { title: '🪪 پشکنینا ناسنامێ', body: 'فرۆشیارەکی بەڵگەیێن خۆ ناردین بۆ پشکنینێ.' }
   },
   inquiry: {
-    en: { title: 'New question', body: 'A shop received a new question.' },
-    ckb: { title: 'پرسیاری نوێ', body: 'پرسیارێکی نوێ لە فرۆشگا هات.' },
-    ar: { title: 'سؤال جديد', body: 'وصل سؤال جديد إلى متجر.' },
-    bad: { title: 'پرسیارەکا نوێ', body: 'پرسیارەکا نوێ ژ فرۆشگەهێ هات.' }
+    en: { title: '💬 New question', body: 'A shop received a new question.' },
+    ckb: { title: '💬 پرسیاری نوێ', body: 'پرسیارێکی نوێ لە فرۆشگا هات.' },
+    ar: { title: '💬 سؤال جديد', body: 'وصل سؤال جديد إلى متجر.' },
+    bad: { title: '💬 پرسیارەکا نوێ', body: 'پرسیارەکا نوێ ژ فرۆشگەهێ هات.' }
   }
 };
 

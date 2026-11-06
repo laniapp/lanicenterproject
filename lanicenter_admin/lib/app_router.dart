@@ -19,6 +19,7 @@ import 'package:lanicenter_admin/screens/monetization_settings_screen.dart';
 import 'package:lanicenter_admin/screens/order_detail_screen.dart';
 import 'package:lanicenter_admin/screens/orders_screen.dart';
 import 'package:lanicenter_admin/screens/owners_screen.dart';
+import 'package:lanicenter_admin/screens/people_screen.dart';
 import 'package:lanicenter_admin/screens/products_moderation_screen.dart';
 import 'package:lanicenter_admin/screens/search_screen.dart';
 import 'package:lanicenter_admin/screens/security_screen.dart';
@@ -185,6 +186,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           _destination('/kyc-review', (_, _) => const KycReviewScreen()),
           _destination('/search', (_, _) => const SearchScreen()),
+          _destination('/people', (_, _) => const PeopleScreen()),
           _destination('/audit-logs', (_, _) => const AuditLogsScreen()),
           _destination('/services', (_, _) => const ServicesScreen()),
           _destination('/security', (_, _) => const SecurityScreen()),

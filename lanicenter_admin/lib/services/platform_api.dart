@@ -579,6 +579,39 @@ class PlatformApi {
         .toList();
   }
 
+  Future<Map<String, dynamic>> lookupPerson(String id) async {
+    final res = await _api.dio.get(
+      ApiConstants.platformPeople,
+      queryParameters: {'id': id},
+    );
+    final data = Map<String, dynamic>.from(res.data as Map);
+    return Map<String, dynamic>.from(data['dossier'] as Map? ?? {});
+  }
+
+  Future<Map<String, dynamic>> notifyPerson({
+    required String audience,
+    String? id,
+    required String kind,
+    String? title,
+    String? body,
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformPeopleNotify,
+      data: {
+        'audience': audience,
+        'id': ? (id != null && id.isNotEmpty ? id : null),
+        'kind': kind,
+        'title': ?title,
+        'body': ?body,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<void> flagOrderNotReceived(String orderId) async {
+    await _api.dio.post(ApiConstants.platformOrderNotReceived(orderId));
+  }
+
   Future<Map<String, dynamic>> getBuyer(String id) async {
     final res = await _api.dio.get(ApiConstants.platformBuyer(id));
     final data = Map<String, dynamic>.from(res.data as Map);

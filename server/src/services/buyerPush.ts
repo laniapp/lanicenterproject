@@ -13,59 +13,59 @@ export const BUYER_ORDER_CHANNEL = 'lani_orders_v2';
 
 const STATUS_COPY: Record<string, Record<PushLang, { title: string; body: string }>> = {
   PENDING: {
-    en: { title: 'Order received', body: 'We got your order and will confirm it soon.' },
-    ckb: { title: 'داواکاری وەرگیرا', body: 'داواکارییەکەت وەرگیرا؛ بەم زووانە پشتڕاست دەکرێتەوە.' },
-    ar: { title: 'تم استلام الطلب', body: 'استلمنا طلبك وسنؤكده قريباً.' }
+    en: { title: '🧾 Order received', body: 'We got your order and will confirm it soon.' },
+    ckb: { title: '🧾 داواکاری وەرگیرا', body: 'داواکارییەکەت وەرگیرا؛ بەم زووانە پشتڕاست دەکرێتەوە.' },
+    ar: { title: '🧾 تم استلام الطلب', body: 'استلمنا طلبك وسنؤكده قريباً.' }
   },
   AWAITING_PAYMENT: {
-    en: { title: 'Payment needed', body: 'Complete payment to confirm your order.' },
-    ckb: { title: 'پارەدان پێویستە', body: 'پارەدان تەواو بکە بۆ پشتڕاستکردنەوەی داواکاری.' },
-    ar: { title: 'يلزم الدفع', body: 'أكمل الدفع لتأكيد طلبك.' }
+    en: { title: '💳 Payment needed', body: 'Complete payment to confirm your order.' },
+    ckb: { title: '💳 پارەدان پێویستە', body: 'پارەدان تەواو بکە بۆ پشتڕاستکردنەوەی داواکاری.' },
+    ar: { title: '💳 يلزم الدفع', body: 'أكمل الدفع لتأكيد طلبك.' }
   },
   CONFIRMED: {
-    en: { title: 'Order confirmed', body: 'Your order is confirmed and being prepared.' },
-    ckb: { title: 'داواکاری پشتڕاستکرا', body: 'داواکارییەکەت پشتڕاستکرا و ئامادە دەکرێت.' },
-    ar: { title: 'تم تأكيد الطلب', body: 'تم تأكيد طلبك ويجري تجهيزه.' }
+    en: { title: '✅ Order confirmed', body: 'Your order is confirmed and being prepared.' },
+    ckb: { title: '✅ داواکاری پشتڕاستکرا', body: 'داواکارییەکەت پشتڕاستکرا و ئامادە دەکرێت.' },
+    ar: { title: '✅ تم تأكيد الطلب', body: 'تم تأكيد طلبك ويجري تجهيزه.' }
   },
   PROCESSING: {
-    en: { title: 'Preparing your order', body: 'Your order is being prepared.' },
-    ckb: { title: 'ئامادەکردن', body: 'داواکارییەکەت ئامادە دەکرێت.' },
-    ar: { title: 'جاري التجهيز', body: 'طلبك قيد التجهيز.' }
+    en: { title: '📦 Preparing your order', body: 'Your order is being prepared.' },
+    ckb: { title: '📦 ئامادەکردن', body: 'داواکارییەکەت ئامادە دەکرێت.' },
+    ar: { title: '📦 جاري التجهيز', body: 'طلبك قيد التجهيز.' }
   },
   SHIPPED: {
-    en: { title: 'Order on the way', body: 'Your order has been shipped.' },
-    ckb: { title: 'لە ڕێگادایە', body: 'داواکارییەکەت نێردرا.' },
-    ar: { title: 'الطلب في الطريق', body: 'تم شحن طلبك.' }
+    en: { title: '🚚 Order on the way', body: 'Your order has been shipped.' },
+    ckb: { title: '🚚 لە ڕێگادایە', body: 'داواکارییەکەت نێردرا.' },
+    ar: { title: '🚚 الطلب في الطريق', body: 'تم شحن طلبك.' }
   },
   DISPATCHED: {
-    en: { title: 'Out for delivery', body: 'Your order is out for delivery.' },
-    ckb: { title: 'بۆ گەیاندن', body: 'داواکارییەکەت بۆ گەیاندن دەرچوو.' },
-    ar: { title: 'خرج للتوصيل', body: 'طلبك خرج للتوصيل.' }
+    en: { title: '🛵 Out for delivery', body: 'Your order is out for delivery.' },
+    ckb: { title: '🛵 بۆ گەیاندن', body: 'داواکارییەکەت بۆ گەیاندن دەرچوو.' },
+    ar: { title: '🛵 خرج للتوصيل', body: 'طلبك خرج للتوصيل.' }
   },
   DELIVERED: {
-    en: { title: 'Delivered', body: 'Your order was delivered. Enjoy!' },
-    ckb: { title: 'گەیشت', body: 'داواکارییەکەت گەیشت. سوودمەند بە!' },
-    ar: { title: 'تم التسليم', body: 'تم تسليم طلبك. بالتوفيق!' }
+    en: { title: '✅ Delivered', body: 'Your order was delivered. Enjoy!' },
+    ckb: { title: '✅ گەیشت', body: 'داواکارییەکەت گەیشت. سوودمەند بە!' },
+    ar: { title: '✅ تم التسليم', body: 'تم تسليم طلبك. بالتوفيق!' }
   },
   RETURNED: {
-    en: { title: 'Return received', body: 'Your return request was received.' },
-    ckb: { title: 'گەڕاندنەوە', body: 'داواکاری گەڕاندنەوە وەرگیرا.' },
-    ar: { title: 'تم الاسترجاع', body: 'تم استلام طلب الإرجاع.' }
+    en: { title: '↩️ Return received', body: 'Your return request was received.' },
+    ckb: { title: '↩️ گەڕاندنەوە', body: 'داواکاری گەڕاندنەوە وەرگیرا.' },
+    ar: { title: '↩️ تم الاسترجاع', body: 'تم استلام طلب الإرجاع.' }
   },
   CANCELLED: {
-    en: { title: 'Order cancelled', body: 'Your order was cancelled.' },
-    ckb: { title: 'هەڵوەشاوە', body: 'داواکارییەکەت هەڵوەشایەوە.' },
-    ar: { title: 'أُلغي الطلب', body: 'تم إلغاء طلبك.' }
+    en: { title: '🚫 Order cancelled', body: 'Your order was cancelled.' },
+    ckb: { title: '🚫 هەڵوەشاوە', body: 'داواکارییەکەت هەڵوەشایەوە.' },
+    ar: { title: '🚫 أُلغي الطلب', body: 'تم إلغاء طلبك.' }
   },
   FAILED: {
-    en: { title: 'Order failed', body: 'Something went wrong with your order.' },
-    ckb: { title: 'سەرکەوتوو نەبوو', body: 'کێشەیەک لە داواکارییەکەت هەبوو.' },
-    ar: { title: 'فشل الطلب', body: 'حدثت مشكلة في طلبك.' }
+    en: { title: '⚠️ Order failed', body: 'Something went wrong with your order.' },
+    ckb: { title: '⚠️ سەرکەوتوو نەبوو', body: 'کێشەیەک لە داواکارییەکەت هەبوو.' },
+    ar: { title: '⚠️ فشل الطلب', body: 'حدثت مشكلة في طلبك.' }
   },
   PAID: {
-    en: { title: 'Payment received', body: 'Payment confirmed. Thank you!' },
-    ckb: { title: 'پارەدان وەرگیرا', body: 'پارەدان پشتڕاستکرا. سوپاس!' },
-    ar: { title: 'تم الدفع', body: 'تم تأكيد الدفع. شكراً!' }
+    en: { title: '💳 Payment received', body: 'Payment confirmed. Thank you!' },
+    ckb: { title: '💳 پارەدان وەرگیرا', body: 'پارەدان پشتڕاستکرا. سوپاس!' },
+    ar: { title: '💳 تم الدفع', body: 'تم تأكيد الدفع. شكراً!' }
   }
 };
 

@@ -105,6 +105,13 @@ class AdminNav {
           sectionKey: marketplace,
         ),
         AdminNavItem(
+          id: 'people',
+          path: '/people',
+          icon: FLucideIcons.idCard,
+          labelKey: 'people_desk',
+          sectionKey: marketplace,
+        ),
+        AdminNavItem(
           id: 'finance',
           path: '/finance',
           icon: FLucideIcons.wallet,

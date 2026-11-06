@@ -1,0 +1,334 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lani_design/lani_design.dart';
+import 'package:lanicenter_admin/core/utils/api_errors.dart';
+import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_page.dart';
+
+class PeopleScreen extends ConsumerStatefulWidget {
+  const PeopleScreen({super.key});
+
+  @override
+  ConsumerState<PeopleScreen> createState() => _PeopleScreenState();
+}
+
+class _PeopleScreenState extends ConsumerState<PeopleScreen> {
+  final _id = TextEditingController();
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  Map<String, dynamic>? _dossier;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _id.dispose();
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  String _t(String key, String fallback) {
+    final s = ref.read(stringsProvider).valueOrNull;
+    return s?.softMin(key, fallback) ?? fallback;
+  }
+
+  Future<void> _lookup() async {
+    final id = _id.text.trim();
+    if (id.length < 4) return;
+    setState(() => _busy = true);
+    try {
+      final dossier = await ref.read(platformApiProvider).lookupPerson(id);
+      if (!mounted) return;
+      setState(() => _dossier = dossier);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _dossier = null);
+      ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _send({required String audience, required String kind, String? id}) async {
+    if (audience.startsWith('all-')) {
+      final ok = await showAppFormSheetSave(
+        context: context,
+        title: Text(_t('people_send', 'Send notification')),
+        cancelLabel: _t('cancel', 'Cancel'),
+        saveLabel: _t('people_send', 'Send notification'),
+        body: (ctx, _) => Text(
+          audience == 'all-buyers'
+              ? _t('people_version_buyers', 'New version to buyers')
+              : _t('people_version_sellers', 'New version to sellers'),
+        ),
+      );
+      if (ok != true) return;
+    }
+    setState(() => _busy = true);
+    try {
+      final result = await ref.read(platformApiProvider).notifyPerson(
+            audience: audience,
+            id: id,
+            kind: kind,
+            title: _title.text,
+            body: _body.text,
+          );
+      if (!mounted) return;
+      final sent = result['sent'] ?? 0;
+      ApiErrors.showMessage(context, '${_t('people_sent', 'Notification sent')} ($sent)');
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _flag(String orderId) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(platformApiProvider).flagOrderNotReceived(orderId);
+      if (!mounted) return;
+      ApiErrors.showMessage(context, _t('people_flagged', 'Marked as not received'));
+      await _lookup();
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copy(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ApiErrors.showMessage(context, _t('copied', 'Copied'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(stringsProvider).valueOrNull;
+    String t(String key, String fallback) => s?.softMin(key, fallback) ?? fallback;
+    final dossier = _dossier;
+    final person = dossier == null
+        ? null
+        : Map<String, dynamic>.from(dossier['person'] as Map? ?? {});
+    final kind = dossier?['kind']?.toString() ?? '';
+    final audience = kind == 'buyer' ? 'buyer' : 'seller';
+    final targetId = person?['publicId']?.toString() ?? person?['id']?.toString();
+
+    return AdminPage(
+      title: t('people_desk', 'People'),
+      child: ListView(
+        children: [
+          LaniTextField(
+            controller: _id,
+            label: t('people_hint', 'Paste a buyer or seller id'),
+            onSubmitted: (_) => _busy ? null : _lookup(),
+          ),
+          const SizedBox(height: 12),
+          LaniPrimaryButton(
+            onPress: _busy ? null : _lookup,
+            label: t('people_lookup', 'Look up'),
+          ),
+          if (person != null) ...[
+            const SizedBox(height: 16),
+            _card(
+              [
+                _line(t('people_desk', 'People'), _labelKind(kind)),
+                _copyLine(person['publicId'], () => _copy('${person['publicId'] ?? ''}')),
+                _line(t('name', 'Name'), person['name']),
+                if (person['username'] != null) _line(t('username', 'Username'), person['username']),
+                _line(t('phone', 'Phone'), person['phone']),
+                _line(t('email', 'Email'), person['email']),
+                _line(
+                  t('people_google', 'Google account'),
+                  person['googleLinked'] == true
+                      ? (person['email'] ?? person['googleSub'] ?? '—')
+                      : t('people_google_none', 'No Google account linked'),
+                ),
+                _line(t('people_imei', 'IMEI'), t('people_imei_none', 'The phone does not share IMEI')),
+                if (dossier?['walletIqd'] != null)
+                  _line(t('people_wallet', 'Wallet'), '${dossier!['walletIqd']} IQD'),
+                if (person['avatarUrl'] != null) _line(t('avatar', 'Photo'), person['avatarUrl']),
+              ],
+            ),
+            _block(t('people_current', 'Current device'), _deviceLines(dossier?['currentDevice'])),
+            _block(t('people_devices', 'Devices'), _listLines(dossier?['devices'])),
+            _block(t('people_orders', 'Purchases'), _orderLines(dossier)),
+            _block(t('people_reviews', 'Reviews'), _reviewLines(dossier)),
+            const SizedBox(height: 16),
+            LaniTextField(controller: _title, label: t('people_title', 'Title')),
+            const SizedBox(height: 8),
+            LaniTextField(controller: _body, label: t('people_body', 'Message'), maxLines: 3),
+            const SizedBox(height: 12),
+            LaniPrimaryButton(
+              onPress: _busy || targetId == null
+                  ? null
+                  : () => _send(audience: audience, kind: 'custom', id: targetId),
+              label: t('people_send', 'Send notification'),
+            ),
+          ],
+          const SizedBox(height: 16),
+          LaniPrimaryButton(
+            onPress: _busy ? null : () => _send(audience: 'all-buyers', kind: 'version'),
+            label: t('people_version_buyers', 'New version to buyers'),
+          ),
+          const SizedBox(height: 8),
+          LaniPrimaryButton(
+            onPress: _busy ? null : () => _send(audience: 'all-sellers', kind: 'version'),
+            label: t('people_version_sellers', 'New version to sellers'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _labelKind(String kind) {
+    if (kind == 'buyer') return _t('buyers', 'Buyer');
+    if (kind == 'seller_staff') return _t('supporters', 'Seller');
+    return _t('supporters', 'Store');
+  }
+
+  Widget _card(List<Widget> lines) {
+    return LaniPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: lines,
+      ),
+    );
+  }
+
+  Widget _line(String label, Object? value) {
+    final text = value == null || '$value'.trim().isEmpty ? '—' : '$value';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text('$label: $text'),
+    );
+  }
+
+  Widget _copyLine(Object? value, VoidCallback onCopy) {
+    final text = value == null ? '—' : '$value';
+    return InkWell(
+      onTap: text == '—' ? null : onCopy,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(text),
+      ),
+    );
+  }
+
+  Widget _block(String title, List<Widget> lines) {
+    if (lines.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: LaniPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title),
+            const SizedBox(height: 8),
+            ...lines,
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _deviceLines(Object? raw) {
+    if (raw is! Map) return const [];
+    final row = Map<String, dynamic>.from(raw);
+    return [
+      _line(_t('people_devices', 'Devices'), row['platform']),
+      if (row['model'] != null) _line(_t('people_current', 'Current device'), row['model']),
+      if (row['ip'] != null) _line('IP', row['ip']),
+      if (row['label'] != null) _line(_t('name', 'Name'), row['label']),
+      if (row['updatedAt'] != null) _line(_t('kind', 'Updated'), row['updatedAt']),
+    ];
+  }
+
+  List<Widget> _listLines(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final item in raw)
+        if (item is Map)
+          _line(
+            '${item['platform'] ?? item['label'] ?? ''}',
+            item['model'] ?? item['ip'] ?? item['updatedAt'] ?? item['lastSeenAt'],
+          ),
+    ];
+  }
+
+  List<Widget> _orderLines(Map<String, dynamic>? dossier) {
+    final orders = dossier?['orders'];
+    if (orders is! List) return const [];
+    return [
+      for (final item in orders)
+        if (item is Map)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${item['status'] ?? ''} · ${item['totalIqd'] ?? ''} IQD · ${item['createdAt'] ?? ''}',
+                ),
+                if (item['notReceivedAt'] != null)
+                  Text(_t('people_flagged', 'Marked as not received'))
+                else
+                  TextButton(
+                    onPressed: _busy ? null : () => _flag('${item['id']}'),
+                    child: Text(_t('people_not_received', 'Did not receive')),
+                  ),
+              ],
+            ),
+          ),
+    ];
+  }
+
+  List<Widget> _reviewLines(Map<String, dynamic>? dossier) {
+    final flags = dossier?['flags'];
+    final reviews = dossier?['reviews'];
+    final lines = <Widget>[];
+    if (flags is List) {
+      for (final item in flags) {
+        if (item is Map) {
+          lines.add(_line('${item['rating'] ?? ''}', item['comment']));
+        }
+      }
+    }
+    if (reviews is Map) {
+      for (final key in reviews.keys) {
+        final list = reviews[key];
+        if (list is! List) continue;
+        for (final item in list) {
+          if (item is Map) lines.add(_line('$key ${item['rating'] ?? ''}', item['comment']));
+        }
+      }
+    } else if (reviews is List) {
+      for (final item in reviews) {
+        if (item is Map) lines.add(_line('${item['rating'] ?? ''}', item['comment']));
+      }
+    }
+    final addresses = dossier?['addresses'];
+    if (addresses is List) {
+      for (final item in addresses) {
+        if (item is Map) {
+          lines.add(_line(
+            _t('location', 'Location'),
+            '${item['governorate'] ?? ''} ${item['district'] ?? ''} ${item['landmark'] ?? ''}',
+          ));
+        }
+      }
+    }
+    final sessions = dossier?['sessions'];
+    if (sessions is List) {
+      for (final item in sessions) {
+        if (item is Map) {
+          lines.add(_line('IP ${item['ip'] ?? '—'}', item['model'] ?? item['label']));
+        }
+      }
+    }
+    return lines;
+  }
+}

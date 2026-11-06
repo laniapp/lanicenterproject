@@ -153,6 +153,10 @@ class ApiConstants {
   static String platformOrder(String id) => '/api/platform/orders/$id';
   static String platformOrderAction(String id) =>
       '/api/platform/orders/$id/action';
+  static const String platformPeople = '/api/platform/people';
+  static const String platformPeopleNotify = '/api/platform/people/notify';
+  static String platformOrderNotReceived(String id) =>
+      '/api/platform/orders/$id/not-received';
   static const String platformBuyers = '/api/platform/buyers';
   static String platformBuyer(String id) => '/api/platform/buyers/$id';
   static String platformBuyerActive(String id) =>
