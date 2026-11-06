@@ -777,5 +777,7 @@
   "kyc_assist_id_mismatch": "ژمارەی OCR جیاوازە لە ناسنامەی نووسراو",
   "kyc_assist_compare": "بەراوردی ناسنامە و سێڵفی",
   "kyc_assist_capture": "گرتن",
-  "kyc_assist_quality": "کوالێتی"
+  "kyc_assist_quality": "کوالێتی",
+  "kyc_assist_compare_hint": "بۆ گەورەکردن لە شاشەی تەواو پەنجەکانت بەکاربهێنە. پێشەوەی ناسنامە و سێڵفی لێرە بۆ بەراورد پیشان دەدرێن.",
+  "kyc_assist_compare_covers": "پێشەوەی ناسنامە و سێڵفی لە بەشی بەراورددان — لێرە دووبارە نابنەوە."
 }

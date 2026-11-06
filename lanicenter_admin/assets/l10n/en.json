@@ -777,5 +777,7 @@
   "kyc_assist_id_mismatch": "OCR digits differ from typed national ID",
   "kyc_assist_compare": "Compare ID and selfie",
   "kyc_assist_capture": "Capture",
-  "kyc_assist_quality": "Quality"
+  "kyc_assist_quality": "Quality",
+  "kyc_assist_compare_hint": "Pinch to zoom in full screen. Front ID and selfie are shown here for side-by-side review.",
+  "kyc_assist_compare_covers": "ID front and selfie are in the compare strip above — not repeated in this list."
 }

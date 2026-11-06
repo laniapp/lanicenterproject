@@ -777,5 +777,7 @@
   "kyc_assist_id_mismatch": "أرقام OCR تختلف عن رقم الهوية المدخل",
   "kyc_assist_compare": "مقارنة الهوية والسيلفي",
   "kyc_assist_capture": "الالتقاط",
-  "kyc_assist_quality": "الجودة"
+  "kyc_assist_quality": "الجودة",
+  "kyc_assist_compare_hint": "اضغط للتكبير في الشاشة الكاملة. تظهر واجهة الهوية والسيلفي هنا للمقارنة.",
+  "kyc_assist_compare_covers": "واجهة الهوية والسيلفي في شريط المقارنة أعلاه — غير مكررة في هذه القائمة."
 }

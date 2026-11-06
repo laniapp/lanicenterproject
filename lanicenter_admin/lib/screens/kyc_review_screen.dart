@@ -501,6 +501,15 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     final idFront = docByKind('NATIONAL_ID_FRONT') ??
         docByKind('RESIDENCE_CARD_FRONT');
     final selfie = docByKind('SELFIE_WITH_ID');
+    final showCompare = idFront != null && selfie != null;
+    final compareDocIds = <String>{
+      if (showCompare) '${idFront['id']}',
+      if (showCompare) '${selfie['id']}',
+    };
+    // Avoid duplicate thumbs: compare strip owns front+selfie when both exist.
+    final listDocs = showCompare
+        ? docs.where((d) => !compareDocIds.contains('${d['id']}')).toList()
+        : docs;
 
     return Scaffold(
       appBar: AppBar(
@@ -593,13 +602,22 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             ],
                           ),
                         ),
-                        if (idFront != null && selfie != null) ...[
+                        if (showCompare) ...[
                           const SizedBox(height: 12),
                           Text(
                             strings.tr('kyc_assist_compare'),
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            strings.tr('kyc_assist_compare_hint'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.35,
+                              color: LaniTokens.muted,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -661,8 +679,19 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             fontSize: 16,
                           ),
                         ),
+                        if (showCompare && listDocs.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, bottom: 8),
+                            child: Text(
+                              strings.tr('kyc_assist_compare_covers'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: LaniTokens.muted,
+                              ),
+                            ),
+                          ),
                         const SizedBox(height: 8),
-                        for (final d in docs) ...[
+                        for (final d in listDocs) ...[
                           Text(
                             '${kycKindLabel(strings, '${d['kind'] ?? ''}')} · ${kycStatusLabel(strings, '${d['status'] ?? ''}')}',
                             style: const TextStyle(fontWeight: FontWeight.w600),
