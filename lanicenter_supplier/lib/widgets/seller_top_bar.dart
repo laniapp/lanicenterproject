@@ -120,6 +120,10 @@ class SellerTopBar extends ConsumerWidget {
     final desktop = LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width);
     if (desktop) {
       final scheme = Theme.of(context).colorScheme;
+      final headerStyle = context.theme.headerStyles.resolve({
+        FHeaderVariant.root,
+        context.platformVariant,
+      });
       return ColoredBox(
         color: LaniColors.background,
         child: Padding(
@@ -172,7 +176,14 @@ class SellerTopBar extends ConsumerWidget {
                   ),
                 ),
               ),
-              ...suffixes,
+              if (suffixes.isNotEmpty)
+                FHeaderData(
+                  actionStyle: headerStyle.actionStyle,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: suffixes,
+                  ),
+                ),
             ],
           ),
         ),
