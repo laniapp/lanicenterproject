@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- One supplier login can be owner of one store and staff of another. Lani OPS can edit a person's name, phone, photo, logo, and set a new password. The Lani Center supplier store is verified. Shankar Mardan is the owner and Rand Bahadin is the co-owner. Live API. `area/admin` @ `bbb5af2`.
 - A buyer who asked to close their account is removed after 30 days, once no order is still open and the wallet ledger is empty. The buyers list and people search no longer show that row. Live API. `area/admin` @ `25f9e1e`.
 - Banning a person blocks that account on the website and in the apps. iPhone DeviceCheck and Android Play Integrity bits are written when the Apple key and Play Integrity scope are on the server. The Android id ban stays. IMEI is not stored. Live API. `area/admin` @ `f8855d6`.
 - Device ban is on the people desk. It blocks the Android id, iPhone vendor id, Mac hardware id, Windows device id, Linux machine id, and the app install id. IMEI is not stored. Live API. `area/admin` @ `ffb7586`.
