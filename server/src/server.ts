@@ -3124,6 +3124,9 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
     import('./services/funnelLeakReport.js')
       .then(({ startFunnelLeakSchedule }) => startFunnelLeakSchedule())
       .catch((err) => console.warn('[funnel] scheduler boot failed', err?.message || err));
+    import('./services/buyerEngagementPush.js')
+      .then(({ startBuyerEngagementSchedule }) => startBuyerEngagementSchedule())
+      .catch((err) => console.warn('[engagement] scheduler boot failed', err?.message || err));
   } else {
     console.log(`[cluster] worker ${instance}: HTTP only (schedulers on instance 0)`);
   }
