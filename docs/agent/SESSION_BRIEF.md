@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- Device ban is on the people desk. It blocks the Android id, iPhone vendor id, Mac hardware id, Windows device id, Linux machine id, and the app install id. IMEI is not stored. Live API. `area/admin` @ `39406ec`.
+- Device ban is on the people desk. It blocks the Android id, iPhone vendor id, Mac hardware id, Windows device id, Linux machine id, and the app install id. IMEI is not stored. Live API. `area/admin` @ `ffb7586`.
 - People search shows Google binding only on a buyer. Supplier rows do not show it. IMEI is not available from the phone. `area/admin` @ `9534096`.
 - People search shows the stored account, wallet, address, staff, and device facts for buyers and suppliers. IMEI is not sent by the phone. Live API. `area/admin` @ `c358ba8`.
 - Supplier pages show the 5-character account id with a copy button. Buyer and supplier search also match a phone number. Live API. `area/admin` @ `3c2bf75`.
