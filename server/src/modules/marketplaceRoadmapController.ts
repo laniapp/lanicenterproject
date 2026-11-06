@@ -608,7 +608,7 @@ export class MarketplaceRoadmapController {
       const sellerId = String(req.body?.sellerId || '').trim();
       const governorate = String(req.body?.governorate || '').trim();
       const cartTotal = Number(req.body?.cartTotal) || 0;
-      const buyerId = String((req as any).buyer?.id || req.body?.buyerId || '').trim() || null;
+      const buyerId = String((req as any).buyer?.id || '').trim() || null;
       if (!sellerId || !governorate) {
         return res.status(400).json({ error: 'sellerId and governorate required' });
       }

@@ -92,6 +92,8 @@ class ApiConstants {
   static String platformOrganizationFinance(String id) =>
       '/api/platform/organizations/$id/finance';
   static const String platformFinanceSummary = '/api/platform/finance/summary';
+  static const String platformBank = '/api/platform/bank';
+  static const String platformBankAdjust = '/api/platform/bank/adjust';
   static const String platformSettlements = '/api/platform/settlements';
   static String platformSettlementRelease(String id) =>
       '/api/platform/settlements/$id/release';

@@ -745,5 +745,18 @@
   "svc_status_resolved": "تم الحل",
   "svc_status_closed": "مغلق",
   "svc_app_buyer": "المشتري",
-  "svc_app_supplier": "البائع"
+  "svc_app_supplier": "البائع",
+  "bank_title": "بنك لاني",
+  "bank_adjust": "تحريك المال",
+  "bank_buyer": "المشتري",
+  "bank_seller": "البائع",
+  "bank_credit": "إضافة",
+  "bank_debit": "خصم",
+  "bank_note": "ملاحظة",
+  "bank_account": "المعرّف",
+  "bank_buyers": "المشترون",
+  "bank_sellers": "البائعون",
+  "bank_recent": "آخر الحركات",
+  "bank_held_buyers": "محافظ المشترين",
+  "bank_held_sellers": "محافظ البائعين"
 }

@@ -4,6 +4,7 @@ import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/formatters.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/widgets/home/hero_banners.dart';
+import 'package:lanicenter/widgets/profile/subscription_card.dart';
 
 class FreeShipMeter extends ConsumerWidget {
   const FreeShipMeter({
@@ -19,10 +20,8 @@ class FreeShipMeter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     final chrome = ref.watch(chromeProvider).valueOrNull;
-    final monetization = ref.watch(monetizationProvider).valueOrNull;
-    final plusActive = monetization?['active'] == true ||
-        monetization?['plusActive'] == true ||
-        monetization?['membership']?['active'] == true;
+    final plusActive =
+        ref.watch(membershipPlusProvider).valueOrNull?['active'] == true;
     if (plusActive) {
       return Container(
         margin: const EdgeInsets.only(bottom: 10),

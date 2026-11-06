@@ -745,5 +745,18 @@
   "svc_status_resolved": "چارەسەرکری",
   "svc_status_closed": "گرتی",
   "svc_app_buyer": "کڕیار",
-  "svc_app_supplier": "فرۆشیار"
+  "svc_app_supplier": "فرۆشیار",
+  "bank_title": "بانکێ لانی",
+  "bank_adjust": "جوڵاندنا پارەی",
+  "bank_buyer": "کڕیار",
+  "bank_seller": "فرۆشیار",
+  "bank_credit": "زێدەکرن",
+  "bank_debit": "کێمکرن",
+  "bank_note": "تێبینی",
+  "bank_account": "ناسنامە",
+  "bank_buyers": "کڕیار",
+  "bank_sellers": "فرۆشیار",
+  "bank_recent": "دوا جوڵە",
+  "bank_held_buyers": "جزدانێ کڕیاران",
+  "bank_held_sellers": "جزدانێ فرۆشیاران"
 }

@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Pro and Plus checkout no longer adds a delivery fee. Buyer and seller wallets can be topped up on FIB, FastPay, ZainCash, Qi, or AsiaPay, and ops can post money on the Lani Bank desk. Live API. `area/admin`.
 - Buyer detail shows the 5-character account id and a Copy id button. The long internal id stays off that card. Live buyer lookup returns `publicId`. `area/admin` @ `44bb85f`.
 - Account ids are 5 characters and have a Copy button on the people desk. `area/admin`.
 - Services desk: Kurdish labels, full phone numbers, and a manual WhatsApp or SMS send that skips the daily limit. Live API returns the number. `area/admin` @ `8b1399e`.

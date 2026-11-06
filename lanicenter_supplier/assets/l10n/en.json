@@ -1112,5 +1112,9 @@
   "kyc_issue_profile_address": "Address incorrect",
   "kyc_issue_profile_wallet": "Wallet details incorrect",
   "kyc_issue_profile_trade_name": "Trade name incorrect",
-  "kyc_issue_profile_store_location": "Store location incorrect"
+  "kyc_issue_profile_store_location": "Store location incorrect",
+  "wallet_topup": "Add money",
+  "wallet_amount": "Amount in IQD",
+  "wallet_paid": "Money arrived",
+  "wallet_pending": "Waiting for payment"
 }

@@ -6,6 +6,7 @@ import 'package:lanicenter_admin/core/qa/qa_smoke_launch.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/screens/account_screen.dart';
 import 'package:lanicenter_admin/screens/audit_logs_screen.dart';
+import 'package:lanicenter_admin/screens/bank_screen.dart';
 import 'package:lanicenter_admin/screens/buyer_detail_screen.dart';
 import 'package:lanicenter_admin/screens/buyers_screen.dart';
 import 'package:lanicenter_admin/screens/categories_screen.dart';
@@ -172,6 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 BuyerDetailScreen(buyerId: state.pathParameters['id']!),
           ),
           _destination('/finance', (_, _) => const FinanceScreen()),
+          _destination('/bank', (_, _) => const BankScreen()),
           _destination('/inquiries', (_, _) => const InquiriesScreen()),
           _destination(
             '/moderation',

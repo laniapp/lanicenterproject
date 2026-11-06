@@ -16,6 +16,27 @@ class MarketplaceApi {
     return Map<String, dynamic>.from(r.data as Map? ?? {});
   }
 
+  Future<Map<String, dynamic>> wallet() async {
+    final r = await _dio.get('${ApiConstants.storefront}/wallet');
+    return Map<String, dynamic>.from(r.data as Map? ?? {});
+  }
+
+  Future<Map<String, dynamic>> walletTopup({
+    required int amountIqd,
+    required String paymentMethod,
+  }) async {
+    final r = await _dio.post(
+      '${ApiConstants.storefront}/wallet/topup',
+      data: {'amountIqd': amountIqd, 'paymentMethod': paymentMethod},
+    );
+    return Map<String, dynamic>.from(r.data as Map? ?? {});
+  }
+
+  Future<Map<String, dynamic>> walletTopupStatus(String id) async {
+    final r = await _dio.get('${ApiConstants.storefront}/wallet/topup/$id');
+    return Map<String, dynamic>.from(r.data as Map? ?? {});
+  }
+
   Future<Map<String, dynamic>> getPlus() async {
     final r = await _dio.get(ApiConstants.membershipPlus);
     return Map<String, dynamic>.from(r.data as Map? ?? {});

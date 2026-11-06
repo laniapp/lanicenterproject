@@ -164,6 +164,15 @@ class ProfileScreen extends ConsumerWidget {
                   _MenuCard(
                     children: [
                       _MenuTile(
+                        icon: FLucideIcons.wallet,
+                        title: s.tr('wallet_title'),
+                        subtitle: s.tr('profile_wallet_sub'),
+                        onTap: () {
+                          LaniMotion.lightHaptic();
+                          context.push('/wallet');
+                        },
+                      ),
+                      _MenuTile(
                         icon: FLucideIcons.shoppingBag,
                         title: s.tr('cart_title'),
                         subtitle: s.tr('profile_cart_sub'),

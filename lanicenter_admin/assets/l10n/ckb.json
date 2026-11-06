@@ -745,5 +745,18 @@
   "svc_status_resolved": "چارەسەر کرا",
   "svc_status_closed": "داخرا",
   "svc_app_buyer": "کڕیار",
-  "svc_app_supplier": "فرۆشیار"
+  "svc_app_supplier": "فرۆشیار",
+  "bank_title": "بانکی لانی",
+  "bank_adjust": "جوڵاندنی پارە",
+  "bank_buyer": "کڕیار",
+  "bank_seller": "فرۆشیار",
+  "bank_credit": "زیادکردن",
+  "bank_debit": "کەمکردن",
+  "bank_note": "تێبینی",
+  "bank_account": "ناسنامە",
+  "bank_buyers": "کڕیاران",
+  "bank_sellers": "فرۆشیاران",
+  "bank_recent": "دوا جوڵەکان",
+  "bank_held_buyers": "جزدانی کڕیاران",
+  "bank_held_sellers": "جزدانی فرۆشیاران"
 }

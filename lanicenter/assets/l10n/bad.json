@@ -938,5 +938,16 @@
   "phone_otp_hint": "کۆدێ ژ واتساپێ یان کورتەنامێ بنڤیسە.",
   "err_phone_verify_required": "پێش بەردەوامبوونێ مۆبایل پشتڕاست بکە.",
   "stock_cap_notice": "تەنها {n} دانە لبەردەستە.",
-  "err_otp_delivery_failed": "کۆد نەهاتە ناردن. پشتی کەمەکێ دووبارە هەول بدە."
+  "err_otp_delivery_failed": "کۆد نەهاتە ناردن. پشتی کەمەکێ دووبارە هەول بدە.",
+  "pay_with_wallet": "جزدانێ لانی",
+  "wallet_title": "جزدان",
+  "wallet_balance": "باڵانس",
+  "wallet_topup": "پارە تێکە",
+  "wallet_amount": "بڕ ب IQD",
+  "wallet_empty": "هێشتا چ جوڵە نینە. پارە ب جزدانێ ڤەکە.",
+  "wallet_history": "جوڵە",
+  "wallet_paid": "پارە گەهشت",
+  "wallet_pending": "چاوەڕێیا پارەدانێ",
+  "profile_wallet_sub": "باڵانس، پارە تێکرن، و مێژوو",
+  "err_wallet_short": "باڵانسێ جزدانێ بەس نینە"
 }

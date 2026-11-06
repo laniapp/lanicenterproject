@@ -152,14 +152,16 @@ export async function assertCanPurchasePromotion(opts: {
 export async function getBuyerPaidStatus(buyerId: string) {
   const now = new Date();
   const membership = await (prisma as any).buyerMembership.findFirst({
-    where: { buyerId, plan: 'PLUS', isActive: true, endsAt: { gte: now } },
+    where: { buyerId, plan: { in: ['PLUS', 'PRO'] }, isActive: true, endsAt: { gte: now } },
     orderBy: { endsAt: 'desc' }
   });
   const endsAt = membership?.endsAt ? new Date(membership.endsAt) : null;
   const remainingMs = endsAt ? Math.max(0, endsAt.getTime() - now.getTime()) : 0;
+  const plan = String(membership?.plan || '').toUpperCase() === 'PRO' ? 'PRO' : membership ? 'PLUS' : null;
   return {
     marketPlus: {
       active: Boolean(membership),
+      plan,
       endsAt: endsAt?.toISOString() || null,
       remainingDays: membership ? Math.ceil(remainingMs / 86400_000) : 0,
       amountIqd: membership ? Number(membership.amountIqd) || 0 : 0

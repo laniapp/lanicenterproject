@@ -745,5 +745,18 @@
   "svc_status_resolved": "Resolved",
   "svc_status_closed": "Closed",
   "svc_app_buyer": "Buyer",
-  "svc_app_supplier": "Seller"
+  "svc_app_supplier": "Seller",
+  "bank_title": "Lani Bank",
+  "bank_adjust": "Move money",
+  "bank_buyer": "Buyer",
+  "bank_seller": "Seller",
+  "bank_credit": "Add",
+  "bank_debit": "Take",
+  "bank_note": "Note",
+  "bank_account": "Account id",
+  "bank_buyers": "Buyers",
+  "bank_sellers": "Sellers",
+  "bank_recent": "Latest movements",
+  "bank_held_buyers": "Buyer wallets",
+  "bank_held_sellers": "Seller wallets"
 }

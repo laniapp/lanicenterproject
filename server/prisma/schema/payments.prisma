@@ -97,6 +97,46 @@ model PayoutRequest {
   @@map("payout_requests")
 }
 
+/// Buyer stored balance. Credits come from a paid top-up or an ops posting.
+model BuyerWalletLedgerEntry {
+  id             String   @id @default(uuid())
+  buyerId        String
+  buyer          Buyer    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  provider       String
+  direction      String
+  amountIqd      Decimal  @db.Decimal(15, 2)
+  orderId        String?
+  note           String?
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+
+  @@index([buyerId, createdAt])
+  @@map("buyer_wallet_ledger_entries")
+}
+
+/// Online top-up for a buyer or seller wallet. Money is credited only after the provider says PAID.
+model WalletTopup {
+  id                String    @id @default(uuid())
+  /// BUYER | SELLER
+  accountKind       String
+  buyerId           String?
+  sellerId          String?
+  amountIqd         Int
+  paymentMethod     String
+  /// PENDING | PAID | FAILED | EXPIRED | CANCELLED
+  paymentStatus     String    @default("PENDING")
+  externalPaymentId String?
+  paymentMeta       Json?
+  reservedUntil     DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
+  @@index([externalPaymentId])
+  @@map("wallet_topups")
+}
+
 /// LEGACY global wallet row — do not credit for new money flows.
 model FinancialLedger {
   id            String   @id @default(uuid())

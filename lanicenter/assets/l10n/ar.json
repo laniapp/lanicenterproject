@@ -938,5 +938,16 @@
   "phone_otp_hint": "أدخل الرمز من واتساب أو من الرسالة النصية.",
   "err_phone_verify_required": "أكد رقم هاتفك قبل المتابعة.",
   "stock_cap_notice": "المتوفر {n} فقط.",
-  "err_otp_delivery_failed": "تعذر إرسال الرمز. أعد المحاولة بعد قليل."
+  "err_otp_delivery_failed": "تعذر إرسال الرمز. أعد المحاولة بعد قليل.",
+  "pay_with_wallet": "محفظة لاني",
+  "wallet_title": "المحفظة",
+  "wallet_balance": "الرصيد",
+  "wallet_topup": "إضافة رصيد",
+  "wallet_amount": "المبلغ بـ IQD",
+  "wallet_empty": "لا حركات بعد. أضف رصيداً إلى المحفظة.",
+  "wallet_history": "الحركات",
+  "wallet_paid": "وصل المبلغ",
+  "wallet_pending": "بانتظار الدفع",
+  "profile_wallet_sub": "الرصيد والإضافة والسجل",
+  "err_wallet_short": "رصيد المحفظة لا يكفي"
 }

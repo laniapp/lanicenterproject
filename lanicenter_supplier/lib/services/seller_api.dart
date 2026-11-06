@@ -724,6 +724,22 @@ class SellerApi {
     return Map<String, dynamic>.from(res.data as Map);
   }
 
+  Future<Map<String, dynamic>> walletTopup({
+    required int amountIqd,
+    required String paymentMethod,
+  }) async {
+    final res = await _api.dio.post(
+      '/api/earnings/topup',
+      data: {'amountIqd': amountIqd, 'paymentMethod': paymentMethod},
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> walletTopupStatus(String id) async {
+    final res = await _api.dio.get('/api/earnings/topup/$id');
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
   Future<Map<String, dynamic>> earningsSummary() async {
     final res = await _api.dio.get(ApiConstants.earningsSummary);
     return Map<String, dynamic>.from(res.data as Map);

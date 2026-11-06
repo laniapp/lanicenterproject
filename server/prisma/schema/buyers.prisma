@@ -39,6 +39,7 @@ model Buyer {
   rfqs          Rfq[]
   memberships   BuyerMembership[]
   membershipPurchases MembershipPurchase[]
+  walletLedger  BuyerWalletLedgerEntry[]
   aiMemory      BuyerAiMemory?
 
   @@index([dataLane])

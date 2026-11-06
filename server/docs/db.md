@@ -176,7 +176,9 @@ flowchart TB
 
 | Model | Table | Ownership | Purpose |
 |-------|-------|-----------|---------|
-| `WalletLedgerEntry` | `wallet_ledger_entries` | `sellerId` → Seller | Prefer for wallet movement |
+| `WalletLedgerEntry` | `wallet_ledger_entries` | `sellerId` → Seller | Seller wallet. Prefer for seller movement |
+| `BuyerWalletLedgerEntry` | `buyer_wallet_ledger_entries` | `buyerId` → Buyer | Buyer wallet. Top-up credits only after the provider reports PAID |
+| `WalletTopup` | `wallet_topups` | buyer or seller id | Pending online top-up. Not a balance |
 | `OrderSettlement` | `order_settlements` | `orderId` unique, `sellerId` | Escrow per order |
 | `PlatformLedgerEntry` | `platform_ledger_entries` | optional `sellerId` | Platform books |
 | `PayoutRequest` | `payout_requests` | `sellerId` | Seller payouts |

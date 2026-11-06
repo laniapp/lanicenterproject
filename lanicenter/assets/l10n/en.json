@@ -938,5 +938,16 @@
   "phone_otp_hint": "Enter the code from WhatsApp, or from the text message.",
   "err_phone_verify_required": "Verify your phone number before continuing.",
   "stock_cap_notice": "Only {n} are in stock.",
-  "err_otp_delivery_failed": "The code could not be sent. Try again in a moment."
+  "err_otp_delivery_failed": "The code could not be sent. Try again in a moment.",
+  "pay_with_wallet": "Lani wallet",
+  "wallet_title": "Wallet",
+  "wallet_balance": "Balance",
+  "wallet_topup": "Add money",
+  "wallet_amount": "Amount in IQD",
+  "wallet_empty": "No movements yet. Add money to the wallet.",
+  "wallet_history": "Movements",
+  "wallet_paid": "Money arrived",
+  "wallet_pending": "Waiting for payment",
+  "profile_wallet_sub": "Balance, top up, and history",
+  "err_wallet_short": "Wallet balance is not enough"
 }

@@ -128,6 +128,29 @@ class PlatformApi {
     return Map<String, dynamic>.from(res.data as Map);
   }
 
+  Future<Map<String, dynamic>> bank() async {
+    final res = await _api.dio.get(ApiConstants.platformBank);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<void> bankAdjust({
+    required String kind,
+    required String id,
+    required String direction,
+    required int amountIqd,
+    required String provider,
+    required String note,
+  }) async {
+    await _api.dio.post(ApiConstants.platformBankAdjust, data: {
+      'kind': kind,
+      'id': id,
+      'direction': direction,
+      'amountIqd': amountIqd,
+      'provider': provider,
+      'note': note,
+    });
+  }
+
   Future<List<Map<String, dynamic>>> listPayouts({String? sellerId}) async {
     final res = await _api.dio.get(
       ApiConstants.platformPayouts,

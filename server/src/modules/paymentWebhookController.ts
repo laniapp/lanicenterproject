@@ -162,6 +162,13 @@ export class PaymentWebhookController {
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
+      const { confirmWalletTopup } = await import('./walletController.js');
+      const { findWalletTopup } = await import('../services/laniBank.js');
+      const topup = await findWalletTopup(paymentId);
+      if (topup) {
+        const result = await confirmWalletTopup(topup);
+        return res.json({ status: 'ok', result });
+      }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'FIB webhook failed' });
@@ -196,6 +203,13 @@ export class PaymentWebhookController {
         })) || (await findSellerMonetizationByExternalId(merchantOrderId));
       if (sellerPurchase) {
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
+        return res.json({ status: 'ok', result });
+      }
+      const { confirmWalletTopup } = await import('./walletController.js');
+      const { findWalletTopup } = await import('../services/laniBank.js');
+      const topup = await findWalletTopup(merchantOrderId);
+      if (topup) {
+        const result = await confirmWalletTopup(topup);
         return res.json({ status: 'ok', result });
       }
       res.status(404).json({ error: 'order not found' });

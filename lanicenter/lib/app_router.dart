@@ -23,6 +23,7 @@ import 'package:lanicenter/screens/liquid_glass_lab_screen.dart';
 import 'package:lanicenter/screens/profile_screen.dart';
 import 'package:lanicenter/screens/settings_screen.dart';
 import 'package:lanicenter/screens/support_chat_screen.dart';
+import 'package:lanicenter/screens/wallet_screen.dart';
 import 'package:lanicenter/screens/shell_screen.dart';
 import 'package:lanicenter/screens/search_screen.dart';
 import 'package:lanicenter/screens/ai_assistant_screen.dart';
@@ -231,6 +232,20 @@ GoRouter createRouter() {
             reasonKey: 'auth_checkout',
             fallbackLocation: '/cart',
             child: CheckoutScreen(),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/wallet',
+        name: 'wallet',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) => _push(
+          state,
+          fallback: '/profile',
+          child: const AuthRequiredGate(
+            reasonKey: 'auth_orders',
+            fallbackLocation: '/profile',
+            child: WalletScreen(),
           ),
         ),
       ),

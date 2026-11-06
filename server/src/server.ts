@@ -29,6 +29,7 @@ import { flagNotReceived, lookupPerson, sendPersonNote } from './services/people
 import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
+import { WalletController } from './modules/walletController.js';
 import { PlatformOpsController } from './modules/platformOpsController.js';
 import {
   StorefrontController,
@@ -1765,6 +1766,8 @@ app.get('/api/platform/payouts', platformAuthorize, PlatformFinanceController.li
 app.post('/api/platform/payouts', platformAuthorize, PlatformFinanceController.createPayout);
 app.post('/api/platform/payouts/:id/mark-paid', platformAuthorize, PlatformFinanceController.markPayoutPaid);
 app.get('/api/platform/ledger', platformAuthorize, PlatformFinanceController.listLedger);
+app.get('/api/platform/bank', platformAuthorize, WalletController.bank);
+app.post('/api/platform/bank/adjust', platformAuthorize, WalletController.adjust);
 
 // Platform ops control tower
 app.get('/api/platform/orders', platformAuthorize, PlatformOpsController.listOrders);
@@ -1905,6 +1908,8 @@ app.post('/api/accounting/payouts', adminAuthorize(['SUPER_ADMIN']), requirePhon
 app.get('/api/earnings/summary', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.accountingSummary);
 app.get('/api/earnings/ledger', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.accountingLedger);
 app.get('/api/earnings/settlements', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.listSettlements);
+app.post('/api/earnings/topup', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), WalletController.sellerTopup);
+app.get('/api/earnings/topup/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), WalletController.sellerTopupStatus);
 app.get('/api/accounting/settlements', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.listSettlements);
 
 // Seller paid promotions / badges
@@ -2233,6 +2238,9 @@ app.get('/api/storefront/categories/:id/attributes', storefrontLimiter, Storefro
 app.get('/api/storefront/chrome', storefrontLimiter, MarketplaceController.buyerChrome);
 app.get('/api/storefront/deals', storefrontLimiter, optionalBuyer, MarketplaceController.listDeals);
 app.get('/api/storefront/monetization', storefrontLimiter, PromotionsController.publicCatalog);
+app.get('/api/storefront/wallet', storefrontLimiter, authorizeBuyer, WalletController.buyerWallet);
+app.post('/api/storefront/wallet/topup', storefrontLimiter, authorizeBuyer, WalletController.buyerTopup);
+app.get('/api/storefront/wallet/topup/:id', storefrontLimiter, authorizeBuyer, WalletController.buyerTopupStatus);
 app.get('/api/storefront/membership/plus', storefrontLimiter, authorizeBuyer, PromotionsController.getPlus);
 app.post('/api/storefront/membership/plus', storefrontLimiter, authorizeBuyer, PromotionsController.buyPlus);
 app.get(
@@ -2325,7 +2333,7 @@ app.post('/api/storefront/recent-views', storefrontLimiter, optionalBuyer, Marke
 app.post('/api/storefront/sample-request', authLimiter, optionalBuyer, MarketplaceRoadmapController.sampleRequest);
 app.get('/api/storefront/live-sessions', storefrontLimiter, MarketplaceRoadmapController.liveSessions);
 app.get('/api/storefront/refurbished/eligibility', storefrontLimiter, MarketplaceRoadmapController.refurbishedEligibility);
-app.post('/api/storefront/shipping-quote', storefrontLimiter, MarketplaceRoadmapController.shippingQuote);
+app.post('/api/storefront/shipping-quote', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.shippingQuote);
 app.get('/api/storefront/loyalty/earn-preview', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.loyaltyEarnPreview);
 app.get('/api/storefront/referral', storefrontLimiter, authorizeBuyer, MarketplaceRoadmapController.referralCode);
 app.post('/api/storefront/referral', authLimiter, authorizeBuyer, MarketplaceRoadmapController.referralCode);

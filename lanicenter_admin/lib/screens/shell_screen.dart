@@ -120,6 +120,14 @@ class AdminNav {
           anyPermission: const ['money.read', 'money.write'],
         ),
         AdminNavItem(
+          id: 'bank',
+          path: '/bank',
+          icon: FLucideIcons.landmark,
+          labelKey: 'bank_title',
+          sectionKey: money,
+          anyPermission: const ['money.read', 'money.write'],
+        ),
+        AdminNavItem(
           id: 'monetization',
           path: '/monetization',
           icon: FLucideIcons.badgeDollarSign,

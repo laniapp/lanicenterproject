@@ -1112,5 +1112,9 @@
   "kyc_issue_profile_address": "ناونیشان هەڵەیە",
   "kyc_issue_profile_wallet": "زانیاری جزدان هەڵەیە",
   "kyc_issue_profile_trade_name": "ناوی بازرگانی هەڵەیە",
-  "kyc_issue_profile_store_location": "شوێنی دووکان هەڵەیە"
+  "kyc_issue_profile_store_location": "شوێنی دووکان هەڵەیە",
+  "wallet_topup": "پارە بخەرە ناو",
+  "wallet_amount": "بڕ بە IQD",
+  "wallet_paid": "پارەکە گەیشت",
+  "wallet_pending": "چاوەڕوانی پارەدان"
 }

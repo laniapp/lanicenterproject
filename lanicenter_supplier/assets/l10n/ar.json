@@ -1112,5 +1112,9 @@
   "kyc_issue_profile_address": "العنوان غير صحيح",
   "kyc_issue_profile_wallet": "بيانات المحفظة غير صحيحة",
   "kyc_issue_profile_trade_name": "الاسم التجاري غير صحيح",
-  "kyc_issue_profile_store_location": "موقع المتجر غير صحيح"
+  "kyc_issue_profile_store_location": "موقع المتجر غير صحيح",
+  "wallet_topup": "إضافة رصيد",
+  "wallet_amount": "المبلغ بـ IQD",
+  "wallet_paid": "وصل المبلغ",
+  "wallet_pending": "بانتظار الدفع"
 }
