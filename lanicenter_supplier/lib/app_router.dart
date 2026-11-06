@@ -45,11 +45,23 @@ GoRoute _overlayRoute({
     path: path,
     name: name,
     parentNavigatorKey: rootNavigatorKey,
-    pageBuilder: (context, state) => laniPushPage(
-      key: state.pageKey,
-      name: name,
-      child: builder(context, state),
-    ),
+    pageBuilder: (context, state) {
+      final page = builder(context, state);
+      final phone = LaniBreakpoints.isPhone(MediaQuery.sizeOf(context).width);
+      if (phone) {
+        return laniPushPage(
+          key: state.pageKey,
+          name: name,
+          child: page,
+        );
+      }
+      // Desktop keeps the same rail as the shell. A slide would drag that rail.
+      return laniShellPage(
+        key: state.pageKey,
+        name: name,
+        child: SupplierDeskFrame(path: state.uri.path, child: page),
+      );
+    },
   );
 }
 

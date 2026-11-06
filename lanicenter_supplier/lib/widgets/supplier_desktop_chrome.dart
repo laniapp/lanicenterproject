@@ -78,6 +78,7 @@ class _SupplierDesktopChromeState extends State<SupplierDesktopChrome>
     return LaniDesktopShell(
       titleBar: LaniDesktopTitleBar(
         title: widget.title,
+        showBrandMark: false,
         brand: LaniAppBrand.supplier,
         subtitle: widget.subtitle,
         isMaximized: _maximized,

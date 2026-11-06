@@ -117,6 +117,68 @@ class SellerTopBar extends ConsumerWidget {
         ),
     ];
 
+    final desktop = LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width);
+    if (desktop) {
+      final scheme = Theme.of(context).colorScheme;
+      return ColoredBox(
+        color: LaniColors.background,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 16, 0),
+          child: Row(
+            children: [
+              if (canPop)
+                LaniSpringTap(
+                  onTap: () {
+                    LaniMotion.lightHaptic();
+                    final back = onBack;
+                    if (back != null) {
+                      back();
+                    } else {
+                      _pop(context);
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LaniDirectionalIcons.arrowBack(
+                          color: LaniSupplier.primary,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          strings.tr('back'),
+                          style: const TextStyle(
+                            color: LaniSupplier.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  titleText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                    letterSpacing: -0.4,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              ...suffixes,
+            ],
+          ),
+        ),
+      );
+    }
+
     if (canPop) {
       return FHeader.nested(
         // Slide-across steals a still click on the Mac, so the back arrow
