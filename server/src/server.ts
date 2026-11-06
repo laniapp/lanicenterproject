@@ -3142,6 +3142,13 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
         if (n) console.log(`[sku] rewrote ${n} legacy P-/prefix IDs to LC-********`);
       })
       .catch((err) => console.warn('[sku] migrate failed', err?.message || err));
+    // Idempotent: Prisma migrate may be blocked on this host; keep enum in sync for KYC uploads.
+    prisma
+      .$executeRawUnsafe(
+        `ALTER TYPE "SellerForensicAction" ADD VALUE IF NOT EXISTS 'KYC_DOC_UPLOAD'`
+      )
+      .then(() => console.log('[kyc] SellerForensicAction KYC_DOC_UPLOAD ensured'))
+      .catch((err) => console.warn('[kyc] enum ensure failed', err?.message || err));
     import('./services/securityAuditSchedule.js')
       .then(({ startSecurityAuditScheduler }) => startSecurityAuditScheduler())
       .catch((err) => console.warn('[securityAudit] scheduler boot failed', err?.message || err));

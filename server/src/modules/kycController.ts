@@ -308,12 +308,41 @@ export class KycController {
       const captureHdr = String(req.headers['x-kyc-capture'] || '').toLowerCase();
       const cameraOk =
         req.body?.cameraCapture === true || captureHdr === 'camera';
-      if (kind === 'SELFIE_WITH_ID' && !cameraOk) {
+      const cameraRequiredKinds = new Set([
+        'NATIONAL_ID_FRONT',
+        'NATIONAL_ID_BACK',
+        'RESIDENCE_CARD_FRONT',
+        'RESIDENCE_CARD_BACK',
+        'SELFIE_WITH_ID'
+      ]);
+      if (cameraRequiredKinds.has(kind) && !cameraOk) {
         return res.status(400).json({
-          error: 'Selfie with ID must be captured from the camera (gallery disabled).',
-          errorKey: 'err_kyc_selfie_camera'
+          error:
+            kind === 'SELFIE_WITH_ID'
+              ? 'Selfie with ID must be captured from the camera (gallery disabled).'
+              : 'ID / residence card photos must be captured from the camera (gallery disabled).',
+          errorKey:
+            kind === 'SELFIE_WITH_ID' ? 'err_kyc_selfie_camera' : 'err_kyc_id_camera'
         });
       }
+
+      const captureSourceRaw = String(req.body?.captureSource || '').trim().toLowerCase();
+      const captureSource =
+        captureSourceRaw === 'gallery' || captureSourceRaw === 'camera'
+          ? captureSourceRaw
+          : cameraOk
+            ? 'camera'
+            : 'unknown';
+      if (cameraRequiredKinds.has(kind) && captureSource === 'gallery') {
+        return res.status(400).json({
+          error: 'Gallery upload is not allowed for ID / selfie KYC documents.',
+          errorKey: 'err_kyc_id_camera'
+        });
+      }
+      const clientQuality = String(req.body?.clientQuality || 'ok').trim().slice(0, 32);
+      const ocrNationalIdHint = String(req.body?.ocrNationalIdHint || '')
+        .replace(/\D/g, '')
+        .slice(0, 12);
 
       const buf = parseDataUrlOrBuffer(req.body?.image ?? req.body?.dataUrl);
       if (!buf) {
@@ -359,6 +388,23 @@ export class KycController {
         }
       });
 
+      await writeSellerForensic({
+        sellerId,
+        action: 'KYC_DOC_UPLOAD',
+        req,
+        sellerStaffId: staffId(req),
+        entityType: 'SellerKycDocument',
+        entityId: doc.id,
+        metadata: {
+          kind,
+          captureSource,
+          clientQuality,
+          ocrNationalIdHint: ocrNationalIdHint || null,
+          sha256: saved.sha256,
+          byteSize: saved.byteSize
+        }
+      });
+
       if (seller.verificationStatus === 'REJECTED') {
         // Keep rejectionReason + fixIssues until successful resubmit.
         await prisma.seller.update({
@@ -374,7 +420,10 @@ export class KycController {
           status: doc.status,
           createdAt: doc.createdAt,
           mimeType: doc.mimeType,
-          byteSize: doc.byteSize
+          byteSize: doc.byteSize,
+          captureSource,
+          clientQuality,
+          ocrNationalIdHint: ocrNationalIdHint || null
         }
       });
     } catch (err: any) {
@@ -643,21 +692,48 @@ export class KycController {
       if (!seller) return res.status(404).json({ error: 'Seller not found' });
 
       const active = docs.filter((d) => d.status !== 'SUPERSEDED');
+      const uploadMetaByDocId = new Map<string, Record<string, unknown>>();
+      let latestOcrHint: string | null = null;
+      for (const ev of forensic) {
+        if (String(ev.action) !== 'KYC_DOC_UPLOAD') continue;
+        const meta = (ev.metadata || {}) as Record<string, unknown>;
+        const docId = String(ev.entityId || '');
+        if (docId && !uploadMetaByDocId.has(docId)) {
+          uploadMetaByDocId.set(docId, meta);
+        }
+        const hint = String(meta.ocrNationalIdHint || '').replace(/\D/g, '');
+        if (!latestOcrHint && hint.length === 12) latestOcrHint = hint;
+      }
+      const typedNationalId = String(profile?.nationalIdNumber || '').replace(/\D/g, '');
       res.json({
         seller,
         profile: serializeProfile(profile),
-        documents: active.map((d) => ({
-          id: d.id,
-          kind: d.kind,
-          status: d.status,
-          rejectReason: d.rejectReason,
-          createdAt: d.createdAt,
-          mimeType: d.mimeType,
-          byteSize: d.byteSize,
-          sha256: d.sha256,
-          // Relative path only — requires platform Bearer. Never return api.* signed URLs.
-          mediaPath: `/api/platform/kyc/sellers/${sellerId}/documents/${d.id}/file`
-        })),
+        documents: active.map((d) => {
+          const meta = uploadMetaByDocId.get(d.id) || {};
+          return {
+            id: d.id,
+            kind: d.kind,
+            status: d.status,
+            rejectReason: d.rejectReason,
+            createdAt: d.createdAt,
+            mimeType: d.mimeType,
+            byteSize: d.byteSize,
+            sha256: d.sha256,
+            captureSource: meta.captureSource || null,
+            clientQuality: meta.clientQuality || null,
+            ocrNationalIdHint: meta.ocrNationalIdHint || null,
+            // Relative path only — requires platform Bearer. Never return api.* signed URLs.
+            mediaPath: `/api/platform/kyc/sellers/${sellerId}/documents/${d.id}/file`
+          };
+        }),
+        captureAssist: {
+          ocrNationalIdHint: latestOcrHint,
+          typedNationalId: typedNationalId || null,
+          nationalIdMismatch:
+            !!latestOcrHint &&
+            !!typedNationalId &&
+            latestOcrHint !== typedNationalId
+        },
         legalAcceptances: terms,
         forensicEvents: forensic
       });
