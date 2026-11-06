@@ -772,5 +772,10 @@
   "bank_sellers": "فرۆشیاران",
   "bank_recent": "دوا جوڵەکان",
   "bank_held_buyers": "جزدانی کڕیاران",
-  "bank_held_sellers": "جزدانی فرۆشیاران"
+  "bank_held_sellers": "جزدانی فرۆشیاران",
+  "kyc_assist_ocr_hint": "یارمەتی OCR (لەسەر ئامێر)",
+  "kyc_assist_id_mismatch": "ژمارەی OCR جیاوازە لە ناسنامەی نووسراو",
+  "kyc_assist_compare": "بەراوردی ناسنامە و سێڵفی",
+  "kyc_assist_capture": "گرتن",
+  "kyc_assist_quality": "کوالێتی"
 }

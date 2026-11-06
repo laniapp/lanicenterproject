@@ -772,5 +772,10 @@
   "bank_sellers": "البائعون",
   "bank_recent": "آخر الحركات",
   "bank_held_buyers": "محافظ المشترين",
-  "bank_held_sellers": "محافظ البائعين"
+  "bank_held_sellers": "محافظ البائعين",
+  "kyc_assist_ocr_hint": "مساعدة OCR (على الجهاز)",
+  "kyc_assist_id_mismatch": "أرقام OCR تختلف عن رقم الهوية المدخل",
+  "kyc_assist_compare": "مقارنة الهوية والسيلفي",
+  "kyc_assist_capture": "الالتقاط",
+  "kyc_assist_quality": "الجودة"
 }

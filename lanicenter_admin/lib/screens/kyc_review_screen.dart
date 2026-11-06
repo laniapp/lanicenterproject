@@ -489,6 +489,18 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
+    final captureAssist = data == null
+        ? const <String, dynamic>{}
+        : Map<String, dynamic>.from(data['captureAssist'] as Map? ?? {});
+    Map<String, dynamic>? docByKind(String kind) {
+      for (final d in docs) {
+        if ('${d['kind']}' == kind) return d;
+      }
+      return null;
+    }
+    final idFront = docByKind('NATIONAL_ID_FRONT') ??
+        docByKind('RESIDENCE_CARD_FRONT');
+    final selfie = docByKind('SELFIE_WITH_ID');
 
     return Scaffold(
       appBar: AppBar(
@@ -539,6 +551,19 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                               ),
                               const SizedBox(height: 10),
                               _kv(strings.tr('kyc_field_national_id'), profile?['nationalIdNumber']),
+                              if ('${captureAssist['ocrNationalIdHint'] ?? ''}'.isNotEmpty)
+                                _kv(
+                                  strings.tr('kyc_assist_ocr_hint'),
+                                  captureAssist['ocrNationalIdHint'],
+                                ),
+                              if (captureAssist['nationalIdMismatch'] == true)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: LaniStatusBadge(
+                                    label: strings.tr('kyc_assist_id_mismatch'),
+                                    tone: LaniTone.danger,
+                                  ),
+                                ),
                               _kv(strings.tr('phone'), profile?['phoneE164']),
                               _kv(strings.tr('kyc_field_dob'), profile?['dateOfBirth']),
                               _kv(
@@ -568,6 +593,66 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             ],
                           ),
                         ),
+                        if (idFront != null && selfie != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            strings.tr('kyc_assist_compare'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      kycKindLabel(strings, '${idFront['kind'] ?? ''}'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _KycDocThumb(
+                                      sellerId: widget.sellerId,
+                                      docId: '${idFront['id']}'.trim(),
+                                      kind: '${idFront['kind'] ?? ''}',
+                                      openLabel: strings.tr('kyc_open_media'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      kycKindLabel(strings, '${selfie['kind'] ?? ''}'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _KycDocThumb(
+                                      sellerId: widget.sellerId,
+                                      docId: '${selfie['id']}'.trim(),
+                                      kind: '${selfie['kind'] ?? ''}',
+                                      openLabel: strings.tr('kyc_open_media'),
+                                      portrait: true,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         Text(
                           strings.tr('kyc_documents'),
@@ -582,6 +667,23 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             '${kycKindLabel(strings, '${d['kind'] ?? ''}')} · ${kycStatusLabel(strings, '${d['status'] ?? ''}')}',
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
+                          if ('${d['captureSource'] ?? ''}'.isNotEmpty ||
+                              '${d['clientQuality'] ?? ''}'.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2, bottom: 4),
+                              child: Text(
+                                [
+                                  if ('${d['captureSource'] ?? ''}'.isNotEmpty)
+                                    '${strings.tr('kyc_assist_capture')}: ${d['captureSource']}',
+                                  if ('${d['clientQuality'] ?? ''}'.isNotEmpty)
+                                    '${strings.tr('kyc_assist_quality')}: ${d['clientQuality']}',
+                                ].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: LaniTokens.muted,
+                                ),
+                              ),
+                            ),
                           const SizedBox(height: 6),
                           if ('${d['id'] ?? ''}'.trim().isNotEmpty)
                             _KycDocThumb(
@@ -589,6 +691,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                               docId: '${d['id']}'.trim(),
                               kind: '${d['kind'] ?? ''}',
                               openLabel: strings.tr('kyc_open_media'),
+                              portrait: '${d['kind']}' == 'SELFIE_WITH_ID',
                             ),
                           const SizedBox(height: 14),
                         ],
@@ -764,12 +867,14 @@ class _KycDocThumb extends ConsumerStatefulWidget {
     required this.docId,
     required this.kind,
     required this.openLabel,
+    this.portrait = false,
   });
 
   final String sellerId;
   final String docId;
   final String kind;
   final String openLabel;
+  final bool portrait;
 
   @override
   ConsumerState<_KycDocThumb> createState() => _KycDocThumbState();
@@ -839,7 +944,7 @@ class _KycDocThumbState extends ConsumerState<_KycDocThumb> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: AspectRatio(
-        aspectRatio: 85.6 / 54,
+        aspectRatio: widget.portrait ? 3 / 4 : 85.6 / 54,
         child: Material(
           color: const Color(0x11000000),
           child: InkWell(

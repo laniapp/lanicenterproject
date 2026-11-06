@@ -772,5 +772,10 @@
   "bank_sellers": "Sellers",
   "bank_recent": "Latest movements",
   "bank_held_buyers": "Buyer wallets",
-  "bank_held_sellers": "Seller wallets"
+  "bank_held_sellers": "Seller wallets",
+  "kyc_assist_ocr_hint": "OCR assist (on-device)",
+  "kyc_assist_id_mismatch": "OCR digits differ from typed national ID",
+  "kyc_assist_compare": "Compare ID and selfie",
+  "kyc_assist_capture": "Capture",
+  "kyc_assist_quality": "Quality"
 }
