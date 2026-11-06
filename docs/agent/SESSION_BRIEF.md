@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Swift package pins for the admin Mac app and the supplier iPhone app are committed. `area/admin` @ `c7f9401`.
 - People purchases show the order status and payment method in the app language. The IMEI line is gone. `area/admin` @ `b5cf392`.
 - The supplier back arrow on pushed pages such as income now leaves the page. `area/admin` @ `a889a4d`.
 - Supplier sign-in sends the code on WhatsApp and uses SMS only when WhatsApp does not deliver. Telegram is gone from the supplier login. The Mac app keeps the session. `area/admin` @ `7bc4aaf`.
