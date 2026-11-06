@@ -69,7 +69,8 @@ async function findBuyer(key: string) {
     `SELECT id, "publicId", name, phone, email, "phoneVerified", "phoneVerifiedAt", "googleSub", "avatarUrl",
             "isActive", "mfaEnabled", "deletionRequestedAt", "createdAt"
      FROM buyers
-     WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
+     WHERE NOT ("isActive" = false AND name = 'Deleted')
+       AND (upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')})
      LIMIT 1`,
     key,
     phone.variants,
@@ -112,7 +113,8 @@ export async function buyerIdsForQuery(q: string): Promise<string[]> {
   const phone = phoneVariants(q);
   const list = await rows<{ id: string }>(
     `SELECT id FROM buyers
-     WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
+     WHERE NOT ("isActive" = false AND name = 'Deleted')
+       AND (upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')})
      LIMIT 40`,
     q.trim(),
     phone.variants,

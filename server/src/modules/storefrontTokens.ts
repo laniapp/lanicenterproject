@@ -89,12 +89,14 @@ export async function issueBuyerTokens(buyer: {
   };
 }
 
-/** Finalize accounts whose 30-day window has ended and that have no open order. */
+/** Remove accounts whose 30-day window has ended and that have no open order. */
 export async function purgeDueBuyerDeletions(): Promise<number> {
   const due = await prisma.buyer.findMany({
     where: {
-      deletionEffectiveAt: { lte: new Date() },
-      isActive: true,
+      OR: [
+        { deletionEffectiveAt: { lte: new Date() }, isActive: true },
+        { isActive: false, name: 'Deleted' },
+      ],
     },
     select: { id: true },
     take: 50,
@@ -108,6 +110,15 @@ export async function purgeDueBuyerDeletions(): Promise<number> {
       },
     });
     if (openOrders > 0) continue;
+    const wallet = await prisma.$queryRawUnsafe<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM buyer_wallet_ledger_entries WHERE "buyerId" = $1`,
+      row.id
+    );
+    if (Number(wallet[0]?.n || 0) === 0) {
+      await prisma.buyer.delete({ where: { id: row.id } });
+      n += 1;
+      continue;
+    }
     await prisma.buyerRefreshToken.deleteMany({ where: { buyerId: row.id } });
     await prisma.buyerDeviceToken.deleteMany({ where: { buyerId: row.id } });
     await prisma.buyer.update({

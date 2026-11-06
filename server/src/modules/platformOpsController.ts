@@ -203,6 +203,7 @@ export class PlatformOpsController {
       const isActiveRaw = req.query.isActive;
       const lane = requestDataLane(req as any);
       const where: any = buyerLaneWhere(lane);
+      where.NOT = { isActive: false, name: 'Deleted' };
       if (q) {
         const matchedIds = await buyerIdsForQuery(q);
         where.OR = [
@@ -277,7 +278,7 @@ export class PlatformOpsController {
           }
         }
       });
-      if (!buyer || String((buyer as any).dataLane || 'PUBLIC') !== lane) {
+      if (!buyer || String((buyer as any).dataLane || 'PUBLIC') !== lane || (!buyer.isActive && buyer.name === 'Deleted')) {
         return res.status(404).json({ error: 'Buyer not found', errorKey: 'err_buyer_not_found' });
       }
 
