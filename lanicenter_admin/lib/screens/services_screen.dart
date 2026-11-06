@@ -83,6 +83,8 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   String _appliedQ = '';
   String _kind = '';
   String _ticketStatus = 'OPEN';
+  String _sendApp = 'buyer';
+  String _sendChannel = 'whatsapp';
   int _eventsPage = 1;
   int _ticketsPage = 1;
   bool _busy = false;
@@ -110,13 +112,70 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
         page: _ticketsPage,
       );
 
+  String _svc(String key, String ckb, String bad, String ar, String en) {
+    final lang = ref.watch(localeProvider);
+    final fallback = switch (lang) {
+      AppLang.ckb => ckb,
+      AppLang.bad => bad,
+      AppLang.ar => ar,
+      AppLang.en => en,
+    };
+    return ref.watch(stringsProvider).softMin(key, fallback);
+  }
+
+  String _kindLabel(String kind) {
+    return switch (kind) {
+      'otp.send' => _svc('svc_kind_otp_send', 'ناردنی کۆد', 'هنارتنا کۆدی', 'إرسال الرمز', 'Code sent'),
+      'otp.fail' => _svc('svc_kind_otp_fail', 'نەناردنی کۆد', 'نەهنارتنا کۆدی', 'فشل الإرسال', 'Code failed'),
+      'otp.abuse' => _svc('svc_kind_otp_abuse', 'سنووری ڕۆژانە', 'سنوورێ ڕۆژانە', 'حد اليوم', 'Daily limit'),
+      'otp.verify_ok' => _svc('svc_kind_otp_verify_ok', 'کۆدەکە ڕاست بوو', 'کۆد ڕاست بوو', 'الرمز صحيح', 'Code matched'),
+      'otp.verify_fail' => _svc('svc_kind_otp_verify_fail', 'کۆدەکە هەڵە بوو', 'کۆد خەلەت بوو', 'الرمز خاطئ', 'Code was wrong'),
+      'ai.unavailable' => _svc('svc_kind_ai_unavailable', 'زیرەکی بەردەست نییە', 'زیرەکی بەردەست نینە', 'الذكاء غير متاح', 'Assistant unavailable'),
+      'client.incident' => _svc('svc_kind_client_incident', 'کێشەی ئەپ', 'کێشەیا ئەپی', 'مشكلة في التطبيق', 'App problem'),
+      'client.repair' => _svc('svc_kind_client_repair', 'چاککردنەوەی ئەپ', 'چاککرنا ئەپی', 'إصلاح التطبيق', 'App repair'),
+      'payment.webhook_fail' => _svc('svc_kind_payment_webhook_fail', 'شکستی پارەدان', 'سەرنەکەفتنا پارەدانێ', 'فشل الدفع', 'Payment failed'),
+      'kyc.upload_fail' => _svc('svc_kind_kyc_upload_fail', 'شکستی بەڵگە', 'سەرنەکەفتنا بەڵگەیێ', 'فشل المستند', 'Document failed'),
+      'push.fail' => _svc('svc_kind_push_fail', 'شکستی ئاگاداری', 'سەرنەکەفتنا ئاگاداریێ', 'فشل الإشعار', 'Notification failed'),
+      _ => kind,
+    };
+  }
+
+  String _channelLabel(String channel) {
+    return switch (channel) {
+      'whatsapp' => _svc('svc_channel_whatsapp', 'واتسئاپ', 'واتسئاپ', 'واتساب', 'WhatsApp'),
+      'sms' => _svc('svc_channel_sms', 'کورتەنامە', 'نامەیا کورت', 'رسالة قصيرة', 'SMS'),
+      'whatsapp-sms' => _svc('svc_channel_whatsapp_sms', 'واتسئاپ و کورتەنامە', 'واتسئاپ و نامەیا کورت', 'واتساب ثم رسالة', 'WhatsApp then SMS'),
+      _ => channel,
+    };
+  }
+
+  String _statusLabel(String status) {
+    return switch (status) {
+      'OPEN' => _svc('svc_status_open', 'کراوە', 'ڤەکری', 'مفتوح', 'Open'),
+      'TRIAGED' => _svc('svc_status_triaged', 'پێداچوونەوە', 'پشکنین', 'قيد المراجعة', 'In review'),
+      'RESOLVED' => _svc('svc_status_resolved', 'چارەسەر کرا', 'چارەسەرکری', 'تم الحل', 'Resolved'),
+      'CLOSED' => _svc('svc_status_closed', 'داخرا', 'گرتی', 'مغلق', 'Closed'),
+      _ => status,
+    };
+  }
+
   Future<void> _resendOtp() async {
     final phone = _phoneAction.text.trim();
-    if (phone.isEmpty || _busy) return;
     final strings = ref.read(stringsProvider);
+    if (phone.isEmpty) {
+      if (mounted) {
+        ApiErrors.showMessage(context, strings.tr('phone'));
+      }
+      return;
+    }
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      await ref.read(platformApiProvider).resendServiceOtp(phone: phone);
+      await ref.read(platformApiProvider).resendServiceOtp(
+            phone: phone,
+            app: _sendApp,
+            channel: _sendChannel,
+          );
       if (!mounted) return;
       ApiErrors.showMessage(context, strings.tr('otp_resend_ok'));
       ref.invalidate(_eventsProvider(_ef));
@@ -129,8 +188,12 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
 
   Future<void> _resetAbuse() async {
     final phone = _phoneAction.text.trim();
-    if (phone.isEmpty || _busy) return;
     final strings = ref.read(stringsProvider);
+    if (phone.isEmpty) {
+      if (mounted) ApiErrors.showMessage(context, strings.tr('phone'));
+      return;
+    }
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await ref.read(platformApiProvider).resetServiceAbuse(
@@ -219,12 +282,36 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                     final narrow = c.maxWidth < 720;
                     final field = LaniTextField(
                       controller: _phoneAction,
-                      hint: strings.tr('phone'),
+                      label: strings.tr('phone'),
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _resendOtp(),
+                      onChanged: (_) => setState(() {}),
                     );
                     final actions = Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        AdminPillButton(
+                          label: _svc('svc_app_buyer', 'کڕیار', 'کڕیار', 'المشتري', 'Buyer'),
+                          filled: _sendApp == 'buyer',
+                          onPress: () => setState(() => _sendApp = 'buyer'),
+                        ),
+                        AdminPillButton(
+                          label: _svc('svc_app_supplier', 'فرۆشیار', 'فرۆشیار', 'البائع', 'Seller'),
+                          filled: _sendApp == 'supplier',
+                          onPress: () => setState(() => _sendApp = 'supplier'),
+                        ),
+                        AdminPillButton(
+                          label: _channelLabel('whatsapp'),
+                          filled: _sendChannel == 'whatsapp',
+                          onPress: () => setState(() => _sendChannel = 'whatsapp'),
+                        ),
+                        AdminPillButton(
+                          label: _channelLabel('sms'),
+                          filled: _sendChannel == 'sms',
+                          onPress: () => setState(() => _sendChannel = 'sms'),
+                        ),
                         AdminPillButton(
                           label: strings.tr('resend_otp'),
                           filled: true,
@@ -307,7 +394,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                             ])
                               AdminPillButton(
                                 filled: _kind == k,
-                                label: k.isEmpty ? strings.tr('all') : k,
+                                label: k.isEmpty ? strings.tr('all') : _kindLabel(k),
                                 onPress: () => setState(() {
                                   _kind = k;
                                   _eventsPage = 1;
@@ -328,6 +415,12 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                             rows: [
                               for (final row in items)
                                 AdminDeskRowData(
+                                  onTap: () {
+                                    final phone =
+                                        '${row['phone'] ?? ''}'.trim();
+                                    if (phone.isEmpty) return;
+                                    setState(() => _phoneAction.text = phone);
+                                  },
                                   cells: [
                                     adminDeskText(
                                       df.format(
@@ -343,19 +436,25 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                       numeric: true,
                                     ),
                                     adminDeskText(
-                                      '${row['kind'] ?? ''}',
+                                      _kindLabel('${row['kind'] ?? ''}'),
                                       strong: true,
                                     ),
                                     adminDeskText(
-                                      '${row['phoneMask'] ?? '—'}',
+                                      '${row['phone'] ?? row['phoneMask'] ?? '—'}',
+                                      numeric: true,
                                     ),
                                     adminDeskText(
-                                      '${row['channel'] ?? '—'}',
+                                      () {
+                                        final channel = '${row['channel'] ?? ''}';
+                                        return channel.isEmpty
+                                            ? '—'
+                                            : _channelLabel(channel);
+                                      }(),
                                     ),
                                     adminDeskText(
                                       row['success'] == true
-                                          ? 'OK'
-                                          : '${row['errorKey'] ?? 'fail'}',
+                                          ? _svc('svc_ok', 'سەرکەوتوو', 'سەرکەفت', 'تم', 'OK')
+                                          : _svc('svc_fail', 'سەرنەکەوت', 'سەرنەکەفت', 'فشل', 'Failed'),
                                     ),
                                   ],
                                 ),
@@ -416,7 +515,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                             ])
                               AdminPillButton(
                                 filled: _ticketStatus == s,
-                                label: s.isEmpty ? strings.tr('all') : s,
+                                label: s.isEmpty ? strings.tr('all') : _statusLabel(s),
                                 onPress: () => setState(() {
                                   _ticketStatus = s;
                                   _ticketsPage = 1;
@@ -459,7 +558,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                           ),
                                         ),
                                         Text(
-                                          '${t['status'] ?? ''}',
+                                          _statusLabel('${t['status'] ?? ''}'),
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w700,
                                             color: LaniStaff.primary,
@@ -501,14 +600,14 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                       spacing: 8,
                                       children: [
                                         AdminPillButton(
-                                          label: 'TRIAGED',
+                                          label: _statusLabel('TRIAGED'),
                                           onPress: () => _setTicketStatus(
                                             '${t['id']}',
                                             'TRIAGED',
                                           ),
                                         ),
                                         AdminPillButton(
-                                          label: 'RESOLVED',
+                                          label: _statusLabel('RESOLVED'),
                                           filled: true,
                                           onPress: () => _setTicketStatus(
                                             '${t['id']}',
@@ -516,7 +615,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                           ),
                                         ),
                                         AdminPillButton(
-                                          label: 'CLOSED',
+                                          label: _statusLabel('CLOSED'),
                                           onPress: () => _setTicketStatus(
                                             '${t['id']}',
                                             'CLOSED',

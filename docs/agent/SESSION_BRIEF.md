@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Services desk: Kurdish labels, full phone numbers, and a manual WhatsApp or SMS send that skips the daily limit. Live API returns the number. `area/admin`.
 - People desk: paste a locked public id to see the account, devices, orders, wallet, and reviews. Operators can send one note or a new-version note. A missing delivery is flagged, not refunded. IMEI is not available. Version note arrived on the Honor. `area/admin` @ `ee9b7a6`.
 - Admin push: closed app receives new order, seller application, identity review, and shop question. Token table is live. Four notes arrived on the Honor. `area/admin` @ `343388f`.
 - Homeserver DB: `20261104230000_ops_services_tickets` applied; `ops_tickets` / `ops_service_events` live; `lanicenter-api` restarted.

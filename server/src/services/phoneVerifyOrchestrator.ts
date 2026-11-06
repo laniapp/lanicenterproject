@@ -81,6 +81,8 @@ export async function startPhoneVerification(opts: {
   deviceId?: string | null;
   app?: string | null;
   purpose?: string | null;
+  /// Operator desk sends a code even when the daily limit is already used.
+  skipAbuse?: boolean;
 }): Promise<PhoneVerifyStartOk> {
   const phone = normalizeIraqPhone(opts.phoneRaw);
   if (!phone || phone.length < 12) {
@@ -94,12 +96,14 @@ export async function startPhoneVerification(opts: {
   const rawChannel =
     String(opts.channel || '').trim().toLowerCase() || defaultVerifyChannel(app);
 
-  await assertDailyAbuse({
-    action: 'otp_start',
-    ip: opts.requesterIp,
-    phone,
-    deviceId: opts.deviceId
-  });
+  if (!opts.skipAbuse) {
+    await assertDailyAbuse({
+      action: 'otp_start',
+      ip: opts.requesterIp,
+      phone,
+      deviceId: opts.deviceId
+    });
+  }
 
   const preferred = normalizeUserOtpProvider(rawChannel) as OtpProvider | null;
   const code = createOtpCode();
