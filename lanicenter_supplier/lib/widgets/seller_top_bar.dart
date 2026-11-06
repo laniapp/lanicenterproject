@@ -71,6 +71,16 @@ class SellerTopBar extends ConsumerWidget {
     );
   }
 
+  void _pop(BuildContext context) {
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+      return;
+    }
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
+  }
+
   Widget _nestedTitle(String label) {
     return Text(
       label,
@@ -88,7 +98,9 @@ class SellerTopBar extends ConsumerWidget {
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
     final label = (title ?? '').trim();
     final titleText = label.isEmpty ? strings.tr('app_name') : label;
-    final canPop = showBack && Navigator.of(context).canPop();
+    final router = GoRouter.maybeOf(context);
+    final canPop = showBack &&
+        ((router?.canPop() ?? false) || Navigator.of(context).canPop());
 
     final suffixes = <Widget>[
       ...?extraActions,
@@ -107,10 +119,19 @@ class SellerTopBar extends ConsumerWidget {
 
     if (canPop) {
       return FHeader.nested(
+        // Slide-across steals a still click on the Mac, so the back arrow
+        // looks tappable and does nothing.
+        style: FHeaderStyleDelta.delta(
+          slidableActions: FVariantsValueDelta.delta([
+            FVariantValueDeltaOperation.all(false),
+          ]),
+        ),
         title: _nestedTitle(titleText),
         prefixes: [
-          FHeaderAction.back(
-            onPress: onBack ?? () => Navigator.of(context).maybePop(),
+          FHeaderAction(
+            semanticsTooltip: strings.tr('back'),
+            icon: LaniDirectionalIcons.arrowBack(),
+            onPress: onBack ?? () => _pop(context),
           ),
         ],
         suffixes: suffixes,
