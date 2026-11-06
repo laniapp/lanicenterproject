@@ -29,7 +29,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _otpSent = false;
   bool _mfaStep = false;
   bool _deviceStep = false;
-  String _channel = 'telegram';
   String? _challengeId;
   String? _error;
   String? _debugHint;
@@ -197,7 +196,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
       final started = await auth.startPhoneLogin(
         phoneNumber: phone,
-        provider: _channel,
+        provider: 'whatsapp',
       );
       setState(() {
         _otpSent = true;
@@ -353,34 +352,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 style: theme.textTheme.labelMedium,
                               ),
                               const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final id in const [
-                                    'telegram',
-                                    'whatsapp'
-                                  ])
-                                    LaniFilterChip(
-                                      label: stringsAsync.tr(
-                                        id == 'telegram'
-                                            ? 'otp_channel_telegram'
-                                            : 'otp_channel_whatsapp',
-                                      ),
-                                      selected: _channel == id,
-                                      avatar: Image.asset(
-                                        id == 'telegram'
-                                            ? 'assets/icons/otp-telegram.png'
-                                            : 'assets/icons/otp-whatsapp.png',
-                                        width: 18,
-                                        height: 18,
-                                      ),
-                                      onSelected: (_) {
-                                        if (_busy) return;
-                                        setState(() => _channel = id);
-                                      },
-                                    ),
-                                ],
+                              LaniFilterChip(
+                                label: stringsAsync.tr('otp_channel_whatsapp'),
+                                selected: true,
+                                avatar: Image.asset(
+                                  'assets/icons/otp-whatsapp.png',
+                                  width: 18,
+                                  height: 18,
+                                ),
+                                onSelected: (_) {},
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                stringsAsync.tr('otp_whatsapp_fallback'),
+                                style: theme.textTheme.bodySmall,
                               ),
                             ],
                             if (_otpSent) ...[

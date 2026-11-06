@@ -1,6 +1,6 @@
 import 'package:lanicenter_supplier/core/network/api_client.dart';
 
-/// OTPIQ OTP start helper (Telegram / WhatsApp). No VerifySpeed.
+/// OTPIQ OTP start helper. WhatsApp, then SMS if WhatsApp does not deliver.
 class PhoneVerifyFlow {
   PhoneVerifyFlow(this._api);
 

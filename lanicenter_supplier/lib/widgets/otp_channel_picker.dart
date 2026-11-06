@@ -4,11 +4,11 @@ import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// OTPIQ channel chips: Telegram preferred, WhatsApp fallback. No SMS.
-const kOtpChannelsAll = ['telegram', 'whatsapp'];
-const kOtpChannelsLoginBuyerSupplier = ['telegram', 'whatsapp'];
+/// WhatsApp only. SMS is the server fallback when WhatsApp does not deliver.
+const kOtpChannelsAll = ['whatsapp'];
+const kOtpChannelsLoginBuyerSupplier = ['whatsapp'];
 const _prefsKey = 'otpChannel';
-const _defaultChannel = 'telegram';
+const _defaultChannel = 'whatsapp';
 
 class OtpChannelNotifier extends StateNotifier<String> {
   OtpChannelNotifier() : super(_defaultChannel) {
@@ -34,7 +34,7 @@ final otpChannelProvider =
   return OtpChannelNotifier();
 });
 
-/// Horizontal chips for Telegram / WhatsApp (OTPIQ).
+/// WhatsApp chip. SMS is sent by the server only when WhatsApp does not deliver.
 class OtpChannelPicker extends ConsumerWidget {
   const OtpChannelPicker({
     super.key,
@@ -45,25 +45,9 @@ class OtpChannelPicker extends ConsumerWidget {
   final bool enabled;
   final List<String> channels;
 
-  static String _labelKey(String id) {
-    switch (id) {
-      case 'telegram':
-        return 'otp_telegram';
-      case 'whatsapp':
-      default:
-        return 'otp_whatsapp';
-    }
-  }
+  static String _labelKey(String _) => 'otp_whatsapp';
 
-  static String _asset(String id) {
-    switch (id) {
-      case 'telegram':
-        return 'assets/icons/otp-telegram.png';
-      case 'whatsapp':
-      default:
-        return 'assets/icons/otp-whatsapp.png';
-    }
-  }
+  static String _asset(String _) => 'assets/icons/otp-whatsapp.png';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -115,6 +99,15 @@ class OtpChannelPicker extends ConsumerWidget {
                 ),
               ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          strings.tr('otp_whatsapp_fallback'),
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.35,
+            color: LaniColors.textMuted,
+          ),
         ),
       ],
     );

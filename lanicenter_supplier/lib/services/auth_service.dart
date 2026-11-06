@@ -73,7 +73,7 @@ class AuthService {
     return StaffUser.fromJson(Map<String, dynamic>.from(data['user'] as Map));
   }
 
-  /// Phone sign-in via OTPIQ (Telegram / WhatsApp codes). No VerifySpeed.
+  /// Phone sign-in via OTPIQ. WhatsApp first, SMS if WhatsApp does not deliver.
   Future<PhoneVerifyStart> startPhoneLogin({
     required String phoneNumber,
     required String provider,
@@ -271,7 +271,7 @@ class AuthService {
     return flow.start(
       endpoint: ApiConstants.authRequestPhoneChange,
       phoneNumber: phoneNumber,
-      provider: provider ?? 'telegram',
+      provider: provider ?? 'whatsapp',
     );
   }
 
@@ -284,7 +284,7 @@ class AuthService {
     return flow.start(
       endpoint: ApiConstants.authRequestStaffPhoneVerify,
       phoneNumber: phoneNumber,
-      provider: provider ?? 'telegram',
+      provider: provider ?? 'whatsapp',
     );
   }
 
