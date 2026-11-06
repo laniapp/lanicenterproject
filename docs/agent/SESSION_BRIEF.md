@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- API hide: `api.lanicenter.com/ntfy` and bare `/api/health` return an empty 404 in a browser. Unsigned `/uploads` images return nothing. The app still gets health and its push stream. Shop site stays public. `area/buyer` @ `a9d8531`.
 - Buyer **1.0.159+1793888099**: daily (11:05), weekly Friday, and inactive (17:05) shop notes over FCM and ntfy. One marketing note per buyer per Baghdad day. Order alerts unchanged. `area/buyer` @ `86b3813`.
 - Buyer **1.0.158+1793888098**: white controls on the product sheet use a deeper shadow so they stay visible. Installed on the Honor. `area/buyer` @ `cfc80b3`.
 - Buyer **1.0.154**: product sheet no longer leaves a grey strip above the cart button.
