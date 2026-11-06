@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- People search shows the stored account, wallet, address, staff, and device facts for buyers and suppliers. IMEI is not sent by the phone. Live API. `area/admin` @ `c358ba8`.
 - Supplier pages show the 5-character account id with a copy button. Buyer and supplier search also match a phone number. Live API. `area/admin` @ `3c2bf75`.
 - Pro and Plus checkout no longer adds a delivery fee. Buyer and seller wallets can be topped up on FIB, FastPay, ZainCash, Qi, or AsiaPay, and ops can post money on the Lani Bank desk. Live API. `area/admin` @ `df36627`.
 - Buyer detail shows the 5-character account id and a Copy id button. The long internal id stays off that card. Live buyer lookup returns `publicId`. `area/admin` @ `44bb85f`.
