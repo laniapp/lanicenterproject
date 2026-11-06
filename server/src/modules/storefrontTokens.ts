@@ -8,6 +8,7 @@ import {
   BUYER_REFRESH_DAYS,
 } from '../config/sessionTtl.js';
 import { parseDataLane } from '../services/dataLane.js';
+import { accountIsBanned } from '../services/deviceBan.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,6 +51,7 @@ export async function issueBuyerTokens(buyer: {
   deletionRequestedAt?: Date | string | null;
   deletionEffectiveAt?: Date | string | null;
 }) {
+  if (await accountIsBanned('buyer', buyer.id)) return { deviceBanned: true as const };
   const pending = deletionPendingPayload(buyer);
   if (pending) return pending;
   const dataLane = parseDataLane(buyer.dataLane);

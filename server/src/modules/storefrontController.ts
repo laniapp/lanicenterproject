@@ -1709,6 +1709,9 @@ export class StorefrontController {
       });
 
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.status(201).json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -1855,6 +1858,9 @@ export class StorefrontController {
       }
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -1905,6 +1911,9 @@ export class StorefrontController {
         });
       }
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -2029,6 +2038,9 @@ export class StorefrontController {
 
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -2119,6 +2131,9 @@ export class StorefrontController {
 
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({
         status: 'ok',
@@ -2240,7 +2255,10 @@ export class StorefrontController {
         const ageMs = Date.now() - new Date(row.consumedAt).getTime();
         if (ageMs < 60_000) {
           const tokens = await issueBuyerTokens(row.buyer);
-          if ('deletionPending' in tokens) return res.json(tokens);
+          if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
+      if ('deletionPending' in tokens) return res.json(tokens);
           return res.json({ status: 'ok', ...tokens });
         }
         await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: row.buyerId } });
@@ -2258,6 +2276,9 @@ export class StorefrontController {
         data: { consumedAt: new Date() }
       });
       const tokens = await issueBuyerTokens(row.buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -2495,6 +2516,9 @@ export class StorefrontController {
         return res.status(403).json({ error: 'Account is disabled.', errorKey: 'err_account_disabled' });
       }
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) {
         return res.status(409).json({ error: 'Deletion is still pending.', errorKey: 'err_generic' });
       }

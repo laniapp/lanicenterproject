@@ -356,6 +356,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   }
 
   String _hardwareLabel(String? platform, String? kind) {
+    if (kind == 'account') return _t('people_account', 'Account');
     if (kind == 'install' && (platform == null || platform.isEmpty)) {
       return _t('people_install', 'App install');
     }

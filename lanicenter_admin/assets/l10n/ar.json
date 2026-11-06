@@ -723,6 +723,7 @@
   "people_unban_done": "تم السماح للأجهزة",
   "people_ban_empty": "هذا الحساب لم يفتح التطبيق بعد",
   "people_install": "تثبيت التطبيق",
+  "people_account": "الحساب",
   "err_no_device": "هذا الحساب لم يفتح التطبيق بعد",
   "err_device_banned": "هذا الجهاز محظور.",
   "people_model": "الطراز",

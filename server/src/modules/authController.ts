@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../db.js';
+import { accountIsBanned } from '../services/deviceBan.js';
 import { ENV } from '../config/env.js';
 import { SESSION_JWT_TTL } from '../config/sessionTtl.js';
 import { invalidateSettingsCache } from './adminController.js';
@@ -219,6 +220,9 @@ const assertUserCanLogin = async (user: {
   }
   if (!org.isActive) {
     return 'This organization is suspended. Contact support.';
+  }
+  if (await accountIsBanned('seller_staff', user.id)) {
+    return 'This device is blocked.';
   }
   return null;
 };
@@ -513,7 +517,10 @@ export class AuthController {
       }
       const loginBlock = await assertUserCanLogin(user);
       if (loginBlock) {
-        return res.status(403).json({ error: loginBlock, errorKey: 'err_account_blocked' });
+        return res.status(403).json({
+          error: loginBlock,
+          errorKey: loginBlock === 'This device is blocked.' ? 'err_device_banned' : 'err_account_blocked'
+        });
       }
       if (!user.phoneVerified) {
         return res.status(403).json({
@@ -655,7 +662,10 @@ export class AuthController {
       }
       const loginBlock = await assertUserCanLogin(user);
       if (loginBlock) {
-        return res.status(403).json({ error: loginBlock, errorKey: 'err_account_blocked' });
+        return res.status(403).json({
+          error: loginBlock,
+          errorKey: loginBlock === 'This device is blocked.' ? 'err_device_banned' : 'err_account_blocked'
+        });
       }
 
       if (!user.phoneVerified) {
@@ -738,7 +748,10 @@ export class AuthController {
 
       const loginBlock = await assertUserCanLogin(user);
       if (loginBlock) {
-        return res.status(403).json({ error: loginBlock });
+        return res.status(403).json({
+          error: loginBlock,
+          errorKey: loginBlock === 'This device is blocked.' ? 'err_device_banned' : 'err_account_blocked'
+        });
       }
 
       // Upgrade legacy plaintext passwords to bcrypt after a successful login.
@@ -869,7 +882,10 @@ export class AuthController {
 
       const loginBlock = await assertUserCanLogin(user);
       if (loginBlock) {
-        return res.status(403).json({ error: loginBlock });
+        return res.status(403).json({
+          error: loginBlock,
+          errorKey: loginBlock === 'This device is blocked.' ? 'err_device_banned' : 'err_account_blocked'
+        });
       }
 
       if (!isPosSuperAdminRole(user.role)) {
@@ -1062,7 +1078,12 @@ export class AuthController {
       await consumeAuthChallenge(challengeId, user.id);
 
       const block = await assertUserCanLogin(user);
-      if (block) return res.status(403).json({ error: block });
+      if (block) {
+        return res.status(403).json({
+          error: block,
+          errorKey: block === 'This device is blocked.' ? 'err_device_banned' : 'err_account_blocked'
+        });
+      }
 
       const posLogin = Boolean((challenge.meta as any)?.posLogin);
       if (posLogin) {
@@ -1104,7 +1125,12 @@ export class AuthController {
     try {
       const user = await finishPasskeyAuthentication(req, req.body?.credential || req.body);
       const block = await assertUserCanLogin(user);
-      if (block) return res.status(403).json({ error: block });
+      if (block) {
+        return res.status(403).json({
+          error: block,
+          errorKey: block === 'This device is blocked.' ? 'err_device_banned' : 'err_account_blocked'
+        });
+      }
       return finishSellerLogin(user, req, res, { passkeyLogin: true });
     } catch (err: any) {
       res.status(400).json({ error: err.message || 'Passkey sign-in failed' });
@@ -1327,7 +1353,12 @@ export class AuthController {
       if (!user) return res.status(404).json({ error: 'User not found', errorKey: 'err_user_not_found' });
 
       const block = await assertUserCanLogin(user);
-      if (block) return res.status(403).json({ error: block });
+      if (block) {
+        return res.status(403).json({
+          error: block,
+          errorKey: block === 'This device is blocked.' ? 'err_device_banned' : 'err_account_blocked'
+        });
+      }
 
       const deviceHash =
         String((row.meta as any)?.deviceIdHash || '') || hashDeviceId(deviceIdFromRequest(req));

@@ -27,6 +27,7 @@ import {
 } from './services/adminPush.js';
 import { banPersonDevices, flagNotReceived, lookupPerson, sendPersonNote } from './services/peopleDesk.js';
 import { rejectBannedDevice, rememberDevice } from './services/deviceBan.js';
+import { attestDevice } from './services/deviceAttest.js';
 import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
@@ -1714,6 +1715,7 @@ app.delete('/api/platform/push-token', platformAuthorize, unregisterPlatformPush
 app.get('/api/platform/people', platformAuthorize, lookupPerson);
 app.post('/api/platform/people/notify', platformAuthorize, sendPersonNote);
 app.post('/api/platform/people/device-ban', platformAuthorize, banPersonDevices);
+app.post('/api/device/attest', authLimiter, attestDevice);
 app.post('/api/platform/orders/:id/not-received', platformAuthorize, flagNotReceived);
 app.post('/api/platform/change-password', platformAuthorize, PlatformController.changePassword);
 app.get('/api/platform/dashboard', platformAuthorize, PlatformController.dashboard);

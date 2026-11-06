@@ -19,7 +19,7 @@ const BROKEN_ANDROID = '9774d56d682e549c';
 const MEMO_MS = 15_000;
 const SEEN_MS = 60 * 60 * 1000;
 
-type KeyKind = 'hardware' | 'install';
+type KeyKind = 'hardware' | 'install' | 'account';
 
 type DeviceKey = {
   hash: string;
@@ -73,7 +73,7 @@ function rememberableAccount(decoded: Record<string, unknown>): SeenAccount | nu
   return null;
 }
 
-async function accountFromRequest(req: Request): Promise<SeenAccount | null> {
+export async function accountFromRequest(req: Request): Promise<SeenAccount | null> {
   const header = String(req.headers.authorization || '');
   if (header.startsWith('Bearer ')) {
     try {
@@ -103,19 +103,46 @@ function markMissing(err: unknown) {
   }
 }
 
-export async function rejectBannedDevice(req: Request, res: Response): Promise<boolean> {
-  if (tableMissing) return false;
-  const keys = deviceKeysFromRequest(req);
-  if (!keys.length) return false;
+export function accountKey(kind: string, id: string): DeviceKey {
+  return { hash: sha256(`account:${kind}:${id}`), kind: 'account', platform: null };
+}
+
+function isAttestPath(req: Request) {
+  return `${req.originalUrl || ''} ${req.path || ''}`.includes('/device/attest');
+}
+
+function sendBanned(res: Response) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+}
+
+export async function hardwareLifted(req: Request) {
+  const hashes = deviceKeysFromRequest(req).filter((key) => key.kind === 'hardware').map((key) => key.hash);
+  if (!hashes.length || tableMissing) return false;
+  try {
+    const rows = await prisma.$queryRawUnsafe<{ isActive: boolean }[]>(
+      `SELECT "isActive" FROM device_bans WHERE "keyHash" = ANY($1::text[])`,
+      hashes
+    );
+    return rows.length > 0 && rows.every((row) => row.isActive === false);
+  } catch (err) {
+    markMissing(err);
+    return false;
+  }
+}
+
+export async function accountIsBanned(kind: string, id: string) {
+  if (tableMissing || !id) return false;
+  return hashesBanned([accountKey(kind, id).hash]);
+}
+
+async function hashesBanned(hashes: string[]) {
+  if (!hashes.length) return false;
   const now = Date.now();
   const unknown: string[] = [];
-  for (const key of keys) {
-    if ((bannedUntil.get(key.hash) || 0) > now) {
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
-      return true;
-    }
-    if ((clearUntil.get(key.hash) || 0) <= now) unknown.push(key.hash);
+  for (const hash of hashes) {
+    if ((bannedUntil.get(hash) || 0) > now) return true;
+    if ((clearUntil.get(hash) || 0) <= now) unknown.push(hash);
   }
   if (!unknown.length) return false;
   try {
@@ -129,14 +156,24 @@ export async function rejectBannedDevice(req: Request, res: Response): Promise<b
       if (hits.has(hash)) bannedUntil.set(hash, until);
       else clearUntil.set(hash, until);
     }
-    if (!hits.size) return false;
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
-    return true;
+    return hits.size > 0;
   } catch (err) {
     markMissing(err);
     return false;
   }
+}
+
+export async function rejectBannedDevice(req: Request, res: Response): Promise<boolean> {
+  if (tableMissing || isAttestPath(req)) return false;
+  const keys = deviceKeysFromRequest(req);
+  const account = await accountFromRequest(req);
+  if (account) keys.push(accountKey(account.kind, account.id));
+  if (!keys.length) return false;
+  if (await hashesBanned(keys.map((key) => key.hash))) {
+    sendBanned(res);
+    return true;
+  }
+  return false;
 }
 
 async function upsertSeen(key: DeviceKey, account: SeenAccount) {
@@ -307,9 +344,17 @@ export async function setBanForAccounts(opts: {
   sourceId: string;
 }) {
   const keys = await collectAccountKeys(opts.buyerIds, opts.staffIds);
-  if (!keys.length) return 0;
+  for (const id of opts.buyerIds) keys.push(accountKey('buyer', id));
+  for (const id of opts.staffIds) keys.push(accountKey('seller_staff', id));
+  if (!opts.buyerIds.length && !opts.staffIds.length && opts.sourceId) {
+    keys.push(accountKey(opts.sourceKind || 'account', opts.sourceId));
+  }
+  const unique = new Map<string, DeviceKey>();
+  for (const key of keys) unique.set(key.hash, key);
+  const banKeys = [...unique.values()];
+  if (!banKeys.length) return 0;
   await prisma.$transaction(async (tx) => {
-    for (const key of keys) {
+    for (const key of banKeys) {
       await tx.$executeRawUnsafe(
         `INSERT INTO device_bans
            (id, "keyHash", kind, platform, reason, "isActive", "sourceKind", "sourceId", "createdAt")
@@ -334,5 +379,36 @@ export async function setBanForAccounts(opts: {
   });
   bannedUntil.clear();
   clearUntil.clear();
-  return keys.length;
+  return banKeys.length;
+}
+
+export async function activatePresentedKeys(req: Request, sourceKind: string, sourceId: string) {
+  const keys = deviceKeysFromRequest(req);
+  if (!keys.length || tableMissing) return;
+  try {
+    for (const key of keys) {
+      await prisma.$executeRawUnsafe(
+        `INSERT INTO device_bans
+           (id, "keyHash", kind, platform, reason, "isActive", "sourceKind", "sourceId", "createdAt")
+         VALUES ($1, $2, $3, $4, $5, true, $6, $7, NOW())
+         ON CONFLICT ("keyHash") DO UPDATE SET
+           "isActive" = true,
+           platform = COALESCE(EXCLUDED.platform, device_bans.platform),
+           kind = EXCLUDED.kind,
+           "sourceKind" = EXCLUDED."sourceKind",
+           "sourceId" = EXCLUDED."sourceId"`,
+        crypto.randomUUID(),
+        key.hash,
+        key.kind,
+        key.platform,
+        'apple-google',
+        sourceKind.slice(0, 32),
+        sourceId.slice(0, 64)
+      );
+      bannedUntil.set(key.hash, Date.now() + MEMO_MS);
+      clearUntil.delete(key.hash);
+    }
+  } catch (err) {
+    markMissing(err);
+  }
 }

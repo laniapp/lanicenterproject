@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:lanicenter_supplier/core/constants/api_constants.dart';
 import 'package:lanicenter_supplier/core/debug/device_log.dart';
+import 'package:lanicenter_supplier/core/network/device_attest.dart';
 import 'package:lanicenter_supplier/core/network/hardware_id.dart';
 import 'package:lanicenter_supplier/core/network/token_storage.dart';
 
@@ -93,6 +94,7 @@ class ApiClient {
           if (hardware != null && hardware.isNotEmpty) {
             options.headers['X-Hardware-Id'] = hardware;
           }
+          ensureDeviceAttest(_dio, projectNumber: '810942201147');
           handler.next(options);
         },
         onError: (error, handler) async {

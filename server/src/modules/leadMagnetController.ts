@@ -202,6 +202,9 @@ export class LeadMagnetController {
       }
 
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
 
       const hash = phoneHash(phone);
       await prisma.leadMagnetCapture.create({

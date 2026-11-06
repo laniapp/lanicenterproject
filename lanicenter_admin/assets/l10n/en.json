@@ -724,6 +724,7 @@
   "people_unban_done": "Devices allowed",
   "people_ban_empty": "This account has not opened the app yet",
   "people_install": "App install",
+  "people_account": "Account",
   "err_no_device": "This account has not opened the app yet",
   "err_device_banned": "This device is blocked.",
   "people_model": "Model",

@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
+import com.google.android.play.core.integrity.IntegrityManagerFactory
+import com.google.android.play.core.integrity.IntegrityTokenRequest
 import com.lanicenter.app.appfunctions.AppFunctionsSession
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -73,6 +75,29 @@ class MainActivity : FlutterFragmentActivity() {
             }
 
         // Detect Google Play Services so Huawei/Honor (no GMS) can skip FCM cleanly.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lanicenter/play_integrity")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "token") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val args = call.arguments as? Map<*, *>
+                val nonce = args?.get("nonce") as? String
+                val project = (args?.get("projectNumber") as? String)?.toLongOrNull()
+                if (nonce.isNullOrBlank() || project == null) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                val request = IntegrityTokenRequest.builder()
+                    .setNonce(nonce)
+                    .setCloudProjectNumber(project)
+                    .build()
+                IntegrityManagerFactory.create(applicationContext)
+                    .requestIntegrityToken(request)
+                    .addOnSuccessListener { result.success(it.token()) }
+                    .addOnFailureListener { result.success(null) }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lanicenter/device_compat")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -723,6 +723,7 @@
   "people_unban_done": "ئامێرەکان ڕێگە پێدران",
   "people_ban_empty": "ئەم هەژمارە هێشتا ئەپی نەکردووەتەوە",
   "people_install": "دامەزراندنی ئەپ",
+  "people_account": "هەژمار",
   "err_no_device": "ئەم هەژمارە هێشتا ئەپی نەکردووەتەوە",
   "err_device_banned": "ئەم ئامێرە قەدەغە کراوە.",
   "people_model": "مۆدێل",

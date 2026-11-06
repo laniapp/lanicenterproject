@@ -116,6 +116,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.google.android.play:integrity:1.4.0")
 
     // Kyant Backdrop — real liquid-glass sliding tab indicator (Compose).
     implementation("io.github.kyant0:backdrop-android:2.0.1")
