@@ -151,18 +151,34 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 if (person['username'] != null) _line(t('username', 'Username'), person['username']),
                 _line(t('phone', 'Phone'), person['phone']),
                 _line(t('email', 'Email'), person['email']),
+                _line(t('people_verified', 'Phone verified'), _yesNo(person['phoneVerified'])),
+                if (person['role'] != null) _line(t('role', 'Role'), person['role']),
+                if (person['status'] != null) _line(t('status', 'Status'), person['status']),
+                if (person['businessType'] != null)
+                  _line(t('business_type', 'Business'), person['businessType']),
+                if (person['verificationStatus'] != null)
+                  _line(t('status', 'Status'), person['verificationStatus']),
                 _line(
                   t('people_google', 'Google account'),
                   person['googleLinked'] == true
                       ? (person['email'] ?? person['googleSub'] ?? '—')
                       : t('people_google_none', 'No Google account linked'),
                 ),
-                _line(t('people_imei', 'IMEI'), t('people_imei_none', 'The phone does not share IMEI')),
-                if (dossier?['walletIqd'] != null)
-                  _line(t('people_wallet', 'Wallet'), '${dossier!['walletIqd']} IQD'),
+                _line(t('people_mfa', 'Second code'), _yesNo(person['mfaEnabled'])),
+                if (dossier?['membership'] is Map)
+                  _line(
+                    t('people_membership', 'Membership'),
+                    '${(dossier!['membership'] as Map)['plan'] ?? ''} · ${(dossier['membership'] as Map)['endsAt'] ?? ''}',
+                  ),
+                _line(t('people_wallet', 'Wallet'), '${dossier?['walletIqd'] ?? 0} IQD'),
                 if (person['avatarUrl'] != null) _line(t('avatar', 'Photo'), person['avatarUrl']),
+                if (person['suspendedReason'] != null)
+                  _line(t('reason', 'Reason'), person['suspendedReason']),
               ],
             ),
+            _block(t('people_kyc', 'Seller identity'), _kycLines(dossier?['kyc'])),
+            _block(t('people_staff', 'Staff'), _staffLines(dossier?['staff'])),
+            _block(t('people_address', 'Address'), _addressLines(dossier)),
             _block(t('people_current', 'Current device'), _deviceLines(dossier?['currentDevice'])),
             _block(t('people_devices', 'Devices'), _listLines(dossier?['devices'])),
             _block(t('people_orders', 'Purchases'), _orderLines(dossier)),
@@ -259,15 +275,70 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     );
   }
 
+  String _yesNo(Object? value) {
+    if (value == true) return _t('yes', 'Yes');
+    if (value == false) return _t('no', 'No');
+    return '—';
+  }
+
   List<Widget> _deviceLines(Object? raw) {
+    if (raw is! Map) {
+      return [
+        _line(_t('people_imei', 'IMEI'), _t('people_imei_none', 'The phone does not share IMEI')),
+      ];
+    }
+    final row = Map<String, dynamic>.from(raw);
+    final deviceId = '${row['deviceId'] ?? ''}'.trim();
+    return [
+      _line(_t('people_devices', 'Devices'), row['platform']),
+      if (row['model'] != null) _line(_t('people_model', 'Model'), row['model']),
+      if (row['os'] != null) _line(_t('people_os', 'System'), row['os']),
+      if (deviceId.isNotEmpty) _line(_t('people_device_id', 'Device id'), deviceId),
+      _line(_t('people_imei', 'IMEI'), _t('people_imei_none', 'The phone does not share IMEI')),
+      if (row['ip'] != null) _line(_t('people_ip', 'IP'), row['ip']),
+      if (row['label'] != null) _line(_t('name', 'Name'), row['label']),
+      if (row['updatedAt'] != null) _line(_t('kind', 'Updated'), row['updatedAt']),
+    ];
+  }
+
+  List<Widget> _kycLines(Object? raw) {
     if (raw is! Map) return const [];
     final row = Map<String, dynamic>.from(raw);
     return [
-      _line(_t('people_devices', 'Devices'), row['platform']),
-      if (row['model'] != null) _line(_t('people_current', 'Current device'), row['model']),
-      if (row['ip'] != null) _line('IP', row['ip']),
-      if (row['label'] != null) _line(_t('name', 'Name'), row['label']),
-      if (row['updatedAt'] != null) _line(_t('kind', 'Updated'), row['updatedAt']),
+      _line(_t('people_legal_name', 'Full name'), row['legalFullName']),
+      _line(_t('people_national_id', 'National id'), row['nationalIdNumber']),
+      _line(_t('phone', 'Phone'), row['phoneE164']),
+      _line(_t('people_address', 'Address'),
+          '${row['governorate'] ?? ''} ${row['city'] ?? ''} ${row['district'] ?? ''} ${row['addressDetail'] ?? ''} ${row['storeAddress'] ?? ''}'),
+      _line(_t('people_wallet', 'Wallet'), '${row['walletRail'] ?? ''} ${row['walletNumber'] ?? ''}'),
+      if (row['storeLat'] != null)
+        _line(_t('location', 'Location'), '${row['storeLat']}, ${row['storeLng']}'),
+    ];
+  }
+
+  List<Widget> _staffLines(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final item in raw)
+        if (item is Map)
+          _line(
+            '${item['publicId'] ?? ''} ${item['name'] ?? ''}',
+            '${item['phoneNumber'] ?? item['phone'] ?? ''} · ${item['email'] ?? ''} · ${item['role'] ?? ''}',
+          ),
+    ];
+  }
+
+  List<Widget> _addressLines(Map<String, dynamic>? dossier) {
+    final addresses = dossier?['addresses'];
+    if (addresses is! List) return const [];
+    return [
+      for (final item in addresses)
+        if (item is Map)
+          _line(
+            '${item['fullName'] ?? ''} ${item['phone'] ?? ''}',
+            '${item['governorate'] ?? ''} ${item['district'] ?? ''} ${item['landmark'] ?? ''}'
+            '${item['latitude'] != null ? ' · ${item['latitude']}, ${item['longitude']}' : ''}',
+          ),
     ];
   }
 
@@ -295,7 +366,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${item['status'] ?? ''} · ${item['totalIqd'] ?? ''} IQD · ${item['createdAt'] ?? ''}',
+                  '${item['status'] ?? ''} · ${item['paymentMethod'] ?? ''} · ${item['totalIqd'] ?? ''} IQD · ${item['phone'] ?? ''}',
+                ),
+                Text(
+                  '${item['governorate'] ?? ''} ${item['district'] ?? ''} ${item['landmark'] ?? ''}',
                 ),
                 if (item['notReceivedAt'] != null)
                   Text(_t('people_flagged', 'Marked as not received'))
@@ -332,17 +406,6 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     } else if (reviews is List) {
       for (final item in reviews) {
         if (item is Map) lines.add(_line('${item['rating'] ?? ''}', item['comment']));
-      }
-    }
-    final addresses = dossier?['addresses'];
-    if (addresses is List) {
-      for (final item in addresses) {
-        if (item is Map) {
-          lines.add(_line(
-            _t('location', 'Location'),
-            '${item['governorate'] ?? ''} ${item['district'] ?? ''} ${item['landmark'] ?? ''}',
-          ));
-        }
       }
     }
     final sessions = dossier?['sessions'];

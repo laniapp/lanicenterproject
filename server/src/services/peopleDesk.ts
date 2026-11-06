@@ -65,7 +65,8 @@ function phoneMatch(column: string): string {
 async function findBuyer(key: string) {
   const phone = phoneVariants(key);
   const list = await rows(
-    `SELECT id, "publicId", name, phone, email, "phoneVerified", "googleSub", "avatarUrl", "isActive", "createdAt"
+    `SELECT id, "publicId", name, phone, email, "phoneVerified", "phoneVerifiedAt", "googleSub", "avatarUrl",
+            "isActive", "mfaEnabled", "deletionRequestedAt", "createdAt"
      FROM buyers
      WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
      LIMIT 1`,
@@ -79,7 +80,8 @@ async function findBuyer(key: string) {
 async function findStaff(key: string) {
   const phone = phoneVariants(key);
   const list = await rows(
-    `SELECT id, "publicId", name, username, email, "phoneNumber", "avatarUrl", "isActive", status, "sellerId", "createdAt"
+    `SELECT id, "publicId", name, username, email, "phoneNumber", "avatarUrl", "isActive", status, role,
+            "mfaEnabled", "phoneVerified", "lockoutUntil", "sellerId", "createdAt"
      FROM seller_staff
      WHERE upper("publicId") = upper($1) OR id = $1 OR username = $1 OR ${phoneMatch('"phoneNumber"')}
      LIMIT 1`,
@@ -93,7 +95,8 @@ async function findStaff(key: string) {
 async function findSeller(key: string) {
   const phone = phoneVariants(key);
   const list = await rows(
-    `SELECT id, "publicId", name, phone, "isActive", "verificationStatus", "suspendedAt", "suspendedReason", "rejectionReason", "createdAt"
+    `SELECT id, "publicId", name, phone, "businessType", "isActive", "verificationStatus", "platformFeePercent",
+            "verifiedAt", "suspendedAt", "suspendedReason", "rejectionReason", "archivedAt", "createdAt"
      FROM sellers
      WHERE upper("publicId") = upper($1) OR id = $1 OR ${phoneMatch('phone')}
      LIMIT 1`,
@@ -147,7 +150,8 @@ export async function publicIdsFor(table: 'buyers' | 'sellers', ids: string[]): 
 
 async function buyerOrders(buyerId: string) {
   return rows(
-    `SELECT id, status, "paymentStatus", "codAmountIqd" AS "totalIqd", "customerName", governorate, district, landmark, "createdAt",
+    `SELECT id, status, "paymentStatus", "paymentMethod", phone, "codAmountIqd" AS "totalIqd", "customerName",
+            governorate, district, landmark, latitude, longitude, "createdAt",
             ("paymentMeta"->>'notReceivedAt') AS "notReceivedAt", "sellerId"
      FROM orders
      WHERE "buyerId" = $1
@@ -155,6 +159,16 @@ async function buyerOrders(buyerId: string) {
      LIMIT 20`,
     buyerId
   );
+}
+
+async function buyerWalletIqd(buyerId: string): Promise<number> {
+  const list = await rows<{ bal: string | number | null }>(
+    `SELECT COALESCE(SUM(CASE WHEN direction = 'credit' THEN "amountIqd" ELSE -"amountIqd" END), 0) AS bal
+     FROM buyer_wallet_ledger_entries
+     WHERE "buyerId" = $1`,
+    buyerId
+  );
+  return Number(list[0]?.bal || 0);
 }
 
 async function walletIqd(sellerId: string): Promise<number> {
@@ -177,7 +191,7 @@ function openOrders(orders: any[]) {
 }
 
 async function buyerDossier(buyer: any) {
-  const [addresses, devices, loyalty, orders, productReviews, storeReviews] = await Promise.all([
+  const [addresses, devices, loyalty, orders, productReviews, storeReviews, membership, wallet] = await Promise.all([
     rows(
       `SELECT "fullName", phone, governorate, district, landmark, latitude, longitude, "isDefault"
        FROM buyer_addresses WHERE "buyerId" = $1 ORDER BY "isDefault" DESC, "updatedAt" DESC LIMIT 8`,
@@ -196,9 +210,16 @@ async function buyerDossier(buyer: any) {
     rows(
       `SELECT rating, comment, "createdAt" FROM seller_reviews WHERE "buyerId" = $1 ORDER BY "createdAt" DESC LIMIT 8`,
       buyer.id
-    )
+    ),
+    rows(
+      `SELECT plan, "endsAt", "isActive", "amountIqd" FROM buyer_memberships
+       WHERE "buyerId" = $1 ORDER BY "endsAt" DESC LIMIT 1`,
+      buyer.id
+    ),
+    buyerWalletIqd(buyer.id)
   ]);
   const current = devices[0] || null;
+  const plan = membership[0] || null;
   return {
     kind: 'buyer',
     imei: null,
@@ -209,14 +230,18 @@ async function buyerDossier(buyer: any) {
       phone: buyer.phone,
       email: buyer.email,
       phoneVerified: buyer.phoneVerified,
+      phoneVerifiedAt: buyer.phoneVerifiedAt,
       googleLinked: Boolean(buyer.googleSub),
       googleSub: buyer.googleSub,
       avatarUrl: buyer.avatarUrl,
       isActive: buyer.isActive,
+      mfaEnabled: buyer.mfaEnabled,
+      deletionRequestedAt: buyer.deletionRequestedAt,
       createdAt: buyer.createdAt
     },
+    membership: plan,
     loyalty: loyalty[0] || null,
-    walletIqd: null,
+    walletIqd: wallet,
     addresses,
     devices,
     currentDevice: current,
@@ -259,7 +284,8 @@ async function sellerSlice(sellerId: string) {
       sellerId
     ),
     rows(
-      `SELECT id, status, "paymentStatus", "codAmountIqd" AS "totalIqd", "customerName", "createdAt",
+      `SELECT id, status, "paymentStatus", "paymentMethod", phone, "codAmountIqd" AS "totalIqd", "customerName",
+              governorate, district, landmark, latitude, longitude, "createdAt",
               ("paymentMeta"->>'notReceivedAt') AS "notReceivedAt"
        FROM orders WHERE "sellerId" = $1 ORDER BY "createdAt" DESC LIMIT 12`,
       sellerId
@@ -275,12 +301,87 @@ async function sellerSlice(sellerId: string) {
     suspendedAt: seller.suspendedAt,
     suspendedReason: seller.suspendedReason,
     rejectionReason: seller.rejectionReason,
+    businessType: seller.businessType,
+    platformFeePercent: seller.platformFeePercent,
+    verifiedAt: seller.verifiedAt,
+    archivedAt: seller.archivedAt,
     walletIqd: wallet,
     reviews,
     flags: reviews.filter((r: any) => Number(r.rating) <= 2),
     orders,
     notReceived: openOrders(orders)
   };
+}
+
+async function sellerIdentity(sellerId: string) {
+  const [kyc, legal, forensic, sessions, tokens] = await Promise.all([
+    rows(
+      `SELECT "accountType", "legalFullName", "dateOfBirth", "phoneE164", "phoneVerifiedAt",
+              "walletRail", "walletNumber", "nationalIdNumber", governorate, city, district,
+              "addressDetail", "tradeName", "storeAddress", "storeLat", "storeLng", "submittedAt"
+       FROM seller_kyc_profiles WHERE "sellerId" = $1 LIMIT 1`,
+      sellerId
+    ),
+    rows(
+      `SELECT "deviceModel" AS model, "osVersion" AS os, "deviceId", "ipAddress" AS ip, "userAgent", "acceptedAt" AS "updatedAt"
+       FROM seller_legal_acceptances WHERE "sellerId" = $1 ORDER BY "acceptedAt" DESC LIMIT 5`,
+      sellerId
+    ),
+    rows(
+      `SELECT action, "deviceModel" AS model, "osVersion" AS os, "deviceId", "ipAddress" AS ip, "userAgent", "createdAt" AS "updatedAt"
+       FROM seller_forensic_events WHERE "sellerId" = $1 ORDER BY "createdAt" DESC LIMIT 8`,
+      sellerId
+    ),
+    rows(
+      `SELECT s."ipAddress" AS ip, s."userAgent", s."deviceLabel" AS label, s."lastSeenAt" AS "updatedAt"
+       FROM seller_security_sessions s
+       JOIN seller_staff st ON st.id = s."sellerStaffId"
+       WHERE st."sellerId" = $1
+       ORDER BY s."lastSeenAt" DESC
+       LIMIT 8`,
+      sellerId
+    ),
+    rows(
+      `SELECT t.platform, t.lang, t."updatedAt"
+       FROM seller_device_tokens t
+       JOIN seller_staff st ON st.id = t."sellerStaffId"
+       WHERE st."sellerId" = $1
+       ORDER BY t."updatedAt" DESC
+       LIMIT 8`,
+      sellerId
+    )
+  ]);
+  const devices = [
+    ...sessions.map((s: any) => ({
+      platform: 'session',
+      model: deviceHint(s.userAgent),
+      os: null,
+      deviceId: null,
+      ip: s.ip,
+      label: s.label,
+      updatedAt: s.updatedAt
+    })),
+    ...legal.map((row: any) => ({
+      platform: 'signup',
+      model: row.model,
+      os: row.os,
+      deviceId: row.deviceId,
+      ip: row.ip,
+      label: deviceHint(row.userAgent),
+      updatedAt: row.updatedAt
+    })),
+    ...forensic.map((row: any) => ({
+      platform: row.action,
+      model: row.model,
+      os: row.os,
+      deviceId: row.deviceId,
+      ip: row.ip,
+      label: deviceHint(row.userAgent),
+      updatedAt: row.updatedAt
+    })),
+    ...tokens
+  ];
+  return { kyc: kyc[0] || null, devices, currentDevice: devices[0] || null };
 }
 
 export async function lookupDossier(key: string) {
@@ -292,13 +393,14 @@ export async function lookupDossier(key: string) {
 
   const staff = await findStaff(needle);
   if (staff) {
-    const [devices, seen, store] = await Promise.all([
+    const [devices, seen, store, identity] = await Promise.all([
       rows(
         `SELECT platform, lang, "updatedAt" FROM seller_device_tokens WHERE "sellerStaffId" = $1 ORDER BY "updatedAt" DESC LIMIT 8`,
         staff.id
       ),
       staffSessions(staff.id),
-      staff.sellerId ? sellerSlice(staff.sellerId) : Promise.resolve(null)
+      staff.sellerId ? sellerSlice(staff.sellerId) : Promise.resolve(null),
+      staff.sellerId ? sellerIdentity(staff.sellerId) : Promise.resolve(null)
     ]);
     const latestSession = seen.sessions[0] || null;
     return {
@@ -316,14 +418,20 @@ export async function lookupDossier(key: string) {
         avatarUrl: staff.avatarUrl,
         isActive: staff.isActive,
         status: staff.status,
+        role: staff.role,
+        phoneVerified: staff.phoneVerified,
+        mfaEnabled: staff.mfaEnabled,
+        lockoutUntil: staff.lockoutUntil,
         createdAt: staff.createdAt
       },
-      devices,
-      currentDevice: devices[0]
-        ? { ...devices[0], model: deviceHint(latestSession?.userAgent), ip: latestSession?.ipAddress || null }
-        : latestSession
-          ? { platform: 'session', model: deviceHint(latestSession.userAgent), label: latestSession.deviceLabel, ip: latestSession.ipAddress, updatedAt: latestSession.lastSeenAt }
-          : null,
+      kyc: identity?.kyc || null,
+      devices: [...(identity?.devices || []), ...devices],
+      currentDevice: identity?.currentDevice
+        || (devices[0]
+          ? { ...devices[0], model: deviceHint(latestSession?.userAgent), ip: latestSession?.ipAddress || null }
+          : latestSession
+            ? { platform: 'session', model: deviceHint(latestSession.userAgent), label: latestSession.deviceLabel, ip: latestSession.ipAddress, updatedAt: latestSession.lastSeenAt }
+            : null),
       sessions: seen.sessions.map((s: any) => ({
         ip: s.ipAddress,
         model: deviceHint(s.userAgent),
@@ -347,11 +455,15 @@ export async function lookupDossier(key: string) {
 
   const seller = await findSeller(needle);
   if (!seller) return null;
-  const store = await sellerSlice(seller.id);
-  const people = await rows(
-    `SELECT id, "publicId", name, username, email, "phoneNumber" FROM seller_staff WHERE "sellerId" = $1 ORDER BY "createdAt" ASC LIMIT 20`,
-    seller.id
-  );
+  const [store, people, identity] = await Promise.all([
+    sellerSlice(seller.id),
+    rows(
+      `SELECT id, "publicId", name, username, email, "phoneNumber", role, status, "mfaEnabled", "phoneVerified"
+       FROM seller_staff WHERE "sellerId" = $1 ORDER BY "createdAt" ASC LIMIT 20`,
+      seller.id
+    ),
+    sellerIdentity(seller.id)
+  ]);
   return {
     kind: 'seller',
     imei: null,
@@ -360,12 +472,19 @@ export async function lookupDossier(key: string) {
       id: seller.id,
       name: seller.name,
       phone: seller.phone,
-      email: null,
+      email: people[0]?.email || null,
       googleLinked: false,
       avatarUrl: null,
       isActive: seller.isActive,
+      businessType: seller.businessType,
+      verificationStatus: seller.verificationStatus,
+      suspendedReason: seller.suspendedReason,
+      rejectionReason: seller.rejectionReason,
       createdAt: seller.createdAt
     },
+    kyc: identity.kyc,
+    devices: identity.devices,
+    currentDevice: identity.currentDevice,
     staff: people,
     store,
     walletIqd: store?.walletIqd ?? null,
