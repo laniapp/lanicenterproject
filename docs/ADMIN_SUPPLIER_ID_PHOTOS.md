@@ -1,12 +1,15 @@
-# Admin follow-up — supplier ID card photos
+# Admin — supplier ID / KYC media
 
-**Status:** supplier capture + settings storage shipped; admin UI pending.
+**Status:** shipped via private KYC documents (not settings KV).
 
-When working on **`area/admin`**, add a supplier-information window that shows:
+## Where to review
 
-| Setting key | Meaning |
-|-------------|---------|
-| `idCardFront` | Cropped front of national ID / passport |
-| `idCardBack` | Cropped back |
+Open **Admin → KYC review** for a seller. Images load in-app with platform Bearer (`GET /api/platform/kyc/sellers/:id/documents/:docId/file`). Never open `api.*` URLs in a browser tab.
 
-Stored as `seller:{sellerId}:idCardFront` / `idCardBack`. Uploaded from supplier Account / Store settings via `POST /api/settings` (data URL → `brand/id-card-*`). See `TENANT_SETTING_KEYS` and `server/docs/db.md`.
+## Legacy settings keys
+
+`seller:{sellerId}:idCardFront` / `idCardBack` were interim. Runtime migrates them into `SellerKycDocument` (`kycMigrateSettings`). Do not build new UI on those settings keys.
+
+## Capture assist
+
+Platform KYC detail may include `captureAssist` (OCR hint vs typed national ID) and per-document `captureSource` / `clientQuality` from forensic `KYC_DOC_UPLOAD` events.
