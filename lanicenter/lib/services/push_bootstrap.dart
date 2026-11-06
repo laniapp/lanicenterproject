@@ -143,6 +143,18 @@ class PushBootstrap {
             );
           }
         });
+        // Shell sync often runs while getToken is still in flight. Retry now
+        // so the Android token is stored and a closed app can still be reached.
+        final api = _lastApi;
+        if (api != null && _lastAuthenticated && (_token?.isNotEmpty ?? false)) {
+          unawaited(
+            syncToken(
+              api: api,
+              authenticated: true,
+              lang: _lastLang,
+            ),
+          );
+        }
         if (kDebugMode) {
           print(
             '[Lani] FCM ready (token ${(_token ?? '').isEmpty ? 'missing' : 'ok'})',
