@@ -15,6 +15,7 @@ import {
   serializeFixIssues,
   type KycFixIssue
 } from './kycFixIssues.js';
+import { buildCaptureAssist, evaluateKycCaptureGate } from './kycCaptureGate.js';
 import fs from 'fs';
 import { recordKycUploadFail } from '../services/opsEventService.js';
 
@@ -306,39 +307,16 @@ export class KycController {
         return res.status(400).json({ error: 'Invalid document kind', errorKey: 'err_kyc_doc_kind' });
       }
       const captureHdr = String(req.headers['x-kyc-capture'] || '').toLowerCase();
-      const cameraOk =
-        req.body?.cameraCapture === true || captureHdr === 'camera';
-      const cameraRequiredKinds = new Set([
-        'NATIONAL_ID_FRONT',
-        'NATIONAL_ID_BACK',
-        'RESIDENCE_CARD_FRONT',
-        'RESIDENCE_CARD_BACK',
-        'SELFIE_WITH_ID'
-      ]);
-      if (cameraRequiredKinds.has(kind) && !cameraOk) {
-        return res.status(400).json({
-          error:
-            kind === 'SELFIE_WITH_ID'
-              ? 'Selfie with ID must be captured from the camera (gallery disabled).'
-              : 'ID / residence card photos must be captured from the camera (gallery disabled).',
-          errorKey:
-            kind === 'SELFIE_WITH_ID' ? 'err_kyc_selfie_camera' : 'err_kyc_id_camera'
-        });
+      const gate = evaluateKycCaptureGate({
+        kind,
+        cameraCapture: req.body?.cameraCapture,
+        captureHeader: captureHdr,
+        captureSource: req.body?.captureSource
+      });
+      if (!gate.ok) {
+        return res.status(gate.status).json({ error: gate.error, errorKey: gate.errorKey });
       }
-
-      const captureSourceRaw = String(req.body?.captureSource || '').trim().toLowerCase();
-      const captureSource =
-        captureSourceRaw === 'gallery' || captureSourceRaw === 'camera'
-          ? captureSourceRaw
-          : cameraOk
-            ? 'camera'
-            : 'unknown';
-      if (cameraRequiredKinds.has(kind) && captureSource === 'gallery') {
-        return res.status(400).json({
-          error: 'Gallery upload is not allowed for ID / selfie KYC documents.',
-          errorKey: 'err_kyc_id_camera'
-        });
-      }
+      const captureSource = gate.captureSource;
       const clientQuality = String(req.body?.clientQuality || 'ok').trim().slice(0, 32);
       const ocrNationalIdHint = String(req.body?.ocrNationalIdHint || '')
         .replace(/\D/g, '')
@@ -726,14 +704,10 @@ export class KycController {
             mediaPath: `/api/platform/kyc/sellers/${sellerId}/documents/${d.id}/file`
           };
         }),
-        captureAssist: {
-          ocrNationalIdHint: latestOcrHint,
-          typedNationalId: typedNationalId || null,
-          nationalIdMismatch:
-            !!latestOcrHint &&
-            !!typedNationalId &&
-            latestOcrHint !== typedNationalId
-        },
+        captureAssist: buildCaptureAssist({
+          latestOcrHint,
+          typedNationalId: typedNationalId || null
+        }),
         legalAcceptances: terms,
         forensicEvents: forensic
       });
