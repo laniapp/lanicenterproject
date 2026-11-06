@@ -158,12 +158,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   _line(t('business_type', 'Business'), person['businessType']),
                 if (person['verificationStatus'] != null)
                   _line(t('status', 'Status'), person['verificationStatus']),
-                _line(
-                  t('people_google', 'Google account'),
-                  person['googleLinked'] == true
-                      ? (person['email'] ?? person['googleSub'] ?? '—')
-                      : t('people_google_none', 'No Google account linked'),
-                ),
+                if (kind == 'buyer')
+                  _line(
+                    t('people_google', 'Google account'),
+                    person['googleLinked'] == true
+                        ? (person['email'] ?? person['googleSub'] ?? '—')
+                        : t('people_google_none', 'No Google account linked'),
+                  ),
                 _line(t('people_mfa', 'Second code'), _yesNo(person['mfaEnabled'])),
                 if (dossier?['membership'] is Map)
                   _line(
