@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- People purchases show the order status and payment method in the app language. The IMEI line is gone. `area/admin` @ `b5cf392`.
 - The supplier back arrow on pushed pages such as income now leaves the page. `area/admin` @ `a889a4d`.
 - Supplier sign-in sends the code on WhatsApp and uses SMS only when WhatsApp does not deliver. Telegram is gone from the supplier login. The Mac app keeps the session. `area/admin` @ `7bc4aaf`.
 - One supplier login can be owner of one store and staff of another. Lani OPS can edit a person's name, phone, photo, logo, and set a new password. The Lani Center supplier store is verified. Shankar Mardan is the owner and Rand Bahadin is the co-owner. Live API. `area/admin` @ `bbb5af2`.
