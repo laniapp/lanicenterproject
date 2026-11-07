@@ -52,9 +52,8 @@ img { max-width: 100%; }
 .wash, .pointer-orb { position: fixed; inset: 0; pointer-events: none; }
 .wash-a {
   background:
-    radial-gradient(closest-side at 80% 10%, rgba(37, 99, 235, 0.18), transparent 70%),
-    radial-gradient(closest-side at 10% 80%, rgba(219, 234, 254, 0.9), transparent 60%),
-    var(--canvas);
+    radial-gradient(closest-side at 80% 10%, rgba(37, 99, 235, 0.16), transparent 70%),
+    radial-gradient(closest-side at 10% 80%, rgba(219, 234, 254, 0.45), transparent 62%);
   z-index: -2;
 }
 .wash-b {
@@ -116,6 +115,13 @@ img { max-width: 100%; }
   font-weight: 800;
   letter-spacing: -0.03em;
 }
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: block;
+  flex: none;
+}
 .mark {
   width: 36px;
   height: 36px;
@@ -124,6 +130,25 @@ img { max-width: 100%; }
   position: relative;
   flex: none;
   direction: ltr;
+}
+.bg-film {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bg-film video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.06);
+}
+.bg-film::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(243, 246, 251, 0.68);
 }
 .mark::before,
 .mark::after {
@@ -230,11 +255,26 @@ html[lang="ckb"] h1 { letter-spacing: 0; line-height: 1.15; font-size: clamp(40p
 }
 .iris-core {
   inset: 18%;
-  background:
-    radial-gradient(circle at 30% 30%, white, var(--soft-2) 40%, var(--ocean) 78%);
+  overflow: hidden;
+  background: #dbeafe;
   box-shadow: var(--shadow);
   display: grid;
   place-items: center;
+}
+.iris-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.iris-logo {
+  position: relative;
+  z-index: 1;
+  width: 42%;
+  height: auto;
+  border-radius: 22%;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
 }
 .iris-core .mark { width: 64px; height: 64px; }
 .iris-core .mark::before { width: 8px; height: 28px; inset-inline-start: 20px; top: 18px; }
@@ -343,17 +383,27 @@ html[lang="ckb"] .pay h2 { letter-spacing: 0; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 92px;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
   text-align: center;
   font-style: normal;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12px;
   background: white;
-  border-radius: 999px;
-  padding: 8px 10px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  border-radius: 50%;
+  padding: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   transform: translate(-50%, -50%) rotate(calc((var(--a) + var(--spin)) * 1deg)) translateY(calc(var(--orbit) * -1)) rotate(calc((var(--a) + var(--spin)) * -1deg));
 }
+.ring i img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ring i img.logo-wide { transform: scale(1.7); }
+.ring i.word { font-size: 11px; line-height: 1.15; }
 html[lang="ckb"] .ring i,
 html[lang="bad"] .ring i,
 html[lang="ar"] .ring i { direction: rtl; }
@@ -424,17 +474,47 @@ html[lang="ar"] .ring i { direction: rtl; }
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px); }
 }
+.partners { padding: 12px 0 8px; text-align: center; }
+.partners .marquee { direction: ltr; }
+.partner-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  direction: ltr;
+  animation: drift 36s linear infinite;
+}
+.partner {
+  height: 76px;
+  min-width: 128px;
+  padding: 10px 18px;
+  border-radius: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+}
+.partner img {
+  height: 42px;
+  width: auto;
+  max-width: 112px;
+  object-fit: contain;
+}
+.partner img.logo-wide { transform: scale(2.15); }
+.partner.word { font-weight: 800; color: var(--ink); min-width: 96px; }
 html[dir="rtl"] .marquee-track { animation-direction: reverse; }
 
 @media (max-width: 800px) {
   .nav-links { display: none; }
   .dots { display: none; }
   .bubble { width: 78vw; height: 78vw; padding: 28px; }
-  .ring { --orbit: 30vw; width: min(88vw, 420px); height: min(88vw, 420px); }
-  .ring i { width: 74px; font-size: 11px; padding: 6px 8px; }
+  .ring { --orbit: 32vw; width: min(92vw, 420px); height: min(92vw, 420px); }
+  .ring i { width: 52px; height: 52px; padding: 6px; }
   .read-main { padding: 28px 20px 36px; border-radius: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .shop-orb, .pointer-orb { animation: none; }
-  .wash-b, .pointer-orb { display: none; }
+  .marquee-track, .partner-track, .shop-orb, .pointer-orb { animation: none; }
+  .wash-b, .pointer-orb, .bg-film video, .iris-video { display: none; }
 }

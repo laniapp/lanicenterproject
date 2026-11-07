@@ -13,6 +13,16 @@
     });
   });
 
+  document.querySelectorAll("video").forEach(function (clip) {
+    if (reduce) {
+      clip.pause();
+      clip.removeAttribute("autoplay");
+      return;
+    }
+    var ready = clip.play();
+    if (ready && ready.catch) ready.catch(function () {});
+  });
+
   if (reduce || !window.gsap || !window.ScrollTrigger) return;
 
   gsap.registerPlugin(ScrollTrigger);
@@ -64,6 +74,7 @@
       .to(".iris-core", { scale: 7, ease: "none" }, 0)
       .to(".iris-ring", { rotation: 90, scale: 1.5, ease: "none" }, 0)
       .to(".iris-ring-2", { rotation: -140, scale: 1.35, ease: "none" }, 0)
+      .to(".iris-logo", { autoAlpha: 0, ease: "none" }, 0.2)
       .to(".opener-copy", { y: -90, autoAlpha: 0, ease: "none" }, 0)
       .to(".wash-b", { opacity: 1, ease: "none" }, 0.15);
   }
