@@ -5,6 +5,7 @@ import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/core_providers.dart';
+import 'package:lanicenter/services/demo_catalog.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
@@ -26,7 +27,25 @@ String _dealProductName(Map<String, dynamic> p, AppLang lang) {
 
 final dealsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final dio = ref.watch(apiClientProvider).dio;
-  return MarketplaceApi(dio).deals();
+  try {
+    return await MarketplaceApi(dio).deals();
+  } catch (_) {
+    final page = await DemoCatalog.products();
+    if (page == null) rethrow;
+    return {
+      'products': [
+        for (final product in page.items)
+          {
+            'id': product.id,
+            'name': product.name,
+            'nameEn': product.nameEn,
+            'nameCkb': product.nameCkb,
+            'price': product.price,
+            'image': product.image,
+          },
+      ],
+    };
+  }
 });
 
 class DealsRail extends ConsumerWidget {

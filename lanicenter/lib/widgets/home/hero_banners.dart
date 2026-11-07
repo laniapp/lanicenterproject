@@ -10,12 +10,18 @@ import 'package:lanicenter/core/utils/network_image_headers.dart';
 import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/core_providers.dart';
+import 'package:lanicenter/services/demo_catalog.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 
 final chromeProvider = FutureProvider<Map<String, dynamic>>((ref) async {
   final dio = ref.watch(apiClientProvider).dio;
-  return MarketplaceApi(dio).chrome();
+  try {
+    return await MarketplaceApi(dio).chrome();
+  } catch (_) {
+    if (DemoCatalog.enabled) return <String, dynamic>{};
+    rethrow;
+  }
 });
 
 final monetizationProvider = FutureProvider<Map<String, dynamic>>((ref) async {
