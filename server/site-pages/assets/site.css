@@ -421,8 +421,8 @@ html[lang="ckb"] h1 { letter-spacing: 0; line-height: 1.15; font-size: clamp(40p
   padding-inline: 12vw;
 }
 .bubble {
-  width: min(46vh, 320px);
-  height: min(46vh, 320px);
+  width: 260px;
+  height: 260px;
   border-radius: 50%;
   background: white;
   box-shadow: var(--shadow);
@@ -431,10 +431,10 @@ html[lang="ckb"] h1 { letter-spacing: 0; line-height: 1.15; font-size: clamp(40p
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 48px;
+  padding: 28px;
   flex: none;
 }
-.bubble-icon { width: 56px; height: 56px; color: var(--ocean); margin-bottom: 8px; }
+.bubble-icon { width: 40px; height: 40px; color: var(--ocean); margin-bottom: 8px; }
 .bubble:nth-child(2) .bubble-icon { color: white; }
 .money { display: flex; direction: ltr; gap: 8px; align-items: center; justify-content: center; margin-top: 0; }
 .rate { direction: ltr; unicode-bidi: isolate; }
@@ -449,10 +449,11 @@ html[lang="ckb"] h1 { letter-spacing: 0; line-height: 1.15; font-size: clamp(40p
 .end-mark { width: 84px; height: 84px; border-radius: 22px; margin-bottom: 12px; }
 .bubble strong {
   display: block;
-  font-size: clamp(28px, 4vw, 44px);
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
+.bubble strong.rate { font-size: 18px; letter-spacing: 0; }
 html[lang="ckb"] .bubble strong { letter-spacing: 0; line-height: 1.25; }
 .bubble span { margin-top: 12px; color: var(--muted); max-width: 16em; }
 .bubble:nth-child(2) { background: var(--ocean); color: white; }
@@ -720,7 +721,9 @@ html[lang="ar"] .ring i { direction: rtl; }
   .soon-grid .lede { margin-inline: auto; }
   .soon-phone { width: min(100%, 420px); }
   .stage { height: 230px; }
-  .bubble { width: 58vw; height: 58vw; padding: 20px; }
+  .bubble { width: min(68vw, 240px); height: min(68vw, 240px); padding: 20px; }
+  .bubble strong { font-size: 22px; }
+  .bubble strong.rate { font-size: 16px; }
   .ring { --orbit: 32vw; width: min(92vw, 420px); height: min(92vw, 420px); }
   .ring i { width: 52px; height: 52px; padding: 6px; }
   .read-main { padding: 28px 20px 36px; border-radius: 28px; }

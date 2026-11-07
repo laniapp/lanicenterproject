@@ -1,5 +1,4 @@
 (function () {
-  var root = document.documentElement;
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   document.querySelectorAll("video").forEach(function (clip) {
@@ -62,29 +61,39 @@
   var tour = document.querySelector(".tour");
   var track = document.querySelector(".tour-track");
   if (tour && track) {
-    gsap.to(track, {
+    function shiftToCenter(bubble) {
+      var x = parseFloat(gsap.getProperty(track, "x")) || 0;
+      var rect = bubble.getBoundingClientRect();
+      var layoutCenter = rect.left - x + rect.width / 2;
+      return window.innerWidth / 2 - layoutCenter;
+    }
+    gsap.fromTo(track, {
       x: function () {
-        var distance = Math.max(0, track.scrollWidth - window.innerWidth - 64);
-        return root.dir === "rtl" ? distance : -distance;
+        var first = track.querySelector(".bubble");
+        return first ? shiftToCenter(first) : 0;
+      },
+    }, {
+      x: function () {
+        var bubbles = track.querySelectorAll(".bubble");
+        var last = bubbles[bubbles.length - 1];
+        return last ? shiftToCenter(last) : 0;
       },
       ease: "none",
       scrollTrigger: {
         trigger: tour,
         start: "top top",
         end: function () {
-          return "+=" + Math.max(0, track.scrollWidth - window.innerWidth - 64);
+          var bubbles = track.querySelectorAll(".bubble");
+          var first = bubbles[0];
+          var last = bubbles[bubbles.length - 1];
+          if (!first || !last) return "+=0";
+          var travel = Math.abs(shiftToCenter(last) - shiftToCenter(first));
+          return "+=" + Math.max(travel, 1);
         },
         pin: true,
-        scrub: 0.2,
+        scrub: 0.35,
         invalidateOnRefresh: true,
-        onUpdate: function (self) {
-          var bubbles = track.querySelectorAll(".bubble");
-          var span = Math.max(1, bubbles.length - 1);
-          bubbles.forEach(function (bubble, index) {
-            var dist = Math.min(1, Math.abs(self.progress * span - index));
-            gsap.set(bubble, { scale: 1.05 - dist * 0.14 });
-          });
-        },
+        anticipatePin: 1,
       },
     });
   }
@@ -128,6 +137,10 @@
       if (lenis) lenis.scrollTo(target, { offset: 0 });
       else target.scrollIntoView();
     });
+  });
+
+  requestAnimationFrame(function () {
+    ScrollTrigger.refresh();
   });
 
   document.querySelectorAll(".frame").forEach(function (section) {
