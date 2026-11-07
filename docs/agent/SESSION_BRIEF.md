@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- The coming soon story uses the original iPhone mockup again. `area/admin` @ `ed6d0e5`. Homeserver is still off tonight.
 - Store buttons say Available soon on, then App Store or Play Store. `area/admin` @ `36d794f`. Homeserver is still off tonight.
 - Coming soon story uses the 2022 Play logo on the Play button, and the phone no longer carries the dark shadow. `area/admin` @ `56a0508`. Homeserver is still off tonight.
 - Coming soon story and home use the transparent iPhone mockup. Slogan is هەموو بازاڕ، لە یەک شوێن / Every market, in one place. App Store and Play Store are Lani buttons in one row. `area/admin` @ `23bcc55`. Homeserver is still off tonight.
