@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- The public hero is a 3D scene of retail, the IQD price, payment, and delivery. The silk clip is gone. Phone links sit in the bar. `area/admin` @ `ae3db38`. Homeserver is still off tonight.
+- Public pages keep one language at a time, saved on this browser. Payment cards use each logo's own background. The light film sits behind the page. Display rates are IQD, with 1 USD = 1,475 IQD and 1 EUR = 1,590 IQD. `area/admin` @ `394162e`. Homeserver is still off tonight.
 - Public home is an Ocean scroll film: circular opener, city line, chapter circles, and a payment ring. Rules, returns, support, and sell share that chrome. Legal pages stay script-free. `area/admin` @ `7da77d6`. Homeserver is still off, so Forgejo does not have this yet.
 - Official GSAP skills and the Lani professor method are in `.cursor/skills`. Flutter stays on `LaniMotion`. Legal pages stay script-free. `area/admin` @ `b07806e`.
 - Supplier desktop title actions draw. The red header error is gone. `area/admin` @ `1517f0a`.
