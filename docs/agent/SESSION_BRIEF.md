@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- Coming soon Instagram story is the shots.so mockup, 1080×1920. The public home uses that same mockup. `area/admin` @ `429677b`. Homeserver is still off tonight.
+- The public home circle row scrolls until the last circle is centered, then releases. Circles share one size. `area/admin` @ `b2db926`. Homeserver is still off tonight.
 - Buyer demo catalog is on Supabase project `lani-demo` when the homeserver API is down. iPhone 18 Pro home shows the six staples. `area/admin` @ `7c44a89`. Homeserver is still off tonight.
 - Public home is an Ocean scroll film: circular opener, city line, chapter circles, and a payment ring. Rules, returns, support, and sell share that chrome. Legal pages stay script-free. `area/admin` @ `7da77d6`. Homeserver is still off, so Forgejo does not have this yet.
 - Official GSAP skills and the Lani professor method are in `.cursor/skills`. Flutter stays on `LaniMotion`. Legal pages stay script-free. `area/admin` @ `b07806e`.
