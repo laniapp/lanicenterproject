@@ -12,6 +12,7 @@ import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/models/discovery.dart';
 import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/models/product_filter.dart';
+import 'package:lanicenter/services/demo_catalog.dart';
 import 'package:lanicenter/services/offline_catalog_cache.dart';
 
 class CatalogService {
@@ -57,6 +58,8 @@ class CatalogService {
       await _cache.saveDiscovery(map);
       return _gateDiscovery(DiscoveryData.fromJson(map));
     } catch (e) {
+      final demo = await DemoCatalog.discovery();
+      if (demo != null) return demo;
       if (_isNetworkError(e)) {
         final cached = await _cache.loadDiscovery();
         if (cached != null) return _gateDiscovery(DiscoveryData.fromJson(cached));
@@ -169,6 +172,10 @@ class CatalogService {
       }
       return pageData;
     } catch (e) {
+      final demo = await DemoCatalog.products();
+      if (demo != null && filter.query.trim().isEmpty && filter.category == null) {
+        return demo;
+      }
       // Never serve full home cache as AI/search results.
       if (_isNetworkError(e) &&
           page == 1 &&
@@ -189,6 +196,12 @@ class CatalogService {
       await _cache.saveProduct(id, map);
       return _gateProduct(Product.fromJson(map));
     } catch (e) {
+      final demo = await DemoCatalog.products();
+      if (demo != null) {
+        for (final item in demo.items) {
+          if (item.id == id) return item;
+        }
+      }
       if (_isNetworkError(e)) {
         final cached = await _cache.loadProduct(id);
         if (cached != null) return _gateProduct(Product.fromJson(cached));
