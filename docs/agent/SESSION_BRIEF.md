@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Public home is an Ocean scroll film: circular opener, city line, chapter circles, and a payment ring. Rules, returns, support, and sell share that chrome. Legal pages stay script-free. `area/admin` @ `7da77d6`. Homeserver is still off, so Forgejo does not have this yet.
 - Official GSAP skills and the Lani professor method are in `.cursor/skills`. Flutter stays on `LaniMotion`. Legal pages stay script-free. `area/admin` @ `b07806e`.
 - Supplier desktop title actions draw. The red header error is gone. `area/admin` @ `1517f0a`.
 - Supplier desktop matches Lani OPS: solid white rail, emerald chip, logout, large page title, and no Liquid Glass Lab. Public city and bio are in the app language. `area/admin` @ `a66a5c6`.
