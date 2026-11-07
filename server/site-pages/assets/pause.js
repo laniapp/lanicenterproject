@@ -1,7 +1,7 @@
 (function () {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!("IntersectionObserver" in window)) return;
-  var nodes = document.querySelectorAll(".marquee-track, .partner-track, .shop-orb, .stage-rig");
+  var nodes = document.querySelectorAll(".marquee-track, .partner-track, .shop-orb, .scene-card");
   if (!nodes.length) return;
   var watch = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {

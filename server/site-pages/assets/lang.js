@@ -1,0 +1,45 @@
+(function () {
+  var key = "lani-lang";
+  var root = document.documentElement;
+
+  function apply(lang) {
+    if (lang !== "en" && lang !== "ckb") lang = "ckb";
+    root.lang = lang;
+    root.dir = lang === "en" ? "ltr" : "rtl";
+    try {
+      localStorage.setItem(key, lang);
+    } catch (err) {
+      /* private mode */
+    }
+    document.cookie = "lani_lang=" + lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
+    document.querySelectorAll("[data-lang]").forEach(function (el) {
+      var on = el.getAttribute("data-lang") === lang;
+      if (el.tagName === "BUTTON") el.setAttribute("aria-pressed", on ? "true" : "false");
+      else if (on) el.setAttribute("aria-current", "true");
+      else el.removeAttribute("aria-current");
+    });
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var fromQuery = params.get("lang");
+  var saved = null;
+  try {
+    saved = localStorage.getItem(key);
+  } catch (err) {
+    saved = null;
+  }
+  apply(fromQuery || saved || root.getAttribute("lang") || "ckb");
+
+  if (fromQuery) {
+    params.delete("lang");
+    var next = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+    window.history.replaceState(null, "", next);
+  }
+
+  document.querySelectorAll("[data-lang]").forEach(function (el) {
+    el.addEventListener("click", function (event) {
+      event.preventDefault();
+      apply(el.getAttribute("data-lang") || "ckb");
+    });
+  });
+})();

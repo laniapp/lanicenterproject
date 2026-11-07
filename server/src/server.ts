@@ -2912,6 +2912,20 @@ const sendSitePage = (file: string, res: express.Response) => {
       "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'none'; connect-src 'self'",
     );
   }
+  const queryLang = typeof res.req?.query?.lang === 'string' ? res.req.query.lang : '';
+  const cookieLang = /(?:^|;\s*)lani_lang=(ckb|en)(?:;|$)/.exec(res.req?.headers.cookie || '');
+  const chosenLang = queryLang === 'ckb' || queryLang === 'en' ? queryLang : cookieLang?.[1] ?? '';
+  if (chosenLang === 'ckb' || chosenLang === 'en') {
+    const secure = Boolean(res.req?.secure || res.req?.headers['x-forwarded-proto'] === 'https');
+    res.append(
+      'Set-Cookie',
+      `lani_lang=${chosenLang}; Path=/; Max-Age=31536000; SameSite=Lax${secure ? '; Secure' : ''}`,
+    );
+    res.setHeader('Content-Language', chosenLang);
+    res.setHeader('X-Layout-Direction', chosenLang === 'en' ? 'ltr' : 'rtl');
+    res.setHeader('Vary', 'Cookie');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+  }
   // Fast HEAD for Play / crawlers — avoid sendFile stalls that look like "page not found".
   if (res.req?.method === 'HEAD') {
     try {
@@ -2924,6 +2938,13 @@ const sendSitePage = (file: string, res: express.Response) => {
     } catch {
       return res.status(404).end();
     }
+  }
+  if (chosenLang === 'ckb' || chosenLang === 'en') {
+    const html = fs.readFileSync(abs, 'utf8').replace(
+      /<html\b[^>]*>/i,
+      `<html lang="${chosenLang}" dir="${chosenLang === 'en' ? 'ltr' : 'rtl'}">`,
+    );
+    return res.type('html').send(html);
   }
   res.type('html').sendFile(abs);
 };
