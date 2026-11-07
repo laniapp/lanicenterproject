@@ -7,6 +7,9 @@ description: Use the installed UI UX Pro Max skills plus Lani Design. Brand colo
 
 Installed skills (do not delete them):
 
+- `.cursor/skills/gsap-core/`, `gsap-timeline/`, `gsap-scrolltrigger/`, `gsap-performance/` — official GSAP, HTML only
+- `.cursor/skills/lani-professor/` — what wins when skills disagree
+
 - `.cursor/skills/ui-ux-pro-max/` — design search, including the GSAP domain
 - `.cursor/skills/design/`, `design-system/`, `ui-styling/`, `brand/`, `banner-design/`, `slides/`
 
