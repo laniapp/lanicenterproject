@@ -64,7 +64,7 @@
   if (tour && track) {
     gsap.to(track, {
       x: function () {
-        var distance = Math.max(0, track.scrollWidth - window.innerWidth + 80);
+        var distance = Math.max(0, track.scrollWidth - window.innerWidth - 64);
         return root.dir === "rtl" ? distance : -distance;
       },
       ease: "none",
@@ -72,7 +72,7 @@
         trigger: tour,
         start: "top top",
         end: function () {
-          return "+=" + Math.max(0, track.scrollWidth - window.innerWidth + 80);
+          return "+=" + Math.max(0, track.scrollWidth - window.innerWidth - 64);
         },
         pin: true,
         scrub: 0.2,

@@ -386,8 +386,8 @@ html[lang="ckb"] h1 { letter-spacing: 0; line-height: 1.15; font-size: clamp(40p
   padding-inline: 12vw;
 }
 .bubble {
-  width: min(68vh, 460px);
-  height: min(68vh, 460px);
+  width: min(46vh, 320px);
+  height: min(46vh, 320px);
   border-radius: 50%;
   background: white;
   box-shadow: var(--shadow);
@@ -399,7 +399,7 @@ html[lang="ckb"] h1 { letter-spacing: 0; line-height: 1.15; font-size: clamp(40p
   padding: 48px;
   flex: none;
 }
-.bubble-icon { width: 42px; height: 42px; color: var(--ocean); margin-bottom: 8px; }
+.bubble-icon { width: 56px; height: 56px; color: var(--ocean); margin-bottom: 8px; }
 .bubble:nth-child(2) .bubble-icon { color: white; }
 .money { display: flex; direction: ltr; gap: 8px; align-items: center; justify-content: center; margin-top: 0; }
 .rate { direction: ltr; unicode-bidi: isolate; }
@@ -426,13 +426,21 @@ html[lang="ckb"] .bubble strong { letter-spacing: 0; line-height: 1.25; }
 
 .marquee {
   overflow: hidden;
+  direction: ltr;
   padding: 18px 0 8px;
 }
-.marquee-track {
+.marquee-track, .partner-track {
+  display: flex;
+  width: max-content;
+  gap: 0;
+  direction: ltr;
+  animation: drift 36s linear infinite;
+}
+.loop-set {
   display: flex;
   gap: 12px;
-  width: max-content;
-  animation: drift 28s linear infinite;
+  padding-inline-end: 12px;
+  flex: none;
 }
 .pill {
   border-radius: 999px;
@@ -499,29 +507,48 @@ html[lang="ckb"] .pay h2 { letter-spacing: 0; }
   transform: translate(-50%, -50%) rotate(calc((var(--a) + var(--spin)) * 1deg)) translateY(calc(var(--orbit) * -1)) rotate(calc((var(--a) + var(--spin)) * -1deg));
 }
 .ring i img {
-  width: 78%;
-  height: 78%;
+  width: 68%;
+  height: 68%;
   object-fit: contain;
   background: transparent;
 }
-.ring i.word { font-size: 11px; line-height: 1.15; padding: 6px; }
+.ring i.word { font-size: 11px; line-height: 1.15; }
+.ring i.word span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
 .matte-qi { --matte: #ffffff; }
 .matte-fib { --matte: #e6f6f6; }
 .matte-fastpay { --matte: #f7fcfe; }
 .matte-zain { --matte: #ffffff; }
 .matte-asia { --matte: #ffffff; }
 .matte-lani { --matte: #2563eb; }
-.ring i.matte-zain img,
-.partner.matte-zain img { width: 240%; height: 240%; object-fit: cover; }
-.ring i.matte-asia img,
-.partner.matte-asia img { width: 180%; height: 180%; object-fit: cover; }
-.ring-money { display: flex; flex-direction: column; align-items: center; line-height: 1; font-variant-numeric: tabular-nums; }
-.ring-money small { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.ring-core {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  direction: ltr;
+  gap: 6px;
+  align-items: center;
+}
+.ring-core b {
+  font-size: 13px;
+  letter-spacing: 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ocean-ink);
+}
+.scene-pays { display: flex; gap: 8px; direction: ltr; align-items: center; }
 .scene-pays img {
-  width: 42px;
-  height: 42px;
+  width: 52px;
+  height: 52px;
+  padding: 6px;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--matte, #fff);
 }
 html[lang="ckb"] .ring i,
@@ -599,7 +626,7 @@ html[lang="ar"] .ring i { direction: rtl; }
 .partners .marquee { direction: ltr; }
 .partner-track {
   display: flex;
-  gap: 16px;
+  gap: 0;
   width: max-content;
   direction: ltr;
   animation: drift 36s linear infinite;
@@ -618,14 +645,19 @@ html[lang="ar"] .ring i { direction: rtl; }
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
 }
 .partner img {
-  height: 100%;
-  width: 100%;
+  width: 72%;
+  height: 64%;
   object-fit: contain;
   background: transparent;
 }
+.cash-icon { width: 28px; height: 28px; color: var(--ocean); }
+.partner.word { gap: 8px; }
 .partner.word { padding: 10px 18px; }
 .partner.word { font-weight: 800; color: var(--ink); min-width: 96px; }
-html[dir="rtl"] .marquee-track { animation-direction: reverse; }
+.rate { white-space: nowrap; }
+.read-main { text-align: start; }
+.read-main ul { padding-inline-start: 1.25em; margin: 0; }
+.read-main a[href^="mailto:"], .rate { direction: ltr; unicode-bidi: isolate; }
 
 @media (min-width: 801px) {
   .nav-fold { display: contents; }
@@ -649,7 +681,7 @@ html[dir="rtl"] .marquee-track { animation-direction: reverse; }
   .nav-links { justify-content: center; width: 100%; }
   .dots { display: none; }
   .stage { height: 230px; }
-  .bubble { width: 78vw; height: 78vw; padding: 28px; }
+  .bubble { width: 58vw; height: 58vw; padding: 20px; }
   .ring { --orbit: 32vw; width: min(92vw, 420px); height: min(92vw, 420px); }
   .ring i { width: 52px; height: 52px; padding: 6px; }
   .read-main { padding: 28px 20px 36px; border-radius: 28px; }
