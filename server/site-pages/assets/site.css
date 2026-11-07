@@ -619,8 +619,8 @@ html[lang="ar"] .ring i { direction: rtl; }
 }
 .store .mark { width: 26px; height: 26px; display: block; flex: none; object-fit: contain; }
 .store .copy { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-.store small { font-size: 11px; font-weight: 700; line-height: 1.1; }
-.store b { font-size: 15px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
+.store small { font-family: "Nunito Sans", sans-serif; font-size: 11px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.store b { font-family: "Nunito Sans", sans-serif; font-size: 15px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
 .store.app { background: white; color: var(--ink); border: 1px solid var(--line); }
 .store.app small { color: var(--ocean-deep); }
 .store.play { background: var(--ink); color: white; }
