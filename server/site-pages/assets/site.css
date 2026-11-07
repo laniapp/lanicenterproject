@@ -295,6 +295,32 @@ html[lang="en"] .lang [data-lang="en"] {
   padding: calc(var(--nav-h) + 24px + env(safe-area-inset-top)) 7vw calc(48px + env(safe-area-inset-bottom));
 }
 .opener-copy { text-align: center; max-width: 18em; }
+.frame-sticky.soon-grid {
+  width: min(1080px, 100%);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 48px;
+  align-items: center;
+  justify-content: center;
+}
+.soon-grid .opener-copy { text-align: start; max-width: 22em; }
+.soon-grid h1 { font-size: clamp(36px, 4.6vw, 68px); }
+.soon-grid .lede { margin-inline: 0; }
+.soon-note { margin-top: 10px; }
+.soon-grid .cta { margin-top: 28px; }
+.soon-phone {
+  margin: 0;
+  width: min(32vw, 280px);
+  padding: 8px;
+  border-radius: 36px;
+  background: #0b1220;
+  box-shadow: 0 28px 50px rgba(15, 23, 42, 0.16);
+}
+.soon-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 28px;
+}
 .soon {
   display: inline-flex;
   align-items: center;
@@ -691,6 +717,10 @@ html[lang="ar"] .ring i { direction: rtl; }
   }
   .nav-links { justify-content: center; width: 100%; }
   .dots { display: none; }
+  .frame-sticky.soon-grid { grid-template-columns: 1fr; justify-items: center; }
+  .soon-grid .opener-copy { text-align: center; }
+  .soon-grid .lede { margin-inline: auto; }
+  .soon-phone { width: min(68vw, 240px); }
   .stage { height: 230px; }
   .bubble { width: 58vw; height: 58vw; padding: 20px; }
   .ring { --orbit: 32vw; width: min(92vw, 420px); height: min(92vw, 420px); }
