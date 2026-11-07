@@ -430,7 +430,7 @@ const storeRobotsTxt = (origin: string) => {
 };
 
 const storeSitemapXml = (origin: string) => {
-  const locs = ['/', '/shop', '/privacy', '/terms', '/delete-account']
+  const locs = ['/', '/shop', '/privacy', '/terms', '/rules', '/returns', '/delete-account', '/support', '/sell']
     .map((path) => `  <url><loc>${origin}${path}</loc></url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`;
@@ -448,6 +448,13 @@ app.get(['/robots.txt', '/sitemap.xml'], (req, res, next) => {
 });
 
 /** Customer store CSS/JS — available on app + local hosts without colliding with seller /css */
+app.use(
+  '/store-assets',
+  express.static(path.join(__dirname, '../site-pages/assets'), {
+    index: false,
+    maxAge: '5m',
+  })
+);
 app.use(
   '/store-assets',
   express.static(sitePublicDir, {
@@ -482,11 +489,18 @@ app.use(
 /** Landing page ships as a deployed asset under `public/site`, not via the
  *  repo — a missing file degrades to `/downloads` rather than 500ing the apex. */
 const renderSiteIndex = (): string | null => {
-  try {
-    return fs.readFileSync(path.join(sitePublicDir, 'index.html'), 'utf8');
-  } catch {
-    return null;
+  const candidates = [
+    path.join(__dirname, '../site-pages/index.html'),
+    path.join(sitePublicDir, 'index.html'),
+  ];
+  for (const file of candidates) {
+    try {
+      return fs.readFileSync(file, 'utf8');
+    } catch {
+      /* try the next copy */
+    }
   }
+  return null;
 };
 
 const isStoreLandingHost = (role: unknown) => role === 'app';
@@ -542,6 +556,9 @@ const sitePrettySlugByHtml: Record<string, string> = {
   '/privacy.html': 'privacy',
   '/privacy-policy.html': 'privacy-policy',
   '/terms.html': 'terms',
+  '/rules.html': 'rules',
+  '/returns.html': 'returns',
+  '/sell.html': 'sell',
   '/delete-account.html': 'delete-account',
   '/supplier.html': 'supplier',
   '/suppliers.html': 'suppliers',
@@ -2855,12 +2872,15 @@ const sitePageMap: Record<string, string> = {
   deals: 'shop.html',
   marketplace: 'shop.html',
   support: 'support.html',
+  sell: 'sell.html',
   chat: 'support.html',
   'live-support': 'support.html',
   rfq: 'rfq.html',
   privacy: 'privacy.html',
   'privacy-policy': 'privacy.html',
   terms: 'terms.html',
+  rules: 'rules.html',
+  returns: 'returns.html',
   'delete-account': 'delete-account.html',
   go: 'go.html',
   links: 'go.html',
@@ -2877,12 +2897,12 @@ const sendSitePage = (file: string, res: express.Response) => {
   // Privacy / legal pages must pass Play Console URL crawlers (and similar bots).
   // Play has soft-rejected /privacy as "page not found" when framed checks fail under
   // SAMEORIGIN / COOP same-origin even though GET returns 200 with valid HTML.
-  if (file === 'shop.html' || file === 'privacy.html' || file === 'terms.html' || file === 'delete-account.html') {
+  if (file === 'shop.html' || file === 'privacy.html' || file === 'terms.html' || file === 'rules.html' || file === 'returns.html' || file === 'support.html' || file === 'sell.html' || file === 'delete-account.html') {
     res.setHeader('Content-Language', 'en');
     res.setHeader('X-Layout-Direction', 'ltr');
     res.setHeader('Cache-Control', 'public, max-age=300');
   }
-  if (file === 'privacy.html' || file === 'terms.html' || file === 'delete-account.html') {
+  if (file === 'privacy.html' || file === 'terms.html' || file === 'rules.html' || file === 'returns.html' || file === 'delete-account.html') {
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.removeHeader('X-Frame-Options');
     res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
