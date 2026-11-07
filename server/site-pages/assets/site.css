@@ -309,10 +309,9 @@ html[lang="en"] .lang [data-lang="en"] {
 .soon-grid .cta { margin-top: 28px; }
 .soon-phone {
   margin: 0;
-  width: min(42vw, 460px);
-  border-radius: 28px;
-  overflow: hidden;
-  box-shadow: 0 28px 50px rgba(15, 23, 42, 0.16);
+  width: min(34vw, 340px);
+  background: transparent;
+  filter: drop-shadow(0 24px 28px rgba(15, 23, 42, 0.18));
 }
 .soon-phone img {
   display: block;
@@ -607,23 +606,25 @@ html[lang="ar"] .ring i { direction: rtl; }
   box-shadow: 0 16px 40px rgba(37, 99, 235, 0.28);
 }
 .cta:hover { background: var(--ocean-deep); }
-.store-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+.store-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin-top: 24px; direction: ltr; }
 .store {
-  margin: 0;
-  min-width: 200px;
-  min-height: 72px;
-  padding: 12px 22px;
-  border-radius: 24px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
+  gap: 10px;
+  height: 50px;
+  min-width: 210px;
+  margin: 0;
+  padding: 4px 14px 4px 4px;
+  border-radius: 20px;
 }
-.store b { font-size: 18px; line-height: 1.3; }
-.store .when { font-size: 13px; font-weight: 700; white-space: nowrap; }
-.store.apple { background: var(--ink); color: white; }
-.store.play { background: white; color: var(--ocean-deep); border: 1px solid var(--line); }
+.store .mark { width: 42px; height: 42px; border-radius: 14px; display: block; }
+.store .copy { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.store small { font-size: 11px; font-weight: 700; line-height: 1.1; }
+.store b { font-size: 15px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
+.store.app { background: white; color: var(--ink); border: 1px solid var(--line); }
+.store.app small { color: var(--ocean-deep); }
+.store.play { background: var(--ink); color: white; }
+.store.play small { color: #dbeafe; }
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -736,7 +737,10 @@ html[lang="ar"] .ring i { direction: rtl; }
   .frame-sticky.soon-grid { grid-template-columns: 1fr; justify-items: center; }
   .soon-grid .opener-copy { text-align: center; }
   .soon-grid .lede { margin-inline: auto; }
-  .soon-phone { width: min(100%, 420px); }
+  .soon-phone { width: min(72vw, 280px); }
+  .store-row { flex-wrap: nowrap; gap: 8px; }
+  .store { min-width: 0; flex: 1; padding-right: 10px; }
+  .store b { font-size: 13px; }
   .stage { height: 230px; }
   .bubble { width: min(68vw, 240px); height: min(68vw, 240px); padding: 20px; }
   .bubble strong { font-size: 22px; }
