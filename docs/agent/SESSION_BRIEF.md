@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Official GSAP skills and the Lani professor method are in `.cursor/skills`. Flutter stays on `LaniMotion`. Legal pages stay script-free. `area/admin` @ `b07806e`.
 - Supplier desktop title actions draw. The red header error is gone. `area/admin` @ `1517f0a`.
 - Supplier desktop matches Lani OPS: solid white rail, emerald chip, logout, large page title, and no Liquid Glass Lab. Public city and bio are in the app language. `area/admin` @ `a66a5c6`.
 - The supplier Mac app icon is the teal L. The Flutter bird is gone from that icon set. `area/admin` @ `817d1fc`.
