@@ -5,7 +5,12 @@
   function setLang(lang) {
     root.lang = lang;
     root.dir = lang === "en" ? "ltr" : "rtl";
+    document.querySelectorAll("[data-lang]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-lang") === lang ? "true" : "false");
+    });
   }
+
+  setLang(root.lang || "ckb");
 
   document.querySelectorAll("[data-lang]").forEach(function (btn) {
     btn.addEventListener("click", function () {
