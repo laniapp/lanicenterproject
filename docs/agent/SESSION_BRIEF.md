@@ -1,6 +1,6 @@
 # Session brief (rolling)
 
-- The public home now says coming soon. `area/admin` @ `dc78c0d` plus this pass. Homeserver is still off tonight.
+- The public home now says coming soon. `area/admin` @ `afbf7e2`. Homeserver is still off tonight.
 - Public home is an Ocean scroll film: circular opener, city line, chapter circles, and a payment ring. Rules, returns, support, and sell share that chrome. Legal pages stay script-free. `area/admin` @ `7da77d6`. Homeserver is still off, so Forgejo does not have this yet.
 - Official GSAP skills and the Lani professor method are in `.cursor/skills`. Flutter stays on `LaniMotion`. Legal pages stay script-free. `area/admin` @ `b07806e`.
 - Supplier desktop title actions draw. The red header error is gone. `area/admin` @ `1517f0a`.
