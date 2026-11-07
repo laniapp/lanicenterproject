@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Coming soon story and home use the transparent iPhone mockup. Slogan is هەموو بازاڕ، لە یەک شوێن / Every market, in one place. App Store and Play Store are Lani buttons in one row. `area/admin` @ `23bcc55`. Homeserver is still off tonight.
 - Coming soon story is Ocean. Slogan: دوکانەکانی شار، لە ناو دەستتدا / The shops of your city, in your hand. App Store and Play Store are separate and say coming soon. `area/admin` @ `68b7779`. Homeserver is still off tonight.
 - The public home circle row scrolls until the last circle is centered, then releases. Circles share one size. `area/admin` @ `b2db926`. Homeserver is still off tonight.
 - Buyer demo catalog is on Supabase project `lani-demo` when the homeserver API is down. iPhone 18 Pro home shows the six staples. `area/admin` @ `7c44a89`. Homeserver is still off tonight.
