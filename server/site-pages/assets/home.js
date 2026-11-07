@@ -18,22 +18,12 @@
     });
   });
 
-  document.querySelectorAll("video").forEach(function (clip) {
-    if (reduce) {
-      clip.pause();
-      clip.removeAttribute("autoplay");
-      return;
-    }
-    var ready = clip.play();
-    if (ready && ready.catch) ready.catch(function () {});
-  });
-
   if (reduce || !window.gsap || !window.ScrollTrigger) return;
 
   gsap.registerPlugin(ScrollTrigger);
 
   var lenis = window.Lenis
-    ? new Lenis({ lerp: 0.085, smoothWheel: true })
+    ? new Lenis({ lerp: 0.12, smoothWheel: true })
     : null;
   if (lenis) {
     lenis.on("scroll", ScrollTrigger.update);
@@ -46,8 +36,8 @@
   var orb = document.querySelector(".pointer-orb");
   if (orb && window.matchMedia("(pointer: fine)").matches) {
     gsap.set(orb, { opacity: 1 });
-    var xTo = gsap.quickTo(orb, "x", { duration: 0.7, ease: "power3.out" });
-    var yTo = gsap.quickTo(orb, "y", { duration: 0.7, ease: "power3.out" });
+    var xTo = gsap.quickTo(orb, "x", { duration: 0.35, ease: "power3.out" });
+    var yTo = gsap.quickTo(orb, "y", { duration: 0.35, ease: "power3.out" });
     window.addEventListener("pointermove", function (event) {
       xTo(event.clientX);
       yTo(event.clientY);
@@ -65,23 +55,18 @@
     });
   }
 
-  var opener = document.querySelector(".opener");
-  if (opener) {
-    gsap.timeline({
+  var stage = document.querySelector(".stage");
+  if (stage) {
+    gsap.fromTo(stage, { rotateX: 14 }, {
+      rotateX: 0,
+      ease: "none",
       scrollTrigger: {
-        trigger: opener,
-        start: "top top",
-        end: "+=140%",
-        pin: true,
-        scrub: 0.6,
+        trigger: ".opener",
+        start: "top bottom",
+        end: "center center",
+        scrub: 0.2,
       },
-    })
-      .to(".iris-core", { scale: 7, ease: "none" }, 0)
-      .to(".iris-ring", { rotation: 90, scale: 1.5, ease: "none" }, 0)
-      .to(".iris-ring-2", { rotation: -140, scale: 1.35, ease: "none" }, 0)
-      .to(".iris-logo", { autoAlpha: 0, ease: "none" }, 0.2)
-      .to(".opener-copy", { y: -90, autoAlpha: 0, ease: "none" }, 0)
-      .to(".wash-b", { opacity: 1, ease: "none" }, 0.15);
+    });
   }
 
   var tour = document.querySelector(".tour");
@@ -100,15 +85,14 @@
           return "+=" + Math.max(0, track.scrollWidth - window.innerWidth + 80);
         },
         pin: true,
-        scrub: 0.45,
+        scrub: 0.2,
         invalidateOnRefresh: true,
-        onUpdate: function () {
-          var mid = window.innerWidth / 2;
-          track.querySelectorAll(".bubble").forEach(function (bubble) {
-            var box = bubble.getBoundingClientRect();
-            var center = box.left + box.width / 2;
-            var dist = Math.min(1, Math.abs(center - mid) / (window.innerWidth * 0.55));
-            gsap.set(bubble, { scale: 1.06 - dist * 0.24 });
+        onUpdate: function (self) {
+          var bubbles = track.querySelectorAll(".bubble");
+          var span = Math.max(1, bubbles.length - 1);
+          bubbles.forEach(function (bubble, index) {
+            var dist = Math.min(1, Math.abs(self.progress * span - index));
+            gsap.set(bubble, { scale: 1.05 - dist * 0.14 });
           });
         },
       },
@@ -124,7 +108,7 @@
         trigger: ".pay",
         start: "top bottom",
         end: "bottom top",
-        scrub: true,
+        scrub: 0.2,
       },
     });
   }
@@ -139,7 +123,7 @@
         trigger: el,
         start: "top 88%",
         end: "top 58%",
-        scrub: true,
+        scrub: 0.2,
       },
     });
   });
@@ -156,22 +140,19 @@
     });
   });
 
-  ScrollTrigger.create({
-    start: 0,
-    end: "max",
-    onUpdate: function () {
-      var current = null;
-      document.querySelectorAll(".frame").forEach(function (section) {
-        var box = section.getBoundingClientRect();
-        if (box.top < window.innerHeight * 0.45 && box.bottom > window.innerHeight * 0.35) {
-          current = section.id;
-        }
-      });
-      dots.forEach(function (link) {
-        var on = link.getAttribute("href") === "#" + current;
-        if (on) link.setAttribute("aria-current", "true");
-        else link.removeAttribute("aria-current");
-      });
-    },
+  document.querySelectorAll(".frame").forEach(function (section) {
+    ScrollTrigger.create({
+      trigger: section,
+      start: "top center",
+      end: "bottom center",
+      onToggle: function (self) {
+        if (!self.isActive) return;
+        dots.forEach(function (link) {
+          var on = link.getAttribute("href") === "#" + section.id;
+          if (on) link.setAttribute("aria-current", "true");
+          else link.removeAttribute("aria-current");
+        });
+      },
+    });
   });
 })();
