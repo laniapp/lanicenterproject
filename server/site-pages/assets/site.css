@@ -999,29 +999,12 @@ html[lang="ar"] .ring i { direction: rtl; }
   height: 86%;
   transform: scale(1.2);
 }
-.partner.matte-cash {
-  min-width: 132px;
-  gap: 10px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.partner.matte-cash img {
-  width: 44px;
-  height: 44px;
-  flex: none;
-}
-.matte-cash { --matte: #eff6ff; }
-.flow-orbit > i.matte-cash img,
 .flow-orbit > i.matte-zain img,
 .flow-orbit > i.matte-asia img {
   width: 78%;
   height: 78%;
-}
-.flow-orbit > i.matte-zain img,
-.flow-orbit > i.matte-asia img {
   transform: scale(1.35);
 }
-.cash-icon { width: 36px; height: 36px; }
 .rate { white-space: nowrap; }
 .read-main { text-align: start; }
 .read-main ul { padding-inline-start: 1.25em; margin: 0; }
