@@ -20,6 +20,7 @@
       else if (on) el.setAttribute("aria-current", "true");
       else el.removeAttribute("aria-current");
     });
+    window.dispatchEvent(new CustomEvent("lani-lang", { detail: { lang: lang } }));
   }
 
   var params = new URLSearchParams(window.location.search);

@@ -23,6 +23,8 @@
     });
   }
 
+  var remeasureMarquees = [];
+
   function startMarquee(track, speed) {
     if (!track || reduce) return;
     var sets = track.querySelectorAll(".loop-set");
@@ -36,14 +38,18 @@
     var last = performance.now();
     var setWidth = 0;
     function measure() {
-      setWidth = sets[0].getBoundingClientRect().width;
+      var hidden = track.getClientRects().length === 0;
+      if (hidden) return;
+      var next = sets[0].getBoundingClientRect().width;
+      if (next > 1) setWidth = next;
     }
     measure();
+    remeasureMarquees.push(measure);
     window.addEventListener("resize", measure);
     function tick(now) {
       var dt = Math.min(40, now - last);
       last = now;
-      if (setWidth > 1) {
+      if (setWidth > 1 && track.getClientRects().length) {
         x -= (speed * dt) / 1000;
         while (x <= -setWidth) x += setWidth;
         track.style.transform = "translate3d(" + x.toFixed(2) + "px,0,0)";
@@ -52,6 +58,12 @@
     }
     requestAnimationFrame(tick);
   }
+
+  window.addEventListener("lani-lang", function () {
+    requestAnimationFrame(function () {
+      remeasureMarquees.forEach(function (measure) { measure(); });
+    });
+  });
 
   document.querySelectorAll(".marquee-track").forEach(function (track) {
     startMarquee(track, 40);
