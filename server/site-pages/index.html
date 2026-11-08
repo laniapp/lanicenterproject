@@ -15,7 +15,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="/store-assets/site.css"/>
 </head>
-<body class="story-page">
+<body class="story-page is-booting">
+  <div class="boot" id="boot" aria-hidden="true">
+    <img class="boot-mark" src="/store-assets/brand/lani-wordmark.svg" alt="" width="248" height="64"/>
+  </div>
   <a class="skip" href="#story"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
 
   <header class="nav" dir="ltr">
@@ -52,10 +55,12 @@
           <div class="flow-glow flow-glow-a"></div>
           <div class="flow-glow flow-glow-b"></div>
 
-          <div class="flow-scene" data-scene="0">
-            <img class="flow-mark flow-wordmark" src="/store-assets/brand/lani-wordmark.svg" alt="" width="248" height="64"/>
-            <div class="flow-cities">
-              <span>هەولێر</span><span>سلێمانی</span><span>دهۆک</span><span>بەغدا</span><span>بەسرە</span>
+          <div class="flow-scene flow-scene-hero" data-scene="0">
+            <div class="flow-hero">
+              <img class="flow-mark flow-wordmark" src="/store-assets/brand/lani-wordmark.svg" alt="" width="248" height="64"/>
+              <div class="flow-cities">
+                <span>هەولێر</span><span>سلێمانی</span><span>دهۆک</span><span>بەغدا</span><span>بەسرە</span>
+              </div>
             </div>
           </div>
 

@@ -1,6 +1,28 @@
 (function () {
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  function endBoot() {
+    document.body.classList.remove("is-booting");
+    var boot = document.getElementById("boot");
+    if (!boot) return;
+    window.setTimeout(function () {
+      if (boot.parentNode) boot.parentNode.removeChild(boot);
+    }, 600);
+  }
+  if (reduce) endBoot();
+  else {
+    var bootDone = false;
+    function finishBoot() {
+      if (bootDone) return;
+      bootDone = true;
+      endBoot();
+    }
+    window.setTimeout(finishBoot, 900);
+    window.addEventListener("load", function () {
+      window.setTimeout(finishBoot, 180);
+    });
+  }
+
   function startMarquee(track, speed) {
     if (!track || reduce) return;
     var sets = track.querySelectorAll(".loop-set");
