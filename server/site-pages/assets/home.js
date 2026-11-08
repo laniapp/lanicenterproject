@@ -73,17 +73,17 @@
   var liveClips = liveRoot
     ? Array.prototype.slice.call(liveRoot.querySelectorAll(".flow-live-clip"))
     : [];
-  // Royalty-free Mixkit streams (city / market / street) — swapped live as chapters change.
+  // One royalty-free Mixkit clip per story chapter (matched to the section).
   var liveSources = [
-    "https://assets.mixkit.co/videos/49878/49878-720.mp4",
-    "https://assets.mixkit.co/videos/4147/4147-720.mp4",
-    "https://assets.mixkit.co/videos/6779/6779-720.mp4",
-    "https://assets.mixkit.co/videos/49137/49137-720.mp4",
-    "https://assets.mixkit.co/videos/40640/40640-720.mp4",
+    "https://assets.mixkit.co/videos/991/991-720.mp4",       // 0 Start — busy market
+    "https://assets.mixkit.co/videos/6302/6302-720.mp4",     // 1 Shop — retail / shopping
+    "https://assets.mixkit.co/videos/42721/42721-720.mp4",   // 2 App — phone in hand
+    "https://assets.mixkit.co/videos/34317/34317-720.mp4",   // 3 Pay — card / payment
+    "https://assets.mixkit.co/videos/49878/49878-720.mp4",   // 4 Soon — city night
   ];
   var liveIndex = -1;
   var liveSlot = 0;
-  var liveReady = {};
+  var liveToken = 0;
 
   function playClip(video) {
     if (!video) return;
@@ -91,10 +91,10 @@
     if (play && typeof play.catch === "function") play.catch(function () {});
   }
 
-  function loadLive(slot, src, onReady) {
+  function loadLive(slot, src, token, onReady) {
     var video = liveClips[slot];
     if (!video) return;
-    if (video.dataset.src === src) {
+    if (video.dataset.src === src && video.readyState >= 2) {
       if (onReady) onReady(video);
       return;
     }
@@ -103,7 +103,7 @@
     video.load();
     var done = function () {
       video.removeEventListener("loadeddata", done);
-      liveReady[src] = true;
+      if (token !== liveToken) return;
       if (onReady) onReady(video);
     };
     video.addEventListener("loadeddata", done);
@@ -111,21 +111,24 @@
 
   function setLiveScene(index) {
     if (reduce || liveClips.length < 2 || !liveSources.length) return;
-    var next = ((index % liveSources.length) + liveSources.length) % liveSources.length;
+    var next = Math.max(0, Math.min(liveSources.length - 1, index | 0));
     if (next === liveIndex) return;
     liveIndex = next;
+    liveToken += 1;
+    var token = liveToken;
     var src = liveSources[next];
     var incoming = 1 - liveSlot;
-    loadLive(incoming, src, function (video) {
+    loadLive(incoming, src, token, function () {
+      if (token !== liveToken) return;
       liveClips.forEach(function (clip, i) {
-        clip.classList.toggle("is-on", i === incoming);
-        if (i === incoming) playClip(clip);
+        var on = i === incoming;
+        clip.classList.toggle("is-on", on);
+        if (on) playClip(clip);
         else clip.pause();
       });
       liveSlot = incoming;
-      // Prefetch the following chapter clip into the idle layer.
-      var prefetch = liveSources[(next + 1) % liveSources.length];
-      loadLive(1 - liveSlot, prefetch);
+      var prefetch = liveSources[Math.min(liveSources.length - 1, next + 1)];
+      if (prefetch && prefetch !== src) loadLive(1 - liveSlot, prefetch, token);
     });
   }
 

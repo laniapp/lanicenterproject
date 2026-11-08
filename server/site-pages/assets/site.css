@@ -171,7 +171,7 @@ img { max-width: 100%; }
 
 .nav {
   position: fixed;
-  z-index: 20;
+  z-index: 60;
   left: 20px;
   right: 20px;
   top: calc(16px + env(safe-area-inset-top));
@@ -179,15 +179,21 @@ img { max-width: 100%; }
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   padding: 0 10px 0 14px;
   direction: ltr;
   unicode-bidi: isolate;
+  pointer-events: auto;
   background: rgba(255, 255, 255, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 999px;
   box-shadow: var(--shadow);
   backdrop-filter: blur(16px);
+}
+.nav a {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
 }
 .brand {
   display: flex;
@@ -282,26 +288,13 @@ html[lang="ar"] .scene-card { direction: rtl; }
 }
 .mark::before { width: 5px; height: 16px; inset-inline-start: 11px; top: 10px; }
 .mark::after { width: 12px; height: 5px; inset-inline-start: 11px; top: 21px; }
-.nav-fold {
-  margin-left: 0;
-  direction: ltr;
-}
-.nav-fold > summary {
-  display: none;
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 700;
-  font-size: 14px;
-  padding: 8px 12px;
-  cursor: pointer;
-  list-style: none;
-}
-.nav-fold > summary::-webkit-details-marker { display: none; }
 .nav-links {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: 6px;
   direction: ltr;
+  margin-left: 4px;
 }
 .lang {
   display: flex;
@@ -310,7 +303,7 @@ html[lang="ar"] .scene-card { direction: rtl; }
   gap: 4px;
   direction: ltr;
   flex: none;
-  margin-left: 0;
+  margin-left: auto;
 }
 .nav-links a, .lang a, .lang button, .btn {
   border-radius: 999px;
@@ -1238,8 +1231,6 @@ html[lang="ar"] .ring i { direction: rtl; }
 .rate { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 801px) {
-  .nav-fold { display: contents; }
-  .lang { margin-left: auto; }
   .nav-links { margin-left: 8px; }
 }
 @media (max-width: 1100px) {
@@ -1262,12 +1253,15 @@ html[lang="ar"] .ring i { direction: rtl; }
   .brand { flex: 1 1 auto; order: 1; min-width: 0; }
   .brand-wordmark { height: 34px; width: auto; max-width: min(52vw, 160px); }
   .lang { order: 2; margin-left: auto; }
-  .nav-fold {
-    flex: 1 1 100%;
+  .nav-links {
     order: 3;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    width: 100%;
+    direction: ltr;
+    flex-wrap: wrap;
     margin-left: 0;
   }
-  .nav-links { justify-content: flex-start; width: 100%; direction: ltr; flex-wrap: wrap; }
   .dots { display: none; }
   .flow-scene-hero { padding-bottom: min(52vh, 480px); }
   .flow-hero { margin-top: 4px; gap: 12px; }
