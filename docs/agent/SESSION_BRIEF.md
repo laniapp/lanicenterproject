@@ -1,3 +1,4 @@
+- RTL phone/email stay LTR; Kurdish uses Vazirmatn + Noto Sans Arabic. `area/admin` @ `1c7e2a1` on github-backup.
 - Store buttons use store-mark so Apple/Play logos are clean and larger. `area/admin` @ `5e88248` on github-backup.
 - Cash removed from coming soon pay UI and partner strip. `area/admin` @ `d72d955` on github-backup.
 - Home story: one store-button row, larger Zain/AsiaPay, solid cash icon. `area/admin` @ `a2a2e36` on github-backup.
