@@ -1,11 +1,13 @@
 (function () {
   var key = "lani-lang";
   var root = document.documentElement;
+  var allowed = { en: "ltr", ckb: "rtl", ar: "rtl", bad: "rtl" };
 
   function apply(lang) {
-    if (lang !== "en" && lang !== "ckb") lang = "ckb";
+    if (!allowed[lang]) lang = "ckb";
     root.lang = lang;
-    root.dir = lang === "en" ? "ltr" : "rtl";
+    root.dir = allowed[lang];
+    root.dataset.lang = lang;
     try {
       localStorage.setItem(key, lang);
     } catch (err) {
