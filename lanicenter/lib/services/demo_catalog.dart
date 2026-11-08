@@ -28,6 +28,7 @@ class DemoCatalog {
     );
     final res = await dio.get('/rest/v1/demo_products', queryParameters: {
       'select': '*',
+      'order': 'id.asc',
     });
     final raw = res.data;
     if (raw is! List) return const [];
