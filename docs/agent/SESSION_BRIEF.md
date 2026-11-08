@@ -1,3 +1,4 @@
+- FIB mark replaced with the exact teal icon the user sent (cache-busted). `area/admin` @ `1bae24a` on github-backup.
 - FastPay logo is the magenta square mark (white phone icon) on site + apps. `area/admin` @ `ed5970b` on github-backup.
 - FIB logo is icon-only (teal mark, no grey FIB text) on site + apps. `area/admin` @ `38b21f9` on github-backup.
 - Language fonts stay pinned: Kurdish Vazirmatn, English Nunito, Arabic Noto. `area/admin` @ `340bc6d` on github-backup.
