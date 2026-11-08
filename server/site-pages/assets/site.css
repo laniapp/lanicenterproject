@@ -606,16 +606,16 @@ html[lang="ar"] .ring i { direction: rtl; }
   box-shadow: 0 16px 40px rgba(37, 99, 235, 0.28);
 }
 .cta:hover { background: var(--ocean-deep); }
-.store-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin-top: 24px; direction: ltr; }
+.store-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 20px; direction: ltr; }
 .store {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 50px;
-  min-width: 210px;
+  gap: 8px;
+  width: fit-content;
+  height: 48px;
   margin: 0;
-  padding: 4px 14px 4px 12px;
-  border-radius: 20px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 16px;
 }
 .store .mark { width: 26px; height: 26px; display: block; flex: none; object-fit: contain; }
 .store .copy { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
@@ -625,6 +625,16 @@ html[lang="ar"] .ring i { direction: rtl; }
 .store.app small { color: var(--ocean-deep); }
 .store.play { background: var(--ink); color: white; }
 .store.play small { color: #dbeafe; }
+.reach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  margin: 16px 0 0;
+  font-weight: 800;
+}
+.soon-grid .reach { justify-content: flex-start; }
+.reach a { color: var(--ocean-deep); direction: ltr; unicode-bidi: isolate; }
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -738,8 +748,9 @@ html[lang="ar"] .ring i { direction: rtl; }
   .soon-grid .opener-copy { text-align: center; }
   .soon-grid .lede { margin-inline: auto; }
   .soon-phone { width: min(72vw, 280px); }
-  .store-row { flex-wrap: nowrap; gap: 8px; }
-  .store { min-width: 0; flex: 1; padding-right: 10px; }
+  .store-row { gap: 8px; }
+  .soon-grid .reach { justify-content: center; }
+  .store small { font-size: 10px; }
   .store b { font-size: 13px; }
   .stage { height: 230px; }
   .bubble { width: min(68vw, 240px); height: min(68vw, 240px); padding: 20px; }
