@@ -12,6 +12,8 @@
   --shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
   --nav-h: 76px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-en: "Nunito Sans", system-ui, sans-serif;
+  --font-ku: Vazirmatn, "Noto Sans Arabic", system-ui, sans-serif;
   color-scheme: light;
 }
 
@@ -21,18 +23,53 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
-  font-family: "Nunito Sans", Vazirmatn, system-ui, sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-en);
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 html[lang="ckb"] body,
 html[lang="bad"] body,
 html[lang="ar"] body {
-  font-family: Vazirmatn, "Nunito Sans", system-ui, sans-serif;
+  font-family: var(--font-ku);
 }
 html[lang="ckb"] .t-en,
 html[lang="bad"] .t-en,
 html[lang="ar"] .t-en { display: none; }
 html[lang="en"] .t-ckb { display: none; }
+html[lang="ckb"] .nav-links,
+html[lang="ckb"] .cta,
+html[lang="ckb"] .soon,
+html[lang="ckb"] .kicker,
+html[lang="ckb"] .pill,
+html[lang="ckb"] .story-beat,
+html[lang="ckb"] .flow-card,
+html[lang="ckb"] .flow-app-steps,
+html[lang="ckb"] .flow-cities,
+html[lang="ckb"] .partners .kicker,
+html[lang="ckb"] .foot a:not([href^="tel:"]):not([href^="mailto:"]),
+html[lang="ckb"] .read-main,
+html[lang="ckb"] .store small {
+  font-family: var(--font-ku);
+}
+.brand,
+.lang a,
+.store b,
+html[lang="en"] .store small {
+  font-family: var(--font-en);
+}
+a[href^="tel:"],
+a[href^="mailto:"],
+.ltr,
+[dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+a[href^="tel:"],
+a[href^="mailto:"] {
+  font-family: var(--font-en);
+  font-variant-numeric: tabular-nums;
+}
 a { color: var(--ocean-deep); text-decoration: none; }
 a:focus-visible, button:focus-visible, summary:focus-visible {
   outline: 2px solid var(--ocean);
@@ -910,8 +947,8 @@ html[lang="ar"] .ring i { direction: rtl; }
 .store.app .store-mark { color: currentColor; }
 .store.play .store-mark { filter: none; }
 .store .copy { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.store small { font-family: "Nunito Sans", sans-serif; font-size: 12px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
-.store b { font-family: "Nunito Sans", sans-serif; font-size: 18px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
+.store small { font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.store b { font-family: var(--font-en); font-size: 18px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; }
 .store.app { background: white; color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18); }
 .store.app small { color: var(--ocean-deep); }
 .store.play { background: #0b1220; color: white; border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28); }
@@ -926,7 +963,7 @@ html[lang="ar"] .ring i { direction: rtl; }
   font-weight: 800;
 }
 .soon-grid .reach { justify-content: flex-start; }
-.reach a { color: var(--ocean-deep); direction: ltr; unicode-bidi: isolate; }
+.reach a { color: var(--ocean-deep); }
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -937,6 +974,16 @@ html[lang="ar"] .ring i { direction: rtl; }
   font-weight: 700;
 }
 .foot a { color: var(--muted); }
+.foot a[href^="tel:"],
+.foot a[href^="mailto:"],
+.reach a[href^="tel:"],
+.reach a[href^="mailto:"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-en);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 .read-main {
   width: min(760px, calc(100% - 40px));
@@ -1021,7 +1068,7 @@ html[lang="ar"] .ring i { direction: rtl; }
 .rate { white-space: nowrap; }
 .read-main { text-align: start; }
 .read-main ul { padding-inline-start: 1.25em; margin: 0; }
-.read-main a[href^="mailto:"], .rate { direction: ltr; unicode-bidi: isolate; }
+.rate { direction: ltr; unicode-bidi: isolate; font-family: var(--font-en); font-variant-numeric: tabular-nums; }
 
 @media (min-width: 801px) {
   .nav-fold { display: contents; }
