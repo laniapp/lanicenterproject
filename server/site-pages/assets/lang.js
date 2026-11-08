@@ -14,7 +14,7 @@
       /* private mode */
     }
     document.cookie = "lani_lang=" + lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
-    document.querySelectorAll("[data-lang]").forEach(function (el) {
+    document.querySelectorAll("a[data-lang], button[data-lang]").forEach(function (el) {
       var on = el.getAttribute("data-lang") === lang;
       if (el.tagName === "BUTTON") el.setAttribute("aria-pressed", on ? "true" : "false");
       else if (on) el.setAttribute("aria-current", "true");
@@ -38,7 +38,8 @@
     window.history.replaceState(null, "", next);
   }
 
-  document.querySelectorAll("[data-lang]").forEach(function (el) {
+  // Only language toggles — never <html data-lang>, or every bubbled click is cancelled.
+  document.querySelectorAll("a[data-lang], button[data-lang]").forEach(function (el) {
     el.addEventListener("click", function (event) {
       event.preventDefault();
       apply(el.getAttribute("data-lang") || "ckb");
