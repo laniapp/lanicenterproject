@@ -1,3 +1,4 @@
+- Coming soon background film scrubs with scroll and explains the app step by step. `area/admin` @ `0c8aa3c` on github-backup. Forgejo may still be off.
 - Phone box shadow is gone. App explainer film is on the home. City and partner marquees loop without a restart. Scroll no longer uses Lenis. `area/admin` @ `2d8b0a8` on `github-backup`. Forgejo timed out.
 # Session brief (rolling)
 
