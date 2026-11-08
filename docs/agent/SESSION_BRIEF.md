@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Coming soon buttons hug their label. Phone +964 775 905 5000 and contact@lanicenter.com are on the home and the story. `area/admin` @ `e773768`. Homeserver is still off tonight.
 - Test catalog `lani-demo` now has 50 real products. Buyer home reads them in id order. `area/admin` @ `9e7223d`. Homeserver is still off tonight.
 - The coming soon story uses the original iPhone mockup again. `area/admin` @ `ed6d0e5`. Homeserver is still off tonight.
 - Store buttons say Available soon on, then App Store or Play Store. `area/admin` @ `36d794f`. Homeserver is still off tonight.
