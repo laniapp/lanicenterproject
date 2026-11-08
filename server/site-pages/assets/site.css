@@ -878,7 +878,7 @@ html[lang="ckb"] .pay h2 { letter-spacing: 0; }
 .matte-qi { --matte: #ffffff; }
 .matte-fib { --matte: #e6f6f6; }
 .matte-fastpay { --matte: #ee3264; }
-.matte-zain { --matte: #ffffff; }
+.matte-zain { --matte: #673384; }
 .matte-asia { --matte: #ffffff; }
 .matte-lani { --matte: #2563eb; }
 .ring-core {
@@ -1057,7 +1057,12 @@ html[lang="ar"] .ring i { direction: rtl; }
   object-fit: contain;
   background: transparent;
 }
-.partner.matte-zain img,
+.partner.matte-zain img {
+  width: 88%;
+  height: 88%;
+  transform: scale(1.05);
+  border-radius: 18px;
+}
 .partner.matte-asia img {
   width: 96%;
   height: 86%;
@@ -1074,7 +1079,12 @@ html[lang="ar"] .ring i { direction: rtl; }
   transform: scale(1.05);
   border-radius: 18px;
 }
-.flow-orbit > i.matte-zain img,
+.flow-orbit > i.matte-zain img {
+  width: 78%;
+  height: 78%;
+  transform: scale(1.1);
+  border-radius: 14px;
+}
 .flow-orbit > i.matte-asia img {
   width: 78%;
   height: 78%;
