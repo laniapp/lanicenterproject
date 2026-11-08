@@ -1208,6 +1208,11 @@ html[lang="ar"] .ring i { direction: rtl; }
   border-radius: 0;
   transform: none;
 }
+.partner.matte-asia img,
+.flow-orbit > i.matte-asia img {
+  width: 92%;
+  height: 92%;
+}
 .rate { white-space: nowrap; }
 .read-main { text-align: start; }
 .read-main ul { padding-inline-start: 1.25em; margin: 0; }
