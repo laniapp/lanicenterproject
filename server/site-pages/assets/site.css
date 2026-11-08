@@ -479,6 +479,8 @@ html[lang="en"] .lang [data-lang="en"] {
   transform: translate3d(0, 18px, 0);
   will-change: opacity, transform;
   pointer-events: none;
+  align-self: end;
+  padding-bottom: 2vh;
 }
 .story-beat .soon,
 .story-beat .kicker {
@@ -502,6 +504,7 @@ html[lang="ckb"] .story-beat h2 { letter-spacing: 0; }
 .story-beat .lede {
   color: rgba(219, 234, 254, 0.92);
   margin-inline: auto;
+  max-width: 34em;
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
 }
 .story-beat .reach a {
@@ -511,13 +514,6 @@ html[lang="ckb"] .story-beat h2 { letter-spacing: 0; }
 }
 .story-beat .cta {
   margin-top: 22px;
-}
-.story-beat {
-  align-self: end;
-  padding-bottom: 2vh;
-}
-.story-beat .lede {
-  max-width: 34em;
 }
 .dots {
   position: fixed;
