@@ -1,3 +1,4 @@
+- AsiaPay logo is the red square mark on site + apps. `area/admin` @ `5591259` on github-backup.
 - Zain Cash logo is the purple square mark on site + apps. `area/admin` @ `842ff0f` on github-backup.
 - FIB mark replaced with the exact teal icon the user sent (cache-busted). `area/admin` @ `1bae24a` on github-backup.
 - FastPay logo is the magenta square mark (white phone icon) on site + apps. `area/admin` @ `ed5970b` on github-backup.
