@@ -1,3 +1,4 @@
+- Payment logos in the orbit/partners are equalized. `area/admin` @ `a028c94` on github-backup.
 - Live online video backgrounds (Mixkit) behind the coming-soon story. `area/admin` @ `9d7907d` on github-backup.
 - Hero mix-up fixed, boot intro added, responsive breakpoints tightened. `area/admin` @ `d965c38` on github-backup.
 - Top bar is forced LTR (wordmark left, langs right). `area/admin` @ `29a5dd9` on github-backup.
