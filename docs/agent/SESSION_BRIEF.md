@@ -1,3 +1,4 @@
+- Lani Center wordmark is in the header/story; Lenis smooth scroll is back. `area/admin` @ `a0aba1d` on github-backup.
 - AsiaPay mark includes wordmark + Fast, Easy and Secure slogan. `area/admin` @ `8270f71` on github-backup.
 - AsiaPay is wordmark-only; ZainCash swirl is enlarged. `area/admin` @ `d201007` on github-backup.
 - ZainCash is the white swirl on purple (icon only). `area/admin` @ `72fb789` on github-backup.
