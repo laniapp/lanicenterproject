@@ -1,4 +1,4 @@
-- Phone box shadow is gone. App explainer film is on the home. City and partner marquees loop without a restart. Scroll no longer uses Lenis. `area/admin` @ `b1c35d2`. Homeserver may still be off.
+- Phone box shadow is gone. App explainer film is on the home. City and partner marquees loop without a restart. Scroll no longer uses Lenis. `area/admin` @ `2d8b0a8` on `github-backup`. Forgejo timed out.
 # Session brief (rolling)
 
 - Coming soon buttons hug their label. Phone +964 775 905 5000 and contact@lanicenter.com are on the home and the story. `area/admin` @ `e773768`. Homeserver is still off tonight.
