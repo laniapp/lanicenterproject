@@ -140,14 +140,17 @@ img { max-width: 100%; }
 .nav {
   position: fixed;
   z-index: 20;
-  inset-inline: 20px;
+  left: 20px;
+  right: 20px;
   top: calc(16px + env(safe-area-inset-top));
   height: 60px;
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 16px;
-  padding-block: 0;
-  padding-inline: 14px 10px;
+  padding: 0 10px 0 14px;
+  direction: ltr;
+  unicode-bidi: isolate;
   background: rgba(255, 255, 255, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 999px;
@@ -247,7 +250,10 @@ html[lang="ar"] .scene-card { direction: rtl; }
 }
 .mark::before { width: 5px; height: 16px; inset-inline-start: 11px; top: 10px; }
 .mark::after { width: 12px; height: 5px; inset-inline-start: 11px; top: 21px; }
-.nav-fold { margin-inline-start: auto; }
+.nav-fold {
+  margin-left: auto;
+  direction: ltr;
+}
 .nav-fold > summary {
   display: none;
   border-radius: 999px;
@@ -259,7 +265,21 @@ html[lang="ar"] .scene-card { direction: rtl; }
   list-style: none;
 }
 .nav-fold > summary::-webkit-details-marker { display: none; }
-.nav-links { display: flex; gap: 6px; }
+.nav-links {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  direction: ltr;
+}
+.lang {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  direction: ltr;
+  flex: none;
+  margin-left: 0;
+}
 .nav-links a, .lang a, .lang button, .btn {
   border-radius: 999px;
   border: 0;
@@ -1128,6 +1148,7 @@ html[lang="ar"] .ring i { direction: rtl; }
 
 @media (min-width: 801px) {
   .nav-fold { display: contents; }
+  .lang { margin-left: auto; }
 }
 @media (max-width: 800px) {
   :root { --nav-h: 112px; }
@@ -1137,15 +1158,16 @@ html[lang="ar"] .ring i { direction: rtl; }
     border-radius: 24px;
     row-gap: 4px;
     padding-block: 8px;
+    direction: ltr;
   }
-  .brand { flex: 1 1 auto; }
-  .lang { order: 2; }
+  .brand { flex: 1 1 auto; order: 1; }
+  .lang { order: 2; margin-left: auto; }
   .nav-fold {
     flex: 1 1 100%;
     order: 3;
-    margin-inline-start: 0;
+    margin-left: 0;
   }
-  .nav-links { justify-content: center; width: 100%; }
+  .nav-links { justify-content: flex-start; width: 100%; direction: ltr; }
   .dots { display: none; }
   .frame-sticky.soon-grid { grid-template-columns: 1fr; justify-items: center; }
   .soon-grid .opener-copy { text-align: center; }
