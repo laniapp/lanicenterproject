@@ -588,11 +588,11 @@ html[lang="en"] .lang [data-lang="en"] {
   transform: translate(-50%, -50%) rotate(calc((var(--a) + var(--spin)) * 1deg)) translateY(calc(var(--orbit) * -1)) rotate(calc((var(--a) + var(--spin)) * -1deg));
 }
 .flow-orbit > i img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
   object-position: center;
-  border-radius: 50%;
+  border-radius: 0;
   transform: none;
 }
 .flow-orbit > i.word span { display: block; line-height: 1.1; }
@@ -1200,30 +1200,13 @@ html[lang="ar"] .ring i { direction: rtl; }
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
 }
 .partner img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
   object-position: center;
   background: transparent;
-  border-radius: 18px;
+  border-radius: 0;
   transform: none;
-}
-/* Icon-only marks (not full-bleed squares) keep a shared inset so they match each other. */
-.partner.matte-qi img,
-.partner.matte-fib img,
-.partner.matte-lani img {
-  width: 72%;
-  height: 72%;
-  object-fit: contain;
-  border-radius: 0;
-}
-.flow-orbit > i.matte-qi img,
-.flow-orbit > i.matte-fib img,
-.flow-orbit > i.matte-lani img {
-  width: 72%;
-  height: 72%;
-  object-fit: contain;
-  border-radius: 0;
 }
 .rate { white-space: nowrap; }
 .read-main { text-align: start; }
