@@ -1,3 +1,4 @@
+- Hero mix-up fixed, boot intro added, responsive breakpoints tightened. `area/admin` @ `d965c38` on github-backup.
 - Top bar is forced LTR (wordmark left, langs right). `area/admin` @ `29a5dd9` on github-backup.
 - Lani Center wordmark is in the header/story; Lenis smooth scroll is back. `area/admin` @ `a0aba1d` on github-backup.
 - AsiaPay mark includes wordmark + Fast, Easy and Secure slogan. `area/admin` @ `8270f71` on github-backup.
