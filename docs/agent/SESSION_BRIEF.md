@@ -1,3 +1,4 @@
+- Removed /shop page and its links from site-pages. `area/admin` @ `0331c99` on github-backup.
 - Section-matched live videos + clickable top nav links. `area/admin` @ `c9ef272` on github-backup.
 - Last-beat store/contact buttons no longer clipped; chapter dots stay on-screen. `area/admin` @ `1b9c0f4` on github-backup.
 - Payment logos in the orbit/partners are equalized. `area/admin` @ `a028c94` on github-backup.
