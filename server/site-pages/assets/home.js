@@ -162,13 +162,29 @@
   gsap.registerPlugin(ScrollTrigger);
   gsap.ticker.lagSmoothing(0);
 
+  var lenis = null;
+  if (window.Lenis) {
+    lenis = new Lenis({
+      lerp: 0.1,
+      smoothWheel: true,
+      syncTouch: false,
+      wheelMultiplier: 0.92,
+      touchMultiplier: 1.05,
+      autoRaf: false,
+    });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(function (time) {
+      lenis.raf(time * 1000);
+    });
+  }
+
   var targetProgress = 0;
   var renderProgress = 0;
   var raf = 0;
 
   function render() {
     raf = 0;
-    renderProgress += (targetProgress - renderProgress) * 0.22;
+    renderProgress += (targetProgress - renderProgress) * 0.16;
     if (Math.abs(targetProgress - renderProgress) < 0.00035) renderProgress = targetProgress;
     flowProgress = renderProgress;
     setBeat(renderProgress);
@@ -225,10 +241,10 @@
     trigger: story,
     start: "top top",
     end: function () {
-      return "+=" + Math.round(window.innerHeight * (stepCount * 1.2));
+      return "+=" + Math.round(window.innerHeight * (stepCount * 1.35));
     },
     pin: pin,
-    scrub: true,
+    scrub: 1.05,
     anticipatePin: 1,
     invalidateOnRefresh: true,
     onUpdate: function (self) {
@@ -245,7 +261,8 @@
       });
       if (!st) return;
       var y = st.start + ((st.end - st.start) * (step / Math.max(1, stepCount - 1)));
-      window.scrollTo({ top: y, behavior: "smooth" });
+      if (lenis) lenis.scrollTo(y, { duration: 1.15 });
+      else window.scrollTo({ top: y, behavior: "smooth" });
     });
   });
 
