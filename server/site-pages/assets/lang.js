@@ -14,6 +14,11 @@
       /* private mode */
     }
     document.cookie = "lani_lang=" + lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
+    var title = document.querySelector("title");
+    if (title) {
+      var titled = title.getAttribute("data-" + (lang === "en" ? "en" : "ckb"));
+      if (titled) title.textContent = titled;
+    }
     document.querySelectorAll("a[data-lang], button[data-lang]").forEach(function (el) {
       var on = el.getAttribute("data-lang") === lang;
       if (el.tagName === "BUTTON") el.setAttribute("aria-pressed", on ? "true" : "false");

@@ -70,13 +70,13 @@ html[lang="en"] body { font-family: var(--font-en); }
 /* Each language keeps its own face everywhere, every time. */
 .t-ckb,
 .lang a[data-lang="ckb"],
-.flow-cities {
+.flow-cities.t-ckb {
   font-family: var(--font-ku) !important;
 }
 .t-en,
 .lang a[data-lang="en"],
 .brand,
-.store b,
+.store b.t-en,
 .rate,
 .ltr {
   font-family: var(--font-en) !important;
