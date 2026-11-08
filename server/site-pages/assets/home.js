@@ -69,6 +69,65 @@
   var canvas = document.getElementById("flow-canvas");
   var orbit = document.querySelector(".flow-orbit");
   var stepCount = Math.max(beats.length, 1);
+  var liveRoot = document.getElementById("flow-live");
+  var liveClips = liveRoot
+    ? Array.prototype.slice.call(liveRoot.querySelectorAll(".flow-live-clip"))
+    : [];
+  // Royalty-free Mixkit streams (city / market / street) — swapped live as chapters change.
+  var liveSources = [
+    "https://assets.mixkit.co/videos/49878/49878-720.mp4",
+    "https://assets.mixkit.co/videos/4147/4147-720.mp4",
+    "https://assets.mixkit.co/videos/6779/6779-720.mp4",
+    "https://assets.mixkit.co/videos/49137/49137-720.mp4",
+    "https://assets.mixkit.co/videos/40640/40640-720.mp4",
+  ];
+  var liveIndex = -1;
+  var liveSlot = 0;
+  var liveReady = {};
+
+  function playClip(video) {
+    if (!video) return;
+    var play = video.play();
+    if (play && typeof play.catch === "function") play.catch(function () {});
+  }
+
+  function loadLive(slot, src, onReady) {
+    var video = liveClips[slot];
+    if (!video) return;
+    if (video.dataset.src === src) {
+      if (onReady) onReady(video);
+      return;
+    }
+    video.dataset.src = src;
+    video.src = src;
+    video.load();
+    var done = function () {
+      video.removeEventListener("loadeddata", done);
+      liveReady[src] = true;
+      if (onReady) onReady(video);
+    };
+    video.addEventListener("loadeddata", done);
+  }
+
+  function setLiveScene(index) {
+    if (reduce || liveClips.length < 2 || !liveSources.length) return;
+    var next = ((index % liveSources.length) + liveSources.length) % liveSources.length;
+    if (next === liveIndex) return;
+    liveIndex = next;
+    var src = liveSources[next];
+    var incoming = 1 - liveSlot;
+    loadLive(incoming, src, function (video) {
+      liveClips.forEach(function (clip, i) {
+        clip.classList.toggle("is-on", i === incoming);
+        if (i === incoming) playClip(clip);
+        else clip.pause();
+      });
+      liveSlot = incoming;
+      // Prefetch the following chapter clip into the idle layer.
+      var prefetch = liveSources[(next + 1) % liveSources.length];
+      loadLive(1 - liveSlot, prefetch);
+    });
+  }
 
   function setBeat(progress) {
     var pos = progress * (stepCount - 1);
@@ -96,7 +155,10 @@
     });
     if (line) line.style.transform = "scaleX(" + progress + ")";
     if (orbit) orbit.style.setProperty("--spin", String(progress * 360));
+    setLiveScene(active);
   }
+
+  if (!reduce && liveClips.length) setLiveScene(0);
 
   // 60fps soft particle field behind the story.
   var particles = [];

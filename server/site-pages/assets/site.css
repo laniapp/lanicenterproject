@@ -371,12 +371,46 @@ html[lang="en"] .lang [data-lang="en"] {
     radial-gradient(55% 48% at 86% 78%, rgba(14, 165, 233, 0.22), transparent 58%),
     linear-gradient(165deg, #07101f, #12203a 52%, #07101f);
 }
+.flow-live {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #07101f;
+}
+.flow-live-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 900ms var(--ease), transform 6s var(--ease);
+  filter: saturate(1.05) contrast(1.05);
+}
+.flow-live-clip.is-on {
+  opacity: 1;
+  transform: scale(1.12);
+}
+.flow-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 16, 31, 0.35), rgba(7, 16, 31, 0.22) 35%, rgba(7, 16, 31, 0.55)),
+    radial-gradient(70% 60% at 50% 20%, rgba(37, 99, 235, 0.28), transparent 68%),
+    rgba(7, 16, 31, 0.28);
+  pointer-events: none;
+}
 .flow-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  opacity: 0.55;
+  mix-blend-mode: screen;
 }
 .flow-glow {
   position: absolute;
@@ -1295,7 +1329,7 @@ html[lang="ar"] .ring i { direction: rtl; }
   .marquee-track, .partner-track, .shop-orb, .pointer-orb, .stage-rig, .boot-mark { animation: none; }
   .boot { display: none; }
   .nav-links a, .lang a, .lang button, .cta, .foot a, .dots a { transition: none; }
-  .wash-b, .pointer-orb, .flow-canvas, .flow-glow { display: none; }
+  .wash-b, .pointer-orb, .flow-canvas, .flow-glow, .flow-live { display: none; }
   .flow-scene { position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important; min-height: 240px; margin-bottom: 24px; }
   .story-flow { position: relative; background: #0b1220; padding: 24px 0; }
   .story-beat { opacity: 1 !important; transform: none !important; position: relative; margin-bottom: 48px; }
