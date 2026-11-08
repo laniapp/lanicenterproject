@@ -1,3 +1,4 @@
+- Last-beat store/contact buttons no longer clipped; chapter dots stay on-screen. `area/admin` @ `1b9c0f4` on github-backup.
 - Payment logos in the orbit/partners are equalized. `area/admin` @ `a028c94` on github-backup.
 - Live online video backgrounds (Mixkit) behind the coming-soon story. `area/admin` @ `9d7907d` on github-backup.
 - Hero mix-up fixed, boot intro added, responsive breakpoints tightened. `area/admin` @ `d965c38` on github-backup.
