@@ -1,3 +1,4 @@
+- City banner keeps moving after switching to English. `area/admin` @ `f71e04b` on github-backup.
 - AsiaPay scale eased to 1.12. `area/admin` @ `d8d620c` on github-backup.
 - AsiaPay wordmark scaled to fill the tile. `area/admin` @ `f9a7599` on github-backup.
 - AsiaPay mark scaled to 92% so it matches the other logos. `area/admin` @ `f70a603` on github-backup.
