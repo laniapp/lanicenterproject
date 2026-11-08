@@ -1,0 +1,7 @@
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/store-assets/*"
+  to = "/assets/:splat"
+  status = 200
