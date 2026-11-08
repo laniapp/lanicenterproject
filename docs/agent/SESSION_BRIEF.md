@@ -1,3 +1,4 @@
+- All payment logos share one 72% contain size. `area/admin` @ `5722bfb` on github-backup.
 - Fixed dead Rules/Contact links (lang.js was preventDefault on html[data-lang]). `area/admin` @ `566e1be` on github-backup.
 - Removed /shop page and its links from site-pages. `area/admin` @ `0331c99` on github-backup.
 - Section-matched live videos + clickable top nav links. `area/admin` @ `c9ef272` on github-backup.
