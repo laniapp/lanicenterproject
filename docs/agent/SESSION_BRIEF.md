@@ -1,3 +1,4 @@
+- Cash removed from coming soon pay UI and partner strip. `area/admin` @ `d72d955` on github-backup.
 - Home story: one store-button row, larger Zain/AsiaPay, solid cash icon. `area/admin` @ `a2a2e36` on github-backup.
 - Coming soon uses a 60fps scroll flow animation (no slide film). Story text stays. `area/admin` @ `2a9713c` on github-backup.
 - Coming soon background film scrubs with scroll and explains the app step by step. `area/admin` @ `0c8aa3c` on github-backup. Forgejo may still be off.
