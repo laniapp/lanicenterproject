@@ -1,7 +1,8 @@
 (function () {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!("IntersectionObserver" in window)) return;
-  var nodes = document.querySelectorAll(".marquee-track, .partner-track, .shop-orb, .scene-card");
+  // Never pause marquees — pausing them makes the loop look like it restarts.
+  var nodes = document.querySelectorAll(".shop-orb, .scene-card");
   if (!nodes.length) return;
   var watch = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {

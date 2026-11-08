@@ -3,34 +3,65 @@
 
   document.querySelectorAll("video").forEach(function (clip) {
     if (reduce) return;
+    clip.muted = true;
+    clip.playsInline = true;
     var ready = clip.play();
     if (ready && ready.catch) ready.catch(function () {});
+  });
+
+  function startMarquee(track, speed) {
+    if (!track || reduce) return;
+    var sets = track.querySelectorAll(".loop-set");
+    if (sets.length < 2) return;
+    while (sets.length < 3) {
+      track.appendChild(sets[0].cloneNode(true));
+      sets = track.querySelectorAll(".loop-set");
+    }
+    track.classList.add("js-marquee");
+    var x = 0;
+    var last = performance.now();
+    var setWidth = 0;
+    function measure() {
+      setWidth = sets[0].getBoundingClientRect().width;
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    function tick(now) {
+      var dt = Math.min(40, now - last);
+      last = now;
+      if (setWidth > 1) {
+        x -= (speed * dt) / 1000;
+        // Wrap by exact set width so the seam never shows.
+        while (x <= -setWidth) x += setWidth;
+        track.style.transform = "translate3d(" + x.toFixed(2) + "px,0,0)";
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  document.querySelectorAll(".marquee-track").forEach(function (track) {
+    startMarquee(track, 40);
+  });
+  document.querySelectorAll(".partner-track").forEach(function (track) {
+    startMarquee(track, 34);
   });
 
   if (reduce || !window.gsap || !window.ScrollTrigger) return;
 
   gsap.registerPlugin(ScrollTrigger);
-
-  var lenis = window.Lenis
-    ? new Lenis({ lerp: 0.12, smoothWheel: true })
-    : null;
-  if (lenis) {
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add(function (time) {
-      lenis.raf(time * 1000);
-    });
-    gsap.ticker.lagSmoothing(0);
-  }
+  // Native scroll only — Lenis + pin/scrub was causing cuts and lag.
+  gsap.ticker.lagSmoothing(1000, 16);
 
   var orb = document.querySelector(".pointer-orb");
   if (orb && window.matchMedia("(pointer: fine)").matches) {
     gsap.set(orb, { opacity: 1 });
-    var xTo = gsap.quickTo(orb, "x", { duration: 0.35, ease: "power3.out" });
-    var yTo = gsap.quickTo(orb, "y", { duration: 0.35, ease: "power3.out" });
+    var xTo = gsap.quickTo(orb, "x", { duration: 0.32, ease: "power3.out" });
+    var yTo = gsap.quickTo(orb, "y", { duration: 0.32, ease: "power3.out" });
     window.addEventListener("pointermove", function (event) {
       xTo(event.clientX);
       yTo(event.clientY);
-    });
+    }, { passive: true });
   }
 
   var line = document.querySelector(".scroll-line span");
@@ -39,21 +70,7 @@
       start: 0,
       end: "max",
       onUpdate: function (self) {
-        gsap.set(line, { scaleX: self.progress });
-      },
-    });
-  }
-
-  var stage = document.querySelector(".stage");
-  if (stage) {
-    gsap.fromTo(stage, { rotateX: 14 }, {
-      rotateX: 0,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".opener",
-        start: "top bottom",
-        end: "center center",
-        scrub: 0.2,
+        line.style.transform = "scaleX(" + self.progress + ")";
       },
     });
   }
@@ -94,6 +111,8 @@
         scrub: 0.35,
         invalidateOnRefresh: true,
         anticipatePin: 1,
+        fastScrollEnd: true,
+        preventOverlaps: true,
       },
     });
   }
@@ -107,22 +126,21 @@
         trigger: ".pay",
         start: "top bottom",
         end: "bottom top",
-        scrub: 0.2,
+        scrub: 0.4,
       },
     });
   }
 
   gsap.utils.toArray(".pop").forEach(function (el) {
-    gsap.fromTo(el, { y: 48, autoAlpha: 0, scale: 0.92 }, {
+    gsap.fromTo(el, { y: 28, autoAlpha: 0 }, {
       y: 0,
       autoAlpha: 1,
-      scale: 1,
-      ease: "none",
+      ease: "power2.out",
+      duration: 0.55,
       scrollTrigger: {
         trigger: el,
         start: "top 88%",
-        end: "top 58%",
-        scrub: 0.2,
+        toggleActions: "play none none none",
       },
     });
   });
@@ -134,13 +152,8 @@
       var target = id ? document.querySelector(id) : null;
       if (!target) return;
       event.preventDefault();
-      if (lenis) lenis.scrollTo(target, { offset: 0 });
-      else target.scrollIntoView();
+      target.scrollIntoView({ behavior: "smooth" });
     });
-  });
-
-  requestAnimationFrame(function () {
-    ScrollTrigger.refresh();
   });
 
   document.querySelectorAll(".frame").forEach(function (section) {
@@ -157,5 +170,12 @@
         });
       },
     });
+  });
+
+  window.addEventListener("load", function () {
+    ScrollTrigger.refresh();
+  });
+  requestAnimationFrame(function () {
+    ScrollTrigger.refresh();
   });
 })();

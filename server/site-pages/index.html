@@ -18,7 +18,8 @@
 <body>
   <a class="skip" href="#open"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
   <div class="bg-film" aria-hidden="true">
-    <video muted loop playsinline preload="metadata" poster="/store-assets/brand/lani-mark.png">
+    <video muted loop playsinline autoplay preload="auto" poster="/store-assets/brand/lani-mark.png">
+      <source src="/store-assets/lani-explain.mp4" type="video/mp4"/>
       <source src="/store-assets/lani-light.mp4" type="video/mp4"/>
     </video>
   </div>
@@ -45,6 +46,7 @@
 
   <nav class="dots" aria-label="Chapters">
     <a href="#open" aria-current="true"><span class="t-ckb">دەستپێک</span><span class="t-en">Start</span></a>
+    <a href="#explain"><span class="t-ckb">ڤیدیۆ</span><span class="t-en">Film</span></a>
     <a href="#tour"><span class="t-ckb">گەشت</span><span class="t-en">Tour</span></a>
     <a href="#pay"><span class="t-ckb">پارەدان</span><span class="t-en">Pay</span></a>
     <a href="#end"><span class="t-ckb">ئەپ</span><span class="t-en">App</span></a>
@@ -71,8 +73,24 @@
           </p>
         </div>
         <figure class="soon-phone">
-          <img src="/store-assets/coming-soon-phone.png" width="576" height="1024" alt="ئەپی لانی سەنتەر لەسەر ئایفۆن، شاشەی سەرەتا بە کوردی"/>
+          <img src="/store-assets/coming-soon-phone.png" width="390" height="799" alt="ئەپی لانی سەنتەر لەسەر ئایفۆن، شاشەی سەرەتا بە کوردی"/>
         </figure>
+      </div>
+    </section>
+
+    <section class="frame explain" id="explain">
+      <div class="frame-sticky">
+        <div class="explain-panel pop" aria-label="App explainer">
+          <p class="kicker"><span class="t-ckb">چۆن کار دەکات</span><span class="t-en">How it works</span></p>
+          <h2><span class="t-ckb">ڤیدیۆی ئەپەکە</span><span class="t-en">App film</span></h2>
+          <video class="explain-clip" muted loop playsinline autoplay preload="auto" controls poster="/store-assets/coming-soon-phone.png">
+            <source src="/store-assets/lani-explain.mp4" type="video/mp4"/>
+          </video>
+          <p class="explain-cap">
+            <span class="t-ckb">کورتە ڤیدیۆ: گەڕان، سەبەتە، پارەدان، و گەیاندن لە یەک شوێن.</span>
+            <span class="t-en">Short film: search, cart, pay, and delivery in one place.</span>
+          </p>
+        </div>
       </div>
     </section>
 
