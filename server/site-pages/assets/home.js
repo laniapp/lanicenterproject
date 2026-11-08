@@ -38,12 +38,14 @@
     startMarquee(track, 34);
   });
 
-  var video = document.getElementById("story-video");
   var story = document.querySelector(".story");
   var pin = document.querySelector(".story-pin");
   var beats = Array.prototype.slice.call(document.querySelectorAll(".story-beat"));
+  var scenes = Array.prototype.slice.call(document.querySelectorAll(".flow-scene"));
   var dots = Array.prototype.slice.call(document.querySelectorAll(".dots a"));
   var line = document.querySelector(".scroll-line span");
+  var canvas = document.getElementById("flow-canvas");
+  var orbit = document.querySelector(".flow-orbit");
   var stepCount = Math.max(beats.length, 1);
 
   function setBeat(progress) {
@@ -51,51 +53,105 @@
     var active = Math.round(pos);
     beats.forEach(function (beat, i) {
       var d = Math.abs(pos - i);
-      var on = d < 0.72;
-      var strength = on ? Math.max(0, 1 - d / 0.72) : 0;
+      var strength = d < 0.78 ? Math.max(0, 1 - d / 0.78) : 0;
       beat.style.opacity = String(strength);
-      beat.style.transform = "translate3d(0," + ((1 - strength) * 18).toFixed(1) + "px,0)";
+      beat.style.transform = "translate3d(0," + ((1 - strength) * 22).toFixed(1) + "px,0)";
       beat.style.pointerEvents = strength > 0.55 ? "auto" : "none";
       beat.classList.toggle("is-on", i === active);
     });
-    dots.forEach(function (link, i) {
+    scenes.forEach(function (scene, i) {
+      var d = Math.abs(pos - i);
+      var strength = d < 0.9 ? Math.max(0, 1 - d / 0.9) : 0;
+      scene.style.opacity = String(strength);
+      scene.style.visibility = strength > 0.02 ? "visible" : "hidden";
+      scene.style.transform = "translate3d(0," + ((1 - strength) * 36).toFixed(1) + "px,0) scale(" + (0.94 + strength * 0.06).toFixed(3) + ")";
+      scene.classList.toggle("is-on", i === active);
+    });
+    dots.forEach(function (link) {
       var step = Number(link.getAttribute("data-step"));
       if (step === active) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     });
     if (line) line.style.transform = "scaleX(" + progress + ")";
+    if (orbit) orbit.style.setProperty("--spin", String(progress * 360));
   }
 
-  function seekVideo(progress) {
-    if (!video || !video.duration || !isFinite(video.duration)) return;
-    var t = progress * Math.max(0, video.duration - 0.04);
-    if (Math.abs((video.currentTime || 0) - t) > 0.01) {
-      try { video.currentTime = t; } catch (_) {}
+  // 60fps soft particle field behind the story.
+  var particles = [];
+  var ctx = null;
+  var dpr = 1;
+  var canvasW = 0;
+  var canvasH = 0;
+  var flowProgress = 0;
+
+  function resizeCanvas() {
+    if (!canvas) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvasW = canvas.clientWidth;
+    canvasH = canvas.clientHeight;
+    canvas.width = Math.max(1, Math.floor(canvasW * dpr));
+    canvas.height = Math.max(1, Math.floor(canvasH * dpr));
+    ctx = canvas.getContext("2d");
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!particles.length) {
+      var count = Math.round(Math.min(90, Math.max(42, canvasW / 18)));
+      for (var i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * canvasW,
+          y: Math.random() * canvasH,
+          r: 1.2 + Math.random() * 3.4,
+          s: 0.15 + Math.random() * 0.55,
+          a: 0.12 + Math.random() * 0.35,
+          p: Math.random() * Math.PI * 2,
+        });
+      }
     }
+  }
+
+  function paintCanvas(now) {
+    if (!ctx || !canvasW) return;
+    ctx.clearRect(0, 0, canvasW, canvasH);
+    var t = now * 0.001;
+    var hueShift = 210 + flowProgress * 18;
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      var y = (p.y - t * p.s * 28 - flowProgress * 120) % (canvasH + 40);
+      if (y < 0) y += canvasH + 40;
+      var x = p.x + Math.sin(t * 0.7 + p.p) * 18;
+      var grad = ctx.createRadialGradient(x, y, 0, x, y, p.r * 6);
+      grad.addColorStop(0, "hsla(" + hueShift + ",90%,62%," + p.a + ")");
+      grad.addColorStop(1, "hsla(" + hueShift + ",90%,45%,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, p.r * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  var lastPaint = 0;
+  function loop(now) {
+    if (!reduce) {
+      if (now - lastPaint >= 16) {
+        paintCanvas(now);
+        lastPaint = now;
+      }
+      requestAnimationFrame(loop);
+    }
+  }
+
+  if (canvas && !reduce) {
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+    requestAnimationFrame(loop);
   }
 
   if (reduce) {
     setBeat(0);
-    if (video) {
-      video.removeAttribute("autoplay");
-      video.pause();
-    }
+    scenes.forEach(function (scene, i) {
+      scene.style.opacity = i === 0 ? "1" : "0";
+      scene.style.visibility = i === 0 ? "visible" : "hidden";
+    });
     return;
-  }
-
-  if (video) {
-    video.muted = true;
-    video.playsInline = true;
-    video.loop = false;
-    video.pause();
-    // Prime decode so scrub seeks stay responsive.
-    var prime = video.play();
-    if (prime && prime.then) {
-      prime.then(function () {
-        video.pause();
-        video.currentTime = 0;
-      }).catch(function () {});
-    }
   }
 
   if (!window.gsap || !window.ScrollTrigger || !story || !pin) {
@@ -104,7 +160,7 @@
   }
 
   gsap.registerPlugin(ScrollTrigger);
-  gsap.ticker.lagSmoothing(500, 33);
+  gsap.ticker.lagSmoothing(0);
 
   var targetProgress = 0;
   var renderProgress = 0;
@@ -112,11 +168,10 @@
 
   function render() {
     raf = 0;
-    // Ease the video toward scroll so fast wheel flicks stay smooth.
-    renderProgress += (targetProgress - renderProgress) * 0.18;
-    if (Math.abs(targetProgress - renderProgress) < 0.0004) renderProgress = targetProgress;
+    renderProgress += (targetProgress - renderProgress) * 0.22;
+    if (Math.abs(targetProgress - renderProgress) < 0.00035) renderProgress = targetProgress;
+    flowProgress = renderProgress;
     setBeat(renderProgress);
-    seekVideo(renderProgress);
     if (renderProgress !== targetProgress) raf = requestAnimationFrame(render);
   }
 
@@ -125,11 +180,52 @@
     if (!raf) raf = requestAnimationFrame(render);
   }
 
+  // Continuous ambient motion inside active scenes (mark / phone / cards).
+  gsap.to(".flow-mark", {
+    y: -10,
+    duration: 2.8,
+    ease: "sine.inOut",
+    yoyo: true,
+    repeat: -1,
+  });
+  gsap.to(".flow-phone", {
+    y: -14,
+    rotate: 1.4,
+    duration: 3.2,
+    ease: "sine.inOut",
+    yoyo: true,
+    repeat: -1,
+  });
+  gsap.to(".flow-cities span", {
+    y: -8,
+    duration: 2.4,
+    ease: "sine.inOut",
+    yoyo: true,
+    repeat: -1,
+    stagger: 0.18,
+  });
+  gsap.to(".flow-card", {
+    y: -10,
+    duration: 2.6,
+    ease: "sine.inOut",
+    yoyo: true,
+    repeat: -1,
+    stagger: 0.2,
+  });
+  gsap.to(".flow-app-steps span", {
+    opacity: 0.55,
+    duration: 1.4,
+    ease: "sine.inOut",
+    yoyo: true,
+    repeat: -1,
+    stagger: 0.16,
+  });
+
   ScrollTrigger.create({
     trigger: story,
     start: "top top",
     end: function () {
-      return "+=" + Math.round(window.innerHeight * (stepCount * 1.15));
+      return "+=" + Math.round(window.innerHeight * (stepCount * 1.2));
     },
     pin: pin,
     scrub: true,
@@ -154,6 +250,7 @@
   });
 
   function ready() {
+    resizeCanvas();
     ScrollTrigger.refresh();
     var st = ScrollTrigger.getAll().find(function (item) {
       return item.trigger === story;
@@ -161,12 +258,6 @@
     onProgress(st ? st.progress : 0);
   }
 
-  if (video) {
-    if (video.readyState >= 1) ready();
-    else video.addEventListener("loadedmetadata", ready, { once: true });
-  }
-  window.addEventListener("load", function () {
-    ScrollTrigger.refresh();
-  });
+  window.addEventListener("load", ready);
   requestAnimationFrame(ready);
 })();

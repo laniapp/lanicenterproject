@@ -47,10 +47,57 @@
   <main>
     <section class="story" id="story">
       <div class="story-pin">
-        <div class="bg-film" aria-hidden="true">
-          <video id="story-video" muted playsinline preload="auto" poster="/store-assets/brand/lani-mark.png">
-            <source src="/store-assets/lani-explain.mp4" type="video/mp4"/>
-          </video>
+        <div class="story-flow" aria-hidden="true">
+          <canvas class="flow-canvas" id="flow-canvas"></canvas>
+          <div class="flow-glow flow-glow-a"></div>
+          <div class="flow-glow flow-glow-b"></div>
+
+          <div class="flow-scene" data-scene="0">
+            <img class="flow-mark" src="/store-assets/brand/lani-mark.png" alt="" width="96" height="96"/>
+            <div class="flow-cities">
+              <span>هەولێر</span><span>سلێمانی</span><span>دهۆک</span><span>بەغدا</span><span>بەسرە</span>
+            </div>
+          </div>
+
+          <div class="flow-scene" data-scene="1">
+            <div class="flow-cards">
+              <article class="flow-card"><b class="t-ckb">تاک</b><b class="t-en">Retail</b><span class="t-ckb">یەک دانە</span><span class="t-en">One piece</span></article>
+              <article class="flow-card is-accent"><b class="t-ckb">جوملە</b><b class="t-en">Wholesale</b><span class="t-ckb">بە کۆ</span><span class="t-en">By the case</span></article>
+              <article class="flow-card"><b class="t-ckb">باوەڕپێکراو</b><b class="t-en">Verified</b><span class="t-ckb">پشکنین کراو</span><span class="t-en">Checked seller</span></article>
+            </div>
+          </div>
+
+          <div class="flow-scene" data-scene="2">
+            <figure class="flow-phone">
+              <img src="/store-assets/coming-soon-phone.png" width="390" height="799" alt=""/>
+            </figure>
+            <div class="flow-app-steps">
+              <span class="t-ckb">گەڕان</span><span class="t-en">Search</span>
+              <span class="t-ckb">سەبەتە</span><span class="t-en">Cart</span>
+              <span class="t-ckb">پارەدان</span><span class="t-en">Pay</span>
+              <span class="t-ckb">گەیاندن</span><span class="t-en">Delivery</span>
+            </div>
+          </div>
+
+          <div class="flow-scene" data-scene="3">
+            <div class="flow-orbit">
+              <span class="flow-orbit-core"><b>IQD</b></span>
+              <i class="word" style="--a:0"><span class="t-ckb">نەقد</span><span class="t-en">Cash</span></i>
+              <i class="matte-qi" style="--a:51"><img src="/store-assets/brand/qi.png" alt=""/></i>
+              <i class="matte-fib" style="--a:103"><img src="/store-assets/brand/fib.png" alt=""/></i>
+              <i class="matte-fastpay" style="--a:154"><img src="/store-assets/brand/fastpay.png" alt=""/></i>
+              <i class="matte-zain" style="--a:206"><img src="/store-assets/brand/zain.png" alt=""/></i>
+              <i class="matte-asia" style="--a:257"><img src="/store-assets/brand/asiapay.png" alt=""/></i>
+              <i class="matte-lani" style="--a:309"><img src="/store-assets/brand/lani-mark.png" alt=""/></i>
+            </div>
+          </div>
+
+          <div class="flow-scene" data-scene="4">
+            <div class="flow-stores">
+              <div class="store app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg><span class="copy"><small>Available soon on</small><b>App Store</b></span></div>
+              <div class="store play"><img class="mark" src="/store-assets/play-2022.svg" alt=""/><span class="copy"><small>Available soon on</small><b>Play Store</b></span></div>
+            </div>
+          </div>
         </div>
         <div class="story-wash" aria-hidden="true"></div>
 
@@ -80,9 +127,6 @@
               <span class="t-ckb">گەڕان، سەبەتە، پارەدان، و شوێنی داواکاری لە یەک شوێن.</span>
               <span class="t-en">Search, cart, pay, and track the order in one place.</span>
             </p>
-            <figure class="soon-phone story-phone">
-              <img src="/store-assets/coming-soon-phone.png" width="390" height="799" alt="ئەپی لانی سەنتەر لەسەر ئایفۆن، شاشەی سەرەتا بە کوردی"/>
-            </figure>
           </article>
 
           <article class="story-beat" data-step="3">
@@ -92,15 +136,6 @@
               <span class="t-ckb">نەقد، قی، FIB، فاستپەی، زەین کاش، ئاسیاپەی، یان جزدانی لانی. نرخەکان بە IQD.</span>
               <span class="t-en">Cash on delivery, Qi, FIB, FastPay, ZainCash, AsiaPay, or the Lani wallet. Prices are in IQD.</span>
             </p>
-            <div class="story-pays" aria-hidden="true">
-              <span class="partner word"><span class="t-ckb">نەقد</span><span class="t-en">Cash</span></span>
-              <span class="partner matte-qi"><img src="/store-assets/brand/qi.png" alt=""/></span>
-              <span class="partner matte-fib"><img src="/store-assets/brand/fib.png" alt=""/></span>
-              <span class="partner matte-fastpay"><img src="/store-assets/brand/fastpay.png" alt=""/></span>
-              <span class="partner matte-zain"><img src="/store-assets/brand/zain.png" alt=""/></span>
-              <span class="partner matte-asia"><img src="/store-assets/brand/asiapay.png" alt=""/></span>
-              <span class="partner matte-lani"><img src="/store-assets/brand/lani-mark.png" alt=""/></span>
-            </div>
           </article>
 
           <article class="story-beat" data-step="4">
