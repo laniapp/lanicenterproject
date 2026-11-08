@@ -877,7 +877,7 @@ html[lang="ckb"] .pay h2 { letter-spacing: 0; }
 }
 .matte-qi { --matte: #ffffff; }
 .matte-fib { --matte: #e6f6f6; }
-.matte-fastpay { --matte: #f7fcfe; }
+.matte-fastpay { --matte: #ee3264; }
 .matte-zain { --matte: #ffffff; }
 .matte-asia { --matte: #ffffff; }
 .matte-lani { --matte: #2563eb; }
@@ -1068,6 +1068,12 @@ html[lang="ar"] .ring i { direction: rtl; }
   height: 72%;
   transform: scale(1.15);
 }
+.partner.matte-fastpay img {
+  width: 88%;
+  height: 88%;
+  transform: scale(1.05);
+  border-radius: 18px;
+}
 .flow-orbit > i.matte-zain img,
 .flow-orbit > i.matte-asia img {
   width: 78%;
@@ -1078,6 +1084,12 @@ html[lang="ar"] .ring i { direction: rtl; }
   width: 70%;
   height: 70%;
   transform: scale(1.2);
+}
+.flow-orbit > i.matte-fastpay img {
+  width: 78%;
+  height: 78%;
+  transform: scale(1.1);
+  border-radius: 14px;
 }
 .rate { white-space: nowrap; }
 .read-main { text-align: start; }
