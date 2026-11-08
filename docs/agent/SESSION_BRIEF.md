@@ -1,3 +1,4 @@
+- AsiaPay scale eased to 1.12. `area/admin` @ `d8d620c` on github-backup.
 - AsiaPay wordmark scaled to fill the tile. `area/admin` @ `f9a7599` on github-backup.
 - AsiaPay mark scaled to 92% so it matches the other logos. `area/admin` @ `f70a603` on github-backup.
 - All payment logos share one 72% contain size. `area/admin` @ `5722bfb` on github-backup.
