@@ -1,14 +1,6 @@
 (function () {
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  document.querySelectorAll("video").forEach(function (clip) {
-    if (reduce) return;
-    clip.muted = true;
-    clip.playsInline = true;
-    var ready = clip.play();
-    if (ready && ready.catch) ready.catch(function () {});
-  });
-
   function startMarquee(track, speed) {
     if (!track || reduce) return;
     var sets = track.querySelectorAll(".loop-set");
@@ -31,7 +23,6 @@
       last = now;
       if (setWidth > 1) {
         x -= (speed * dt) / 1000;
-        // Wrap by exact set width so the seam never shows.
         while (x <= -setWidth) x += setWidth;
         track.style.transform = "translate3d(" + x.toFixed(2) + "px,0,0)";
       }
@@ -47,135 +38,135 @@
     startMarquee(track, 34);
   });
 
-  if (reduce || !window.gsap || !window.ScrollTrigger) return;
+  var video = document.getElementById("story-video");
+  var story = document.querySelector(".story");
+  var pin = document.querySelector(".story-pin");
+  var beats = Array.prototype.slice.call(document.querySelectorAll(".story-beat"));
+  var dots = Array.prototype.slice.call(document.querySelectorAll(".dots a"));
+  var line = document.querySelector(".scroll-line span");
+  var stepCount = Math.max(beats.length, 1);
+
+  function setBeat(progress) {
+    var pos = progress * (stepCount - 1);
+    var active = Math.round(pos);
+    beats.forEach(function (beat, i) {
+      var d = Math.abs(pos - i);
+      var on = d < 0.72;
+      var strength = on ? Math.max(0, 1 - d / 0.72) : 0;
+      beat.style.opacity = String(strength);
+      beat.style.transform = "translate3d(0," + ((1 - strength) * 18).toFixed(1) + "px,0)";
+      beat.style.pointerEvents = strength > 0.55 ? "auto" : "none";
+      beat.classList.toggle("is-on", i === active);
+    });
+    dots.forEach(function (link, i) {
+      var step = Number(link.getAttribute("data-step"));
+      if (step === active) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+    if (line) line.style.transform = "scaleX(" + progress + ")";
+  }
+
+  function seekVideo(progress) {
+    if (!video || !video.duration || !isFinite(video.duration)) return;
+    var t = progress * Math.max(0, video.duration - 0.04);
+    if (Math.abs((video.currentTime || 0) - t) > 0.01) {
+      try { video.currentTime = t; } catch (_) {}
+    }
+  }
+
+  if (reduce) {
+    setBeat(0);
+    if (video) {
+      video.removeAttribute("autoplay");
+      video.pause();
+    }
+    return;
+  }
+
+  if (video) {
+    video.muted = true;
+    video.playsInline = true;
+    video.loop = false;
+    video.pause();
+    // Prime decode so scrub seeks stay responsive.
+    var prime = video.play();
+    if (prime && prime.then) {
+      prime.then(function () {
+        video.pause();
+        video.currentTime = 0;
+      }).catch(function () {});
+    }
+  }
+
+  if (!window.gsap || !window.ScrollTrigger || !story || !pin) {
+    setBeat(0);
+    return;
+  }
 
   gsap.registerPlugin(ScrollTrigger);
-  // Native scroll only — Lenis + pin/scrub was causing cuts and lag.
-  gsap.ticker.lagSmoothing(1000, 16);
+  gsap.ticker.lagSmoothing(500, 33);
 
-  var orb = document.querySelector(".pointer-orb");
-  if (orb && window.matchMedia("(pointer: fine)").matches) {
-    gsap.set(orb, { opacity: 1 });
-    var xTo = gsap.quickTo(orb, "x", { duration: 0.32, ease: "power3.out" });
-    var yTo = gsap.quickTo(orb, "y", { duration: 0.32, ease: "power3.out" });
-    window.addEventListener("pointermove", function (event) {
-      xTo(event.clientX);
-      yTo(event.clientY);
-    }, { passive: true });
+  var targetProgress = 0;
+  var renderProgress = 0;
+  var raf = 0;
+
+  function render() {
+    raf = 0;
+    // Ease the video toward scroll so fast wheel flicks stay smooth.
+    renderProgress += (targetProgress - renderProgress) * 0.18;
+    if (Math.abs(targetProgress - renderProgress) < 0.0004) renderProgress = targetProgress;
+    setBeat(renderProgress);
+    seekVideo(renderProgress);
+    if (renderProgress !== targetProgress) raf = requestAnimationFrame(render);
   }
 
-  var line = document.querySelector(".scroll-line span");
-  if (line) {
-    ScrollTrigger.create({
-      start: 0,
-      end: "max",
-      onUpdate: function (self) {
-        line.style.transform = "scaleX(" + self.progress + ")";
-      },
-    });
+  function onProgress(progress) {
+    targetProgress = Math.max(0, Math.min(1, progress));
+    if (!raf) raf = requestAnimationFrame(render);
   }
 
-  var tour = document.querySelector(".tour");
-  var track = document.querySelector(".tour-track");
-  if (tour && track) {
-    function shiftToCenter(bubble) {
-      var x = parseFloat(gsap.getProperty(track, "x")) || 0;
-      var rect = bubble.getBoundingClientRect();
-      var layoutCenter = rect.left - x + rect.width / 2;
-      return window.innerWidth / 2 - layoutCenter;
-    }
-    gsap.fromTo(track, {
-      x: function () {
-        var first = track.querySelector(".bubble");
-        return first ? shiftToCenter(first) : 0;
-      },
-    }, {
-      x: function () {
-        var bubbles = track.querySelectorAll(".bubble");
-        var last = bubbles[bubbles.length - 1];
-        return last ? shiftToCenter(last) : 0;
-      },
-      ease: "none",
-      scrollTrigger: {
-        trigger: tour,
-        start: "top top",
-        end: function () {
-          var bubbles = track.querySelectorAll(".bubble");
-          var first = bubbles[0];
-          var last = bubbles[bubbles.length - 1];
-          if (!first || !last) return "+=0";
-          var travel = Math.abs(shiftToCenter(last) - shiftToCenter(first));
-          return "+=" + Math.max(travel, 1);
-        },
-        pin: true,
-        scrub: 0.35,
-        invalidateOnRefresh: true,
-        anticipatePin: 1,
-        fastScrollEnd: true,
-        preventOverlaps: true,
-      },
-    });
-  }
-
-  var ring = document.querySelector(".ring");
-  if (ring) {
-    gsap.fromTo(ring, { "--spin": 0 }, {
-      "--spin": 360,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".pay",
-        start: "top bottom",
-        end: "bottom top",
-        scrub: 0.4,
-      },
-    });
-  }
-
-  gsap.utils.toArray(".pop").forEach(function (el) {
-    gsap.fromTo(el, { y: 28, autoAlpha: 0 }, {
-      y: 0,
-      autoAlpha: 1,
-      ease: "power2.out",
-      duration: 0.55,
-      scrollTrigger: {
-        trigger: el,
-        start: "top 88%",
-        toggleActions: "play none none none",
-      },
-    });
+  ScrollTrigger.create({
+    trigger: story,
+    start: "top top",
+    end: function () {
+      return "+=" + Math.round(window.innerHeight * (stepCount * 1.15));
+    },
+    pin: pin,
+    scrub: true,
+    anticipatePin: 1,
+    invalidateOnRefresh: true,
+    onUpdate: function (self) {
+      onProgress(self.progress);
+    },
   });
 
-  var dots = document.querySelectorAll(".dots a");
   dots.forEach(function (link) {
     link.addEventListener("click", function (event) {
-      var id = link.getAttribute("href");
-      var target = id ? document.querySelector(id) : null;
-      if (!target) return;
       event.preventDefault();
-      target.scrollIntoView({ behavior: "smooth" });
+      var step = Number(link.getAttribute("data-step") || 0);
+      var st = ScrollTrigger.getAll().find(function (item) {
+        return item.trigger === story;
+      });
+      if (!st) return;
+      var y = st.start + ((st.end - st.start) * (step / Math.max(1, stepCount - 1)));
+      window.scrollTo({ top: y, behavior: "smooth" });
     });
   });
 
-  document.querySelectorAll(".frame").forEach(function (section) {
-    ScrollTrigger.create({
-      trigger: section,
-      start: "top center",
-      end: "bottom center",
-      onToggle: function (self) {
-        if (!self.isActive) return;
-        dots.forEach(function (link) {
-          var on = link.getAttribute("href") === "#" + section.id;
-          if (on) link.setAttribute("aria-current", "true");
-          else link.removeAttribute("aria-current");
-        });
-      },
+  function ready() {
+    ScrollTrigger.refresh();
+    var st = ScrollTrigger.getAll().find(function (item) {
+      return item.trigger === story;
     });
-  });
+    onProgress(st ? st.progress : 0);
+  }
 
+  if (video) {
+    if (video.readyState >= 1) ready();
+    else video.addEventListener("loadedmetadata", ready, { once: true });
+  }
   window.addEventListener("load", function () {
     ScrollTrigger.refresh();
   });
-  requestAnimationFrame(function () {
-    ScrollTrigger.refresh();
-  });
+  requestAnimationFrame(ready);
 })();

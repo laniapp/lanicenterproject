@@ -15,18 +15,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="/store-assets/site.css"/>
 </head>
-<body>
-  <a class="skip" href="#open"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
-  <div class="bg-film" aria-hidden="true">
-    <video muted loop playsinline autoplay preload="auto" poster="/store-assets/brand/lani-mark.png">
-      <source src="/store-assets/lani-explain.mp4" type="video/mp4"/>
-      <source src="/store-assets/lani-light.mp4" type="video/mp4"/>
-    </video>
-  </div>
-  <div class="wash wash-a" aria-hidden="true"></div>
-  <div class="wash wash-b" aria-hidden="true"></div>
-  <div class="pointer-orb" aria-hidden="true"></div>
-  <div class="scroll-line" aria-hidden="true"><span></span></div>
+<body class="story-page">
+  <a class="skip" href="#story"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
 
   <header class="nav">
     <a class="brand" href="/"><img class="brand-mark" src="/store-assets/brand/lani-mark.png" alt="" width="36" height="36"/> Lani Center</a>
@@ -45,51 +35,91 @@
   </header>
 
   <nav class="dots" aria-label="Chapters">
-    <a href="#open" aria-current="true"><span class="t-ckb">دەستپێک</span><span class="t-en">Start</span></a>
-    <a href="#explain"><span class="t-ckb">ڤیدیۆ</span><span class="t-en">Film</span></a>
-    <a href="#tour"><span class="t-ckb">گەشت</span><span class="t-en">Tour</span></a>
-    <a href="#pay"><span class="t-ckb">پارەدان</span><span class="t-en">Pay</span></a>
-    <a href="#end"><span class="t-ckb">ئەپ</span><span class="t-en">App</span></a>
+    <a href="#story" data-step="0" aria-current="true"><span class="t-ckb">دەستپێک</span><span class="t-en">Start</span></a>
+    <a href="#story" data-step="1"><span class="t-ckb">فرۆش</span><span class="t-en">Shop</span></a>
+    <a href="#story" data-step="2"><span class="t-ckb">ئەپ</span><span class="t-en">App</span></a>
+    <a href="#story" data-step="3"><span class="t-ckb">پارەدان</span><span class="t-en">Pay</span></a>
+    <a href="#story" data-step="4"><span class="t-ckb">بەم زووانە</span><span class="t-en">Soon</span></a>
   </nav>
 
-  <main>
-    <section class="frame opener" id="open">
-      <div class="frame-sticky soon-grid">
-        <div class="opener-copy">
-          <p class="soon"><span class="t-ckb">بەم زووانە</span><span class="t-en">Coming soon</span></p>
-          <h1><span class="t-ckb">هەموو بازاڕ، لە یەک شوێن</span><span class="t-en">Every market, in one place.</span></h1>
-          <p class="lede">
-            <span class="t-ckb">لانی سەنتەر بازاڕی ئۆنلاینە بۆ عێراق و کوردستان. تاک و جوملە لە فرۆشیاری خۆجێیی باوەڕپێکراو بکڕە. نرخەکان بە IQD.</span>
-            <span class="t-en">Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. Prices are in IQD.</span>
-          </p>
-          <p class="lede soon-note">
-            <span class="t-ckb">فرۆشگاکە و ئەپەکە بەم زووانە دەکەینەوە.</span>
-            <span class="t-en">We open the shop and the app soon.</span>
-          </p>
-          <a class="cta" href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
-          <p class="reach">
-            <a href="tel:+9647759055000">+964 775 905 5000</a>
-            <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a>
-          </p>
-        </div>
-        <figure class="soon-phone">
-          <img src="/store-assets/coming-soon-phone.png" width="390" height="799" alt="ئەپی لانی سەنتەر لەسەر ئایفۆن، شاشەی سەرەتا بە کوردی"/>
-        </figure>
-      </div>
-    </section>
+  <div class="scroll-line" aria-hidden="true"><span></span></div>
 
-    <section class="frame explain" id="explain">
-      <div class="frame-sticky">
-        <div class="explain-panel pop" aria-label="App explainer">
-          <p class="kicker"><span class="t-ckb">چۆن کار دەکات</span><span class="t-en">How it works</span></p>
-          <h2><span class="t-ckb">ڤیدیۆی ئەپەکە</span><span class="t-en">App film</span></h2>
-          <video class="explain-clip" muted loop playsinline autoplay preload="auto" controls poster="/store-assets/coming-soon-phone.png">
+  <main>
+    <section class="story" id="story">
+      <div class="story-pin">
+        <div class="bg-film" aria-hidden="true">
+          <video id="story-video" muted playsinline preload="auto" poster="/store-assets/brand/lani-mark.png">
             <source src="/store-assets/lani-explain.mp4" type="video/mp4"/>
           </video>
-          <p class="explain-cap">
-            <span class="t-ckb">کورتە ڤیدیۆ: گەڕان، سەبەتە، پارەدان، و گەیاندن لە یەک شوێن.</span>
-            <span class="t-en">Short film: search, cart, pay, and delivery in one place.</span>
-          </p>
+        </div>
+        <div class="story-wash" aria-hidden="true"></div>
+
+        <div class="story-stage">
+          <article class="story-beat" data-step="0">
+            <p class="soon"><span class="t-ckb">بەم زووانە</span><span class="t-en">Coming soon</span></p>
+            <h1><span class="t-ckb">هەموو بازاڕ، لە یەک شوێن</span><span class="t-en">Every market, in one place.</span></h1>
+            <p class="lede">
+              <span class="t-ckb">لانی سەنتەر بازاڕی ئۆنلاینە بۆ عێراق و کوردستان. تاک و جوملە لە فرۆشیاری خۆجێیی باوەڕپێکراو بکڕە.</span>
+              <span class="t-en">Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers.</span>
+            </p>
+          </article>
+
+          <article class="story-beat" data-step="1">
+            <p class="kicker"><span class="t-ckb">فرۆشتن</span><span class="t-en">Shopping</span></p>
+            <h2><span class="t-ckb">تاک، جوملە، باوەڕپێکراو</span><span class="t-en">Retail, wholesale, verified</span></h2>
+            <p class="lede">
+              <span class="t-ckb">یەک دانە یان بە کۆ لە فرۆشیاری خۆجێیی. فرۆشیار پێش فرۆشتن پشکنین دەکرێت.</span>
+              <span class="t-en">Buy one piece or by the case from a local seller. A supplier is checked before they can sell.</span>
+            </p>
+          </article>
+
+          <article class="story-beat" data-step="2">
+            <p class="kicker"><span class="t-ckb">ئەپەکە</span><span class="t-en">The app</span></p>
+            <h2><span class="t-ckb">گەڕان تا گەیاندن لە دەستتدا</span><span class="t-en">Search to delivery in your hand</span></h2>
+            <p class="lede">
+              <span class="t-ckb">گەڕان، سەبەتە، پارەدان، و شوێنی داواکاری لە یەک شوێن.</span>
+              <span class="t-en">Search, cart, pay, and track the order in one place.</span>
+            </p>
+            <figure class="soon-phone story-phone">
+              <img src="/store-assets/coming-soon-phone.png" width="390" height="799" alt="ئەپی لانی سەنتەر لەسەر ئایفۆن، شاشەی سەرەتا بە کوردی"/>
+            </figure>
+          </article>
+
+          <article class="story-beat" data-step="3">
+            <p class="kicker"><span class="t-ckb">پارەدان</span><span class="t-en">Pay</span></p>
+            <h2><span class="t-ckb">پارەدان بە شێوازی خۆت</span><span class="t-en">Pay your way</span></h2>
+            <p class="lede">
+              <span class="t-ckb">نەقد، قی، FIB، فاستپەی، زەین کاش، ئاسیاپەی، یان جزدانی لانی. نرخەکان بە IQD.</span>
+              <span class="t-en">Cash on delivery, Qi, FIB, FastPay, ZainCash, AsiaPay, or the Lani wallet. Prices are in IQD.</span>
+            </p>
+            <div class="story-pays" aria-hidden="true">
+              <span class="partner word"><span class="t-ckb">نەقد</span><span class="t-en">Cash</span></span>
+              <span class="partner matte-qi"><img src="/store-assets/brand/qi.png" alt=""/></span>
+              <span class="partner matte-fib"><img src="/store-assets/brand/fib.png" alt=""/></span>
+              <span class="partner matte-fastpay"><img src="/store-assets/brand/fastpay.png" alt=""/></span>
+              <span class="partner matte-zain"><img src="/store-assets/brand/zain.png" alt=""/></span>
+              <span class="partner matte-asia"><img src="/store-assets/brand/asiapay.png" alt=""/></span>
+              <span class="partner matte-lani"><img src="/store-assets/brand/lani-mark.png" alt=""/></span>
+            </div>
+          </article>
+
+          <article class="story-beat" data-step="4">
+            <p class="soon"><span class="t-ckb">بەم زووانە</span><span class="t-en">Coming soon</span></p>
+            <h2><span class="t-ckb">ئەپ ستۆر و پلەی ستۆر</span><span class="t-en">App Store and Play Store</span></h2>
+            <p class="lede">
+              <span class="t-ckb">ئەپەکە بۆ ئایفۆن و ئەندرۆید ئامادە دەبێت.</span>
+              <span class="t-en">The app is on the way for iPhone and Android.</span>
+            </p>
+            <div class="store-row">
+              <div class="store app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg><span class="copy"><small><span class="t-ckb">بەم زووانە لە</span><span class="t-en">Available soon on</span></small><b>App Store</b></span></div>
+              <div class="store play"><img class="mark" src="/store-assets/play-2022.svg" alt="Play"/><span class="copy"><small><span class="t-ckb">بەم زووانە لە</span><span class="t-en">Available soon on</span></small><b>Play Store</b></span></div>
+            </div>
+            <p class="reach">
+              <a href="tel:+9647759055000">+964 775 905 5000</a>
+              <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a>
+            </p>
+            <a class="cta" href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
+          </article>
         </div>
       </div>
     </section>
@@ -104,75 +134,6 @@
         <div class="loop-set" aria-hidden="true"><span class="pill">Erbil</span><span class="pill">Sulaymaniyah</span><span class="pill">Duhok</span><span class="pill">Baghdad</span><span class="pill">Basra</span><span class="pill">Erbil</span><span class="pill">Sulaymaniyah</span><span class="pill">Duhok</span><span class="pill">Baghdad</span><span class="pill">Basra</span></div>
       </div>
     </div>
-
-    <section class="frame tour" id="tour">
-      <div class="frame-sticky">
-        <div class="tour-track">
-          <article class="bubble">
-            <svg class="bubble-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="14" width="20" height="20" rx="6" fill="none" stroke="currentColor" stroke-width="3"/></svg>
-            <strong><span class="t-ckb">تاک</span><span class="t-en">Retail</span></strong>
-            <span><span class="t-ckb">یەک دانە لە فرۆشیارێکی خۆجێیی.</span><span class="t-en">One piece from a local seller.</span></span>
-          </article>
-          <article class="bubble">
-            <svg class="bubble-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="16" width="14" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="26" y="18" width="14" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/></svg>
-            <strong><span class="t-ckb">جوملە</span><span class="t-en">Wholesale</span></strong>
-            <span><span class="t-ckb">هەندێک کاڵا کەمترین بڕی داواکاریی هەیە.</span><span class="t-en">Some products have a minimum order quantity.</span></span>
-          </article>
-          <article class="bubble">
-            <svg class="bubble-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 24.5 22 29.5 32 18.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <strong><span class="t-ckb">باوەڕپێکراو</span><span class="t-en">Verified</span></strong>
-            <span><span class="t-ckb">فرۆشیار پێش فرۆشتن پشکنین دەکرێت.</span><span class="t-en">A supplier is checked before they can sell.</span></span>
-          </article>
-          <article class="bubble">
-            <span class="money">
-              <b>IQD</b>
-              <b>USD</b>
-              <b>EUR</b>
-            </span>
-            <strong class="rate"><span class="t-ckb">1 USD = 1,475 IQD</span><span class="t-en">1 USD = 1,475 IQD</span></strong>
-            <span class="rate"><span class="t-ckb">1 EUR = 1,590 IQD</span><span class="t-en">1 EUR = 1,590 IQD</span></span>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="frame pay" id="pay">
-      <div class="frame-sticky">
-        <div class="pop">
-          <h2><span class="t-ckb">پارەدان</span><span class="t-en">Pay</span></h2>
-          <p class="lede"><span class="t-ckb">نەقد، قی، FIB، فاستپەی، زەین کاش، ئاسیاپەی، یان جزدانی لانی.</span><span class="t-en">Cash on delivery, Qi, FIB, FastPay, ZainCash, AsiaPay, or the Lani wallet.</span></p>
-          <div class="ring">
-            <div class="ring-spin" aria-hidden="true"></div>
-            <span class="ring-core"><b>IQD</b><b>USD</b><b>EUR</b></span>
-            <i class="word" style="--a:0"><svg class="cash-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="14" width="36" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="24" r="4" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="t-ckb">نەقد</span><span class="t-en">Cash</span></i>
-            <i class="matte-qi" style="--a:51"><img src="/store-assets/brand/qi.png" alt="Qi"/></i>
-            <i class="matte-fib" style="--a:103"><img src="/store-assets/brand/fib.png" alt="FIB"/></i>
-            <i class="matte-fastpay" style="--a:154"><img src="/store-assets/brand/fastpay.png" alt="FastPay"/></i>
-            <i class="matte-zain" style="--a:206"><img src="/store-assets/brand/zain.png" alt="ZainCash"/></i>
-            <i class="matte-asia" style="--a:257"><img src="/store-assets/brand/asiapay.png" alt="AsiaPay"/></i>
-            <i class="matte-lani" style="--a:309"><img src="/store-assets/brand/lani-mark.png" alt="Lani"/></i>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="frame end" id="end">
-      <div class="frame-sticky">
-        <div class="pop">
-          <img class="end-mark" src="/store-assets/brand/lani-mark.png" alt="" width="84" height="84"/>
-          <h2><span class="t-ckb">بەم زووانە</span><span class="t-en">Coming soon</span></h2>
-          <p class="lede"><span class="t-ckb">ئەپەکە بۆ ئایفۆن و ئەندرۆید ئامادە دەبێت.</span><span class="t-en">The app is on the way for iPhone and Android.</span></p>
-          <div class="store-row">
-            <div class="store app"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg><span class="copy"><small><span class="t-ckb">بەم زووانە لە</span><span class="t-en">Available soon on</span></small><b>App Store</b></span></div>
-            <div class="store play"><img class="mark" src="/store-assets/play-2022.svg" alt="Play"/><span class="copy"><small><span class="t-ckb">بەم زووانە لە</span><span class="t-en">Available soon on</span></small><b>Play Store</b></span></div>
-          </div>
-          <p class="reach">
-            <a href="tel:+9647759055000">+964 775 905 5000</a>
-            <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a>
-          </p>
-        </div>
-      </div>
-    </section>
   </main>
 
   <section class="partners" aria-label="Payment partners">
@@ -217,7 +178,6 @@
   <script src="/store-assets/pause.js"></script>
   <script src="/store-assets/vendor/gsap.min.js"></script>
   <script src="/store-assets/vendor/ScrollTrigger.min.js"></script>
-  <script src="/store-assets/vendor/lenis.min.js"></script>
   <script src="/store-assets/home.js"></script>
 </body>
 </html>
