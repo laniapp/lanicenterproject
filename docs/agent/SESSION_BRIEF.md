@@ -1,4 +1,4 @@
-- Coming-soon static Vercel config is in `server/site-pages/vercel.json`. Vercel signup blocked Iraq phone verification, so friends use the local tunnel while this Mac is on. `area/admin` @ `1d769df` on github-backup.
+- Coming-soon static Vercel config is in `server/site-pages/vercel.json`. Vercel signup blocked Iraq phone verification, so friends use the local tunnel while this Mac is on. `area/admin` @ `fafa483` on github-backup.
 - English shows English city chips and an English phone mock. `area/admin` @ `ff93139` on github-backup.
 - City banner keeps moving after switching to English. `area/admin` @ `f71e04b` on github-backup.
 - AsiaPay scale eased to 1.12. `area/admin` @ `d8d620c` on github-backup.
