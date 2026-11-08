@@ -1,3 +1,4 @@
+- AsiaPay is wordmark-only; ZainCash swirl is enlarged. `area/admin` @ `d201007` on github-backup.
 - ZainCash is the white swirl on purple (icon only). `area/admin` @ `72fb789` on github-backup.
 - AsiaPay logo is the red square mark on site + apps. `area/admin` @ `5591259` on github-backup.
 - Zain Cash logo is the purple square mark on site + apps. `area/admin` @ `842ff0f` on github-backup.
