@@ -1,5 +1,6 @@
 # Session brief (rolling)
 
+- Test catalog `lani-demo` now has 50 real products. Buyer home reads them in id order. `area/admin` @ `9e7223d`. Homeserver is still off tonight.
 - The coming soon story uses the original iPhone mockup again. `area/admin` @ `ed6d0e5`. Homeserver is still off tonight.
 - Store buttons say Available soon on, then App Store or Play Store. `area/admin` @ `36d794f`. Homeserver is still off tonight.
 - Coming soon story uses the 2022 Play logo on the Play button, and the phone no longer carries the dark shadow. `area/admin` @ `56a0508`. Homeserver is still off tonight.
