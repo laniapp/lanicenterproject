@@ -1058,15 +1058,15 @@ html[lang="ar"] .ring i { direction: rtl; }
   background: transparent;
 }
 .partner.matte-zain img {
-  width: 88%;
-  height: 88%;
-  transform: scale(1.05);
+  width: 100%;
+  height: 100%;
+  transform: scale(1.22);
   border-radius: 18px;
 }
 .partner.matte-asia img {
-  width: 88%;
-  height: 88%;
-  transform: scale(1.05);
+  width: 100%;
+  height: 100%;
+  transform: scale(1.12);
   border-radius: 18px;
 }
 .partner.matte-fib img {
@@ -1081,15 +1081,15 @@ html[lang="ar"] .ring i { direction: rtl; }
   border-radius: 18px;
 }
 .flow-orbit > i.matte-zain img {
-  width: 78%;
-  height: 78%;
-  transform: scale(1.1);
+  width: 92%;
+  height: 92%;
+  transform: scale(1.25);
   border-radius: 14px;
 }
 .flow-orbit > i.matte-asia img {
-  width: 78%;
-  height: 78%;
-  transform: scale(1.1);
+  width: 92%;
+  height: 92%;
+  transform: scale(1.15);
   border-radius: 14px;
 }
 .flow-orbit > i.matte-fib img {
