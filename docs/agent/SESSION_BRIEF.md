@@ -1,3 +1,4 @@
+- Coming-soon backgrounds are a mall, parcel packing, hands on a phone, a card terminal, and the city at night. `area/admin` on github-backup.
 - Coming-soon nav shrinks on scroll down and opens again on scroll up. `area/admin` on github-backup.
 - Coming-soon site for friends is https://lanicenter.github.io/ (public `lanicenter/lanicenter.github.io`). The Netlify drop stays suspended. `area/admin` on github-backup.
 - English shows English city chips and an English phone mock. `area/admin` @ `ff93139` on github-backup.
