@@ -78,8 +78,6 @@ Widget _homeChrome({
   );
 }
 
-bool _debugTestBugSent = false;
-
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -97,7 +95,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Home never hosts search results — keep feed clean if a prior session left filters.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (kDebugMode) _raiseTestBug();
       final f = ref.read(filterProvider);
       if (f.searchActive) {
         ref.read(filterProvider.notifier).setQuery('');
@@ -105,23 +102,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _publishScrollTop(false);
     });
     _scroll.addListener(_onScroll);
-  }
-
-  /// Debug-only. One real error so the crash sheet opens by itself.
-  void _raiseTestBug() {
-    if (_debugTestBugSent) return;
-    _debugTestBugSent = true;
-    Future<void>.delayed(const Duration(milliseconds: 700), () {
-      if (!mounted) return;
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: StateError('test_bug'),
-          stack: StackTrace.current,
-          library: 'home_screen',
-          context: ErrorDescription('Test bug for the report sheet'),
-        ),
-      );
-    });
   }
 
   void _publishScrollTop(bool visible) {

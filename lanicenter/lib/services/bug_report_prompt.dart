@@ -22,6 +22,7 @@ class BugReportPrompt {
 
   /// Crash path. A second crash within a few seconds does not stack another sheet.
   static void offer({String? errorKey, String? detail}) {
+    if (_noise(errorKey, detail)) return;
     final now = DateTime.now();
     if (_visible) return;
     if (_lastOffer != null && now.difference(_lastOffer!) < const Duration(seconds: 6)) {
@@ -29,6 +30,14 @@ class BugReportPrompt {
     }
     _lastOffer = now;
     _present(errorKey: errorKey, detail: detail);
+  }
+
+  static bool _noise(String? errorKey, String? detail) {
+    final text = '${errorKey ?? ''} ${detail ?? ''}'.toLowerCase();
+    return text.contains('test_bug') ||
+        text.contains('no overlay widget found') ||
+        text.contains('renderflex overflowed') ||
+        text.contains('is not supported by all of its localization');
   }
 
   static int _tries = 0;

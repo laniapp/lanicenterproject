@@ -205,15 +205,21 @@ class _BugReportFormState extends ConsumerState<BugReportForm> {
             maxLines: 3,
           ),
           const SizedBox(height: 16),
-          LaniPrimaryButton(
-            label: _busy ? s.tr('please_wait') : s.tr('report_bug_fix'),
-            onPress: _busy ? null : _openRepair,
-          ),
-          const SizedBox(height: 8),
-          LaniSecondaryButton(
-            label: _busy ? s.tr('please_wait') : s.tr('report_bug_send'),
-            onPress: _busy ? null : _send,
-          ),
+          if (widget.automatic) ...[
+            LaniPrimaryButton(
+              label: _busy ? s.tr('please_wait') : s.tr('report_bug_fix'),
+              onPress: _busy ? null : _openRepair,
+            ),
+            const SizedBox(height: 8),
+            LaniSecondaryButton(
+              label: _busy ? s.tr('please_wait') : s.tr('report_bug_send'),
+              onPress: _busy ? null : _send,
+            ),
+          ] else
+            LaniPrimaryButton(
+              label: _busy ? s.tr('please_wait') : s.tr('report_bug_send'),
+              onPress: _busy ? null : _send,
+            ),
           const SizedBox(height: 4),
           LaniSpringTap(
             onTap: _busy ? null : () => widget.onFinished?.call(),
