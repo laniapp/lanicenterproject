@@ -1,4 +1,4 @@
-- Kurdish works on the legal pages. Their script was blocked, so کوردی did nothing. Terms, privacy, rules, returns, sell, support, and delete-account now open in Kurdish, and EN still switches. `area/site`.
+- Kurdish works on the legal pages. Their script was blocked, so کوردی did nothing. Terms, privacy, rules, returns, sell, support, and delete-account now open in Kurdish, and EN still switches. `area/site` @ `77426bd`.
 - lanicenter.com story videos are hosted on the site, so the mall clip plays. The old blue-only screen was the video being blocked. `area/site`.
 - lanicenter.com is the only public site. The temporary GitHub Pages copy was emptied and now sends people to lanicenter.com. The mall clip is on the live homepage. `area/site` @ `be54c0f`.
 - Lani Supplier release is installed at /Applications/Lani Supplier.app. Update with lanicenter_supplier/scripts/install-lani-supplier.sh. `area/supplier`.
