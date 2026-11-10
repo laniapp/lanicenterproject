@@ -33,6 +33,7 @@
 - Coming soon uses a 60fps scroll flow animation (no slide film). Story text stays. `area/admin` @ `2a9713c` on github-backup.
 - Coming soon background film scrubs with scroll and explains the app step by step. `area/admin` @ `0c8aa3c` on github-backup. Forgejo may still be off.
 - Phone box shadow is gone. App explainer film is on the home. City and partner marquees loop without a restart. Scroll no longer uses Lenis. `area/admin` @ `2d8b0a8` on `github-backup`. Forgejo timed out.
+- KYC polish is on supplier `05bfddd`, server `ac9c58d`, and the admin review assist. GitHub already merged the server and supplier pull requests.
 # Session brief (rolling)
 
 - Coming soon buttons hug their label. Phone +964 775 905 5000 and contact@lanicenter.com are on the home and the story. `area/admin` @ `e773768`. Homeserver is still off tonight.
