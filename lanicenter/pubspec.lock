@@ -993,13 +993,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
-  liquid_glass_flutter:
-    dependency: "direct main"
-    description:
-      path: "../liquid_glass_flutter"
-      relative: true
-    source: path
-    version: "1.0.0+1"
   liquid_glass_widgets:
     dependency: transitive
     description:
