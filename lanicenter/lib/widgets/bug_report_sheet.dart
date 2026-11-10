@@ -8,6 +8,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/providers/core_providers.dart';
 import 'package:lanicenter/screens/bug_repair_screen.dart';
+import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/services/bug_report_prompt.dart';
 import 'package:lanicenter/services/ops_ticket_service.dart';
 
@@ -167,6 +168,17 @@ class _BugReportFormState extends ConsumerState<BugReportForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              const BrandMark(size: 44, asAppIcon: true),
+              const SizedBox(width: 12),
+              Text(
+                widget.automatic ? '⚠️' : '🐞',
+                style: const TextStyle(fontSize: 32, height: 1),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Text(
             s.tr('report_bug_title'),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(

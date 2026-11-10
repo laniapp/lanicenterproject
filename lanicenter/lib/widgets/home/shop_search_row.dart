@@ -9,6 +9,7 @@ import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/bug_report_sheet.dart';
+import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_icon_button.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_search.dart';
 
@@ -96,7 +97,7 @@ class ShopSearchRow extends ConsumerWidget {
             label: s.tr('report_bug_title'),
             child: NativeGlassIconButton(
               icon: FLucideIcons.bug,
-              symbol: 'ladybug',
+              iconWidget: const BrandMark(size: 28, asAppIcon: true),
               size: 48,
               onTap: () => showBugReportSheet(context),
             ),
