@@ -1,12 +1,11 @@
-- Website pages are on `area/site`. The first screen shows the mall clip instead of only the blue particles. GitHub Pages `8ab8178`. Homeserver copy of lanicenter.com still needs a pull.
+- lanicenter.com is the only public site. The temporary GitHub Pages copy was emptied and now sends people to lanicenter.com. The mall clip is on the live homepage. `area/site` @ `be54c0f`.
 - Lani Supplier release is installed at /Applications/Lani Supplier.app. Update with lanicenter_supplier/scripts/install-lani-supplier.sh. `area/supplier`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.
 - lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
-- https://lanicenter.github.io/ is updated (`lanicenter.github.io` @ `90ce981`): compact nav and marketplace videos.
 - Coming-soon backgrounds are a mall, parcel packing, hands on a phone, a card terminal, and the city at night. `area/admin` on github-backup.
 - Coming-soon nav shrinks on scroll down and opens again on scroll up. `area/admin` on github-backup.
-- Coming-soon site for friends is https://lanicenter.github.io/ (public `lanicenter/lanicenter.github.io`). The Netlify drop stays suspended. `area/admin` on github-backup.
+- The Netlify drop stays suspended.
 - English shows English city chips and an English phone mock. `area/admin` @ `ff93139` on github-backup.
 - City banner keeps moving after switching to English. `area/admin` @ `f71e04b` on github-backup.
 - AsiaPay scale eased to 1.12. `area/admin` @ `d8d620c` on github-backup.
