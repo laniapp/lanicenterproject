@@ -67,30 +67,34 @@ export async function sendNtfy(opts: {
   if (!topic) return 'error';
 
   const base = ntfyPublishBaseUrl();
-  const url = `${base}/${encodeURIComponent(topic)}`;
-  const headers: Record<string, string> = {
-    Title: String(opts.title || 'Lani Center').slice(0, 250),
-    Priority: String(opts.priority ?? 4),
-    Tags: 'bell',
-    'Content-Type': 'text/plain; charset=utf-8'
-  };
   const token = String(ENV.NTFY_TOKEN || '').trim();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8'
+  };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const data = opts.data || {};
-  if (data.orderId) headers.Click = `lanicenter://orders/${data.orderId}`;
-  // Attach small extras as JSON in Filename-less markdown-ish footer for clients.
+  // Title must travel in the JSON body. A Title header is Latin-1 only, so
+  // Sorani and Badini were thrown away before ntfy saw them.
   const extras =
     Object.keys(data).length > 0 ? `\n\n${JSON.stringify(data)}` : '';
-  const body = `${String(opts.body || '').slice(0, 2000)}${extras}`;
+  const message = `${String(opts.body || '').slice(0, 2000)}${extras}`;
+  const payload: Record<string, unknown> = {
+    topic,
+    title: String(opts.title || 'Lani Center').slice(0, 250),
+    message,
+    priority: opts.priority ?? 4,
+    tags: ['bell']
+  };
+  if (data.orderId) payload.click = `lanicenter://orders/${data.orderId}`;
 
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12_000);
-    const res = await fetch(url, {
+    const res = await fetch(base, {
       method: 'POST',
       headers,
-      body,
+      body: JSON.stringify(payload),
       signal: ctrl.signal
     });
     clearTimeout(timer);

@@ -35,6 +35,7 @@ final ordersMapViewProvider = StateProvider.autoDispose<bool>((_) => false);
 const _orderPageSizeOptions = [10, 25, 50];
 
 final ordersProvider = FutureProvider.autoDispose<OrdersPage>((ref) async {
+  watchActiveSeller(ref);
   final status = ref.watch(orderStatusFilterProvider);
   final search = ref.watch(orderSearchProvider);
   final page = ref.watch(orderPageProvider);

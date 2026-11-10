@@ -1,0 +1,32 @@
+---
+description: Human UI. Use the Lani design pack, directional layout, and all five screen states
+globs: ["**/*.dart", "**/*.tsx", "**/*.jsx", "**/*.css", "**/*.scss", "**/*.html"]
+alwaysApply: true
+---
+
+# Bespoke UI
+
+Chrome comes from `packages/lani_design` (`DESIGN_PACK.md`, `lib/src/tokens.dart`, `lib/src/spacing.dart`, `lib/src/motion/lani_motion.dart`, `web/lani-ocean.css`). Brand primaries stay the pack: buyer Ocean `#2563EB`, supplier emerald, staff rose `#E11D48`, POS indigo, support slate. This rule does not replace `forui-ocean-design` or `kurdish-sorani-badini`.
+
+## Do not ship a generic template
+
+- No Tailwind indigo, violet, or neon glow as chrome. No purple gradient. No pure black text on pure white when the pack already has a tinted surface.
+- No three identical feature cards with a circle icon, no glowing blob hero, and no raw Material `ElevatedButton`, `TextField`, `Card`, or `FilterChip` for new chrome. Use `LaniPrimaryButton`, `LaniTextField`, `LaniPanel`, `LaniFilterChip`.
+- No filler lines such as Elevate, Unleash, Seamless, Next-Gen, Revolutionize, or Empower. No rocket, sparkle, or shield as decoration.
+- No heavy black drop shadow. Elevation is the pack shadow or a 1px hairline.
+
+## Color and type
+
+- Read tokens before inventing a color. New spacing uses the 4/8 scale (`2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80`) or the existing `LaniSpace` constant. Do not restyle an existing screen just to chase the scale.
+- Body text stays at least 4.5:1 against its surface. Prices, quantities, timers, and phone numbers use tabular figures (`FontFeature.tabularFigures()` or the existing `Money` formatter).
+- Headings stay tight. Body line height stays readable. A paragraph column stays within about 60–70 characters.
+
+## Direction
+
+Kurdish and Arabic are RTL. Do not add `left` or `right` for layout. Use `EdgeInsetsDirectional`, `AlignmentDirectional`, `BorderDirectional`, `padding-inline`, `margin-inline`, and `text-align: start`. Directional icons use the pack helper (`LaniDirectionalIcons`) so they flip with the locale.
+
+## Motion and the five states
+
+- Motion uses `LaniMotion` or `Curves.easeOutCubic`, about 150–280ms. Do not add a linear tween.
+- A new screen includes loading (skeleton that matches the row height), empty (sentence plus the real next action), error (what failed and a retry), the filled list (ellipsis, no horizontal scroll), and a pressed/disabled state on the primary action (`LaniEmptyBody`, `LaniErrorBody`, and `AsyncBody` where the app already has them).
+---

@@ -128,6 +128,29 @@ class PlatformApi {
     return Map<String, dynamic>.from(res.data as Map);
   }
 
+  Future<Map<String, dynamic>> bank() async {
+    final res = await _api.dio.get(ApiConstants.platformBank);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<void> bankAdjust({
+    required String kind,
+    required String id,
+    required String direction,
+    required int amountIqd,
+    required String provider,
+    required String note,
+  }) async {
+    await _api.dio.post(ApiConstants.platformBankAdjust, data: {
+      'kind': kind,
+      'id': id,
+      'direction': direction,
+      'amountIqd': amountIqd,
+      'provider': provider,
+      'note': note,
+    });
+  }
+
   Future<List<Map<String, dynamic>>> listPayouts({String? sellerId}) async {
     final res = await _api.dio.get(
       ApiConstants.platformPayouts,
@@ -185,10 +208,57 @@ class PlatformApi {
     required String email,
     required String password,
     String name = 'Owner',
+    String storeRole = 'OWNER',
   }) async {
     await _api.dio.post(
       ApiConstants.platformOrganizationOwners(orgId),
-      data: {'email': email, 'password': password, 'name': name},
+      data: {
+        'email': email,
+        'password': password,
+        'name': name,
+        'storeRole': storeRole,
+      },
+    );
+  }
+
+  Future<void> updateStoreSettings(
+    String orgId, {
+    required Map<String, String> settings,
+    bool? verified,
+  }) async {
+    await _api.dio.post(
+      ApiConstants.platformOrganizationStoreSettings(orgId),
+      data: {
+        'settings': settings,
+        'verified': ?verified,
+      },
+    );
+  }
+
+  Future<void> updatePersonProfile({
+    required String id,
+    required String kind,
+    String? name,
+    String? phone,
+    String? email,
+    String? avatarUrl,
+    String? password,
+    String? logo,
+    bool? verified,
+  }) async {
+    await _api.dio.post(
+      ApiConstants.platformPeopleProfile,
+      data: {
+        'id': id,
+        'kind': kind,
+        'name': ?name,
+        'phone': ?phone,
+        'email': ?email,
+        'avatarUrl': ?avatarUrl,
+        'password': ?password,
+        'logo': ?logo,
+        'verified': ?verified,
+      },
     );
   }
 
@@ -577,6 +647,50 @@ class PlatformApi {
         .whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
         .toList();
+  }
+
+  Future<Map<String, dynamic>> lookupPerson(String id) async {
+    final res = await _api.dio.get(
+      ApiConstants.platformPeople,
+      queryParameters: {'id': id},
+    );
+    final data = Map<String, dynamic>.from(res.data as Map);
+    return Map<String, dynamic>.from(data['dossier'] as Map? ?? {});
+  }
+
+  Future<Map<String, dynamic>> setPersonDeviceBan({
+    required String id,
+    required bool active,
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformPeopleDeviceBan,
+      data: {'id': id, 'active': active},
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> notifyPerson({
+    required String audience,
+    String? id,
+    required String kind,
+    String? title,
+    String? body,
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformPeopleNotify,
+      data: {
+        'audience': audience,
+        'id': ? (id != null && id.isNotEmpty ? id : null),
+        'kind': kind,
+        'title': ?title,
+        'body': ?body,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<void> flagOrderNotReceived(String orderId) async {
+    await _api.dio.post(ApiConstants.platformOrderNotReceived(orderId));
   }
 
   Future<Map<String, dynamic>> getBuyer(String id) async {
@@ -1226,7 +1340,7 @@ class PlatformApi {
     );
     final data = res.data;
     if (data == null || data.isEmpty) {
-      throw StateError('Empty KYC document');
+      throw StateError('kyc_empty_document');
     }
     return Uint8List.fromList(data);
   }
@@ -1254,7 +1368,9 @@ class PlatformApi {
   Future<void> suspendKycSeller(String sellerId, {String? reason}) async {
     await _api.dio.post(
       ApiConstants.platformKycSuspend(sellerId),
-      data: {'reason': reason ?? 'Suspended by platform'},
+      data: {
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
     );
   }
 
@@ -1321,6 +1437,99 @@ class PlatformApi {
         'type': type,
         'value': value,
         'minOrderIqd': minOrderIqd,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> listServiceEvents({
+    int page = 1,
+    int pageSize = 40,
+    String? q,
+    String? kind,
+    String? phone,
+    String? app,
+  }) async {
+    final res = await _api.dio.get(
+      ApiConstants.platformServicesEvents,
+      queryParameters: {
+        'page': page,
+        'pageSize': pageSize,
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (kind != null && kind.isNotEmpty) 'kind': kind,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (app != null && app.isNotEmpty) 'app': app,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> resendServiceOtp({
+    required String phone,
+    String app = 'buyer',
+    String purpose = 'login',
+    String channel = 'whatsapp',
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformServicesOtpResend,
+      data: {
+        'phone': phone,
+        'app': app,
+        'purpose': purpose,
+        'channel': channel,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> resetServiceAbuse({
+    required String keyType,
+    required String raw,
+    String action = 'otp_start',
+  }) async {
+    final res = await _api.dio.post(
+      ApiConstants.platformServicesAbuseReset,
+      data: {
+        'keyType': keyType,
+        'raw': raw,
+        'action': action,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> listOpsTickets({
+    int page = 1,
+    int pageSize = 40,
+    String? q,
+    String? status,
+    String? source,
+    String? category,
+  }) async {
+    final res = await _api.dio.get(
+      ApiConstants.platformOpsTickets,
+      queryParameters: {
+        'page': page,
+        'pageSize': pageSize,
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (source != null && source.isNotEmpty) 'source': source,
+        if (category != null && category.isNotEmpty) 'category': category,
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> patchOpsTicket({
+    required String id,
+    String? status,
+    String? assigneeId,
+  }) async {
+    final res = await _api.dio.patch(
+      ApiConstants.platformOpsTicket(id),
+      data: {
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (assigneeId != null) 'assigneeId': assigneeId,
       },
     );
     return Map<String, dynamic>.from(res.data as Map);

@@ -31,39 +31,44 @@ function soundForType(type: string): FcmSound {
 
 const COPY: Record<string, Record<PushLang, { title: string; body: string }>> = {
   order_new: {
-    en: { title: 'New order', body: 'A new order just arrived.' },
-    ckb: { title: 'داواکاری نوێ', body: 'داواکارییەکی نوێ گەیشت.' },
-    ar: { title: 'طلب جديد', body: 'وصل طلب جديد للتو.' }
+    en: { title: '🛒 New order', body: 'A new order just arrived.' },
+    ckb: { title: '🛒 داواکاری نوێ', body: 'داواکارییەکی نوێ گەیشت.' },
+    ar: { title: '🛒 طلب جديد', body: 'وصل طلب جديد للتو.' }
   },
   order_cancel: {
-    en: { title: 'Order cancelled', body: 'A buyer cancelled an order.' },
-    ckb: { title: 'داواکاری هەڵوەشا', body: 'کڕیار داواکارییەک هەڵوەشاند.' },
-    ar: { title: 'طلب ملغى', body: 'ألغى المشتري طلباً.' }
+    en: { title: '🚫 Order cancelled', body: 'A buyer cancelled an order.' },
+    ckb: { title: '🚫 داواکاری هەڵوەشا', body: 'کڕیار داواکارییەک هەڵوەشاند.' },
+    ar: { title: '🚫 طلب ملغى', body: 'ألغى المشتري طلباً.' }
   },
   order_return: {
-    en: { title: 'Return requested', body: 'A buyer requested a return.' },
-    ckb: { title: 'گەڕاندنەوە', body: 'کڕیار داوای گەڕاندنەوەی کرد.' },
-    ar: { title: 'طلب إرجاع', body: 'طلب المشتري إرجاعاً.' }
+    en: { title: '↩️ Return requested', body: 'A buyer requested a return.' },
+    ckb: { title: '↩️ گەڕاندنەوە', body: 'کڕیار داوای گەڕاندنەوەی کرد.' },
+    ar: { title: '↩️ طلب إرجاع', body: 'طلب المشتري إرجاعاً.' }
   },
   order_paid: {
-    en: { title: 'Order paid', body: 'Payment confirmed for an order.' },
-    ckb: { title: 'پارەدرا', body: 'پارەدانی داواکاری پشتڕاستکرا.' },
-    ar: { title: 'تم الدفع', body: 'تم تأكيد دفع الطلب.' }
+    en: { title: '💳 Order paid', body: 'Payment confirmed for an order.' },
+    ckb: { title: '💳 پارەدرا', body: 'پارەدانی داواکاری پشتڕاستکرا.' },
+    ar: { title: '💳 تم الدفع', body: 'تم تأكيد دفع الطلب.' }
   },
   order_status: {
-    en: { title: 'Order updated', body: 'An order status changed.' },
-    ckb: { title: 'داواکاری نوێکرا', body: 'دۆخی داواکاری گۆڕا.' },
-    ar: { title: 'تحديث طلب', body: 'تغيرت حالة طلب.' }
+    en: { title: '📦 Order updated', body: 'An order status changed.' },
+    ckb: { title: '📦 داواکاری نوێکرا', body: 'دۆخی داواکاری گۆڕا.' },
+    ar: { title: '📦 تحديث طلب', body: 'تغيرت حالة طلب.' }
   },
   chat: {
-    en: { title: 'New message', body: 'You have a new order message.' },
-    ckb: { title: 'نامەی نوێ', body: 'نامەیەکی نوێت لەسەر داواکاری هەیە.' },
-    ar: { title: 'رسالة جديدة', body: 'لديك رسالة جديدة على الطلب.' }
+    en: { title: '💬 New message', body: 'You have a new order message.' },
+    ckb: { title: '💬 نامەی نوێ', body: 'نامەیەکی نوێت لەسەر داواکاری هەیە.' },
+    ar: { title: '💬 رسالة جديدة', body: 'لديك رسالة جديدة على الطلب.' }
   },
   low_stock: {
-    en: { title: 'Low stock', body: 'A product is running low.' },
-    ckb: { title: 'کەمی کۆگا', body: 'بەرهەمێک کۆگای کەمە.' },
-    ar: { title: 'مخزون منخفض', body: 'منتج أوشك على النفاد.' }
+    en: { title: '📉 Low stock', body: 'A product is running low.' },
+    ckb: { title: '📉 کەمی کۆگا', body: 'بەرهەمێک کۆگای کەمە.' },
+    ar: { title: '📉 مخزون منخفض', body: 'منتج أوشك على النفاد.' }
+  },
+  not_received: {
+    en: { title: '📦 Order not received', body: 'A buyer did not receive this order. Open it and fix the delivery.' },
+    ckb: { title: '📦 کاڵاکە نەگەیشت', body: 'کڕیار ئەم داواکارییەی وەرنەگرت. دۆسییەکە بکەرەوە و گەیاندنەکە چاک بکە.' },
+    ar: { title: '📦 لم يصل الطلب', body: 'لم يستلم المشتري هذا الطلب. افتحه وأصلح التوصيل.' }
   }
 };
 

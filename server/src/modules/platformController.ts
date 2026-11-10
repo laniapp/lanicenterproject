@@ -11,6 +11,7 @@ import {
   clearOrgSessionCookie
 } from '../middleware/sessionCookies.js';
 import { normalizeIraqPhone, consumePhoneOtpCode, debugCodeField } from '../services/otpService.js';
+import { publicIdsFor, sellerIdsForQuery } from '../services/peopleDesk.js';
 import {
   startPhoneVerification,
 } from '../services/phoneVerifyOrchestrator.js';
@@ -25,6 +26,7 @@ import {
   recordReactivateApproval,
 } from './opsPrincipals.js';
 import { requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
+import { applyActiveStore, ensureStaffStore, parseStoreRole, rankForStoreRole } from '../services/staffStores.js';
 
 const BCRYPT_PREFIX = /^\$2[aby]\$\d{2}\$/;
 const PLATFORM_JWT_TYP = 'platform';
@@ -178,6 +180,7 @@ const mapOrgRow = (
   settlementScheduleCron: o.settlementScheduleCron ?? null,
   settlementDelayDays: Number(o.settlementDelayDays ?? 0),
   payoutMinIqd: Number(o.payoutMinIqd ?? 0),
+  publicId: (o as { publicId?: string | null }).publicId || null,
   verified: !!flags?.verified,
   topRated: !!flags?.topRated,
   posEnabled: !!flags?.posEnabled,
@@ -622,9 +625,11 @@ export class PlatformController {
 
       const where: any = sellerLaneWhere(lane);
       if (q) {
+        const matchedIds = await sellerIdsForQuery(q);
         where.OR = [
           { name: { contains: q, mode: 'insensitive' } },
-          { phone: { contains: q } }
+          { phone: { contains: q } },
+          ...(matchedIds.length ? [{ id: { in: matchedIds } }] : [])
         ];
       }
       if (['JWMLA_SELLER', 'MWFRED_SELLER', 'DIVIDER'].includes(businessType)) {
@@ -647,8 +652,11 @@ export class PlatformController {
         })
       ]);
 
+      const codes = await publicIdsFor('sellers', orgs.map((o) => o.id));
       const withFlags = await Promise.all(
-        orgs.map(async (o) => mapOrgRow(o as any, await loadSellerFlags(o.id)))
+        orgs.map(async (o) =>
+          mapOrgRow({ ...(o as any), publicId: codes.get(o.id) || null }, await loadSellerFlags(o.id))
+        )
       );
 
       res.json({
@@ -706,10 +714,11 @@ export class PlatformController {
       }
 
       const flags = await loadSellerFlags(org.id);
+      const codes = await publicIdsFor('sellers', [org.id]);
       res.json({
         status: 'ok',
         organization: {
-          ...mapOrgRow(org as any, flags),
+          ...mapOrgRow({ ...(org as any), publicId: codes.get(org.id) || null }, flags),
           staff: org.staff,
           recentOrders: org.orders.map((o) => ({
             id: o.id,
@@ -824,17 +833,23 @@ export class PlatformController {
           return res.status(400).json({ error: 'Seller owner password must be at least 6 characters', errorKey: 'err_seller_owner_password_min' });
         }
         const taken = await prisma.sellerStaff.findUnique({ where: { email: ownerEmail } });
-        if (taken) return res.status(400).json({ error: 'Seller owner email already in use', errorKey: 'err_seller_owner_email_in_use' });
-        const user = await prisma.sellerStaff.create({
-          data: {
-            email: ownerEmail,
-            name: ownerName,
-            passwordHash: await bcrypt.hash(ownerPassword, 10),
-            role: 'SUPER_ADMIN',
-            sellerId: org.id
-          }
-        });
-        storeOwner = { id: user.id, email: user.email };
+        if (taken) {
+          await ensureStaffStore(taken.id, org.id, 'OWNER');
+          if (!taken.sellerId) await applyActiveStore(taken.id, org.id);
+          storeOwner = { id: taken.id, email: taken.email };
+        } else {
+          const user = await prisma.sellerStaff.create({
+            data: {
+              email: ownerEmail,
+              name: ownerName,
+              passwordHash: await bcrypt.hash(ownerPassword, 10),
+              role: 'SUPER_ADMIN',
+              sellerId: org.id
+            }
+          });
+          await ensureStaffStore(user.id, org.id, 'OWNER');
+          storeOwner = { id: user.id, email: user.email };
+        }
       }
 
       await writeAudit(req, 'organization.create', 'Seller', org.id, {
@@ -869,10 +884,11 @@ export class PlatformController {
       const email = String(req.body?.email || '').trim().toLowerCase();
       const password = String(req.body?.password || '');
       const name = String(req.body?.name || 'Owner').trim() || 'Owner';
-      if (!orgId || !email || !password) {
-        return res.status(400).json({ error: 'Seller, email, and password are required', errorKey: 'err_seller_email_password_required' });
+      const storeRole = parseStoreRole(req.body?.storeRole || 'OWNER');
+      if (!orgId || !email) {
+        return res.status(400).json({ error: 'Seller and email are required', errorKey: 'err_seller_email_password_required' });
       }
-      if (password.length < 6) {
+      if (password && password.length < 6) {
         return res.status(400).json({ error: 'Password must be at least 6 characters', errorKey: 'err_password_min_6' });
       }
 
@@ -880,23 +896,46 @@ export class PlatformController {
       if (!org) return res.status(404).json({ error: 'Seller not found', errorKey: 'err_seller_not_found' });
 
       const taken = await prisma.sellerStaff.findUnique({ where: { email } });
-      if (taken) return res.status(400).json({ error: 'Email already in use', errorKey: 'err_email_in_use' });
+      if (taken) {
+        const data: { passwordHash?: string; name?: string } = {};
+        if (password) data.passwordHash = await bcrypt.hash(password, 10);
+        if (name && name.toLowerCase() !== 'owner') data.name = name.slice(0, 80);
+        if (Object.keys(data).length) {
+          await prisma.sellerStaff.update({ where: { id: taken.id }, data });
+        }
+        await ensureStaffStore(taken.id, org.id, storeRole);
+        if (!taken.sellerId) await applyActiveStore(taken.id, org.id);
+        await writeAudit(req, 'organization.attach_staff', 'Seller', org.id, {
+          email: taken.email,
+          staffId: taken.id,
+          storeRole
+        });
+        return res.json({
+          status: 'ok',
+          attached: true,
+          user: { id: taken.id, email: taken.email, name: taken.name, role: taken.role, sellerId: taken.sellerId || org.id, storeRole }
+        });
+      }
+      if (password.length < 6) {
+        return res.status(400).json({ error: 'Password must be at least 6 characters', errorKey: 'err_password_min_6' });
+      }
 
       const user = await prisma.sellerStaff.create({
         data: {
           email,
           name,
           passwordHash: await bcrypt.hash(password, 10),
-          role: 'SUPER_ADMIN',
+          role: rankForStoreRole(storeRole),
           sellerId: org.id
         }
       });
+      await ensureStaffStore(user.id, org.id, storeRole);
 
-      await writeAudit(req, 'organization.add_owner', 'Seller', org.id, { email: user.email, staffId: user.id });
+      await writeAudit(req, 'organization.add_owner', 'Seller', org.id, { email: user.email, staffId: user.id, storeRole });
 
       res.status(201).json({
         status: 'ok',
-        user: { id: user.id, email: user.email, name: user.name, role: user.role, sellerId: org.id }
+        user: { id: user.id, email: user.email, name: user.name, role: user.role, sellerId: org.id, storeRole }
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -1458,17 +1497,20 @@ export class PlatformController {
         return res.json({ status: 'ok', organizations: [] });
       }
 
+      const matchedIds = await sellerIdsForQuery(q);
       const orgs = await prisma.seller.findMany({
         where: {
           OR: [
             { name: { contains: q, mode: 'insensitive' } },
             { phone: { contains: q } },
+            ...(matchedIds.length ? [{ id: { in: matchedIds } }] : []),
             {
               staff: {
                 some: {
                   OR: [
                     { email: { contains: q, mode: 'insensitive' } },
-                    { name: { contains: q, mode: 'insensitive' } }
+                    { name: { contains: q, mode: 'insensitive' } },
+                    { phoneNumber: { contains: q } }
                   ]
                 }
               }
@@ -1480,7 +1522,13 @@ export class PlatformController {
         include: { _count: { select: { staff: true, products: true, orders: true } } }
       });
 
-      res.json({ status: 'ok', organizations: orgs.map((o) => mapOrgRow(o as any)) });
+      const searchCodes = await publicIdsFor('sellers', orgs.map((o) => o.id));
+      res.json({
+        status: 'ok',
+        organizations: orgs.map((o) =>
+          mapOrgRow({ ...(o as any), publicId: searchCodes.get(o.id) || null })
+        )
+      });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

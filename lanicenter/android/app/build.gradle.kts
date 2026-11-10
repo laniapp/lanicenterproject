@@ -79,6 +79,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // The Mac debug keystore SHA is not in Firebase. Every `flutter run`
+            // then replaces the upload-signed app and Google returns error 10.
+            // Use the upload key when it is present so sign-in keeps working.
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
             // Release tasks still require the upload keystore. The check lives
             // in taskGraph.whenReady so assembleDebug can run without key.properties.
@@ -116,6 +124,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.google.android.play:integrity:1.4.0")
 
     // Kyant Backdrop — real liquid-glass sliding tab indicator (Compose).
     implementation("io.github.kyant0:backdrop-android:2.0.1")

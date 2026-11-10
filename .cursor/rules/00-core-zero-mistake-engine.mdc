@@ -1,0 +1,38 @@
+---
+description: Complete edits, strict types, and a clean verify loop before any task is done
+alwaysApply: true
+---
+
+# Zero-mistake engine
+
+Existing Lani rules still win when they conflict with this file. In particular: no new validation library and no Zod (`00-global-standards`), one area per chat (`area-workers`), and the design pack (`forui-ocean-design`).
+
+## Complete edits
+
+- Do not leave `// TODO`, `// implement later`, mock returns, or a half-wired screen in the diff.
+- Read the file and the callers you will change before editing. Keep the existing names and architecture.
+- A change is finished only when it is wired to the real screen, route, or endpoint that uses it.
+
+## Types
+
+- TypeScript stays strict. Do not add `any`, `@ts-ignore`, `@ts-expect-error`, or `as unknown as`. Use an explicit interface or a discriminated union. Validate HTTP input with the checks already used in `server/src/` (typed bodies and `errorKey` responses). Do not add Zod.
+- Dart stays null-safe. Do not add `dynamic`. Do not add a new `!` unless the line above already proved the value and, for a widget callback, `context.mounted`.
+
+## Verify
+
+Run the check that matches the files you touched, then fix the cause. Do not silence the analyzer.
+
+| Touch | Command |
+|---|---|
+| `server/**` TypeScript | `cd server && npx tsc --noEmit` |
+| Prisma schema | `cd server && npx prisma validate` |
+| One Flutter app or package | `dart analyze` on the touched files from that package directory |
+| `server/pos-api/**` | `cd server/pos-api && npx tsc --noEmit` |
+
+The task is done when that command reports 0 errors and the touched files add 0 warnings. Re-run after each fix. Do not run a full monorepo analyze for a one-file edit.
+
+## Lifecycles
+
+- Dispose controllers, timers, focus nodes, and subscriptions in the same class that created them.
+- Guard a second submit with the existing loading flag. After `await`, return when `context.mounted` is false before calling `setState` or a router.
+---

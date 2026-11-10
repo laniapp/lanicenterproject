@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
@@ -12,6 +13,25 @@ final healthOpsProvider =
 });
 
 /// Structured health cards — not a raw JSON dump.
+String _healthValue(AsyncValue<AppStrings> s, Object? value) {
+  if (value is Map) {
+    final bits = <String>[
+      if (value['lastAt'] != null) '${value['lastAt']}',
+      if (value['scanned'] != null)
+        '${s.tr('health_scanned')}: ${value['scanned']}',
+      if (value['released'] != null)
+        '${s.tr('health_released')}: ${value['released']}',
+      if (value['errors'] != null) '${s.tr('health_errors')}: ${value['errors']}',
+      if (value['configured'] != null)
+        value['configured'] == true
+            ? s.tr('health_configured')
+            : s.tr('health_not_configured'),
+    ];
+    if (bits.isNotEmpty) return bits.join(' · ');
+  }
+  return '$value';
+}
+
 class HealthScreen extends ConsumerWidget {
   const HealthScreen({super.key});
 
@@ -27,7 +47,10 @@ class HealthScreen extends ConsumerWidget {
         async: async,
         onRetry: () => ref.invalidate(healthOpsProvider),
         builder: (health) {
-          final status = '${health['status'] ?? health['ok'] ?? '—'}';
+          final status = healthValueLabel(
+            s,
+            '${health['status'] ?? health['ok'] ?? '—'}',
+          );
           final job = health['settlementJob'];
           final jobAt = job is Map ? job['lastAt']?.toString() : null;
           return ListView(
@@ -65,11 +88,14 @@ class HealthScreen extends ConsumerWidget {
                 children: [
                   for (var i = 0; i < health.entries.length; i++)
                     LaniTgCell(
-                      title: health.entries.elementAt(i).key,
-                      subtitle: () {
-                        final v = health.entries.elementAt(i).value;
-                        return v is Map || v is List ? v.toString() : '$v';
-                      }(),
+                      title: healthFieldLabel(
+                        s,
+                        health.entries.elementAt(i).key,
+                      ),
+                      subtitle: _healthValue(
+                        s,
+                        health.entries.elementAt(i).value,
+                      ),
                       showDivider: i < health.entries.length - 1,
                     ),
                 ],

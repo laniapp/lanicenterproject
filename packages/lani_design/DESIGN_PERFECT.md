@@ -34,7 +34,7 @@ rule lives in `packages/lani_design`. Apps only compose.
 | Soft / Soft2 | `primarySoft` / `primarySoft2` | `#EFF6FF` / `#DBEAFE` |
 | Canvas | `canvas` | `#F2F2F7` |
 | Surface | `surface` | `#FFFFFF` |
-| Field fill | `fieldFill` | `#E5E7EB` |
+| Field fill | `fieldFill` | `#FFFFFF` (lighter than canvas; never darker wells) |
 | Ink / muted | `ink` / `muted` | black / `#3C3C43` family |
 | Danger / success / warning | `danger` / `success` / `warning` | kit |
 

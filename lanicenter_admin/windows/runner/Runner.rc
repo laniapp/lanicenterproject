@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.lanicenter" "\0"
-            VALUE "FileDescription", "lanicenter_admin" "\0"
+            VALUE "FileDescription", "Lani OPS" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "lanicenter_admin" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.lanicenter. All rights reserved." "\0"
             VALUE "OriginalFilename", "lanicenter_admin.exe" "\0"
-            VALUE "ProductName", "lanicenter_admin" "\0"
+            VALUE "ProductName", "Lani OPS" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -3,6 +3,8 @@ import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:lanicenter_supplier/core/constants/api_constants.dart';
 import 'package:lanicenter_supplier/core/debug/device_log.dart';
+import 'package:lanicenter_supplier/core/network/device_attest.dart';
+import 'package:lanicenter_supplier/core/network/hardware_id.dart';
 import 'package:lanicenter_supplier/core/network/token_storage.dart';
 
 typedef LanguageCodeGetter = String Function();
@@ -77,7 +79,10 @@ class ApiClient {
               () => 'application/json',
             );
           }
-          final token = await _tokenStorage.accessToken;
+          String? token;
+          try {
+            token = await _tokenStorage.accessToken;
+          } catch (_) {}
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
@@ -86,8 +91,20 @@ class ApiClient {
           // Keep UA on every request (some proxies strip defaults).
           options.headers['User-Agent'] = _clientUserAgent();
           options.headers['X-Client'] = 'lanicenter-supplier-flutter';
-          final deviceId = await _tokenStorage.deviceId();
-          options.headers['X-Device-Id'] = deviceId;
+          String deviceId;
+          try {
+            deviceId = await _tokenStorage.deviceId();
+          } catch (_) {
+            deviceId = '';
+          }
+          if (deviceId.isNotEmpty) {
+            options.headers['X-Device-Id'] = deviceId;
+          }
+          final hardware = await hardwareHeader();
+          if (hardware != null && hardware.isNotEmpty) {
+            options.headers['X-Hardware-Id'] = hardware;
+          }
+          ensureDeviceAttest(_dio, projectNumber: '810942201147');
           handler.next(options);
         },
         onError: (error, handler) async {
@@ -107,7 +124,12 @@ class ApiClient {
                 error.type == DioExceptionType.connectionError;
             // Push unregister / offline noise — skip.
             if (!(isPushToken && isTimeout)) {
-              DeviceLog.api(method, path, status, error.message);
+              DeviceLog.api(
+                method,
+                path,
+                status,
+                '${error.type} ${error.message} ${error.error}',
+              );
             }
           }
 

@@ -359,15 +359,15 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           ),
         ],
       ],
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          hint: strings.tr('search'),
+          onChanged: (v) => setState(() => _query = v.trim()),
+        ),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
-            child: LaniSearchField(
-              hint: strings.tr('search'),
-              onChanged: (v) => setState(() => _query = v.trim()),
-            ),
-          ),
           if (!canWrite)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),

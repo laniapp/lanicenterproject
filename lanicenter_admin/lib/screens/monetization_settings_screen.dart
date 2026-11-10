@@ -290,6 +290,7 @@ class _MonetizationSettingsScreenState
     final settingsAsync = ref.watch(monetizationSettingsProvider);
     final promosAsync = ref.watch(activePromotionsProvider);
     final membershipsAsync = ref.watch(marketPlusMembershipsProvider);
+    final df = DateFormat.yMMMd().add_Hm();
     final nf = NumberFormat.decimalPattern();
 
     return AdminPage(
@@ -328,6 +329,13 @@ class _MonetizationSettingsScreenState
                   LaniTextField(
                     controller: _ctrl('freeShippingThresholdIqd'),
                     label: s.tr('free_shipping_threshold_iqd'),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    s.tr('market_plus_help'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: LaniOcean.muted,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   LaniTextField(
@@ -391,13 +399,20 @@ class _MonetizationSettingsScreenState
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
-                  for (final k in _priceKeys) ...[
-                    LaniTextField(
-                      controller: _ctrl(k),
-                      label: s.tr('price_$k'),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final k in _priceKeys)
+                        SizedBox(
+                          width: 280,
+                          child: LaniTextField(
+                            controller: _ctrl(k),
+                            label: s.tr('price_$k'),
+                          ),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     s.tr('promo_slot_caps'),
@@ -432,6 +447,13 @@ class _MonetizationSettingsScreenState
                   Text(
                     s.tr('bnpl'),
                     style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    s.tr('bnpl_help'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: LaniOcean.muted,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   LaniSwitchTile(
@@ -503,13 +525,17 @@ class _MonetizationSettingsScreenState
                           ),
                           subtitle: [
                             if ('${items[i]['sellerId'] ?? ''}'.isNotEmpty)
-                              'seller: ${items[i]['sellerId']}',
+                              s.tr('promo_seller', {'id': '${items[i]['sellerId']}'}),
                             if ('${items[i]['productId'] ?? ''}'.isNotEmpty)
-                              'product: ${items[i]['productId']}',
+                              s.tr('promo_product', {'id': '${items[i]['productId']}'}),
                             if (items[i]['amountIqd'] != null)
-                              '${nf.format((items[i]['amountIqd'] as num?)?.round() ?? 0)} IQD',
+                              s.tr('amount_iqd_value', {
+                                'amount': nf.format(
+                                  (items[i]['amountIqd'] as num?)?.round() ?? 0,
+                                ),
+                              }),
                             if (items[i]['endsAt'] != null)
-                              'ends ${items[i]['endsAt']}',
+                              s.tr('promo_ends', {'date': '${items[i]['endsAt']}'}),
                           ].join(' · '),
                           trailing: const SizedBox.shrink(),
                           showDivider: i < items.length - 1,
@@ -569,11 +595,18 @@ class _MonetizationSettingsScreenState
                           ].where((e) => e.isNotEmpty).join(' · '),
                           subtitle: [
                             if ('${items[i]['planId'] ?? ''}'.isNotEmpty)
-                              'plan: ${items[i]['planId']}',
+                              monetizationPlanLabel(
+                                s,
+                                '${items[i]['planId']}',
+                              ),
                             if (items[i]['planDays'] != null)
-                              '${items[i]['planDays']}d',
+                              s.tr('promo_days', {'n': '${items[i]['planDays']}'}),
                             if (items[i]['amountIqd'] != null)
-                              '${nf.format((items[i]['amountIqd'] as num?)?.round() ?? 0)} IQD',
+                              s.tr('amount_iqd_value', {
+                                'amount': nf.format(
+                                  (items[i]['amountIqd'] as num?)?.round() ?? 0,
+                                ),
+                              }),
                             if ('${items[i]['paymentMethod'] ?? ''}'.isNotEmpty)
                               paymentMethodLabel(
                                 s,
@@ -584,13 +617,32 @@ class _MonetizationSettingsScreenState
                                 s,
                                 '${items[i]['paymentStatus']}',
                               ),
-                            if (items[i]['membershipEndsAt'] != null)
-                              'ends ${items[i]['membershipEndsAt']}',
+                            if (items[i]['createdAt'] != null &&
+                                DateTime.tryParse(
+                                      '${items[i]['createdAt']}',
+                                    ) !=
+                                    null)
+                              df.format(
+                                DateTime.parse('${items[i]['createdAt']}')
+                                    .toLocal(),
+                              ),
+                            if (items[i]['membershipEndsAt'] != null &&
+                                DateTime.tryParse(
+                                      '${items[i]['membershipEndsAt']}',
+                                    ) !=
+                                    null)
+                              s.tr('promo_ends', {
+                                'date': df.format(
+                                  DateTime.parse(
+                                    '${items[i]['membershipEndsAt']}',
+                                  ).toLocal(),
+                                ),
+                              }),
                           ].where((e) => e.isNotEmpty).join(' · '),
                           trailing: LaniStatusBadge(
                             label: payStatusLabel(
                               s,
-                              '${items[i]['paymentStatus'] ?? ''}',
+                              '${items[i]['paymentStatus'] ?? items[i]['membershipStatus'] ?? ''}',
                             ),
                             tone: switch (
                                 '${items[i]['paymentStatus'] ?? ''}'

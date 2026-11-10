@@ -70,7 +70,11 @@ class LiveAlarmService {
     const android = AndroidInitializationSettings('@drawable/ic_stat_lani');
     const ios = DarwinInitializationSettings();
     await _plugin.initialize(
-      settings: const InitializationSettings(android: android, iOS: ios),
+      settings: const InitializationSettings(
+        android: android,
+        iOS: ios,
+        macOS: ios,
+      ),
       onDidReceiveNotificationResponse: (resp) {
         final payload = (resp.payload ?? '').trim();
         onNotificationTap?.call(payload.isEmpty ? null : payload);

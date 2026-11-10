@@ -1,4 +1,6 @@
 // File: lib/providers/catalog_providers.dart
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/models/category.dart';
@@ -126,18 +128,64 @@ final filterProvider = StateNotifierProvider<FilterNotifier, ProductFilter>((
 void invalidateStorefrontCatalog(Ref ref) {
   ref.invalidate(categoriesProvider);
   ref.invalidate(discoveryProvider);
-  ref.invalidate(catalogFeedProvider);
   ref.invalidate(dealsProvider);
   ref.invalidate(chromeProvider);
+  // Refresh the grid in place. Recreating the notifier wiped it back to a
+  // shimmer after every session restore.
+  unawaited(ref.read(catalogFeedProvider.notifier).refresh());
 }
 
-final discoveryProvider = FutureProvider<DiscoveryData>((ref) async {
-  return ref.watch(catalogServiceProvider).fetchDiscovery();
-});
+final discoveryProvider =
+    AsyncNotifierProvider<DiscoveryNotifier, DiscoveryData>(
+      DiscoveryNotifier.new,
+    );
 
-final categoriesProvider = FutureProvider<List<CategoryModel>>((ref) async {
-  return ref.watch(catalogServiceProvider).fetchCategories();
-});
+class DiscoveryNotifier extends AsyncNotifier<DiscoveryData> {
+  int _ticket = 0;
+
+  @override
+  Future<DiscoveryData> build() async {
+    final ticket = ++_ticket;
+    final service = ref.read(catalogServiceProvider);
+    final cached = await service.peekDiscovery();
+    final fresh = service.fetchDiscovery();
+    unawaited(() async {
+      try {
+        final data = await fresh;
+        if (ticket != _ticket) return;
+        state = AsyncData(data);
+      } catch (_) {}
+    }());
+    if (cached != null) return cached;
+    return fresh;
+  }
+}
+
+final categoriesProvider =
+    AsyncNotifierProvider<CategoriesNotifier, List<CategoryModel>>(
+      CategoriesNotifier.new,
+    );
+
+class CategoriesNotifier extends AsyncNotifier<List<CategoryModel>> {
+  int _ticket = 0;
+
+  @override
+  Future<List<CategoryModel>> build() async {
+    final ticket = ++_ticket;
+    final service = ref.read(catalogServiceProvider);
+    final cached = await service.peekCategories();
+    final fresh = service.fetchCategories();
+    unawaited(() async {
+      try {
+        final data = await fresh;
+        if (ticket != _ticket) return;
+        state = AsyncData(data);
+      } catch (_) {}
+    }());
+    if (cached != null) return cached;
+    return fresh;
+  }
+}
 
 final categoryAttributesProvider = FutureProvider.autoDispose
     .family<List<CategoryAttributeDef>, String>((ref, categoryId) async {
@@ -179,6 +227,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
   ProviderSubscription<ProductFilter>? _filterSub;
   bool _disposed = false;
   bool _loadingMore = false;
+  int _gen = 0;
 
   @override
   void dispose() {
@@ -188,6 +237,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
   }
 
   Future<void> refresh() async {
+    final gen = ++_gen;
     final previous = state.valueOrNull;
     // Soft refresh: keep showing prior items while loading (no full-page wipe).
     if (previous != null) {
@@ -201,14 +251,34 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
         ),
       );
     } else {
-      state = const AsyncLoading();
+      final filter = _ref.read(filterProvider);
+      if (!filter.hasActiveFilters) {
+        final cached = await _ref
+            .read(catalogServiceProvider)
+            .peekHomeProducts();
+        if (_disposed || gen != _gen) return;
+        if (cached != null && cached.items.isNotEmpty) {
+          state = AsyncData(
+            CatalogFeed(
+              items: cached.items,
+              page: cached.page,
+              totalPages: cached.totalPages,
+              total: cached.total,
+            ),
+          );
+        } else {
+          state = const AsyncLoading();
+        }
+      } else {
+        state = const AsyncLoading();
+      }
     }
     try {
       final filter = _ref.read(filterProvider);
       final page = await _ref
           .read(catalogServiceProvider)
           .fetchProducts(filter: filter, page: 1);
-      if (_disposed) return;
+      if (_disposed || gen != _gen) return;
       state = AsyncData(
         CatalogFeed(
           items: page.items,
@@ -218,7 +288,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
         ),
       );
     } catch (e, st) {
-      if (_disposed) return;
+      if (_disposed || gen != _gen) return;
       // Stuck AI / facet / kind filters can 400 the storefront on phone.
       // Clear aggressively and retry a bare first page once.
       final filter = _ref.read(filterProvider);
@@ -233,7 +303,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
           final page = await _ref
               .read(catalogServiceProvider)
               .fetchProducts(filter: const ProductFilter(), page: 1);
-          if (_disposed) return;
+          if (_disposed || gen != _gen) return;
           state = AsyncData(
             CatalogFeed(
               items: page.items,

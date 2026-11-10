@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,8 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/models/platform_operator.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/services/push_bootstrap.dart';
+import 'package:lanicenter_admin/widgets/admin_hover.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/app_update_gate.dart';
 
@@ -102,10 +105,25 @@ class AdminNav {
           sectionKey: marketplace,
         ),
         AdminNavItem(
+          id: 'people',
+          path: '/people',
+          icon: FLucideIcons.idCard,
+          labelKey: 'people_desk',
+          sectionKey: marketplace,
+        ),
+        AdminNavItem(
           id: 'finance',
           path: '/finance',
           icon: FLucideIcons.wallet,
           labelKey: 'finance',
+          sectionKey: money,
+          anyPermission: const ['money.read', 'money.write'],
+        ),
+        AdminNavItem(
+          id: 'bank',
+          path: '/bank',
+          icon: FLucideIcons.landmark,
+          labelKey: 'bank_title',
           sectionKey: money,
           anyPermission: const ['money.read', 'money.write'],
         ),
@@ -156,6 +174,13 @@ class AdminNav {
           labelKey: 'audit_logs',
           sectionKey: security,
           ownerOnly: true,
+        ),
+        AdminNavItem(
+          id: 'services',
+          path: '/services',
+          icon: FLucideIcons.wrench,
+          labelKey: 'services',
+          sectionKey: system,
         ),
         AdminNavItem(
           id: 'owners',
@@ -258,10 +283,21 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (!mounted) return;
+      await _syncPush();
       if (mounted && !QaSmokeLaunch.isActive) {
         await AppUpdateGate.checkAndPrompt(context, ref, throttle: true);
       }
     });
+  }
+
+  Future<void> _syncPush() async {
+    final auth = ref.read(authProvider);
+    if (auth.status != AuthStatus.authenticated) return;
+    await PushBootstrap.instance.syncToken(
+      api: ref.read(apiClientProvider),
+      lang: ref.read(localeProvider).code,
+    );
   }
 
   String _label(AsyncValue<AppStrings> s, AdminNavItem item) =>
@@ -323,58 +359,6 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     );
   }
 
-  List<Widget> _buildGroupedList({
-    required List<AdminNavItem> items,
-    required int selected,
-    required AsyncValue<AppStrings> strings,
-    required ColorScheme? ignored,
-    required dynamic colors,
-    required bool desktop,
-    required bool compact,
-    required void Function(int i) onSelect,
-  }) {
-    final out = <Widget>[];
-    String? lastSection;
-    for (var i = 0; i < items.length; i++) {
-      final item = items[i];
-      final section = item.sectionKey;
-      if (desktop && section != null && section != lastSection) {
-        lastSection = section;
-        out.add(
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
-            child: Text(
-              _sectionLabel(strings, section).toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-                color: colors.mutedForeground,
-              ),
-            ),
-          ),
-        );
-      }
-      final sel = i == selected;
-      out.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2, left: 6, right: 6),
-          child: _RailNavTile(
-            selected: sel,
-            desktop: desktop,
-            compact: compact,
-            icon: item.icon,
-            label: _label(strings, item),
-            muted: colors.mutedForeground,
-            foreground: colors.foreground,
-            onTap: () => onSelect(i),
-          ),
-        ),
-      );
-    }
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
@@ -418,7 +402,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       final selected = i == idx;
       sectionChildren.add(
         ColoredBox(
-          color: selected ? LaniOcean.canvas : Colors.transparent,
+          color: selected ? LaniStaff.primarySoft : Colors.transparent,
           child: LaniTgCell(
             leading: Icon(
               item.icon,
@@ -452,40 +436,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(
-                children: [
-                  const LaniBrandMark(
-                    size: 40,
-                    brand: LaniAppBrand.staff,
-                    color: LaniStaff.primary,
-                    radius: 10,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          strings.tr('app_name'),
-                          style: TextStyle(
-                            color: colors.foreground,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
-                        ),
-                        Text(
-                          strings.tr('ops_badge'),
-                          style: const TextStyle(
-                            color: LaniStaff.primary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              child: _OpsWordmark(strings: strings, showLabel: true),
             ),
             Expanded(
               child: ListView(
@@ -534,7 +485,36 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     );
 
     if (phone) {
-      final tabIds = AdminNav.phoneTabIds;
+      return _phoneShell(
+        strings: strings,
+        items: items,
+        idx: idx,
+        colors: colors,
+        drawer: drawer,
+        goItem: goItem,
+      );
+    }
+    return _desktopShell(
+      strings: strings,
+      user: user,
+      location: location,
+      items: items,
+      idx: idx,
+      colors: colors,
+      desktop: desktop,
+      goItem: goItem,
+    );
+  }
+
+  Widget _phoneShell({
+    required AsyncValue<AppStrings> strings,
+    required List<AdminNavItem> items,
+    required int idx,
+    required dynamic colors,
+    required Widget drawer,
+    required void Function(AdminNavItem item) goItem,
+  }) {
+    final tabIds = AdminNav.phoneTabIds;
       int bottomIndex() {
         if (idx >= 0 && idx < items.length) {
           final id = items[idx].id;
@@ -589,121 +569,127 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           ),
         ),
       );
-    }
+  }
 
-    final railWidth = desktop ? 220.0 : 72.0;
+  Widget _desktopShell({
+    required AsyncValue<AppStrings> strings,
+    required PlatformOperator? user,
+    required String location,
+    required List<AdminNavItem> items,
+    required int idx,
+    required dynamic colors,
+    required bool desktop,
+    required void Function(AdminNavItem item) goItem,
+  }) {
+    final path = Uri.tryParse(location)?.path ?? location;
+    final railWidth = desktop ? 248.0 : 72.0;
     return Scaffold(
-      backgroundColor: LaniColors.background,
+      backgroundColor: LaniColors.canvas,
       body: Row(
         children: [
           DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.9),
+            decoration: const BoxDecoration(
+              color: Colors.white,
               border: BorderDirectional(
-                end: BorderSide(color: LaniGlass.hairline(0.7), width: 0.5),
+                end: BorderSide(color: LaniOcean.line),
               ),
             ),
             child: SizedBox(
               width: railWidth,
               child: Column(
                 children: [
-                  // Compact under LaniDesktopTitleBar — avoid triple brand chrome.
                   Padding(
-                    padding: EdgeInsets.fromLTRB(12, desktop ? 10 : 14, 12, 8),
-                    child: desktop
-                        ? Row(
-                            children: [
-                              const LaniBrandMark(
-                                size: 26,
-                                brand: LaniAppBrand.staff,
-                                color: LaniStaff.primary,
-                                radius: 8,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  strings.tr('ops_badge'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: LaniStaff.primary,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                    letterSpacing: 0.2,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            children: [
-                              const LaniBrandMark(
-                                size: 36,
-                                brand: LaniAppBrand.staff,
-                                color: LaniStaff.primary,
-                                radius: 10,
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                width: 28,
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  color: LaniStaff.primary,
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                              ),
-                            ],
-                          ),
+                    padding: EdgeInsets.fromLTRB(16, desktop ? 20 : 16, 16, 8),
+                    child: _OpsWordmark(
+                      strings: strings,
+                      showLabel: desktop,
+                    ),
                   ),
                   Expanded(
                     child: ListView(
-                      children: _buildGroupedList(
-                        items: items,
-                        selected: idx,
-                        strings: strings,
-                        ignored: null,
-                        colors: colors,
-                        desktop: desktop,
-                        compact: !desktop,
-                        onSelect: (i) => goItem(items[i]),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      children: [
+                        for (var i = 0; i < items.length; i++) ...[
+                          if (desktop &&
+                              items[i].sectionKey != null &&
+                              (i == 0 ||
+                                  items[i].sectionKey !=
+                                      items[i - 1].sectionKey))
+                            Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                12,
+                                14,
+                                12,
+                                4,
+                              ),
+                              child: Text(
+                                _sectionLabel(strings, items[i].sectionKey),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.mutedForeground,
+                                ),
+                              ),
+                            ),
+                          _SideItem(
+                            selected: i == idx,
+                            showLabel: desktop,
+                            icon: items[i].icon,
+                            label: _label(strings, items[i]),
+                            muted: colors.mutedForeground,
+                            onTap: () => goItem(items[i]),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   Divider(color: colors.border, height: 1),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                    child: Column(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 12),
+                    child: Row(
                       children: [
-                        if (user != null) ...[
-                          Text(
-                            user.name,
-                            style: TextStyle(
-                              color: colors.foreground,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        if (desktop && user != null)
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  user.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colors.foreground,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  user.role == 'OWNER'
+                                      ? strings.tr('role_owner')
+                                      : strings.tr('role_staff'),
+                                  style: TextStyle(
+                                    color: colors.mutedForeground,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            user.role,
-                            style: TextStyle(
-                              color: colors.mutedForeground,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                          )
+                        else
+                          const Spacer(),
                         LaniSpringTap(
                           onTap: () async {
                             LaniMotion.lightHaptic();
                             await ref.read(authProvider.notifier).logout();
-                            if (context.mounted) context.go('/login');
+                            if (!mounted) return;
+                            context.go('/login');
                           },
                           child: Padding(
                             padding: const EdgeInsets.all(8),
                             child: Icon(
                               FLucideIcons.logOut,
                               color: colors.mutedForeground,
+                              size: 18,
                             ),
                           ),
                         ),
@@ -716,9 +702,9 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           ),
           Expanded(
             child: ColoredBox(
-              color: colors.background,
-              child: LaniTabSlideSwitch(
-                index: idx,
+              color: LaniColors.canvas,
+              child: _DeskFade(
+                path: path,
                 child: widget.child,
               ),
             ),
@@ -729,88 +715,210 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
   }
 }
 
-class _RailNavTile extends StatelessWidget {
-  const _RailNavTile({
+class _OpsWordmark extends StatelessWidget {
+  const _OpsWordmark({required this.strings, required this.showLabel});
+
+  final AsyncValue<AppStrings> strings;
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    // Same chip lockup as buyer profile — staff rose + white L + Latin brand type.
+    if (!showLabel) {
+      return const LaniBrandMark(
+        size: 36,
+        brand: LaniAppBrand.staff,
+        color: LaniStaff.primary,
+        radius: 12,
+      );
+    }
+    return const _OpsBrandChip();
+  }
+}
+
+/// Buyer-style rose chip. Uses Ubuntu Bold for Latin (Nunito’s single TTF
+/// often ignores [FontWeight.w800] and falls back to a thin system face).
+class _OpsBrandChip extends StatelessWidget {
+  const _OpsBrandChip();
+
+  @override
+  Widget build(BuildContext context) {
+    const h = 32.0;
+    final scale = h / 64;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: LaniStaff.primary,
+          borderRadius: BorderRadius.circular(14 * scale),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(11 * scale, 0, 12 * scale, 0),
+          child: SizedBox(
+            height: h,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 18,
+                  height: 22,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      _glyphPill(0, 1.5, 4.5, 19, 2.4),
+                      _glyphPill(7, 14.5, 11, 4.5, 2.4),
+                      _glyphPill(7.2, 8.2, 4.3, 4.3, 1.2),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Lani OPS',
+                  style: TextStyle(
+                    fontFamily: LaniUiFont.ubuntu.packageFamily,
+                    fontFamilyFallback: LaniUiFont.ubuntu.fallbackFamilies(),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: LaniOcean.onPrimary,
+                    height: 1.0,
+                    letterSpacing: -0.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Widget _glyphPill(
+    double x,
+    double y,
+    double w,
+    double h,
+    double rx,
+  ) {
+    return Positioned(
+      left: x,
+      top: y,
+      child: Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: LaniOcean.onPrimary,
+          borderRadius: BorderRadius.circular(rx),
+        ),
+      ),
+    );
+  }
+}
+
+class _SideItem extends StatelessWidget {
+  const _SideItem({
     required this.selected,
-    required this.desktop,
-    required this.compact,
+    required this.showLabel,
     required this.icon,
     required this.label,
     required this.muted,
-    required this.foreground,
     required this.onTap,
   });
 
   final bool selected;
-  final bool desktop;
-  final bool compact;
+  final bool showLabel;
   final IconData icon;
   final String label;
   final Color muted;
-  final Color foreground;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final showLabel = desktop && !compact;
-    return Material(
-      color: selected ? LaniOcean.canvas : Colors.transparent,
-      borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
-      clipBehavior: Clip.antiAlias,
-      child: LaniSpringTap(
-        onTap: onTap,
-        child: Stack(
-          children: [
-            if (selected)
-              PositionedDirectional(
-                start: 0,
-                top: 8,
-                bottom: 8,
-                child: Container(
-                  width: 3,
-                  decoration: BoxDecoration(
-                    color: LaniStaff.primary,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: showLabel ? 12 : 8,
-                vertical: 10,
-              ),
-              child: Row(
-                mainAxisAlignment: showLabel
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    color: selected ? LaniStaff.primary : muted,
-                    size: 22,
-                  ),
-                  if (showLabel) ...[
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: selected ? foreground : muted,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 13,
-                        ),
+    final color = selected ? LaniStaff.primary : muted;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: AdminHover(
+        borderRadius: BorderRadius.circular(12),
+        idleColor: selected ? LaniStaff.primarySoft : Colors.transparent,
+        hoverColor: selected
+            ? LaniStaff.primarySoft
+            : LaniStaff.primarySoft.withValues(alpha: 0.55),
+        child: LaniSpringTap(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: showLabel ? 12 : 0,
+              vertical: 10,
+            ),
+            child: Row(
+              mainAxisAlignment: showLabel
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 20, color: color),
+                if (showLabel) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: color,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        fontSize: 14,
                       ),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Fades the current page in. Does not keep the previous page, so go_router
+/// global keys stay unique.
+class _DeskFade extends StatefulWidget {
+  const _DeskFade({required this.path, required this.child});
+
+  final String path;
+  final Widget child;
+
+  @override
+  State<_DeskFade> createState() => _DeskFadeState();
+}
+
+class _DeskFadeState extends State<_DeskFade>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  )..forward();
+
+  @override
+  void didUpdateWidget(covariant _DeskFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+      child: widget.child,
     );
   }
 }

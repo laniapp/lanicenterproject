@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "810942201147",
+    "project_id": "lani-center",
+    "storage_bucket": "lani-center.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:810942201147:android:0f72e12d116586c16c8b1e",
+        "android_client_info": {
+          "package_name": "com.lanicenter.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBfJzE5ONTtVJoDs39kJsrPNctWkvar0Tw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:810942201147:android:d01fb2657a9729136c8b1e",
+        "android_client_info": {
+          "package_name": "com.lanicenter.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBfJzE5ONTtVJoDs39kJsrPNctWkvar0Tw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:810942201147:android:d96ec947233c0d876c8b1e",
+        "android_client_info": {
+          "package_name": "com.lanicenter.supplier"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBfJzE5ONTtVJoDs39kJsrPNctWkvar0Tw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

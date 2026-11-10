@@ -6,10 +6,15 @@ import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/order_labels.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/services/engagement_inbox.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:lanicenter/widgets/state_views.dart';
 
-/// Buyer notification inbox — recent order status updates.
+final engagementInboxProvider = FutureProvider<List<EngagementNote>>((ref) {
+  return EngagementInbox.load();
+});
+
+/// Buyer notification inbox — shop notes, then recent order status.
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
@@ -18,6 +23,7 @@ class NotificationsScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final auth = ref.watch(authProvider);
     final ordersAsync = ref.watch(ordersProvider);
+    final notes = ref.watch(engagementInboxProvider).valueOrNull ?? const <EngagementNote>[];
 
     return LaniPage(
       nested: true,
@@ -52,7 +58,7 @@ class NotificationsScreen extends ConsumerWidget {
                 onAction: () => ref.invalidate(ordersProvider),
               ),
               data: (orders) {
-                if (orders.isEmpty) {
+                if (orders.isEmpty && notes.isEmpty) {
                   return EmptyState(
                     message: s.softMin(
                       'notifications_empty',
@@ -61,11 +67,36 @@ class NotificationsScreen extends ConsumerWidget {
                     icon: FLucideIcons.bell,
                   );
                 }
+                final orderCount = orders.length.clamp(0, 40);
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  itemCount: orders.length.clamp(0, 40),
+                  itemCount: notes.length + orderCount,
                   itemBuilder: (context, i) {
-                    final o = orders[i];
+                    if (i < notes.length) {
+                      final note = notes[i];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: LaniTgSection(
+                          margin: EdgeInsets.zero,
+                          children: [
+                            LaniTgCell(
+                              title: note.title.isEmpty
+                                  ? s.tr('notifications')
+                                  : note.title,
+                              subtitle: note.body,
+                              leading: Icon(
+                                FLucideIcons.bell,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 22,
+                              ),
+                              onTap: () => context.go(note.route),
+                              showDivider: false,
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    final o = orders[i - notes.length];
                     final id = '${o['id'] ?? ''}';
                     final status = '${o['status'] ?? ''}';
                     final total = o['total'];

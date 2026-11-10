@@ -199,5 +199,5 @@ class PhoneOtpPending implements Exception {
   final PhoneVerifyStart start;
 
   @override
-  String toString() => 'Enter the SMS code to continue';
+  String toString() => 'sms_code_continue';
 }

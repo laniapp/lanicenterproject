@@ -105,7 +105,6 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final bottom = laniSheetBottomInset(context, breath: 8);
-    final fill = Theme.of(context).colorScheme.surfaceContainerLowest;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -114,7 +113,7 @@ class _SupplierApplySheetState extends ConsumerState<SupplierApplySheet> {
         final lifted = constraints.maxHeight.isFinite &&
             constraints.maxHeight <= screen - kb + 8;
         return ColoredBox(
-      color: fill,
+      color: LaniColors.canvasOf(context),
       child: Padding(
         padding: EdgeInsets.only(bottom: lifted ? 0 : kb),
         child: Column(

@@ -21,10 +21,10 @@ import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/phone_verify_gate.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 import 'package:lani_map/lani_map.dart';
-import 'package:lani_kyant_glass/lani_kyant_glass.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final settingsProvider = FutureProvider.autoDispose<List<SettingRow>>((ref) {
+  watchActiveSeller(ref);
   return ref.watch(sellerApiProvider).getSettings();
 });
 
@@ -416,12 +416,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           final supportWa = _get(map, 'sysSupportWhatsapp');
           final storeBranchesRaw = _get(map, 'storeBranches', '[]');
 
+          final desktop = LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width);
           return RefreshIndicator(
             color: LaniColors.primary,
             onRefresh: _refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              padding: EdgeInsets.fromLTRB(
+                desktop ? 28 : 16,
+                desktop ? 16 : 12,
+                desktop ? 28 : 16,
+                32,
+              ),
               children: [
                 // —— About / updates (first so desktop users see it) ——
                 LaniFadeRise(
@@ -444,19 +450,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ignoreSoftDismiss: true,
                           notifyIfCurrent: true,
                         );
-                      },
-                    ),
-                    LaniTgCell(
-                      leading: Icon(
-                        FLucideIcons.layers,
-                        color: LaniColors.textMuted,
-                        size: 22,
-                      ),
-                      title: 'Liquid Glass Lab',
-                      subtitle: 'Kyant buttons, tabs, toggle, settings',
-                      onTap: () async {
-                        LaniMotion.mediumHaptic();
-                        await LaniGlassLabLauncher.open();
                       },
                     ),
                     LaniTgCell(
@@ -619,7 +612,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const Divider(height: 1),
                       LaniTgCell(
-                        title: 'Public city',
+                        title: strings.tr('public_city'),
                         subtitle: () {
                           final v = _get(map, 'publicCity');
                           return v.isEmpty ? '—' : v;
@@ -629,7 +622,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ? null
                             : () => _editText(
                                   key: 'publicCity',
-                                  title: 'Public city',
+                                  title: strings.tr('public_city'),
                                   current: _get(map, 'publicCity'),
                                 ),
                         trailing: canEdit
@@ -641,7 +634,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             : const SizedBox.shrink(),
                       ),
                       LaniTgCell(
-                        title: 'Public bio (EN)',
+                        title: strings.tr('public_bio_en'),
                         subtitle: () {
                           final v = _get(map, 'publicBioEn');
                           return v.isEmpty ? '—' : v;
@@ -651,7 +644,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ? null
                             : () => _editText(
                                   key: 'publicBioEn',
-                                  title: 'Public bio (EN)',
+                                  title: strings.tr('public_bio_en'),
                                   current: _get(map, 'publicBioEn'),
                                   maxLines: 4,
                                 ),
@@ -666,7 +659,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
                         child: Text(
-                          'Buyers contact you only via Ask about product (no phone or chat on the storefront).',
+                          strings.tr('storefront_ask_only'),
                           style: TextStyle(
                             color: LaniColors.textSecondary,
                             fontSize: 12.5,

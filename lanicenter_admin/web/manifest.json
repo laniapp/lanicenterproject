@@ -1,11 +1,11 @@
 {
-    "name": "lanicenter_admin",
-    "short_name": "lanicenter_admin",
+    "name": "Lani OPS",
+    "short_name": "Lani OPS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#E11D48",
+    "theme_color": "#E11D48",
+    "description": "Lani OPS",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

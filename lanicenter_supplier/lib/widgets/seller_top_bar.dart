@@ -71,6 +71,16 @@ class SellerTopBar extends ConsumerWidget {
     );
   }
 
+  void _pop(BuildContext context) {
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+      return;
+    }
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
+  }
+
   Widget _nestedTitle(String label) {
     return Text(
       label,
@@ -88,7 +98,9 @@ class SellerTopBar extends ConsumerWidget {
     final unread = ref.watch(unreadCountProvider).valueOrNull ?? 0;
     final label = (title ?? '').trim();
     final titleText = label.isEmpty ? strings.tr('app_name') : label;
-    final canPop = showBack && Navigator.of(context).canPop();
+    final router = GoRouter.maybeOf(context);
+    final canPop = showBack &&
+        ((router?.canPop() ?? false) || Navigator.of(context).canPop());
 
     final suffixes = <Widget>[
       ...?extraActions,
@@ -105,12 +117,94 @@ class SellerTopBar extends ConsumerWidget {
         ),
     ];
 
+    final desktop = LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width);
+    if (desktop) {
+      final scheme = Theme.of(context).colorScheme;
+      final headerStyle = context.theme.headerStyles.resolve({
+        FHeaderVariant.root,
+        context.platformVariant,
+      });
+      return ColoredBox(
+        color: LaniColors.background,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 16, 0),
+          child: Row(
+            children: [
+              if (canPop)
+                LaniSpringTap(
+                  onTap: () {
+                    LaniMotion.lightHaptic();
+                    final back = onBack;
+                    if (back != null) {
+                      back();
+                    } else {
+                      _pop(context);
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LaniDirectionalIcons.arrowBack(
+                          color: LaniSupplier.primary,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          strings.tr('back'),
+                          style: const TextStyle(
+                            color: LaniSupplier.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: Text(
+                  titleText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 28,
+                    letterSpacing: -0.4,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              if (suffixes.isNotEmpty)
+                FHeaderData(
+                  actionStyle: headerStyle.actionStyle,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: suffixes,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (canPop) {
       return FHeader.nested(
+        // Slide-across steals a still click on the Mac, so the back arrow
+        // looks tappable and does nothing.
+        style: FHeaderStyleDelta.delta(
+          slidableActions: FVariantsValueDelta.delta([
+            FVariantValueDeltaOperation.all(false),
+          ]),
+        ),
         title: _nestedTitle(titleText),
         prefixes: [
-          FHeaderAction.back(
-            onPress: onBack ?? () => Navigator.of(context).maybePop(),
+          FHeaderAction(
+            semanticsTooltip: strings.tr('back'),
+            icon: LaniDirectionalIcons.arrowBack(),
+            onPress: onBack ?? () => _pop(context),
           ),
         ],
         suffixes: suffixes,

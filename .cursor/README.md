@@ -9,6 +9,9 @@ Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/R
 | File | Role |
 |------|------|
 | `00-core-orchestrator.mdc` | Production bar + subagent router |
+| `00-core-zero-mistake-engine.mdc` | Complete edits, strict types, verify until clean |
+| `01-bespoke-ui-anti-ai-slop.mdc` | Design-pack UI, RTL, five screen states |
+| `02-maximum-security-fortress.mdc` | Secrets, tenant, Prisma, webhook boundaries |
 | `always-save-everywhere.mdc` | Commit + push after meaningful edits (Forgejo `origin` first, then `github-backup`) |
 | `forgejo-sync-one-area.mdc` | Forgejo sync bus, session pull, one person per area |
 | `shankar-owner-areas.mdc` | Owner Shankar: one chat/one area, claim/roster, chat starters |
@@ -49,6 +52,8 @@ Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/R
 | `surgical-debug` | Screenshot / numbered bugs |
 | `lani-design-pack` | UI chrome / theme |
 | `strict-audit` | Pre-merge security review |
+| `zero-mistake-engine` | Complete edit + pack + verify in one pass |
+| `lani-motion-craft` | Pack motion and desktop tables; no GSAP/Lenis/React Bits |
 
 ## Hooks
 

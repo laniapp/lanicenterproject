@@ -20,6 +20,9 @@ class CatalogService {
 
   final ApiClient _api;
   final OfflineCatalogCache _cache;
+  DiscoveryData? _memoryDiscovery;
+  List<CategoryModel>? _memoryCategories;
+  ProductPage? _memoryHome;
 
   /// Server lane is authoritative. Auth binds this so guests and PUBLIC
   /// buyers drop known test fixtures if a stale payload still contains them.
@@ -41,6 +44,65 @@ class CatalogService {
     return product;
   }
 
+  bool _isHomeCacheFilter(ProductFilter filter, int page) =>
+      page == 1 &&
+      filter.query.isEmpty &&
+      filter.aiIds.isEmpty &&
+      filter.category == null &&
+      filter.brand == null;
+
+  Future<ProductPage?> peekHomeProducts() async {
+    final mem = _memoryHome;
+    if (mem != null) return mem;
+    final map = await _cache.loadHomeProducts();
+    if (map == null) return null;
+    final page = _gatePage(ProductPage.fromJson(map));
+    _memoryHome = page;
+    return page;
+  }
+
+  Future<void> _rememberProducts(
+    Map<String, dynamic> map,
+    ProductPage pageData, {
+    required bool homePage,
+  }) async {
+    if (homePage) await _cache.saveHomeProducts(map);
+    await _cache.saveProductShells([
+      for (final p in pageData.items)
+        {
+          'id': p.id,
+          'sku': p.sku,
+          'name': p.name,
+          'nameEn': p.nameEn,
+          'nameCkb': p.nameCkb,
+          'nameAr': p.nameAr,
+          'category': p.category,
+          'brand': p.brand,
+          'colors': p.colors,
+          'size': p.size,
+          'summary': p.summary,
+          'summaryEn': p.summaryEn,
+          'summaryCkb': p.summaryCkb,
+          'summaryAr': p.summaryAr,
+          'material': p.material,
+          'model': p.model,
+          'price': p.price,
+          'compareAtPrice': p.compareAtPrice,
+          'discountPercent': p.discountPercent,
+          'wholesalePrice': p.wholesalePrice,
+          'wholesaleMoq': p.wholesaleMoq,
+          'dividerPrice': p.dividerPrice,
+          'dividerMoq': p.dividerMoq,
+          'priceUnit': p.priceUnit,
+          'isAvailable': p.isAvailable,
+          'inStock': p.inStock,
+          'stockTotal': p.stockTotal,
+          'image': p.image,
+          'images': p.images,
+        },
+    ]);
+  }
+
   bool _isNetworkError(Object e) {
     if (e is! DioException) return false;
     return e.type == DioExceptionType.connectionError ||
@@ -50,19 +112,46 @@ class CatalogService {
         e.type == DioExceptionType.unknown;
   }
 
+  Future<DiscoveryData?> peekDiscovery() async {
+    final mem = _memoryDiscovery;
+    if (mem != null) return mem;
+    final map = await _cache.loadDiscovery();
+    if (map == null) return null;
+    final data = _gateDiscovery(DiscoveryData.fromJson(map));
+    _memoryDiscovery = data;
+    return data;
+  }
+
   Future<DiscoveryData> fetchDiscovery() async {
     try {
       final res = await _api.dio.get(ApiConstants.discovery);
       final map = Map<String, dynamic>.from(res.data as Map);
-      await _cache.saveDiscovery(map);
-      return _gateDiscovery(DiscoveryData.fromJson(map));
+      final data = _gateDiscovery(DiscoveryData.fromJson(map));
+      _memoryDiscovery = data;
+      unawaited(_cache.saveDiscovery(map));
+      return data;
     } catch (e) {
       if (_isNetworkError(e)) {
-        final cached = await _cache.loadDiscovery();
-        if (cached != null) return _gateDiscovery(DiscoveryData.fromJson(cached));
+        final cached = await peekDiscovery();
+        if (cached != null) return cached;
       }
       rethrow;
     }
+  }
+
+  Future<List<CategoryModel>?> peekCategories() async {
+    final mem = _memoryCategories;
+    if (mem != null) return mem;
+    final cached = await _cache.loadCategories();
+    if (cached == null) return null;
+    final cats = _gateCategories(
+      cached
+          .whereType<Map>()
+          .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+    _memoryCategories = cats;
+    return cats;
   }
 
   Future<List<CategoryModel>> fetchCategories({bool tree = false}) async {
@@ -73,24 +162,19 @@ class CatalogService {
       );
       final raw = res.data;
       if (raw is! List) return const [];
-      await _cache.saveCategories(raw);
-      return _gateCategories(
+      final cats = _gateCategories(
         raw
             .whereType<Map>()
             .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
             .toList(),
       );
+      if (!tree) _memoryCategories = cats;
+      unawaited(_cache.saveCategories(raw));
+      return cats;
     } catch (e) {
-      if (_isNetworkError(e)) {
-        final cached = await _cache.loadCategories();
-        if (cached != null) {
-          return _gateCategories(
-            cached
-                .whereType<Map>()
-                .map((e) => CategoryModel.fromJson(Map<String, dynamic>.from(e)))
-                .toList(),
-          );
-        }
+      if (_isNetworkError(e) && !tree) {
+        final cached = await peekCategories();
+        if (cached != null) return cached;
       }
       rethrow;
     }
@@ -124,49 +208,12 @@ class CatalogService {
         },
       );
       final map = Map<String, dynamic>.from(res.data as Map);
-      // Cache first unfiltered page for offline home browsing.
-      if (page == 1 &&
-          filter.query.isEmpty &&
-          filter.aiIds.isEmpty &&
-          filter.category == null &&
-          filter.brand == null) {
-        await _cache.saveHomeProducts(map);
-      }
       final pageData = _gatePage(ProductPage.fromJson(map));
-      for (final p in pageData.items) {
-        // Soft-save product shells for detail offline opens.
-        await _cache.saveProduct(p.id, {
-          'id': p.id,
-          'sku': p.sku,
-          'name': p.name,
-          'nameEn': p.nameEn,
-          'nameCkb': p.nameCkb,
-          'nameAr': p.nameAr,
-          'category': p.category,
-          'brand': p.brand,
-          'colors': p.colors,
-          'size': p.size,
-          'summary': p.summary,
-          'summaryEn': p.summaryEn,
-          'summaryCkb': p.summaryCkb,
-          'summaryAr': p.summaryAr,
-          'material': p.material,
-          'model': p.model,
-          'price': p.price,
-          'compareAtPrice': p.compareAtPrice,
-          'discountPercent': p.discountPercent,
-          'wholesalePrice': p.wholesalePrice,
-          'wholesaleMoq': p.wholesaleMoq,
-          'dividerPrice': p.dividerPrice,
-          'dividerMoq': p.dividerMoq,
-          'priceUnit': p.priceUnit,
-          'isAvailable': p.isAvailable,
-          'inStock': p.inStock,
-          'stockTotal': p.stockTotal,
-          'image': p.image,
-          'images': p.images,
-        });
-      }
+      final homePage = _isHomeCacheFilter(filter, page);
+      if (homePage) _memoryHome = pageData;
+      // Disk writes stay off the paint path. A page of sequential prefs
+      // writes was holding the home grid, search, and price rail.
+      unawaited(_rememberProducts(map, pageData, homePage: homePage));
       return pageData;
     } catch (e) {
       // Never serve full home cache as AI/search results.

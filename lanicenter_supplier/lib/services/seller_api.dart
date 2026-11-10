@@ -477,6 +477,9 @@ class SellerApi {
     required String kind,
     required String dataUrl,
     bool cameraCapture = false,
+    String? captureSource,
+    String? clientQuality,
+    String? ocrNationalIdHint,
   }) async {
     final res = await _api.dio.post(
       ApiConstants.sellerKycDocuments,
@@ -484,6 +487,10 @@ class SellerApi {
         'kind': kind,
         'image': dataUrl,
         'cameraCapture': cameraCapture,
+        if (captureSource != null) 'captureSource': captureSource,
+        if (clientQuality != null) 'clientQuality': clientQuality,
+        if (ocrNationalIdHint != null && ocrNationalIdHint.isNotEmpty)
+          'ocrNationalIdHint': ocrNationalIdHint,
       },
       options: Options(
         headers: {
@@ -721,6 +728,22 @@ class SellerApi {
 
   Future<Map<String, dynamic>> todayReport() async {
     final res = await _api.dio.get(ApiConstants.reportsToday);
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> walletTopup({
+    required int amountIqd,
+    required String paymentMethod,
+  }) async {
+    final res = await _api.dio.post(
+      '/api/earnings/topup',
+      data: {'amountIqd': amountIqd, 'paymentMethod': paymentMethod},
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  Future<Map<String, dynamic>> walletTopupStatus(String id) async {
+    final res = await _api.dio.get('/api/earnings/topup/$id');
     return Map<String, dynamic>.from(res.data as Map);
   }
 

@@ -6,8 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/platform_dashboard.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -103,39 +105,21 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
           onPress: _exporting ? null : _export,
         ),
       ],
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: LaniTextField(
-                  controller: _action,
-                  label: strings.tr('action_filter'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              LaniOutlineButton(
-                expand: false,
-                label: strings.tr('search'),
-                onPress: () => setState(() {
-                  _appliedAction = _action.text.trim();
-                  _page = 1;
-                }),
-              ),
-              const SizedBox(width: 8),
-              LaniOutlineButton(
-                expand: false,
-                label: strings.tr('export'),
-                onPress: _exporting ? null : _export,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: AsyncBody(
-              async: async,
-              onRetry: () => ref.invalidate(auditLogsProvider(_f)),
-              builder: (logs) {
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _action,
+          hint: strings.tr('action_filter'),
+          onChanged: (_) {},
+          onSubmitted: (value) => setState(() {
+            _appliedAction = value.trim();
+            _page = 1;
+          }),
+        ),
+      ),
+      child: AsyncBody(
+        async: async,
+        onRetry: () => ref.invalidate(auditLogsProvider(_f)),
+        builder: (logs) {
                 if (logs.isEmpty) {
                   return LaniEmptyBody(
                     message: strings.tr('empty'),
@@ -145,7 +129,58 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                 return Column(
                   children: [
                     Expanded(
-                      child: ListView(
+                      child: adminIsDesktop(context)
+                          ? AdminDeskTable(
+                              columns: [
+                                AdminDeskColumn(strings.tr('audit_logs'), flex: 2),
+                                AdminDeskColumn(strings.tr('email'), flex: 2),
+                                AdminDeskColumn(strings.tr('orders'), flex: 2),
+                                AdminDeskColumn(strings.tr('server_time')),
+                              ],
+                              rows: [
+                                for (final row in logs)
+                                  AdminDeskRowData(
+                                    onTap: () {
+                                      LaniMotion.lightHaptic();
+                                      showLaniSheet<void>(
+                                        context: context,
+                                        title: auditActionLabel(strings, row.action),
+                                        expandBody: false,
+                                        mainAxisMaxRatio: 0.5,
+                                        builder: (ctx) => Padding(
+                                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                                          child: Text(
+                                            [
+                                              '${row.actorName ?? ''} ${row.actorEmail ?? ''}'.trim(),
+                                              '${row.targetType}${row.targetId != null ? ' · ${row.targetId}' : ''}',
+                                              if (row.ip != null)
+                                                strings.tr('kyc_field_ip', {'ip': '${row.ip}'}),
+                                              df.format(row.createdAt.toLocal()),
+                                            ].where((e) => e.isNotEmpty).join('\n'),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    cells: [
+                                      adminDeskText(
+                                        auditActionLabel(strings, row.action),
+                                        strong: true,
+                                      ),
+                                      adminDeskText(
+                                        '${row.actorName ?? ''} ${row.actorEmail ?? ''}'.trim(),
+                                      ),
+                                      adminDeskText(
+                                        '${row.targetType}${row.targetId != null ? ' · ${row.targetId}' : ''}',
+                                      ),
+                                      adminDeskText(
+                                        df.format(row.createdAt.toLocal()),
+                                        numeric: true,
+                                      ),
+                                    ],
+                                  ),
+                              ],
+                            )
+                          : ListView(
                         padding: const EdgeInsets.only(bottom: 8),
                         children: [
                           LaniTgSection(
@@ -157,7 +192,10 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                                     milliseconds: 28 * i.clamp(0, 14),
                                   ),
                                   child: LaniTgCell(
-                                    title: logs[i].action,
+                                    title: auditActionLabel(
+                                      strings,
+                                      logs[i].action,
+                                    ),
                                     subtitle: [
                                       if (logs[i].actorName != null ||
                                           logs[i].actorEmail != null)
@@ -165,7 +203,9 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                                             .trim(),
                                       '${logs[i].targetType}${logs[i].targetId != null ? ' · ${logs[i].targetId}' : ''}',
                                       if (logs[i].ip != null)
-                                        'IP ${logs[i].ip}',
+                                        strings.tr('kyc_field_ip', {
+                                          'ip': '${logs[i].ip}',
+                                        }),
                                       df.format(
                                         logs[i].createdAt.toLocal(),
                                       ),
@@ -178,6 +218,56 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                                       size: 22,
                                     ),
                                     showDivider: i < logs.length - 1,
+                                    onTap: () {
+                                      LaniMotion.lightHaptic();
+                                      final row = logs[i];
+                                      showLaniSheet<void>(
+                                        context: context,
+                                        title: auditActionLabel(
+                                          strings,
+                                          row.action,
+                                        ),
+                                        expandBody: false,
+                                        mainAxisMaxRatio: 0.5,
+                                        builder: (ctx) => Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            16,
+                                            8,
+                                            16,
+                                            24,
+                                          ),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              Text(
+                                                '${row.actorName ?? ''} ${row.actorEmail ?? ''}'
+                                                    .trim(),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                '${row.targetType}${row.targetId != null ? ' · ${row.targetId}' : ''}',
+                                              ),
+                                              if (row.ip != null) ...[
+                                                const SizedBox(height: 6),
+                                                Text(
+                                                  strings.tr('kyc_field_ip', {
+                                                    'ip': '${row.ip}',
+                                                  }),
+                                                ),
+                                              ],
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                df.format(
+                                                  row.createdAt.toLocal(),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                             ],
@@ -185,37 +275,33 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                         ],
                       ),
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        LaniOutlineButton(
-                          expand: false,
-                          size: FButtonSizeVariant.sm,
-                          label: strings.tr('prev_page'),
-                          onPress: _page > 1
-                              ? () => setState(() => _page -= 1)
-                              : null,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text('${strings.tr('page')} $_page'),
-                        ),
-                        LaniOutlineButton(
-                          expand: false,
-                          size: FButtonSizeVariant.sm,
-                          label: strings.tr('next_page'),
-                          onPress: logs.length >= 40
-                              ? () => setState(() => _page += 1)
-                              : null,
-                        ),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AdminPillButton(
+                            label: strings.tr('prev_page'),
+                            onPress: _page > 1
+                                ? () => setState(() => _page -= 1)
+                                : null,
+                          ),
+                          Text('${strings.tr('page')} $_page'),
+                          AdminPillButton(
+                            label: strings.tr('next_page'),
+                            onPress: logs.length >= 40
+                                ? () => setState(() => _page += 1)
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 );
-              },
-            ),
-          ),
-        ],
+        },
       ),
     );
   }

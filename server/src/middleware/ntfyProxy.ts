@@ -44,6 +44,31 @@ export function isNtfyPublicHost(hostHeader: string | undefined): boolean {
   }
 }
 
+/** App subscribe paths only. No web UI, health, or public publish. */
+const APP_PUSH_PATH = /^\/lani-[bs]-[A-Za-z0-9_-]{8,80}\/(sse|json|ws)$/;
+
+function hidePushSurface(res: ServerResponse): void {
+  res.statusCode = 404;
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.removeHeader('X-Powered-By');
+  res.end('');
+}
+
+function allowAppPush(req: IncomingMessage, targetPath: string): boolean {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return false;
+  const pathOnly = targetPath.split('?')[0] || '/';
+  if (!APP_PUSH_PATH.test(pathOnly)) return false;
+  const accept = String(req.headers.accept || '').toLowerCase();
+  const firstAccept = accept.split(',')[0]?.trim() || '';
+  const secMode = String(req.headers['sec-fetch-mode'] || '').toLowerCase();
+  const secDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+  if (firstAccept.startsWith('text/html')) return false;
+  if (secMode === 'navigate' || secDest === 'document') return false;
+  return true;
+}
+
 function proxyToNtfy(
   req: IncomingMessage,
   res: ServerResponse,
@@ -74,7 +99,9 @@ function proxyToNtfy(
     console.warn('[ntfy-proxy]', err.message);
     if (!res.headersSent) {
       res.statusCode = 502;
-      res.end('ntfy upstream unavailable');
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.end('');
     }
   });
   req.pipe(proxyReq);
@@ -84,6 +111,7 @@ function proxyToNtfy(
 export function ntfyHostProxy(req: Request, res: Response, next: NextFunction) {
   if (!isNtfyPublicHost(req.headers.host || req.hostname)) return next();
   const url = req.originalUrl || req.url || '/';
+  if (!allowAppPush(req, url)) return hidePushSurface(res);
   proxyToNtfy(req, res, url);
 }
 
@@ -94,5 +122,7 @@ export function ntfyPathProxy(req: Request, res: Response, next: NextFunction) {
   let rest = path.slice('/ntfy'.length) || '/';
   if (!rest.startsWith('/')) rest = `/${rest}`;
   const qs = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-  proxyToNtfy(req, res, rest + qs);
+  const target = rest + qs;
+  if (!allowAppPush(req, target)) return hidePushSurface(res);
+  proxyToNtfy(req, res, target);
 }

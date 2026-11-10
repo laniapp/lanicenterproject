@@ -1,0 +1,6 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/store-assets/:path*", "destination": "/assets/:path*" }
+  ]
+}

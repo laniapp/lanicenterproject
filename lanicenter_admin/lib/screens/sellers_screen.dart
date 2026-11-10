@@ -8,6 +8,7 @@ import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/models/organization.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -293,6 +294,93 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
           onPress: _creating ? null : _openCreateSheet,
         ),
       ],
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _search,
+          hint: strings.tr('search_hint'),
+          onChanged: _applySearch,
+        ),
+        filters: [
+          LaniFilterChip(
+            label: strings.tr('filter_all'),
+            selected:
+                _filterType == null && _filterActive == null && !_verifiedOnly,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() {
+                _filterType = null;
+                _filterActive = null;
+                _verifiedOnly = false;
+                _query = OrgListQuery(q: _search.text.trim());
+              });
+            },
+          ),
+          LaniFilterChip(
+            label: bizLabel(s, 'JWMLA_SELLER'),
+            selected: _filterType == 'JWMLA_SELLER',
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(type: v ? 'JWMLA_SELLER' : '');
+            },
+          ),
+          LaniFilterChip(
+            label: bizLabel(s, 'MWFRED_SELLER'),
+            selected: _filterType == 'MWFRED_SELLER',
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(type: v ? 'MWFRED_SELLER' : '');
+            },
+          ),
+          LaniFilterChip(
+            label: bizLabel(s, 'DIVIDER'),
+            selected: _filterType == 'DIVIDER',
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(type: v ? 'DIVIDER' : '');
+            },
+          ),
+          LaniFilterChip(
+            label: strings.tr('status_active'),
+            selected: _filterActive == true,
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              setState(() {
+                _filterActive = v ? true : null;
+                _query = OrgListQuery(
+                  q: _search.text.trim(),
+                  businessType: _filterType,
+                  isActive: _filterActive,
+                  verifiedOnly: _verifiedOnly,
+                );
+              });
+            },
+          ),
+          LaniFilterChip(
+            label: strings.tr('status_suspended'),
+            selected: _filterActive == false,
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              setState(() {
+                _filterActive = v ? false : null;
+                _query = OrgListQuery(
+                  q: _search.text.trim(),
+                  businessType: _filterType,
+                  isActive: _filterActive,
+                  verifiedOnly: _verifiedOnly,
+                );
+              });
+            },
+          ),
+          LaniFilterChip(
+            label: strings.tr('filter_verified'),
+            selected: _verifiedOnly,
+            onSelected: (v) {
+              LaniMotion.lightHaptic();
+              _setFilters(verified: v);
+            },
+          ),
+        ],
+      ),
       child: AsyncBody(
         async: async,
         onRetry: () => ref.invalidate(organizationsProvider(_query)),
@@ -314,104 +402,66 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              LaniSearchField(
-                controller: _search,
-                hint: strings.tr('search_hint'),
-                onChanged: _applySearch,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  LaniFilterChip(
-                    label: strings.tr('filter_all'),
-                    selected: _filterType == null &&
-                        _filterActive == null &&
-                        !_verifiedOnly,
-                    onSelected: (_) {
-                      LaniMotion.lightHaptic();
-                      setState(() {
-                        _filterType = null;
-                        _filterActive = null;
-                        _verifiedOnly = false;
-                        _query = OrgListQuery(q: _search.text.trim());
-                      });
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: bizLabel(s, 'JWMLA_SELLER'),
-                    selected: _filterType == 'JWMLA_SELLER',
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(type: v ? 'JWMLA_SELLER' : '');
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: bizLabel(s, 'MWFRED_SELLER'),
-                    selected: _filterType == 'MWFRED_SELLER',
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(type: v ? 'MWFRED_SELLER' : '');
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: bizLabel(s, 'DIVIDER'),
-                    selected: _filterType == 'DIVIDER',
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(type: v ? 'DIVIDER' : '');
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: strings.tr('status_active'),
-                    selected: _filterActive == true,
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      setState(() {
-                        _filterActive = v ? true : null;
-                        _query = OrgListQuery(
-                          q: _search.text.trim(),
-                          businessType: _filterType,
-                          isActive: _filterActive,
-                          verifiedOnly: _verifiedOnly,
-                        );
-                      });
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: strings.tr('status_suspended'),
-                    selected: _filterActive == false,
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      setState(() {
-                        _filterActive = v ? false : null;
-                        _query = OrgListQuery(
-                          q: _search.text.trim(),
-                          businessType: _filterType,
-                          isActive: _filterActive,
-                          verifiedOnly: _verifiedOnly,
-                        );
-                      });
-                    },
-                  ),
-                  LaniFilterChip(
-                    label: strings.tr('filter_verified'),
-                    selected: _verifiedOnly,
-                    onSelected: (v) {
-                      LaniMotion.lightHaptic();
-                      _setFilters(verified: v);
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(32),
                   child: Center(
                     child: Text(strings.tr('staff_no_supporters')),
                   ),
+                )
+              else if (adminIsDesktop(context))
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final group in [
+                      (strings.tr('staff_section_jwmla'), jwmla),
+                      (strings.tr('staff_section_mwfred'), mwfred),
+                      (strings.tr('biz_type_divider'), divider),
+                      (strings.tr('staff_section_other'), other),
+                    ])
+                      if (group.$2.isNotEmpty) ...[
+                        Text(
+                          group.$1,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        AdminDeskTable(
+                          columns: [
+                            AdminDeskColumn(strings.tr('supporters'), flex: 2),
+                            AdminDeskColumn(strings.tr('phone')),
+                            AdminDeskColumn(strings.tr('business_type')),
+                            AdminDeskColumn(strings.tr('orders'), numeric: true),
+                            AdminDeskColumn(strings.tr('status')),
+                          ],
+                          rows: [
+                            for (final org in group.$2)
+                              AdminDeskRowData(
+                                onTap: () => context.go('/suppliers/${org.id}'),
+                                cells: [
+                                  adminDeskText(
+                                    org.publicId.isEmpty
+                                        ? org.name
+                                        : '${org.publicId} · ${org.name}',
+                                    strong: true,
+                                  ),
+                                  adminDeskText(org.phone, numeric: true),
+                                  adminDeskText(bizLabel(s, org.businessType)),
+                                  adminDeskText('${org.orders}', numeric: true),
+                                  LaniStatusBadge(
+                                    label: org.isActive
+                                        ? strings.tr('status_active')
+                                        : strings.tr('status_suspended'),
+                                    tone: org.isActive
+                                        ? LaniTone.success
+                                        : LaniTone.danger,
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                  ],
                 )
               else
                 Column(
@@ -491,7 +541,7 @@ class _SellersScreenState extends ConsumerState<SellersScreen> {
       key: ValueKey('admin-org-${org.id}'),
       delay: Duration(milliseconds: 28 * index.clamp(0, 14)),
       child: LaniTgCell(
-      title: org.name,
+      title: org.publicId.isEmpty ? org.name : '${org.publicId} · ${org.name}',
       subtitle: meta,
       showDivider: showDivider,
       onTap: () => context.go('/suppliers/${org.id}'),

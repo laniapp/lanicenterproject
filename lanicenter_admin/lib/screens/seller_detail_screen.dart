@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +12,7 @@ import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/organization.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/screens/sellers_screen.dart';
+import 'package:lanicenter_admin/widgets/admin_optimistic_switch.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -280,13 +282,16 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
     final s = ref.read(stringsProvider).valueOrNull;
     final email = TextEditingController();
     final password = TextEditingController();
-    final name = TextEditingController(text: 'Owner');
+    final name = TextEditingController(
+      text: s?.tr('default_owner_name') ?? 'Owner',
+    );
+    var storeRole = 'OWNER';
     final ok = await showAppFormSheetSave(
       context: context,
       title: Text(s?.tr('staff_add_supporter_owner') ?? 'Add owner'),
       cancelLabel: s?.tr('cancel') ?? 'Cancel',
       saveLabel: s?.tr('create') ?? 'Create',
-      body: (ctx, _) => Column(
+      body: (ctx, setLocal) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           LaniTextField(
@@ -304,6 +309,32 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
             obscure: true,
             label: s?.tr('owner_password'),
           ),
+          const SizedBox(height: 6),
+          Text(s?.softMin('people_password_hint', 'Leave blank to keep the current password') ??
+              'Leave blank to keep the current password'),
+          const LaniFieldGap(),
+          LaniChoiceGroup(
+            children: [
+              for (final role in const ['OWNER', 'CO_OWNER', 'STAFF'])
+                LaniFilterChip(
+                  label: s?.softMin(
+                        role == 'OWNER'
+                            ? 'store_role_owner'
+                            : role == 'CO_OWNER'
+                                ? 'store_role_co_owner'
+                                : 'store_role_staff',
+                        role == 'OWNER'
+                            ? 'Owner'
+                            : role == 'CO_OWNER'
+                                ? 'Co-owner'
+                                : 'Staff',
+                      ) ??
+                      role,
+                  selected: storeRole == role,
+                  onSelected: (_) => setLocal(() => storeRole = role),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -313,7 +344,10 @@ class _SellerDetailScreenState extends ConsumerState<SellerDetailScreen>
             org.id,
             email: email.text.trim(),
             password: password.text,
-            name: name.text.trim().isEmpty ? 'Owner' : name.text.trim(),
+            storeRole: storeRole,
+            name: name.text.trim().isEmpty
+                ? (s?.tr('default_owner_name') ?? 'Owner')
+                : name.text.trim(),
           );
       ref.invalidate(orgDetailProvider(widget.orgId));
       if (mounted) {
@@ -411,9 +445,10 @@ class _OverviewTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final s = strings.valueOrNull;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.zero,
       children: [
-        Column(
+        LaniPanel(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
@@ -424,83 +459,131 @@ class _OverviewTab extends ConsumerWidget {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ),
-                  LaniOutlineButton(
-                    expand: false,
-                    onPress: onEdit,
+                  AdminPillButton(
                     label: strings.tr('edit_supporter'),
+                    onPress: onEdit,
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text('${bizLabel(s, org.businessType)} · ${org.phone}'),
-              Text(
-                org.isActive
-                    ? strings.tr('status_active')
-                    : strings.tr('status_suspended'),
-              ),
-              if (org.suspendedReason != null && org.suspendedReason!.isNotEmpty)
-                Text('${strings.tr('suspend_reason')}: ${org.suspendedReason}'),
-              Text(
-                '${strings.tr('staff_count', {'n': '${org.users}'})} · '
-                '${strings.tr('products_count', {'n': '${org.products}'})} · '
-                '${strings.tr('orders_count', {'n': '${org.orders}'})}',
+              const SizedBox(height: 12),
+              if (org.publicId.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      SelectableText(
+                        org.publicId,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.4,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      AdminPillButton(
+                        label: strings.softMin('copy_id', 'کۆپی'),
+                        onPress: () async {
+                          await Clipboard.setData(ClipboardData(text: org.publicId));
+                          if (!context.mounted) return;
+                          ApiErrors.showMessage(context, strings.tr('copied'));
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              LaniTgSection(
+                margin: EdgeInsets.zero,
+                children: [
+                  LaniTgCell(
+                    title: strings.tr('business_type'),
+                    subtitle: bizLabel(s, org.businessType),
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('phone'),
+                    subtitle: org.phone,
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('status'),
+                    subtitle: org.isActive
+                        ? strings.tr('status_active')
+                        : strings.tr('status_suspended'),
+                  ),
+                  if (org.suspendedReason != null &&
+                      org.suspendedReason!.isNotEmpty)
+                    LaniTgCell(
+                      title: strings.tr('suspend_reason'),
+                      subtitle: knownStoredReason(
+                        strings,
+                        org.suspendedReason!,
+                      ),
+                    ),
+                  LaniTgCell(
+                    title: strings.tr('tab_team'),
+                    subtitle: strings.tr('staff_count', {'n': '${org.users}'}),
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('tab_catalog'),
+                    subtitle:
+                        strings.tr('products_count', {'n': '${org.products}'}),
+                  ),
+                  LaniTgCell(
+                    title: strings.tr('orders'),
+                    subtitle:
+                        strings.tr('orders_count', {'n': '${org.orders}'}),
+                    showDivider: false,
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
-              LaniSwitchTile(
+              AdminOptimisticSwitch(
                 title: strings.tr('verified'),
                 value: org.verified,
-                onChange: (v) async {
-                  try {
-                    await ref
-                        .read(platformApiProvider)
-                        .setSupplierFlags(org.id, verified: v);
-                    ref.invalidate(orgDetailProvider(org.id));
-                  } catch (e) {
-                    if (context.mounted) ApiErrors.showSnack(context, ref, e);
-                  }
+                onSync: (v) => ref
+                    .read(platformApiProvider)
+                    .setSupplierFlags(org.id, verified: v),
+                onSynced: () => ref.invalidate(orgDetailProvider(org.id)),
+                onError: (e) {
+                  if (context.mounted) ApiErrors.showSnack(context, ref, e);
                 },
               ),
-              LaniSwitchTile(
+              AdminOptimisticSwitch(
                 title: strings.tr('top_rated'),
                 value: org.topRated,
-                onChange: (v) async {
-                  try {
-                    await ref
-                        .read(platformApiProvider)
-                        .setSupplierFlags(org.id, topRated: v);
-                    ref.invalidate(orgDetailProvider(org.id));
-                  } catch (e) {
-                    if (context.mounted) ApiErrors.showSnack(context, ref, e);
-                  }
+                onSync: (v) => ref
+                    .read(platformApiProvider)
+                    .setSupplierFlags(org.id, topRated: v),
+                onSynced: () => ref.invalidate(orgDetailProvider(org.id)),
+                onError: (e) {
+                  if (context.mounted) ApiErrors.showSnack(context, ref, e);
                 },
               ),
-              LaniSwitchTile(
+              AdminOptimisticSwitch(
                 title: strings.tr('pos_access'),
                 value: org.posEnabled,
-                onChange: (v) async {
-                  try {
-                    await ref
-                        .read(platformApiProvider)
-                        .setSupplierFlags(org.id, posEnabled: v);
-                    ref.invalidate(orgDetailProvider(org.id));
-                  } catch (e) {
-                    if (context.mounted) ApiErrors.showSnack(context, ref, e);
-                  }
+                onSync: (v) => ref
+                    .read(platformApiProvider)
+                    .setSupplierFlags(org.id, posEnabled: v),
+                onSynced: () => ref.invalidate(orgDetailProvider(org.id)),
+                onError: (e) {
+                  if (context.mounted) ApiErrors.showSnack(context, ref, e);
                 },
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
                 strings.tr('risk'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Consumer(
                 builder: (context, ref, _) {
                   final riskAsync = ref.watch(orgRiskProvider(org.id));
                   return riskAsync.when(
-                    data: (r) => Wrap(
+                    data: (r) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Wrap(
                       spacing: 8,
-                      runSpacing: 8,
+                      runSpacing: 10,
                       children: [
                         LaniStatusBadge(
                           label: strings.tr('orders_chip', {
@@ -529,6 +612,7 @@ class _OverviewTab extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    ),
                     loading: () => const Center(
                 child: SizedBox(
                   width: 18,
@@ -536,21 +620,24 @@ class _OverviewTab extends ConsumerWidget {
                   child: FCircularProgress(),
                 ),
               ),
-                    error: (e, _) => Text('$e'),
+                    error: (e, _) => Text('$e', style: const TextStyle(height: 1.35)),
                   );
                 },
               ),
               const SizedBox(height: 16),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: LaniOutlineButton(
-                  expand: false,
-                  onPress: onAddOwner,
-                  label: strings.tr('staff_add_supporter_owner'),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AdminPillButton(
+                    label: strings.tr('staff_add_supporter_owner'),
+                    onPress: onAddOwner,
+                  ),
+                ],
               ),
             ],
           ),
+        ),
       ],
     );
   }
@@ -620,8 +707,12 @@ class _OpsTodayTab extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Pending ${sum['pending'] ?? 0} · Processing ${sum['processing'] ?? 0} · '
-              'Dispatched ${sum['dispatched'] ?? 0} · Awaiting payment ${sum['awaitingPayment'] ?? 0}',
+              strings.tr('orders_queue_summary', {
+                'pending': '${sum['pending'] ?? 0}',
+                'processing': '${sum['processing'] ?? 0}',
+                'dispatched': '${sum['dispatched'] ?? 0}',
+                'awaiting': '${sum['awaitingPayment'] ?? 0}',
+              }),
             ),
           ],
         );
@@ -804,10 +895,9 @@ class _TeamTab extends ConsumerWidget {
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: LaniOutlineButton(
-            expand: false,
-            onPress: onAddOwner,
+          child: AdminPillButton(
             label: strings.tr('staff_add_supporter_owner'),
+            onPress: onAddOwner,
           ),
         ),
         const SizedBox(height: 12),
@@ -820,7 +910,8 @@ class _TeamTab extends ConsumerWidget {
               for (var i = 0; i < org.staff.length; i++)
                 LaniTgCell(
                   title: org.staff[i].name,
-                  subtitle: '${org.staff[i].email} · ${org.staff[i].role}',
+                  subtitle:
+                      '${org.staff[i].email} · ${accountRoleLabel(strings, org.staff[i].role, store: true)}',
                   trailing: Text(
                     org.staff[i].isActive
                         ? strings.tr('status_active')
@@ -862,10 +953,9 @@ class _MoneyTab extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            LaniOutlineButton(
-              expand: false,
-              onPress: onEditSettlement,
+            AdminPillButton(
               label: strings.tr('edit_supporter'),
+              onPress: onEditSettlement,
             ),
           ],
         ),
@@ -873,12 +963,17 @@ class _MoneyTab extends ConsumerWidget {
         LaniTgSection(
           children: [
             LaniTgCell(
-              title:
-                  'Fee ${org.platformFeePercent.toStringAsFixed(1)}% · '
-                  'supplier ${(100 - org.platformFeePercent).toStringAsFixed(1)}%',
-              subtitle:
-                  '${org.settlementMode} · delay ${org.settlementDelayDays}d · '
-                  'min payout ${nf.format(org.payoutMinIqd)}',
+              title: strings.tr('fee_split', {
+                'fee': org.platformFeePercent.toStringAsFixed(1),
+                'supplier': (100 - org.platformFeePercent).toStringAsFixed(1),
+              }),
+              subtitle: strings.tr('settlement_brief', {
+                'mode': org.settlementMode == 'SCHEDULED'
+                    ? strings.tr('settlement_scheduled')
+                    : strings.tr('settlement_on_delivered'),
+                'days': '${org.settlementDelayDays}',
+                'min': nf.format(org.payoutMinIqd),
+              }),
               trailing: const SizedBox.shrink(),
               showDivider: false,
             ),
@@ -957,8 +1052,11 @@ class _MoneyTab extends ConsumerWidget {
                               return LaniTgCell(
                                 title:
                                     '${settlementStatusLabel(strings, '${row['status'] ?? ''}')} · ${row['orderId']}',
-                                subtitle:
-                                    'Gross ${row['grossIqd']} · fee ${row['feeIqd']} · net ${row['netSellerIqd']}',
+                                subtitle: strings.tr('settlement_amounts', {
+                                  'gross': '${row['grossIqd']}',
+                                  'fee': '${row['feeIqd']}',
+                                  'net': '${row['netSellerIqd']}',
+                                }),
                                 trailing: row['status'] == 'HELD' ||
                                         row['status'] == 'RELEASABLE'
                                     ? LaniSpringTap(
@@ -1047,7 +1145,7 @@ class _AuditTab extends ConsumerWidget {
               children: [
                 for (var i = 0; i < items.length; i++)
                   LaniTgCell(
-                    title: '${items[i]['action']}',
+                    title: auditActionLabel(strings, '${items[i]['action']}'),
                     subtitle:
                         '${items[i]['staffName'] ?? items[i]['staffEmail'] ?? ''} · ${items[i]['ipAddress'] ?? ''}',
                     trailing: Text('${items[i]['timestamp'] ?? ''}'),
@@ -1059,6 +1157,62 @@ class _AuditTab extends ConsumerWidget {
         );
       },
     );
+  }
+}
+
+Future<void> _editStoreSettings(
+  BuildContext context,
+  WidgetRef ref,
+  String orgId,
+  Map<String, dynamic> settings,
+  Map<String, dynamic> data,
+) async {
+  final s = ref.read(stringsProvider).valueOrNull;
+  final name = TextEditingController(text: '${settings['companyName'] ?? data['name'] ?? ''}');
+  final phone = TextEditingController(text: '${settings['sysSupportPhone'] ?? data['phone'] ?? ''}');
+  final logo = TextEditingController(text: '${settings['companyLogo'] ?? ''}');
+  var verified = '${settings['publicVerified'] ?? ''}'.toLowerCase() == 'true';
+  final ok = await showAppFormSheetSave(
+    context: context,
+    title: Text(s?.tr('edit_supporter') ?? 'Edit'),
+    cancelLabel: s?.tr('cancel') ?? 'Cancel',
+    saveLabel: s?.tr('save') ?? 'Save',
+    body: (ctx, setLocal) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LaniTextField(controller: name, label: s?.tr('supporter_name')),
+        const LaniFieldGap(),
+        LaniTextField(controller: phone, label: s?.tr('supporter_phone')),
+        const LaniFieldGap(),
+        LaniTextField(controller: logo, label: s?.tr('logo')),
+        const LaniFieldGap(),
+        LaniFilterChip(
+          label: s?.softMin('people_verified_store', 'Verified store') ?? 'Verified store',
+          selected: verified,
+          onSelected: (_) => setLocal(() => verified = !verified),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await ref.read(platformApiProvider).updateStoreSettings(
+          orgId,
+          settings: {
+            'companyName': name.text.trim(),
+            'sysSupportPhone': phone.text.trim(),
+            if (logo.text.trim().isNotEmpty) 'companyLogo': logo.text.trim(),
+            'publicVerified': verified ? 'true' : 'false',
+          },
+          verified: verified,
+        );
+    ref.invalidate(orgStoreSettingsProvider(orgId));
+    ref.invalidate(orgDetailProvider(orgId));
+    if (context.mounted) {
+      ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+    }
+  } catch (e) {
+    if (context.mounted) ApiErrors.showSnack(context, ref, e);
   }
 }
 
@@ -1111,6 +1265,11 @@ class _SettingsTab extends ConsumerWidget {
                   showDivider: false,
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+            LaniPrimaryButton(
+              label: strings.tr('edit_supporter'),
+              onPress: () => _editStoreSettings(context, ref, orgId, settings, data),
             ),
             const SizedBox(height: 16),
             Text(strings.tr('managed_in_supplier_app')),

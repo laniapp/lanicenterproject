@@ -219,7 +219,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     ),
                     title: user.name,
                     subtitle:
-                        '${user.email}\n${strings.tr('platform_role')}: ${user.role}',
+                        '${user.email}\n${strings.tr('platform_role')}: ${user.role == 'OWNER' ? strings.tr('role_owner') : strings.tr('role_staff')}',
                     trailing: const SizedBox.shrink(),
                     showDivider: false,
                   ),

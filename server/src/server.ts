@@ -21,10 +21,19 @@ import rateLimit from 'express-rate-limit';
 import { AdminController } from './modules/adminController.js';
 import { AuthController } from './modules/authController.js';
 import { PlatformController, platformAuthorize } from './modules/platformController.js';
+import {
+  registerPlatformPushToken,
+  unregisterPlatformPushToken
+} from './services/adminPush.js';
+import { banPersonDevices, flagNotReceived, lookupPerson, sendPersonNote } from './services/peopleDesk.js';
+import { rejectBannedDevice, rememberDevice } from './services/deviceBan.js';
+import { attestDevice } from './services/deviceAttest.js';
 import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
+import { WalletController } from './modules/walletController.js';
 import { PlatformOpsController } from './modules/platformOpsController.js';
+import { OpsServicesController } from './modules/opsServicesController.js';
 import {
   StorefrontController,
   authorizeBuyer,
@@ -266,6 +275,17 @@ app.use('/api', apiLimiter);
 // Cookie-session CSRF + Origin checks for seller mutations.
 app.use(requireSellerCsrf);
 
+// Refuse a banned phone or computer before login or any later API call.
+app.use('/api', async (req, res, next) => {
+  try {
+    if (await rejectBannedDevice(req, res)) return;
+    await rememberDevice(req);
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // After MFA grace expires, only enrollment/security API routes remain for Flutter.
 // Web portal (/downloads) is never blocked — MFA enrollment is app-only.
 app.use(async (req, res, next) => {
@@ -411,7 +431,7 @@ const storeRobotsTxt = (origin: string) => {
 };
 
 const storeSitemapXml = (origin: string) => {
-  const locs = ['/', '/shop', '/privacy', '/terms', '/delete-account']
+  const locs = ['/', '/shop', '/privacy', '/terms', '/rules', '/returns', '/delete-account', '/support', '/sell']
     .map((path) => `  <url><loc>${origin}${path}</loc></url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`;
@@ -429,6 +449,13 @@ app.get(['/robots.txt', '/sitemap.xml'], (req, res, next) => {
 });
 
 /** Customer store CSS/JS — available on app + local hosts without colliding with seller /css */
+app.use(
+  '/store-assets',
+  express.static(path.join(__dirname, '../site-pages/assets'), {
+    index: false,
+    maxAge: '5m',
+  })
+);
 app.use(
   '/store-assets',
   express.static(sitePublicDir, {
@@ -463,11 +490,18 @@ app.use(
 /** Landing page ships as a deployed asset under `public/site`, not via the
  *  repo — a missing file degrades to `/downloads` rather than 500ing the apex. */
 const renderSiteIndex = (): string | null => {
-  try {
-    return fs.readFileSync(path.join(sitePublicDir, 'index.html'), 'utf8');
-  } catch {
-    return null;
+  const candidates = [
+    path.join(__dirname, '../site-pages/index.html'),
+    path.join(sitePublicDir, 'index.html'),
+  ];
+  for (const file of candidates) {
+    try {
+      return fs.readFileSync(file, 'utf8');
+    } catch {
+      /* try the next copy */
+    }
   }
+  return null;
 };
 
 const isStoreLandingHost = (role: unknown) => role === 'app';
@@ -523,6 +557,9 @@ const sitePrettySlugByHtml: Record<string, string> = {
   '/privacy.html': 'privacy',
   '/privacy-policy.html': 'privacy-policy',
   '/terms.html': 'terms',
+  '/rules.html': 'rules',
+  '/returns.html': 'returns',
+  '/sell.html': 'sell',
   '/delete-account.html': 'delete-account',
   '/supplier.html': 'supplier',
   '/suppliers.html': 'suppliers',
@@ -1691,6 +1728,14 @@ app.post('/api/platform/auth/verify-login-mfa', authLimiter, PlatformController.
 app.post('/api/platform/auth/send-signup-otp', authLimiter, PlatformController.sendSignupOtp);
 app.post('/api/platform/logout', PlatformController.logout);
 app.get('/api/platform/me', platformAuthorize, PlatformController.me);
+app.post('/api/platform/push-token', platformAuthorize, registerPlatformPushToken);
+app.delete('/api/platform/push-token', platformAuthorize, unregisterPlatformPushToken);
+app.get('/api/platform/people', platformAuthorize, lookupPerson);
+app.post('/api/platform/people/notify', platformAuthorize, sendPersonNote);
+app.post('/api/platform/people/device-ban', platformAuthorize, banPersonDevices);
+app.post('/api/platform/people/profile', platformAuthorize, PlatformOpsController.updatePersonProfile);
+app.post('/api/device/attest', authLimiter, attestDevice);
+app.post('/api/platform/orders/:id/not-received', platformAuthorize, flagNotReceived);
 app.post('/api/platform/change-password', platformAuthorize, PlatformController.changePassword);
 app.get('/api/platform/dashboard', platformAuthorize, PlatformController.dashboard);
 app.get('/api/platform/funnel/summary', platformAuthorize, FunnelEventsController.summary);
@@ -1698,6 +1743,13 @@ app.get('/api/platform/funnel/leak-report', platformAuthorize, FunnelEventsContr
 app.get('/api/platform/lead-magnets/summary', platformAuthorize, LeadMagnetController.summary);
 app.get('/api/platform/search', platformAuthorize, PlatformController.search);
 app.get('/api/platform/audit-logs', platformAuthorize, PlatformController.auditLogs);
+app.get('/api/platform/services/health', platformAuthorize, OpsServicesController.health);
+app.get('/api/platform/services/events', platformAuthorize, OpsServicesController.listEvents);
+app.post('/api/platform/services/otp/resend', platformAuthorize, OpsServicesController.resendOtp);
+app.post('/api/platform/services/abuse/reset', platformAuthorize, OpsServicesController.resetAbuse);
+app.get('/api/platform/ops-tickets', platformAuthorize, OpsServicesController.listTickets);
+app.post('/api/platform/ops-tickets', platformAuthorize, OpsServicesController.createTicket);
+app.patch('/api/platform/ops-tickets/:id', platformAuthorize, OpsServicesController.patchTicket);
 app.get('/api/platform/support-desk/invites', platformAuthorize, listSupportDeskInvites);
 app.post('/api/platform/support-desk/invites', platformAuthorize, createSupportDeskInvite);
 app.post(
@@ -1746,6 +1798,7 @@ app.post('/api/platform/owners/:id/reset-password', platformAuthorize, PlatformC
   app.get('/api/platform/organizations/:id/risk', platformAuthorize, PlatformOpsController.sellerRisk);
   app.get('/api/platform/organizations/:id/ops-summary', platformAuthorize, PlatformOpsController.organizationOpsSummary);
   app.get('/api/platform/organizations/:id/store-settings', platformAuthorize, PlatformOpsController.organizationStoreSettings);
+  app.post('/api/platform/organizations/:id/store-settings', platformAuthorize, PlatformOpsController.updateStoreSettings);
   app.get('/api/platform/organizations/:id/tenant-audit', platformAuthorize, PlatformOpsController.organizationTenantAudit);
 app.get('/api/platform/finance/summary', platformAuthorize, PlatformFinanceController.financeSummary);
 app.get('/api/platform/settlements', platformAuthorize, PlatformFinanceController.listSettlements);
@@ -1755,6 +1808,8 @@ app.get('/api/platform/payouts', platformAuthorize, PlatformFinanceController.li
 app.post('/api/platform/payouts', platformAuthorize, PlatformFinanceController.createPayout);
 app.post('/api/platform/payouts/:id/mark-paid', platformAuthorize, PlatformFinanceController.markPayoutPaid);
 app.get('/api/platform/ledger', platformAuthorize, PlatformFinanceController.listLedger);
+app.get('/api/platform/bank', platformAuthorize, WalletController.bank);
+app.post('/api/platform/bank/adjust', platformAuthorize, WalletController.adjust);
 
 // Platform ops control tower
 app.get('/api/platform/orders', platformAuthorize, PlatformOpsController.listOrders);
@@ -1849,6 +1904,7 @@ app.post('/api/auth/totp/confirm', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WARE
 app.post('/api/auth/totp/disable', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.totpDisable);
 app.post('/api/auth/logout', AuthController.logout);
 app.get('/api/auth/me', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.me);
+app.post('/api/auth/stores/switch', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), AuthController.switchStore);
 app.get('/api/auth/csrf', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']), issueCsrfForSession);
 app.post(
   '/api/auth/self-update-link',
@@ -1895,6 +1951,8 @@ app.post('/api/accounting/payouts', adminAuthorize(['SUPER_ADMIN']), requirePhon
 app.get('/api/earnings/summary', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.accountingSummary);
 app.get('/api/earnings/ledger', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.accountingLedger);
 app.get('/api/earnings/settlements', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.listSettlements);
+app.post('/api/earnings/topup', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), WalletController.sellerTopup);
+app.get('/api/earnings/topup/:id', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), WalletController.sellerTopupStatus);
 app.get('/api/accounting/settlements', adminAuthorize(['SUPER_ADMIN', 'ADMIN']), SellerOpsController.listSettlements);
 
 // Seller paid promotions / badges
@@ -1997,6 +2055,16 @@ app.post('/api/products/import', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHO
 app.post('/api/products/localize-missing', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.localizeMissingProducts);
 app.post('/api/admin/ai/translate-copy', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.translateCopy);
 app.post('/api/admin/ai/enhance-product-image', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.enhanceProductImage);
+app.post(
+  '/api/admin/ops/tickets',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']),
+  (req, res) => OpsServicesController.submitClientTicket(req, res, 'SUPPLIER')
+);
+app.post(
+  '/api/admin/ops/diagnose',
+  adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF', 'LOGISTICS_DRIVER', 'SUPPORT_AGENT']),
+  (req, res) => OpsServicesController.diagnoseClient(req, res, 'SUPPLIER')
+);
 app.post('/api/products/search-reindex', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.reindexSearch);
 app.get('/api/products/export', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), AdminController.exportProducts);
 app.patch('/api/products/:id/visibility', adminAuthorize(['SUPER_ADMIN', 'ADMIN', 'WAREHOUSE_STAFF']), requirePhoneVerified, requirePermission('products.write'), AdminController.toggleProductVisibility);
@@ -2223,6 +2291,9 @@ app.get('/api/storefront/categories/:id/attributes', storefrontLimiter, Storefro
 app.get('/api/storefront/chrome', storefrontLimiter, MarketplaceController.buyerChrome);
 app.get('/api/storefront/deals', storefrontLimiter, optionalBuyer, MarketplaceController.listDeals);
 app.get('/api/storefront/monetization', storefrontLimiter, PromotionsController.publicCatalog);
+app.get('/api/storefront/wallet', storefrontLimiter, authorizeBuyer, WalletController.buyerWallet);
+app.post('/api/storefront/wallet/topup', storefrontLimiter, authorizeBuyer, WalletController.buyerTopup);
+app.get('/api/storefront/wallet/topup/:id', storefrontLimiter, authorizeBuyer, WalletController.buyerTopupStatus);
 app.get('/api/storefront/membership/plus', storefrontLimiter, authorizeBuyer, PromotionsController.getPlus);
 app.post('/api/storefront/membership/plus', storefrontLimiter, authorizeBuyer, PromotionsController.buyPlus);
 app.get(
@@ -2315,7 +2386,7 @@ app.post('/api/storefront/recent-views', storefrontLimiter, optionalBuyer, Marke
 app.post('/api/storefront/sample-request', authLimiter, optionalBuyer, MarketplaceRoadmapController.sampleRequest);
 app.get('/api/storefront/live-sessions', storefrontLimiter, MarketplaceRoadmapController.liveSessions);
 app.get('/api/storefront/refurbished/eligibility', storefrontLimiter, MarketplaceRoadmapController.refurbishedEligibility);
-app.post('/api/storefront/shipping-quote', storefrontLimiter, MarketplaceRoadmapController.shippingQuote);
+app.post('/api/storefront/shipping-quote', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.shippingQuote);
 app.get('/api/storefront/loyalty/earn-preview', storefrontLimiter, optionalBuyer, MarketplaceRoadmapController.loyaltyEarnPreview);
 app.get('/api/storefront/referral', storefrontLimiter, authorizeBuyer, MarketplaceRoadmapController.referralCode);
 app.post('/api/storefront/referral', authLimiter, authorizeBuyer, MarketplaceRoadmapController.referralCode);
@@ -2391,6 +2462,18 @@ app.post(
 );
 app.post('/api/storefront/ai-search', aiSearchLimiter, StorefrontController.aiSearch);
 app.post('/api/storefront/ai-chat', aiSearchLimiter, authorizeBuyer, StorefrontController.aiChat);
+app.post(
+  '/api/storefront/ops/tickets',
+  authLimiter,
+  authorizeBuyer,
+  (req, res) => OpsServicesController.submitClientTicket(req, res, 'BUYER')
+);
+app.post(
+  '/api/storefront/ops/diagnose',
+  authLimiter,
+  authorizeBuyer,
+  (req, res) => OpsServicesController.diagnoseClient(req, res, 'BUYER')
+);
 
 app.post('/api/storefront/auth/register', authLimiter, StorefrontController.register);
 app.post(
@@ -2819,12 +2902,15 @@ const sitePageMap: Record<string, string> = {
   deals: 'shop.html',
   marketplace: 'shop.html',
   support: 'support.html',
+  sell: 'sell.html',
   chat: 'support.html',
   'live-support': 'support.html',
   rfq: 'rfq.html',
   privacy: 'privacy.html',
   'privacy-policy': 'privacy.html',
   terms: 'terms.html',
+  rules: 'rules.html',
+  returns: 'returns.html',
   'delete-account': 'delete-account.html',
   go: 'go.html',
   links: 'go.html',
@@ -2841,12 +2927,12 @@ const sendSitePage = (file: string, res: express.Response) => {
   // Privacy / legal pages must pass Play Console URL crawlers (and similar bots).
   // Play has soft-rejected /privacy as "page not found" when framed checks fail under
   // SAMEORIGIN / COOP same-origin even though GET returns 200 with valid HTML.
-  if (file === 'shop.html' || file === 'privacy.html' || file === 'terms.html' || file === 'delete-account.html') {
+  if (file === 'shop.html' || file === 'privacy.html' || file === 'terms.html' || file === 'rules.html' || file === 'returns.html' || file === 'support.html' || file === 'sell.html' || file === 'delete-account.html') {
     res.setHeader('Content-Language', 'en');
     res.setHeader('X-Layout-Direction', 'ltr');
     res.setHeader('Cache-Control', 'public, max-age=300');
   }
-  if (file === 'privacy.html' || file === 'terms.html' || file === 'delete-account.html') {
+  if (file === 'privacy.html' || file === 'terms.html' || file === 'rules.html' || file === 'returns.html' || file === 'delete-account.html') {
     res.setHeader('Cache-Control', 'public, max-age=300');
     res.removeHeader('X-Frame-Options');
     res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
@@ -2855,6 +2941,20 @@ const sendSitePage = (file: string, res: express.Response) => {
       'Content-Security-Policy',
       "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'none'; connect-src 'self'",
     );
+  }
+  const queryLang = typeof res.req?.query?.lang === 'string' ? res.req.query.lang : '';
+  const cookieLang = /(?:^|;\s*)lani_lang=(ckb|en)(?:;|$)/.exec(res.req?.headers.cookie || '');
+  const chosenLang = queryLang === 'ckb' || queryLang === 'en' ? queryLang : cookieLang?.[1] ?? '';
+  if (chosenLang === 'ckb' || chosenLang === 'en') {
+    const secure = Boolean(res.req?.secure || res.req?.headers['x-forwarded-proto'] === 'https');
+    res.append(
+      'Set-Cookie',
+      `lani_lang=${chosenLang}; Path=/; Max-Age=31536000; SameSite=Lax${secure ? '; Secure' : ''}`,
+    );
+    res.setHeader('Content-Language', chosenLang);
+    res.setHeader('X-Layout-Direction', chosenLang === 'en' ? 'ltr' : 'rtl');
+    res.setHeader('Vary', 'Cookie');
+    res.setHeader('Cache-Control', 'private, max-age=300');
   }
   // Fast HEAD for Play / crawlers — avoid sendFile stalls that look like "page not found".
   if (res.req?.method === 'HEAD') {
@@ -2868,6 +2968,13 @@ const sendSitePage = (file: string, res: express.Response) => {
     } catch {
       return res.status(404).end();
     }
+  }
+  if (chosenLang === 'ckb' || chosenLang === 'en') {
+    const html = fs.readFileSync(abs, 'utf8').replace(
+      /<html\b[^>]*>/i,
+      `<html lang="${chosenLang}" dir="${chosenLang === 'en' ? 'ltr' : 'rtl'}">`,
+    );
+    return res.type('html').send(html);
   }
   res.type('html').sendFile(abs);
 };
@@ -3106,12 +3213,22 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
     import('./modules/storefrontTokens.js')
       .then(({ purgeDueBuyerDeletions }) => purgeDueBuyerDeletions())
       .catch((err) => console.warn('[buyer-delete] purge failed', err?.message || err));
+    import('./services/staffStores.js')
+      .then(({ ensureLaniCenterStore }) => ensureLaniCenterStore())
+      .catch((err) => console.warn('[lani-center] setup failed', err?.message || err));
     import('./utils/productVariants.js')
       .then(({ migrateLegacyVariantSkus }) => migrateLegacyVariantSkus())
       .then((n) => {
         if (n) console.log(`[sku] rewrote ${n} legacy P-/prefix IDs to LC-********`);
       })
       .catch((err) => console.warn('[sku] migrate failed', err?.message || err));
+    // Idempotent: Prisma migrate may be blocked on this host; keep enum in sync for KYC uploads.
+    prisma
+      .$executeRawUnsafe(
+        `ALTER TYPE "SellerForensicAction" ADD VALUE IF NOT EXISTS 'KYC_DOC_UPLOAD'`
+      )
+      .then(() => console.log('[kyc] SellerForensicAction KYC_DOC_UPLOAD ensured'))
+      .catch((err) => console.warn('[kyc] enum ensure failed', err?.message || err));
     import('./services/securityAuditSchedule.js')
       .then(({ startSecurityAuditScheduler }) => startSecurityAuditScheduler())
       .catch((err) => console.warn('[securityAudit] scheduler boot failed', err?.message || err));
@@ -3124,6 +3241,9 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
     import('./services/funnelLeakReport.js')
       .then(({ startFunnelLeakSchedule }) => startFunnelLeakSchedule())
       .catch((err) => console.warn('[funnel] scheduler boot failed', err?.message || err));
+    import('./services/buyerEngagementPush.js')
+      .then(({ startBuyerEngagementSchedule }) => startBuyerEngagementSchedule())
+      .catch((err) => console.warn('[engagement] scheduler boot failed', err?.message || err));
   } else {
     console.log(`[cluster] worker ${instance}: HTTP only (schedulers on instance 0)`);
   }

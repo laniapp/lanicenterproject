@@ -13,6 +13,7 @@ import 'package:lanicenter_supplier/widgets/phone_verify_gate.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 
 final staffProvider = FutureProvider.autoDispose<List<StaffMember>>((ref) {
+  watchActiveSeller(ref);
   return ref.watch(sellerApiProvider).listAdmins();
 });
 

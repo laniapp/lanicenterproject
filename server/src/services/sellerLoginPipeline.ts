@@ -26,6 +26,7 @@ import {
 import { isSellerFlutterClient } from '../middleware/sellerClientAuth.js';
 import { clientIp } from '../utils/ipLookup.js';
 import { ENV } from '../config/env.js';
+import { listStaffStores } from './staffStores.js';
 import { SESSION_JWT_TTL } from '../config/sessionTtl.js';
 import jwt from 'jsonwebtoken';
 
@@ -323,6 +324,8 @@ export const issueSessionResponse = async (
 
   const grace = opts.grace || (await ensureMfaGrace(user.id));
   const wantsBearer = isSellerFlutterClient(req);
+  const stores = await listStaffStores(String(user.id), user.sellerId ? String(user.sellerId) : null);
+  const activeStore = stores.find((row) => row.active);
   const body: Record<string, unknown> = {
     status: 'ok',
     csrfToken: created.csrfSecret,
@@ -331,8 +334,13 @@ export const issueSessionResponse = async (
       id: user.id,
       name: user.name,
       email: user.email,
+      phoneNumber: user.phoneNumber || '',
+      username: user.username || '',
+      avatarUrl: user.avatarUrl || '',
       role: user.role,
       sellerId: user.sellerId,
+      storeRole: activeStore?.storeRole || '',
+      stores,
       mfaEnabled: Boolean(user.mfaEnabled),
       phoneVerified: Boolean(user.phoneVerified)
     },

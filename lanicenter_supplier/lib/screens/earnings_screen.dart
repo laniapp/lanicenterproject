@@ -9,6 +9,7 @@ import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 final earningsSummaryProvider =
     FutureProvider.autoDispose<Map<String, dynamic>>((ref) {
@@ -100,6 +101,91 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
       _reloadLedger();
       _reloadSettlements();
     });
+  }
+
+  Future<void> _topUp(BuildContext context) async {
+    final strings = ref.read(stringsProvider);
+    final amount = TextEditingController();
+    var method = 'FIB';
+    final ok = await showLaniSheet<bool>(
+      context: context,
+      title: strings.tr('wallet_topup'),
+      expandBody: false,
+      mainAxisMaxRatio: 0.5,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, laniSheetBottomInset(ctx, breath: 8)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LaniTextField(
+                    controller: amount,
+                    keyboardType: TextInputType.number,
+                    label: strings.tr('wallet_amount'),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final id in const ['FIB', 'FASTPAY', 'ZAIN', 'QI', 'ASIAPAY'])
+                        LaniFilterChip(
+                          label: id,
+                          selected: method == id,
+                          onSelected: (_) => setLocal(() => method = id),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  LaniPrimaryButton(
+                    label: strings.tr('wallet_topup'),
+                    onPress: () => Navigator.pop(ctx, true),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    final iqd = int.tryParse(amount.text.trim()) ?? 0;
+    amount.dispose();
+    if (ok != true || !context.mounted) return;
+    if (iqd < 1000) {
+      ApiErrors.showSnack(context, ref, strings.tr('wallet_amount'));
+      return;
+    }
+    try {
+      final started = await ref.read(sellerApiProvider).walletTopup(
+            amountIqd: iqd,
+            paymentMethod: method,
+          );
+      final topup = Map<String, dynamic>.from(started['topup'] as Map? ?? {});
+      final payment = Map<String, dynamic>.from(topup['payment'] as Map? ?? {});
+      final url = '${payment['payUrl'] ?? payment['personalAppLink'] ?? ''}'.trim();
+      if (url.isNotEmpty) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      }
+      final id = '${topup['id'] ?? ''}';
+      if (id.isEmpty || !context.mounted) return;
+      ApiErrors.showMessage(context, strings.tr('wallet_pending'));
+      for (var i = 0; i < 12; i++) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!context.mounted) return;
+        final status = await ref.read(sellerApiProvider).walletTopupStatus(id);
+        final row = Map<String, dynamic>.from(status['topup'] as Map? ?? {});
+        if ('${row['paymentStatus']}' == 'PAID') {
+          await _reloadAll();
+          if (context.mounted) ApiErrors.showMessage(context, strings.tr('wallet_paid'));
+          return;
+        }
+      }
+    } catch (e) {
+      if (context.mounted) ApiErrors.showSnack(context, ref, e);
+    }
   }
 
   Future<void> _reloadAll() async {
@@ -287,6 +373,11 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                     _BalanceHero(
                       label: strings.tr('earnings_balance'),
                       amount: money.format(_asNum(earnings['balance'])),
+                    ),
+                    const SizedBox(height: 12),
+                    LaniPrimaryButton(
+                      label: strings.tr('wallet_topup'),
+                      onPress: () => _topUp(context),
                     ),
                     const SizedBox(height: 12),
                     LaniTgSection(

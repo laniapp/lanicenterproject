@@ -1,5 +1,91 @@
+- lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
+- https://lanicenter.github.io/ is updated (`lanicenter.github.io` @ `90ce981`): compact nav and marketplace videos.
+- Coming-soon backgrounds are a mall, parcel packing, hands on a phone, a card terminal, and the city at night. `area/admin` on github-backup.
+- Coming-soon nav shrinks on scroll down and opens again on scroll up. `area/admin` on github-backup.
+- Coming-soon site for friends is https://lanicenter.github.io/ (public `lanicenter/lanicenter.github.io`). The Netlify drop stays suspended. `area/admin` on github-backup.
+- English shows English city chips and an English phone mock. `area/admin` @ `ff93139` on github-backup.
+- City banner keeps moving after switching to English. `area/admin` @ `f71e04b` on github-backup.
+- AsiaPay scale eased to 1.12. `area/admin` @ `d8d620c` on github-backup.
+- AsiaPay wordmark scaled to fill the tile. `area/admin` @ `f9a7599` on github-backup.
+- AsiaPay mark scaled to 92% so it matches the other logos. `area/admin` @ `f70a603` on github-backup.
+- All payment logos share one 72% contain size. `area/admin` @ `5722bfb` on github-backup.
+- Fixed dead Rules/Contact links (lang.js was preventDefault on html[data-lang]). `area/admin` @ `566e1be` on github-backup.
+- Removed /shop page and its links from site-pages. `area/admin` @ `0331c99` on github-backup.
+- Section-matched live videos + clickable top nav links. `area/admin` @ `c9ef272` on github-backup.
+- Last-beat store/contact buttons no longer clipped; chapter dots stay on-screen. `area/admin` @ `1b9c0f4` on github-backup.
+- Payment logos in the orbit/partners are equalized. `area/admin` @ `a028c94` on github-backup.
+- Live online video backgrounds (Mixkit) behind the coming-soon story. `area/admin` @ `9d7907d` on github-backup.
+- Hero mix-up fixed, boot intro added, responsive breakpoints tightened. `area/admin` @ `d965c38` on github-backup.
+- Top bar is forced LTR (wordmark left, langs right). `area/admin` @ `29a5dd9` on github-backup.
+- Lani Center wordmark is in the header/story; Lenis smooth scroll is back. `area/admin` @ `a0aba1d` on github-backup.
+- AsiaPay mark includes wordmark + Fast, Easy and Secure slogan. `area/admin` @ `8270f71` on github-backup.
+- AsiaPay is wordmark-only; ZainCash swirl is enlarged. `area/admin` @ `d201007` on github-backup.
+- ZainCash is the white swirl on purple (icon only). `area/admin` @ `72fb789` on github-backup.
+- AsiaPay logo is the red square mark on site + apps. `area/admin` @ `5591259` on github-backup.
+- Zain Cash logo is the purple square mark on site + apps. `area/admin` @ `842ff0f` on github-backup.
+- FIB mark replaced with the exact teal icon the user sent (cache-busted). `area/admin` @ `1bae24a` on github-backup.
+- FastPay logo is the magenta square mark (white phone icon) on site + apps. `area/admin` @ `ed5970b` on github-backup.
+- FIB logo is icon-only (teal mark, no grey FIB text) on site + apps. `area/admin` @ `38b21f9` on github-backup.
+- Language fonts stay pinned: Kurdish Vazirmatn, English Nunito, Arabic Noto. `area/admin` @ `340bc6d` on github-backup.
+- RTL phone/email stay LTR; Kurdish uses Vazirmatn + Noto Sans Arabic. `area/admin` @ `1c7e2a1` on github-backup.
+- Store buttons use store-mark so Apple/Play logos are clean and larger. `area/admin` @ `5e88248` on github-backup.
+- Cash removed from coming soon pay UI and partner strip. `area/admin` @ `d72d955` on github-backup.
+- Home story: one store-button row, larger Zain/AsiaPay, solid cash icon. `area/admin` @ `a2a2e36` on github-backup.
+- Coming soon uses a 60fps scroll flow animation (no slide film). Story text stays. `area/admin` @ `2a9713c` on github-backup.
+- Coming soon background film scrubs with scroll and explains the app step by step. `area/admin` @ `0c8aa3c` on github-backup. Forgejo may still be off.
+- Phone box shadow is gone. App explainer film is on the home. City and partner marquees loop without a restart. Scroll no longer uses Lenis. `area/admin` @ `2d8b0a8` on `github-backup`. Forgejo timed out.
+- KYC polish is on supplier `05bfddd`, server `ac9c58d`, and the admin review assist. GitHub already merged the server and supplier pull requests.
 # Session brief (rolling)
 
+- Coming soon buttons hug their label. Phone +964 775 905 5000 and contact@lanicenter.com are on the home and the story. `area/admin` @ `e773768`. Homeserver is still off tonight.
+- Test catalog `lani-demo` now has 50 real products. Buyer home reads them in id order. `area/admin` @ `9e7223d`. Homeserver is still off tonight.
+- The coming soon story uses the original iPhone mockup again. `area/admin` @ `ed6d0e5`. Homeserver is still off tonight.
+- Store buttons say Available soon on, then App Store or Play Store. `area/admin` @ `36d794f`. Homeserver is still off tonight.
+- Coming soon story uses the 2022 Play logo on the Play button, and the phone no longer carries the dark shadow. `area/admin` @ `56a0508`. Homeserver is still off tonight.
+- Coming soon story and home use the transparent iPhone mockup. Slogan is هەموو بازاڕ، لە یەک شوێن / Every market, in one place. App Store and Play Store are Lani buttons in one row. `area/admin` @ `23bcc55`. Homeserver is still off tonight.
+- Coming soon story is Ocean. Slogan: دوکانەکانی شار، لە ناو دەستتدا / The shops of your city, in your hand. App Store and Play Store are separate and say coming soon. `area/admin` @ `68b7779`. Homeserver is still off tonight.
+- The public home circle row scrolls until the last circle is centered, then releases. Circles share one size. `area/admin` @ `b2db926`. Homeserver is still off tonight.
+- Buyer demo catalog is on Supabase project `lani-demo` when the homeserver API is down. iPhone 18 Pro home shows the six staples. `area/admin` @ `7c44a89`. Homeserver is still off tonight.
+- Public home is an Ocean scroll film: circular opener, city line, chapter circles, and a payment ring. Rules, returns, support, and sell share that chrome. Legal pages stay script-free. `area/admin` @ `7da77d6`. Homeserver is still off, so Forgejo does not have this yet.
+- Official GSAP skills and the Lani professor method are in `.cursor/skills`. Flutter stays on `LaniMotion`. Legal pages stay script-free. `area/admin` @ `b07806e`.
+- Supplier desktop title actions draw. The red header error is gone. `area/admin` @ `1517f0a`.
+- Supplier desktop matches Lani OPS: solid white rail, emerald chip, logout, large page title, and no Liquid Glass Lab. Public city and bio are in the app language. `area/admin` @ `a66a5c6`.
+- The supplier Mac app icon is the teal L. The Flutter bird is gone from that icon set. `area/admin` @ `817d1fc`.
+- Swift package pins for the admin Mac app and the supplier iPhone app are committed. `area/admin` @ `c7f9401`.
+- People purchases show the order status and payment method in the app language. The IMEI line is gone. `area/admin` @ `b5cf392`.
+- The supplier back arrow on pushed pages such as income now leaves the page. `area/admin` @ `a889a4d`.
+- Supplier sign-in sends the code on WhatsApp and uses SMS only when WhatsApp does not deliver. Telegram is gone from the supplier login. The Mac app keeps the session. `area/admin` @ `7bc4aaf`.
+- One supplier login can be owner of one store and staff of another. Lani OPS can edit a person's name, phone, photo, logo, and set a new password. The Lani Center supplier store is verified. Shankar Mardan is the owner and Rand Bahadin is the co-owner. Live API. `area/admin` @ `bbb5af2`.
+- A buyer who asked to close their account is removed after 30 days, once no order is still open and the wallet ledger is empty. The buyers list and people search no longer show that row. Live API. `area/admin` @ `25f9e1e`.
+- Banning a person blocks that account on the website and in the apps. iPhone DeviceCheck and Android Play Integrity bits are written when the Apple key and Play Integrity scope are on the server. The Android id ban stays. IMEI is not stored. Live API. `area/admin` @ `f8855d6`.
+- Device ban is on the people desk. It blocks the Android id, iPhone vendor id, Mac hardware id, Windows device id, Linux machine id, and the app install id. IMEI is not stored. Live API. `area/admin` @ `ffb7586`.
+- People search shows Google binding only on a buyer. Supplier rows do not show it. IMEI is not available from the phone. `area/admin` @ `9534096`.
+- People search shows the stored account, wallet, address, staff, and device facts for buyers and suppliers. IMEI is not sent by the phone. Live API. `area/admin` @ `c358ba8`.
+- Supplier pages show the 5-character account id with a copy button. Buyer and supplier search also match a phone number. Live API. `area/admin` @ `3c2bf75`.
+- Pro and Plus checkout no longer adds a delivery fee. Buyer and seller wallets can be topped up on FIB, FastPay, ZainCash, Qi, or AsiaPay, and ops can post money on the Lani Bank desk. Live API. `area/admin` @ `df36627`.
+- Buyer detail shows the 5-character account id and a Copy id button. The long internal id stays off that card. Live buyer lookup returns `publicId`. `area/admin` @ `44bb85f`.
+- Account ids are 5 characters and have a Copy button on the people desk. `area/admin`.
+- Services desk: Kurdish labels, full phone numbers, and a manual WhatsApp or SMS send that skips the daily limit. Live API returns the number. `area/admin` @ `8b1399e`.
+- People desk: paste a locked public id to see the account, devices, orders, wallet, and reviews. Operators can send one note or a new-version note. A missing delivery is flagged, not refunded. IMEI is not available. Version note arrived on the Honor. `area/admin` @ `ee9b7a6`.
+- Admin push: closed app receives new order, seller application, identity review, and shop question. Token table is live. Four notes arrived on the Honor. `area/admin` @ `343388f`.
+- Homeserver DB: `20261104230000_ops_services_tickets` applied; `ops_tickets` / `ops_service_events` live; `lanicenter-api` restarted.
+- OPS Services + tickets live: `area/server` @ `6d13eda`, Services desk on `area/admin`; buyer/supplier Report bug → English OPS inbox. Apply migration `20261104230000_ops_services_tickets`.
+- Dashboard charts: roomy padding + 640ms grow-in + soft rose touch dots on `area/admin` @ `4d6cf2f`.
+- OPS actions are optimistic (UI first, then API sync; revert on fail) on `area/admin`.
+- Lani OPS bug pass (spacing, equal pills, contrast, richer buyer/seller/finance ops, l10n, wordmark) on `area/admin`.
+- Lani OPS chrome matches supplier soft lift: no hairline borders on cards/table/pills — `LaniSurfaces` fill + `elevationSoft` + spring tap. Branch `area/admin` @ `0ae2d49`.
+- Desks share `AdminPage` + `AdminToolbar` + hug `AdminPillButton`. Sidebar stays. Staff rose brand.
+- KYC bank-lite is on the supplier app (camera capture, on-device text and face checks) and the server stores the capture assist. `area/supplier` `fc6870a`, `area/server` `6954ba5`.
+- Closed-app push: buyer daily, weekly, and inactive notes arrived on the Honor with the app in the background. The buyer Firebase API key had expired, so no Android token was ever stored. Kurdish ntfy titles now go in the JSON body. Supplier closed-app FCM also arrived. Admin and POS have no push client, so nothing can reach them while they are closed. `area/buyer` @ `3053258`.
+- Google Sign-In: debug buyer installs now use the upload key, the same certificate Firebase already trusts. A debug-keystore install was replacing the working app and Google returned error 10. `area/buyer` @ `fa56b10`.
+- Quantity sheet: OK and Cancel stay above the keyboard. Scrolling no longer closes the keyboard. `area/buyer` @ `a099458`.
+- API hide: `api.lanicenter.com/ntfy` and bare `/api/health` return an empty 404 in a browser. Unsigned `/uploads` images return nothing. The app still gets health and its push stream. Shop site stays public. `area/buyer` @ `a9d8531`.
+- Buyer **1.0.159+1793888099**: daily (11:05), weekly Friday, and inactive (17:05) shop notes over FCM and ntfy. One marketing note per buyer per Baghdad day. Order alerts unchanged. `area/buyer` @ `86b3813`.
+- Buyer **1.0.158+1793888098**: white controls on the product sheet use a deeper shadow so they stay visible. Installed on the Honor. `area/buyer` @ `cfc80b3`.
+- Buyer **1.0.154**: product sheet no longer leaves a grey strip above the cart button.
+- Project skills `from-video` and `minimum-change` plus always-on rule `from-video-and-minimum`. Public packs stay in ~/.agents/skills (Taste, Impeccable, Emil, video-effects, PostZen). No monorepo rewrite. `area/buyer`.
+- Buyer **1.0.153** white buy bar; **1.0.152** honest delivery tile. `area/buyer`.
+- Prior: **1.0.150** iBazar home lift; **1.0.149** nested surface law.
 - Admin app matches the supplier shell (white rail, glass phone dock, light theme) and keeps the rose brand. Every active operator sees and can run every desk: hide products, send a WhatsApp code, edit operators, and open finance, security, and settings.
 - Buyer 1.0.139 (1789711403) is on Play closed testing and sent for review. Live support retries the session before it shows the unavailable screen. Testers stay on 1.0.138 until Play publishes 1.0.139.
 - Login codes stay on OTPIQ WhatsApp, then SMS.

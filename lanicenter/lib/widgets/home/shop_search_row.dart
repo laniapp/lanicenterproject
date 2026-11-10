@@ -316,7 +316,7 @@ class _SearchFieldChrome extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(999),
         boxShadow: LaniSurfaces.elevationSoft,
       ),

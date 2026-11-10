@@ -1,7 +1,7 @@
 name: lanicenter
 description: Lani Center customer storefront — connected to the Node.js storefront API
 publish_to: 'none'
-version: 1.0.139+1789711403
+version: 1.0.159+1793888099
 
 environment:
   sdk: ^3.12.0
@@ -64,6 +64,8 @@ dependencies:
   google_sign_in: ^7.2.0
   web_socket_channel: ^3.0.3
   fresnel: ^0.1.0
+  device_info_plus: ^12.4.0
+  android_id: ^0.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

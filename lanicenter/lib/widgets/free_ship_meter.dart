@@ -20,6 +20,7 @@ class FreeShipMeter extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final chrome = ref.watch(chromeProvider).valueOrNull;
     final monetization = ref.watch(monetizationProvider).valueOrNull;
+    final scheme = Theme.of(context).colorScheme;
     final plusActive = monetization?['active'] == true ||
         monetization?['plusActive'] == true ||
         monetization?['membership']?['active'] == true;
@@ -27,34 +28,30 @@ class FreeShipMeter extends ConsumerWidget {
       return Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      decoration: LaniSurfaces.banner(
-        color: LaniColors.success.withValues(alpha: 0.08),
-      ),
-      child: Text(
-        s.tr('free_ship_unlocked'),
-        style: const TextStyle(
-          fontWeight: FontWeight.w700,
-          color: LaniColors.success,
-          fontSize: 13,
+        decoration: LaniSurfaces.cardM3(scheme),
+        child: Text(
+          s.tr('free_ship_unlocked'),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: LaniColors.success,
+            fontSize: 13,
+          ),
         ),
-      ),
-    );
-  }
-  final threshold =
-      (thresholdIqd ?? chrome?['freeShippingThresholdIqd'] ?? 150000)
-          .toDouble();
-  final total = cartTotalIqd.toDouble();
-  if (threshold <= 0) return const SizedBox.shrink();
-  final met = total >= threshold;
-  final remaining = (threshold - total).clamp(0.0, threshold);
-  final progress = (total / threshold).clamp(0.0, 1.0);
+      );
+    }
+    final threshold =
+        (thresholdIqd ?? chrome?['freeShippingThresholdIqd'] ?? 150000)
+            .toDouble();
+    final total = cartTotalIqd.toDouble();
+    if (threshold <= 0) return const SizedBox.shrink();
+    final met = total >= threshold;
+    final remaining = (threshold - total).clamp(0.0, threshold);
+    final progress = (total / threshold).clamp(0.0, 1.0);
 
-  return Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-    decoration: LaniSurfaces.banner(
-      color: LaniColors.success.withValues(alpha: 0.08),
-    ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: LaniSurfaces.cardM3(scheme),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -62,7 +59,8 @@ class FreeShipMeter extends ConsumerWidget {
             value: progress,
             height: 8,
             color: LaniColors.success,
-            trackColor: LaniColors.success.withValues(alpha: 0.15),
+            // Same-white track on white card — no darker nested well.
+            trackColor: scheme.surfaceContainerLowest,
           ),
           const SizedBox(height: 8),
           Text(
@@ -74,7 +72,7 @@ class FreeShipMeter extends ConsumerWidget {
             textAlign: TextAlign.start,
             style: TextStyle(
               fontWeight: FontWeight.w700,
-              color: met ? LaniColors.success : LaniColors.text,
+              color: met ? LaniColors.success : scheme.onSurface,
               fontSize: 13,
             ),
           ),

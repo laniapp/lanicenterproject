@@ -15,6 +15,7 @@ import 'package:lanicenter/widgets/order_tracking_timeline.dart';
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/state_views.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 import 'package:lani_map/lani_map.dart';
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
@@ -857,7 +858,7 @@ class _RatePromptCardState extends ConsumerState<_RatePromptCard> {
   Widget build(BuildContext context) {
     if (_show != true) return const SizedBox.shrink();
     final s = ref.watch(stringsProvider);
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

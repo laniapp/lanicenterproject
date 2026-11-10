@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/platform_operator.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
@@ -31,6 +33,10 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
   bool _creating = false;
   bool _otpSent = false;
   String? _phoneCode;
+  final Map<String, bool> _activeOverlay = {};
+
+  bool _operatorActive(PlatformOperator o) =>
+      _activeOverlay[o.id] ?? o.isActive;
 
   @override
   void dispose() {
@@ -141,21 +147,36 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
 
   Future<void> _toggle(PlatformOperator o) async {
     final s = ref.read(stringsProvider).valueOrNull;
-    try {
-      final pending = await ref
-          .read(platformApiProvider)
-          .setOwnerActive(o.id, isActive: !o.isActive);
-      ref.invalidate(ownersProvider);
-      if (!mounted) return;
-      if (pending != null && pending.isNotEmpty) {
-        ApiErrors.showMessage(
-          context,
-          s?.tr('err_ops_reactivate_pending') ?? pending,
-        );
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    }
+    final next = !_operatorActive(o);
+    final hadKey = _activeOverlay.containsKey(o.id);
+    final previous = _activeOverlay[o.id];
+    await runOptimistic(
+      apply: () => setState(() => _activeOverlay[o.id] = next),
+      revert: () => setState(() {
+        if (hadKey) {
+          _activeOverlay[o.id] = previous!;
+        } else {
+          _activeOverlay.remove(o.id);
+        }
+      }),
+      sync: () async {
+        final pending = await ref
+            .read(platformApiProvider)
+            .setOwnerActive(o.id, isActive: next);
+        ref.invalidate(ownersProvider);
+        if (mounted) setState(() => _activeOverlay.remove(o.id));
+        if (!mounted) return;
+        if (pending != null && pending.isNotEmpty) {
+          ApiErrors.showMessage(
+            context,
+            s?.tr('err_ops_reactivate_pending') ?? pending,
+          );
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<void> _resetPassword(PlatformOperator o) async {
@@ -211,7 +232,10 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
         children: [
           for (final key in keys)
             LaniFilterChip(
-              label: key,
+              label: permissionLabel(
+                ref.read(stringsProvider),
+                key,
+              ),
               selected: selected.contains(key),
               onSelected: (on) {
                 setLocal(() {
@@ -341,8 +365,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                                 strings.tr('login_otp_hint'),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                              LaniOutlineButton(
-                                expand: false,
+                              AdminPillButton(
                                 label: strings.tr('continue_btn'),
                                 onPress: _creating ? null : _sendPhoneOtp,
                               ),
@@ -379,52 +402,76 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
                             title: list[i].name,
                             subtitle: [
                               list[i].email,
-                              '${list[i].phone ?? '—'} · ${list[i].role}',
+                              '${list[i].phone ?? '—'} · ${list[i].role == 'OWNER' ? strings.tr('role_owner') : strings.tr('role_staff')}',
                               if (list[i].permissions.isNotEmpty)
-                                list[i].permissions.join(', '),
+                                list[i].permissions
+                                    .map((p) => permissionLabel(strings, p))
+                                    .join(', '),
                             ].join(' · '),
-                            trailing: Wrap(
-                              spacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                LaniStatusBadge(
-                                  label: list[i].isActive
-                                      ? strings.tr('status_active')
-                                      : strings.tr('status_off'),
-                                  tone: list[i].isActive
-                                      ? LaniTone.success
-                                      : LaniTone.muted,
-                                ),
-                                if (canOperate) ...[
-                                  LaniOutlineButton(
-                                    expand: false,
-                                    label: strings.tr('edit_permissions'),
-                                    onPress: () {
-                                      LaniMotion.lightHaptic();
-                                      _editPermissions(list[i]);
-                                    },
-                                  ),
-                                  LaniOutlineButton(
-                                    expand: false,
-                                    label: list[i].isActive
-                                        ? strings.tr('deactivate')
-                                        : strings.tr('activate'),
-                                    onPress: () {
-                                      LaniMotion.lightHaptic();
-                                      _toggle(list[i]);
-                                    },
-                                  ),
-                                  LaniOutlineButton(
-                                    expand: false,
-                                    label: strings.tr('reset_password'),
-                                    onPress: () {
-                                      LaniMotion.lightHaptic();
-                                      _resetPassword(list[i]);
-                                    },
-                                  ),
-                                ],
-                              ],
+                            trailing: LaniStatusBadge(
+                              label: _operatorActive(list[i])
+                                  ? strings.tr('status_active')
+                                  : strings.tr('status_off'),
+                              tone: _operatorActive(list[i])
+                                  ? LaniTone.success
+                                  : LaniTone.muted,
                             ),
+                            onTap: canOperate
+                                ? () {
+                                    LaniMotion.lightHaptic();
+                                    final person = list[i];
+                                    showLaniSheet<void>(
+                                      context: context,
+                                      title: person.name,
+                                      expandBody: false,
+                                      mainAxisMaxRatio: 0.45,
+                                      builder: (ctx) => Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          16,
+                                          8,
+                                          16,
+                                          24,
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            AdminPillButton(
+                                              label: strings.tr(
+                                                'edit_permissions',
+                                              ),
+                                              onPress: () {
+                                                Navigator.pop(ctx);
+                                                _editPermissions(person);
+                                              },
+                                            ),
+                                            const SizedBox(height: 8),
+                                            AdminPillButton(
+                                              label: _operatorActive(person)
+                                                  ? strings.tr('deactivate')
+                                                  : strings.tr('activate'),
+                                              onPress: () {
+                                                Navigator.pop(ctx);
+                                                _toggle(person);
+                                              },
+                                            ),
+                                            const SizedBox(height: 8),
+                                            AdminPillButton(
+                                              label: strings.tr(
+                                                'reset_password',
+                                              ),
+                                              onPress: () {
+                                                Navigator.pop(ctx);
+                                                _resetPassword(person);
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                : null,
                             showDivider: i < list.length - 1,
                           ),
                         ),

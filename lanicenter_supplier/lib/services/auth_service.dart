@@ -62,7 +62,18 @@ class AuthService {
     return result;
   }
 
-  /// Phone sign-in via OTPIQ (Telegram / WhatsApp codes). No VerifySpeed.
+  Future<StaffUser> switchStore(String sellerId) async {
+    final res = await _api.dio.post(
+      ApiConstants.authSwitchStore,
+      data: {'sellerId': sellerId},
+    );
+    final data = Map<String, dynamic>.from(res.data as Map);
+    final token = '${data['token'] ?? ''}';
+    if (token.isNotEmpty) await _tokens.saveToken(token);
+    return StaffUser.fromJson(Map<String, dynamic>.from(data['user'] as Map));
+  }
+
+  /// Phone sign-in via OTPIQ. WhatsApp first, SMS if WhatsApp does not deliver.
   Future<PhoneVerifyStart> startPhoneLogin({
     required String phoneNumber,
     required String provider,
@@ -260,7 +271,7 @@ class AuthService {
     return flow.start(
       endpoint: ApiConstants.authRequestPhoneChange,
       phoneNumber: phoneNumber,
-      provider: provider ?? 'telegram',
+      provider: provider ?? 'whatsapp',
     );
   }
 
@@ -273,7 +284,7 @@ class AuthService {
     return flow.start(
       endpoint: ApiConstants.authRequestStaffPhoneVerify,
       phoneNumber: phoneNumber,
-      provider: provider ?? 'telegram',
+      provider: provider ?? 'whatsapp',
     );
   }
 

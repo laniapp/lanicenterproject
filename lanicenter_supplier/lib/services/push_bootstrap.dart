@@ -109,6 +109,12 @@ class PushBootstrap {
             unawaited(service.registerToken(t));
           }
         });
+        // Register even if the first sync ran before getToken finished.
+        final ready = _tokens;
+        final current = _token;
+        if (ready != null && current != null && current.isNotEmpty) {
+          unawaited(ready.registerToken(current));
+        }
         if (kDebugMode) {
           debugPrint(
             '[push] FCM ready (token ${(_token ?? '').isEmpty ? 'missing' : 'ok'})',

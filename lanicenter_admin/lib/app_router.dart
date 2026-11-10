@@ -6,6 +6,7 @@ import 'package:lanicenter_admin/core/qa/qa_smoke_launch.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/screens/account_screen.dart';
 import 'package:lanicenter_admin/screens/audit_logs_screen.dart';
+import 'package:lanicenter_admin/screens/bank_screen.dart';
 import 'package:lanicenter_admin/screens/buyer_detail_screen.dart';
 import 'package:lanicenter_admin/screens/buyers_screen.dart';
 import 'package:lanicenter_admin/screens/categories_screen.dart';
@@ -19,9 +20,11 @@ import 'package:lanicenter_admin/screens/monetization_settings_screen.dart';
 import 'package:lanicenter_admin/screens/order_detail_screen.dart';
 import 'package:lanicenter_admin/screens/orders_screen.dart';
 import 'package:lanicenter_admin/screens/owners_screen.dart';
+import 'package:lanicenter_admin/screens/people_screen.dart';
 import 'package:lanicenter_admin/screens/products_moderation_screen.dart';
 import 'package:lanicenter_admin/screens/search_screen.dart';
 import 'package:lanicenter_admin/screens/security_screen.dart';
+import 'package:lanicenter_admin/screens/services_screen.dart';
 import 'package:lanicenter_admin/screens/seller_detail_screen.dart';
 import 'package:lanicenter_admin/screens/sellers_screen.dart';
 import 'package:lanicenter_admin/screens/settings_screen.dart';
@@ -47,13 +50,38 @@ GoRoute _destination(String path, _ScreenBuilder builder) => GoRoute(
       ),
     );
 
-/// Detail view opened from a list — pushes in from the trailing edge.
+/// Detail view opened from a list.
+/// Phone slides in from the edge. Desktop fades in the shell instead.
 GoRoute _drillDown(String path, _ScreenBuilder builder) => GoRoute(
       path: path,
-      pageBuilder: (context, state) => laniPushPage(
-        key: state.pageKey,
-        child: builder(context, state),
-      ),
+      pageBuilder: (context, state) {
+        final child = builder(context, state);
+        if (LaniBreakpoints.isDesktop(MediaQuery.sizeOf(context).width)) {
+          return CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: child,
+            transitionDuration: LaniMotion.normal,
+            reverseTransitionDuration: LaniMotion.fast,
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: LaniMotion.easeOut,
+              );
+              return FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.016),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+          );
+        }
+        return laniPushPage<void>(key: state.pageKey, child: child);
+      },
     );
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -145,6 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 BuyerDetailScreen(buyerId: state.pathParameters['id']!),
           ),
           _destination('/finance', (_, _) => const FinanceScreen()),
+          _destination('/bank', (_, _) => const BankScreen()),
           _destination('/inquiries', (_, _) => const InquiriesScreen()),
           _destination(
             '/moderation',
@@ -159,7 +188,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           _destination('/kyc-review', (_, _) => const KycReviewScreen()),
           _destination('/search', (_, _) => const SearchScreen()),
+          _destination('/people', (_, _) => const PeopleScreen()),
           _destination('/audit-logs', (_, _) => const AuditLogsScreen()),
+          _destination('/services', (_, _) => const ServicesScreen()),
           _destination('/security', (_, _) => const SecurityScreen()),
           _destination(
             '/support-desk',

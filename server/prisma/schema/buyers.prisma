@@ -1,6 +1,8 @@
 // Website / app customers (buyers) — not seller staff, not marketplace ops.
 model Buyer {
   id            String              @id @default(uuid())
+  /// Set once on insert. A database trigger refuses later changes.
+  publicId      String?             @unique
   email         String?             @unique
   phone         String?             @unique
   /// True after OTP proof of [phone] (register / login OTP / profile verify).
@@ -37,6 +39,7 @@ model Buyer {
   rfqs          Rfq[]
   memberships   BuyerMembership[]
   membershipPurchases MembershipPurchase[]
+  walletLedger  BuyerWalletLedgerEntry[]
   aiMemory      BuyerAiMemory?
 
   @@index([dataLane])

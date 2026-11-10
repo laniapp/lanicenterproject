@@ -46,7 +46,8 @@ class LaniAppleButton extends StatelessWidget {
       case LaniAppleButtonStyle.tinted:
         bg = enabled
             ? brand.withValues(alpha: 0.12)
-            : LaniAppleMaterials.gray5;
+            // Disabled: white (lighter than canvas) — never gray5 on light parents.
+            : LaniOcean.fieldFill;
         fg = enabled ? brand : LaniAppleMaterials.labelSecondary;
       case LaniAppleButtonStyle.plain:
         bg = Colors.transparent;

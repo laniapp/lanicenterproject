@@ -1709,6 +1709,9 @@ export class StorefrontController {
       });
 
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.status(201).json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -1855,6 +1858,9 @@ export class StorefrontController {
       }
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -1905,6 +1911,9 @@ export class StorefrontController {
         });
       }
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -2029,6 +2038,9 @@ export class StorefrontController {
 
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -2119,6 +2131,9 @@ export class StorefrontController {
 
       if (await maybeBuyerMfaChallenge(buyer, res)) return;
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({
         status: 'ok',
@@ -2240,7 +2255,10 @@ export class StorefrontController {
         const ageMs = Date.now() - new Date(row.consumedAt).getTime();
         if (ageMs < 60_000) {
           const tokens = await issueBuyerTokens(row.buyer);
-          if ('deletionPending' in tokens) return res.json(tokens);
+          if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
+      if ('deletionPending' in tokens) return res.json(tokens);
           return res.json({ status: 'ok', ...tokens });
         }
         await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: row.buyerId } });
@@ -2258,6 +2276,9 @@ export class StorefrontController {
         data: { consumedAt: new Date() }
       });
       const tokens = await issueBuyerTokens(row.buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
@@ -2495,6 +2516,9 @@ export class StorefrontController {
         return res.status(403).json({ error: 'Account is disabled.', errorKey: 'err_account_disabled' });
       }
       const tokens = await issueBuyerTokens(buyer);
+      if ('deviceBanned' in tokens) {
+        return res.status(403).json({ error: 'This device is blocked.', errorKey: 'err_device_banned' });
+      }
       if ('deletionPending' in tokens) {
         return res.status(409).json({ error: 'Deletion is still pending.', errorKey: 'err_generic' });
       }
@@ -2850,7 +2874,8 @@ export class StorefrontController {
       const governorate = String(req.body?.governorate || '').trim();
       const district = String(req.body?.district || '').trim();
       const landmark = String(req.body?.landmark || '').trim();
-      const paymentMethod = normalizePaymentMethod(req.body?.paymentMethod);
+      const rawPay = String(req.body?.paymentMethod || '').trim().toUpperCase();
+      const paymentMethod = rawPay === 'WALLET' ? 'WALLET' : normalizePaymentMethod(req.body?.paymentMethod);
       const parsedCoords = parseOptionalCoords(req.body);
       if (!parsedCoords.ok) {
         return res.status(400).json({ error: parsedCoords.error, errorKey: 'err_invalid_coords' });
@@ -3064,7 +3089,7 @@ export class StorefrontController {
               quantity: l.quantity,
               variantId: l.variantId
             }));
-          if (isOnlineMethod(paymentMethod) && groupReserved.length) {
+          if ((isOnlineMethod(paymentMethod) || paymentMethod === 'WALLET') && groupReserved.length) {
             await reserveStock(groupReserved);
             allReserved.push(...groupReserved);
           }
@@ -3085,7 +3110,7 @@ export class StorefrontController {
 
           let order = await (prisma as any).order.create({
             data: {
-              status: isOnlineMethod(paymentMethod) ? 'AWAITING_PAYMENT' : 'PENDING',
+              status: isOnlineMethod(paymentMethod) || paymentMethod === 'WALLET' ? 'AWAITING_PAYMENT' : 'PENDING',
               customerName,
               phone,
               governorate,
@@ -3101,7 +3126,7 @@ export class StorefrontController {
               sellerId: sid,
               buyerId: req.buyer!.id,
               paymentMethod,
-              paymentStatus: isOnlineMethod(paymentMethod) ? 'PENDING' : 'NOT_REQUIRED',
+              paymentStatus: isOnlineMethod(paymentMethod) || paymentMethod === 'WALLET' ? 'PENDING' : 'NOT_REQUIRED',
               reservedUntil,
               paymentMeta: seedTimeline(
                 {
@@ -3140,7 +3165,27 @@ export class StorefrontController {
           });
 
           let paymentPayload: any = null;
-          if (isOnlineMethod(paymentMethod)) {
+          if (paymentMethod === 'WALLET') {
+            const { settleWalletCheckout } = await import('../services/laniBank.js');
+            const settled = await settleWalletCheckout({
+              buyerId: req.buyer!.id,
+              sellerId: sid,
+              orderId: order.id,
+              amountIqd: payableIqd,
+              lines: groupReserved
+            });
+            if (!settled.ok) {
+              await compensate();
+              try {
+                await (prisma as any).order.delete({ where: { id: order.id } });
+              } catch { /* best effort */ }
+              return res.status(400).json({
+                error: 'Wallet balance is not enough for this order.',
+                errorKey: settled.errorKey || 'err_wallet_short'
+              });
+            }
+            order = await (prisma as any).order.findUnique({ where: { id: order.id } });
+          } else if (isOnlineMethod(paymentMethod)) {
             const creds = credentialsFor(paymentMethod, sellerSettings)!;
             const qiInAppCard = resolveQiInAppCard(paymentMethod, req.body);
             try {
@@ -3296,6 +3341,13 @@ export class StorefrontController {
               sellerId: sid,
               type: 'order_new',
               payload: { orderId: order.id, action: 'create' }
+            });
+            const { notifyPlatformOperators } = await import('../services/adminPush.js');
+            void notifyPlatformOperators({
+              type: 'order_new',
+              route: '/orders',
+              sellerId: sid,
+              payload: { orderId: String(order.id) }
             });
           } catch { /* live bus optional */ }
 
@@ -4002,6 +4054,20 @@ export class StorefrontController {
       // Never burn a daily credit when Gemini is not configured.
       if (!geminiConfigured()) {
         const peek = await getAiChatQuota(buyerId);
+        try {
+          const { recordOpsServiceEvent } = await import(
+            '../services/opsEventService.js'
+          );
+          await recordOpsServiceEvent({
+            kind: 'ai.unavailable',
+            app: 'buyer',
+            buyerId,
+            success: false,
+            errorKey: 'err_ai_unavailable'
+          });
+        } catch {
+          /* never block */
+        }
         return res.status(503).json({
           error: 'AI assistant is temporarily unavailable',
           errorKey: 'err_ai_unavailable',

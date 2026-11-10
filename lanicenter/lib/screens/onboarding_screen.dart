@@ -15,7 +15,11 @@ class OnboardingPrefs {
   static const key = 'lani_onboarding_done_v5';
   static const _legacyV3 = 'lani_onboarding_done_v3';
 
-  static Future<bool> isDone() async {
+  static Future<bool>? _done;
+
+  static Future<bool> isDone() => _done ??= _read();
+
+  static Future<bool> _read() async {
     final prefs = await SharedPreferences.getInstance();
     // v4 used the 6-lang picker — force language page once after the 4-lang+flags fix.
     return prefs.getBool(key) == true || prefs.getBool(_legacyV3) == true;

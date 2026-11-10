@@ -167,6 +167,24 @@ export class PromotionsController {
       const buyerId = String(req.buyer?.id || '').trim();
       if (!buyerId) return res.status(401).json({ error: 'Login required' });
 
+      // Clear unfinished wallet attempts before picking a new plan/method.
+      if (
+        req.body?.cancelPendingOnly === true ||
+        req.body?.cancelPendingOnly === 'true' ||
+        req.body?.resetPayments === true ||
+        req.body?.resetPayments === 'true'
+      ) {
+        const result = await (prisma as any).membershipPurchase.updateMany({
+          where: { buyerId, paymentStatus: 'PENDING' },
+          data: { paymentStatus: 'CANCELLED' },
+        });
+        return res.json({
+          ok: true,
+          cancelled: true,
+          count: Number(result?.count || 0),
+        });
+      }
+
       const planId = String(req.body?.planId || '').trim();
       const paymentMethod = normalizePaymentMethod(req.body?.paymentMethod);
       const plan = await resolveMarketPlusPlan(planId || undefined);

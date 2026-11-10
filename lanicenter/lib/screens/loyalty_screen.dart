@@ -7,6 +7,7 @@ import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 
 class LoyaltyScreen extends ConsumerStatefulWidget {
   const LoyaltyScreen({super.key});
@@ -127,7 +128,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
                               if (pts > 0) return const SizedBox.shrink();
                               return Padding(
                                 padding: const EdgeInsets.only(top: 16),
-                                child: LaniPanel(
+                                child: LaniBuyerPanel(
                                   padding: const EdgeInsets.all(14),
                                   child: Column(
                                     crossAxisAlignment:

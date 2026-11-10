@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/services/platform_api.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
@@ -26,6 +28,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
 
   bool _busy = false;
   bool _scheduleEnabled = false;
+  bool _persistedScheduleEnabled = false;
   String? _statusLine;
   SecurityScanDetail? _current;
   List<SecurityScanSummary> _history = [];
@@ -59,6 +62,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
           _urlCtrl.text = targets['storefrontUrl']!;
         }
         _scheduleEnabled = schedule.enabled;
+        _persistedScheduleEnabled = schedule.enabled;
         _scheduleUrlCtrl.text = schedule.targetUrl.isNotEmpty
             ? schedule.targetUrl
             : (targets['storefrontUrl'] ?? '');
@@ -79,7 +83,10 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
       setState(() {
         _statusLine = phases.isNotEmpty
             ? phases.last
-            : '${job['status'] ?? 'running'}';
+            : dropshipJobStatusLabel(
+                ref.read(stringsProvider),
+                '${job['status'] ?? 'running'}',
+              );
       });
       final status = '${job['status'] ?? ''}';
       if (status == 'done' && job['scanId'] != null) {
@@ -96,10 +103,12 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
         return;
       }
       if (status == 'error') {
-        throw StateError('${job['error'] ?? 'Scan failed'}');
+        throw StateError(
+          '${job['error'] ?? ref.read(stringsProvider).tr('scan_failed')}',
+        );
       }
     }
-    throw StateError('Scan timed out');
+    throw StateError(ref.read(stringsProvider).tr('scan_timed_out'));
   }
 
   Future<void> _run(Future<String> Function() start) async {
@@ -122,20 +131,27 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
   }
 
   Future<void> _saveSchedule() async {
-    try {
-      await _api.saveSecuritySchedule(
-        enabled: _scheduleEnabled,
-        targetUrl: _scheduleUrlCtrl.text.trim(),
-      );
-      if (!mounted) return;
-      ApiErrors.showMessage(
-        context,
-        ref.read(stringsProvider).tr('toast_saved'),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ApiErrors.showSnack(context, ref, e);
-    }
+    final priorEnabled = _persistedScheduleEnabled;
+    await runOptimistic(
+      apply: () {},
+      revert: () => setState(() => _scheduleEnabled = priorEnabled),
+      sync: () async {
+        await _api.saveSecuritySchedule(
+          enabled: _scheduleEnabled,
+          targetUrl: _scheduleUrlCtrl.text.trim(),
+        );
+        if (!mounted) return;
+        setState(() => _persistedScheduleEnabled = _scheduleEnabled);
+        ApiErrors.showMessage(
+          context,
+          ref.read(stringsProvider).tr('toast_saved'),
+        );
+      },
+      onError: (e) {
+        if (!mounted) return;
+        ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Color _sevColor(String sev) {
@@ -210,8 +226,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                           ),
                                         ),
                               ),
-                              LaniOutlineButton(
-                                expand: false,
+                              AdminPillButton(
                                 label: strings.tr('sec_scan_self'),
                                 onPress: _busy
                                     ? null
@@ -249,8 +264,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                               const SizedBox(height: 12),
                               Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: LaniOutlineButton(
-                                  expand: false,
+                                child: AdminPillButton(
                                   label: strings.tr('sec_schedule_save'),
                                   onPress: _busy ? null : _saveSchedule,
                                 ),
@@ -313,8 +327,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('sec_pdf'),
                                   onPress: _busy
                                       ? null
@@ -335,8 +348,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                           }
                                         },
                                 ),
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('sec_diff'),
                                   onPress: _busy
                                       ? null
@@ -355,8 +367,11 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                             showLaniConfirmSheet(
                                               context: context,
                                               title: strings.tr('sec_diff'),
-                                              message:
-                                                  'Score Δ $delta\n+$added / -$removed',
+                                              message: strings.tr('sec_score_line', {
+                                                'delta': '$delta',
+                                                'added': '$added',
+                                                'removed': '$removed',
+                                              }),
                                               confirmLabel:
                                                   strings.tr('cancel'),
                                               cancelLabel:
@@ -368,8 +383,7 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                           }
                                         },
                                 ),
-                                LaniOutlineButton(
-                                  expand: false,
+                                AdminPillButton(
                                   label: strings.tr('sec_delete'),
                                   onPress: _busy
                                       ? null
@@ -385,23 +399,27 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen>
                                             destructive: true,
                                           );
                                           if (ok != true) return;
-                                          try {
-                                            await _api.deleteSecurityScan(
-                                                _current!.id);
-                                            if (!mounted) return;
-                                            setState(() {
-                                              _current = null;
-                                            });
-                                            final history = await _api
-                                                .securityHistory(pageSize: 40);
-                                            if (mounted) {
-                                              setState(
-                                                  () => _history = history);
-                                            }
-                                          } catch (e) {
-                                            if (!context.mounted) return;
-                                            ApiErrors.showSnack(context, ref, e);
-                                          }
+                                          final previous = _current;
+                                          await runOptimistic(
+                                            apply: () =>
+                                                setState(() => _current = null),
+                                            revert: () =>
+                                                setState(() => _current = previous),
+                                            sync: () async {
+                                              await _api.deleteSecurityScan(
+                                                previous!.id,
+                                              );
+                                              final history = await _api
+                                                  .securityHistory(pageSize: 40);
+                                              if (mounted) {
+                                                setState(() => _history = history);
+                                              }
+                                            },
+                                            onError: (e) {
+                                              if (!context.mounted) return;
+                                              ApiErrors.showSnack(context, ref, e);
+                                            },
+                                          );
                                         },
                                 ),
                               ],

@@ -2,6 +2,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
+import 'package:lanicenter/core/network/device_attest.dart';
+import 'package:lanicenter/core/network/hardware_id.dart';
 import 'package:lanicenter/core/network/token_storage.dart';
 
 typedef TokenRefresher = Future<bool> Function();
@@ -84,6 +86,11 @@ class ApiClient {
           }
           final deviceId = await _tokenStorage.deviceId();
           options.headers['X-Device-Id'] = deviceId;
+          final hardware = await hardwareHeader();
+          if (hardware != null && hardware.isNotEmpty) {
+            options.headers['X-Hardware-Id'] = hardware;
+          }
+          ensureDeviceAttest(_dio, projectNumber: '1044838992864');
           handler.next(options);
         },
         onError: (error, handler) async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -7,6 +9,7 @@ import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/services/desktop_window.dart';
+import 'package:lanicenter_admin/services/push_bootstrap.dart';
 import 'package:lanicenter_admin/widgets/admin_desktop_chrome.dart';
 
 Future<void> main() async {
@@ -14,7 +17,8 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSize = 120;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20;
   await dotenv.load(fileName: '.env');
-  await DesktopWindow.init(title: 'Lani Center Admin');
+  await DesktopWindow.init(title: 'Lani OPS');
+  unawaited(PushBootstrap.instance.init());
   runApp(const ProviderScope(child: LaniCenterAdminApp()));
 }
 
@@ -40,7 +44,7 @@ class LaniCenterAdminApp extends ConsumerWidget {
     final themed = AppTheme.lightFor(rtl: lang.isRtl);
 
     return MaterialApp.router(
-      title: title == 'app_name' ? 'Lani Center Admin' : title,
+      title: title == 'app_name' ? 'Lani OPS' : title,
       debugShowCheckedModeBanner: false,
       theme: themed,
       themeMode: ThemeMode.light,
@@ -54,10 +58,8 @@ class LaniCenterAdminApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
-        final strings = ref.read(stringsProvider);
         final appTitle =
-            title == 'app_name' ? 'Lani Center Admin' : title;
-        final opsBadge = strings.tr('ops_badge');
+            title == 'app_name' ? 'Lani OPS' : title;
         return DesktopWindowScope(
           child: LaniAppShell(
             brightness: Brightness.light,
@@ -65,7 +67,7 @@ class LaniCenterAdminApp extends ConsumerWidget {
             fontFamily: LaniUiFont.defaultForLang(lang.code).packageFamily,
             child: AdminDesktopChrome(
               title: appTitle,
-              subtitle: opsBadge == 'ops_badge' ? 'Staff' : opsBadge,
+              subtitle: '',
               child: MediaQuery(
                 data: MediaQuery.of(context).copyWith(
                   textScaler: MediaQuery.of(context).textScaler.clamp(

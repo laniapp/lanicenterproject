@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
+import 'package:lanicenter_admin/widgets/admin_hover.dart';
 
 class KpiDeltaCard extends StatelessWidget {
   const KpiDeltaCard({
@@ -28,78 +29,79 @@ class KpiDeltaCard extends StatelessWidget {
             ? colors.destructive
             : colors.mutedForeground;
 
-    return LaniPanel(
-      padding: EdgeInsets.zero,
+    return AdminHover(
+      enabled: onTap != null,
+      borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+      idleColor: Colors.transparent,
+      hoverColor: Colors.transparent,
+      scaleOnHover: 1.02,
+      liftOnHover: 2,
       child: LaniSpringTap(
         onTap: onTap,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+        child: DecoratedBox(
+          decoration: LaniSurfaces.card(color: LaniSurfaces.fillOf(context)),
+          child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ColoredBox(
-                color: LaniStaff.primary,
-                child: const SizedBox(height: 3),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.mutedForeground,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                        color: colors.foreground,
-                      ),
-                    ),
-                    if (d != null) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            up
-                                ? FLucideIcons.trendingUp
-                                : down
-                                    ? FLucideIcons.trendingDown
-                                    : FLucideIcons.minus,
-                            size: 16,
-                            color: deltaColor,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              '${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)}%',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: deltaColor,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.mutedForeground,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  height: 1.35,
                 ),
               ),
+              const SizedBox(height: 10),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                  height: 1.2,
+                  color: colors.foreground,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (d != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(
+                      up
+                          ? FLucideIcons.trendingUp
+                          : down
+                              ? FLucideIcons.trendingDown
+                              : FLucideIcons.minus,
+                      size: 16,
+                      color: deltaColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        '${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)}%',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: deltaColor,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
+      ),
       ),
     );
   }

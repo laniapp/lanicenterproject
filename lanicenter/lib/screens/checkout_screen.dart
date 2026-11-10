@@ -18,6 +18,7 @@ import 'package:lanicenter/services/address_service.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/services/payment_prefs.dart';
 import 'package:lanicenter/services/funnel_analytics.dart';
+import 'package:lanicenter/widgets/profile/subscription_card.dart';
 import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
@@ -25,6 +26,7 @@ import 'package:lanicenter/widgets/intl_phone_field.dart';
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
 import 'package:lanicenter/widgets/price_text.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 import 'package:lani_map/lani_map.dart';
 
 part 'checkout_widgets.dart';
@@ -176,6 +178,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(() => _methodsLoadFailed = true);
         return;
       }
+      final strings = ref.read(stringsProvider);
+      list.insert(0, {
+        'id': 'WALLET',
+        'label': strings.tr('pay_with_wallet'),
+      });
       setState(() {
         _methodsLoadFailed = false;
         _methods = list;
@@ -327,6 +334,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
       return;
     }
+    final plusFree =
+        ref.read(membershipPlusProvider).valueOrNull?['active'] == true;
     if (mounted) setState(() => _shippingQuoteBusy = true);
     try {
       final api = MarketplaceApi(ref.read(apiClientProvider).dio);
@@ -339,8 +348,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (sellers.isEmpty) {
         if (mounted) {
           setState(() {
-            _shippingIqd = 5000;
-            _shippingFree = false;
+            _shippingIqd = plusFree ? 0 : 5000;
+            _shippingFree = plusFree;
             _shippingQuoteBusy = false;
           });
         }
@@ -364,6 +373,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         if (!free) allFree = false;
         feeSum += free ? 0 : fee;
       }
+      if (plusFree) {
+        feeSum = 0;
+        allFree = true;
+      }
       if (!mounted) return;
       setState(() {
         _shippingIqd = feeSum;
@@ -375,8 +388,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!mounted) return;
       // Match server default so summary never understates FIB.
       setState(() {
-        _shippingIqd = 5000;
-        _shippingFree = false;
+        _shippingIqd = plusFree ? 0 : 5000;
+        _shippingFree = plusFree;
         _shippingQuoteBusy = false;
       });
     }
@@ -717,7 +730,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 if (ref.watch(authProvider).buyer?.phoneVerified != true)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: LaniPanel(
+                    child: LaniBuyerPanel(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

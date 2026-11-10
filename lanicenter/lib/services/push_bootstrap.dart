@@ -30,9 +30,18 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       );
     }
     await LocalPushService.instance.init();
-    final orderId = message.data['orderId']?.toString() ?? '';
+    final kind = message.data['type']?.toString() ?? '';
     final title = message.data['title']?.toString() ?? 'Lani Center';
     final body = message.data['body']?.toString() ?? '';
+    if (kind == 'campaign') {
+      await LocalPushService.instance.showCampaign(
+        title: title,
+        body: body,
+        route: message.data['route']?.toString() ?? '/',
+      );
+      return;
+    }
+    final orderId = message.data['orderId']?.toString() ?? '';
     if (orderId.isEmpty && body.isEmpty) return;
     await LocalPushService.instance.showOrderUpdate(
       orderId: orderId.isEmpty ? 'order' : orderId,
@@ -134,6 +143,18 @@ class PushBootstrap {
             );
           }
         });
+        // Shell sync often runs while getToken is still in flight. Retry now
+        // so the Android token is stored and a closed app can still be reached.
+        final api = _lastApi;
+        if (api != null && _lastAuthenticated && (_token?.isNotEmpty ?? false)) {
+          unawaited(
+            syncToken(
+              api: api,
+              authenticated: true,
+              lang: _lastLang,
+            ),
+          );
+        }
         if (kDebugMode) {
           print(
             '[Lani] FCM ready (token ${(_token ?? '').isEmpty ? 'missing' : 'ok'})',
@@ -156,9 +177,21 @@ class PushBootstrap {
 
   void _onForeground(RemoteMessage message) {
     if (!_isForThisApp(message)) return;
+    final title = message.notification?.title ??
+        message.data['title']?.toString() ??
+        'Lani Center';
+    final body = message.notification?.body ?? message.data['body']?.toString() ?? '';
+    if (message.data['type']?.toString() == 'campaign') {
+      unawaited(
+        LocalPushService.instance.showCampaign(
+          title: title,
+          body: body,
+          route: message.data['route']?.toString() ?? '/',
+        ),
+      );
+      return;
+    }
     final orderId = message.data['orderId']?.toString() ?? '';
-    final title = message.notification?.title ?? 'Lani Center';
-    final body = message.notification?.body ?? '';
     if (orderId.isEmpty && body.isEmpty) return;
     unawaited(
       LocalPushService.instance.showOrderUpdate(
@@ -171,6 +204,14 @@ class PushBootstrap {
 
   void _openFromMessage(RemoteMessage message) {
     if (!_isForThisApp(message)) return;
+    if (message.data['type']?.toString() == 'campaign') {
+      final route = message.data['route']?.toString() ?? '/';
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null && route.startsWith('/')) {
+        GoRouter.of(ctx).go(route);
+      }
+      return;
+    }
     final orderId = message.data['orderId']?.toString() ?? '';
     if (orderId.isEmpty) return;
     final ctx = rootNavigatorKey.currentContext;

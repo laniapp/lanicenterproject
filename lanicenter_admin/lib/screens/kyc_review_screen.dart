@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/kyc/kyc_fix_issues.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/features/kyc/kyc_supplier_dossier_pdf.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
@@ -51,7 +53,7 @@ class KycReviewScreen extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: LaniFilterChip(
-                      label: s,
+                      label: kycStatusLabel(strings, s),
                       selected: filter == s,
                       onSelected: (_) =>
                           ref.read(kycFilterProvider.notifier).state = s,
@@ -96,7 +98,7 @@ class KycReviewScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 LaniStatusBadge(
-                                  label: status,
+                                  label: kycStatusLabel(strings, status),
                                   tone: status == 'PENDING_REVIEW'
                                       ? LaniTone.warning
                                       : status == 'APPROVED'
@@ -107,7 +109,7 @@ class KycReviewScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '${row['phone'] ?? ''} · ${profile['accountType'] ?? ''}',
+                              '${row['phone'] ?? ''} · ${kycAccountLabel(strings, '${profile['accountType'] ?? ''}')}',
                               style: TextStyle(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -168,6 +170,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
   Map<String, dynamic>? _data;
   String? _error;
   bool _busy = false;
+  String? _verificationOverlay;
 
   @override
   void initState() {
@@ -232,20 +235,35 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
     }
   }
 
+  String? _displayVerificationStatus(Map<String, dynamic>? seller) {
+    if (_verificationOverlay != null) return _verificationOverlay;
+    final raw = seller?['verificationStatus'];
+    return raw == null ? null : '$raw';
+  }
+
+  LaniTone _kycTone(String status) {
+    if (status == 'PENDING_REVIEW') return LaniTone.warning;
+    if (status == 'APPROVED') return LaniTone.success;
+    return LaniTone.danger;
+  }
+
   Future<void> _approve() async {
     final strings = ref.read(stringsProvider);
-    setState(() => _busy = true);
-    try {
-      await ref.read(platformApiProvider).approveKycSeller(widget.sellerId);
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('kyc_approved_toast'));
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final prior = _verificationOverlay;
+    await runOptimistic(
+      apply: () => setState(() => _verificationOverlay = 'APPROVED'),
+      revert: () => setState(() => _verificationOverlay = prior),
+      sync: () async {
+        await ref.read(platformApiProvider).approveKycSeller(widget.sellerId);
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr('kyc_approved_toast'));
+          Navigator.of(context).pop();
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<void> _reject() async {
@@ -292,10 +310,10 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             runSpacing: 8,
             children: [
               for (final k in kinds)
-                LaniFilterChip(
+                AdminPillButton(
+                  filled: activeDocKind == k,
                   label: strings.tr(kycDocKindL10nKey(k)),
-                  selected: activeDocKind == k,
-                  onSelected: (_) => setLocal(() => activeDocKind = k),
+                  onPress: () => setLocal(() => activeDocKind = k),
                 ),
             ],
           ),
@@ -306,16 +324,18 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
               runSpacing: 8,
               children: [
                 for (final meta in kycDocIssueCodes)
-                  LaniFilterChip(
+                  AdminPillButton(
+                    filled: selectedDoc.contains(
+                      '$activeDocKind|${meta.code}',
+                    ),
                     label: strings.tr(meta.l10nKey),
-                    selected: selectedDoc.contains('$activeDocKind|${meta.code}'),
-                    onSelected: (on) {
+                    onPress: () {
                       setLocal(() {
                         final key = '$activeDocKind|${meta.code}';
-                        if (on) {
-                          selectedDoc.add(key);
-                        } else {
+                        if (selectedDoc.contains(key)) {
                           selectedDoc.remove(key);
+                        } else {
+                          selectedDoc.add(key);
                         }
                       });
                     },
@@ -334,15 +354,15 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             runSpacing: 8,
             children: [
               for (final meta in kycProfileIssueCodes)
-                LaniFilterChip(
+                AdminPillButton(
+                  filled: selectedProfile.contains(meta.code),
                   label: strings.tr(meta.l10nKey),
-                  selected: selectedProfile.contains(meta.code),
-                  onSelected: (on) {
+                  onPress: () {
                     setLocal(() {
-                      if (on) {
-                        selectedProfile.add(meta.code);
-                      } else {
+                      if (selectedProfile.contains(meta.code)) {
                         selectedProfile.remove(meta.code);
+                      } else {
+                        selectedProfile.add(meta.code);
                       }
                     });
                   },
@@ -383,27 +403,32 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       return;
     }
 
-    setState(() => _busy = true);
-    try {
-      await ref.read(platformApiProvider).rejectKycSeller(
-            widget.sellerId,
-            rejectionReason: reason.text.trim(),
-            issues: issues,
-          );
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('kyc_sent_back_toast'));
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final prior = _verificationOverlay;
+    await runOptimistic(
+      apply: () => setState(() => _verificationOverlay = 'REJECTED'),
+      revert: () => setState(() => _verificationOverlay = prior),
+      sync: () async {
+        await ref.read(platformApiProvider).rejectKycSeller(
+              widget.sellerId,
+              rejectionReason: reason.text.trim(),
+              issues: issues,
+            );
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr('kyc_sent_back_toast'));
+          Navigator.of(context).pop();
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   Future<void> _suspend() async {
     final strings = ref.read(stringsProvider);
-    final reason = TextEditingController(text: 'Suspended by platform');
+    final reason = TextEditingController(
+      text: strings.tr('suspended_by_platform'),
+    );
     final ok = await showAppFormSheetSave(
       context: context,
       title: Text(strings.tr('kyc_suspend_title')),
@@ -416,21 +441,24 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       ),
     );
     if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      await ref.read(platformApiProvider).suspendKycSeller(
-            widget.sellerId,
-            reason: reason.text.trim(),
-          );
-      if (mounted) {
-        ApiErrors.showMessage(context, strings.tr('kyc_suspended_toast'));
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (mounted) ApiErrors.showSnack(context, ref, e);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    final prior = _verificationOverlay;
+    await runOptimistic(
+      apply: () => setState(() => _verificationOverlay = 'SUSPENDED'),
+      revert: () => setState(() => _verificationOverlay = prior),
+      sync: () async {
+        await ref.read(platformApiProvider).suspendKycSeller(
+              widget.sellerId,
+              reason: reason.text.trim(),
+            );
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr('kyc_suspended_toast'));
+          Navigator.of(context).pop();
+        }
+      },
+      onError: (e) {
+        if (mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
   }
 
   @override
@@ -461,6 +489,27 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
             .whereType<Map>()
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
+    final captureAssist = data == null
+        ? const <String, dynamic>{}
+        : Map<String, dynamic>.from(data['captureAssist'] as Map? ?? {});
+    Map<String, dynamic>? docByKind(String kind) {
+      for (final d in docs) {
+        if ('${d['kind']}' == kind) return d;
+      }
+      return null;
+    }
+    final idFront = docByKind('NATIONAL_ID_FRONT') ??
+        docByKind('RESIDENCE_CARD_FRONT');
+    final selfie = docByKind('SELFIE_WITH_ID');
+    final showCompare = idFront != null && selfie != null;
+    final compareDocIds = <String>{
+      if (showCompare) '${idFront['id']}',
+      if (showCompare) '${selfie['id']}',
+    };
+    // Avoid duplicate thumbs: compare strip owns front+selfie when both exist.
+    final listDocs = showCompare
+        ? docs.where((d) => !compareDocIds.contains('${d['id']}')).toList()
+        : docs;
 
     return Scaffold(
       appBar: AppBar(
@@ -501,23 +550,47 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               LaniStatusBadge(
-                                label: '${seller?['verificationStatus'] ?? ''}',
-                                tone: LaniTone.warning,
+                                label: kycStatusLabel(
+                                  strings,
+                                  _displayVerificationStatus(seller) ?? '',
+                                ),
+                                tone: _kycTone(
+                                  _displayVerificationStatus(seller) ?? '',
+                                ),
                               ),
                               const SizedBox(height: 10),
-                              _kv('National ID', profile?['nationalIdNumber']),
-                              _kv('Phone', profile?['phoneE164']),
-                              _kv('DOB', profile?['dateOfBirth']),
-                              _kv('Type', profile?['accountType']),
-                              _kv('Governorate', profile?['governorate']),
-                              _kv('City', profile?['city']),
-                              _kv('District', profile?['district']),
-                              _kv('Address', profile?['addressDetail']),
-                              _kv('Trade name', profile?['tradeName']),
-                              _kv('Store', profile?['storeAddress']),
+                              _kv(strings.tr('kyc_field_national_id'), profile?['nationalIdNumber']),
+                              if ('${captureAssist['ocrNationalIdHint'] ?? ''}'.isNotEmpty)
+                                _kv(
+                                  strings.tr('kyc_assist_ocr_hint'),
+                                  captureAssist['ocrNationalIdHint'],
+                                ),
+                              if (captureAssist['nationalIdMismatch'] == true)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: LaniStatusBadge(
+                                    label: strings.tr('kyc_assist_id_mismatch'),
+                                    tone: LaniTone.danger,
+                                  ),
+                                ),
+                              _kv(strings.tr('phone'), profile?['phoneE164']),
+                              _kv(strings.tr('kyc_field_dob'), profile?['dateOfBirth']),
+                              _kv(
+                                strings.tr('kyc_field_type'),
+                                kycAccountLabel(
+                                  strings,
+                                  '${profile?['accountType'] ?? ''}',
+                                ),
+                              ),
+                              _kv(strings.tr('kyc_field_governorate'), profile?['governorate']),
+                              _kv(strings.tr('kyc_field_city'), profile?['city']),
+                              _kv(strings.tr('kyc_field_district'), profile?['district']),
+                              _kv(strings.tr('kyc_field_address'), profile?['addressDetail']),
+                              _kv(strings.tr('kyc_field_trade_name'), profile?['tradeName']),
+                              _kv(strings.tr('kyc_field_store'), profile?['storeAddress']),
                               if (profile?['storeLat'] != null)
                                 _kv(
-                                  'GPS',
+                                  strings.tr('kyc_field_gps'),
                                   '${profile?['storeLat']}, ${profile?['storeLng']}',
                                 ),
                               if (seller?['rejectionReason'] != null)
@@ -529,6 +602,75 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             ],
                           ),
                         ),
+                        if (showCompare) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            strings.tr('kyc_assist_compare'),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            strings.tr('kyc_assist_compare_hint'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.35,
+                              color: LaniTokens.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      kycKindLabel(strings, '${idFront['kind'] ?? ''}'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _KycDocThumb(
+                                      sellerId: widget.sellerId,
+                                      docId: '${idFront['id']}'.trim(),
+                                      kind: '${idFront['kind'] ?? ''}',
+                                      openLabel: strings.tr('kyc_open_media'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      kycKindLabel(strings, '${selfie['kind'] ?? ''}'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _KycDocThumb(
+                                      sellerId: widget.sellerId,
+                                      docId: '${selfie['id']}'.trim(),
+                                      kind: '${selfie['kind'] ?? ''}',
+                                      openLabel: strings.tr('kyc_open_media'),
+                                      portrait: true,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         Text(
                           strings.tr('kyc_documents'),
@@ -537,12 +679,40 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                             fontSize: 16,
                           ),
                         ),
+                        if (showCompare && listDocs.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, bottom: 8),
+                            child: Text(
+                              strings.tr('kyc_assist_compare_covers'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: LaniTokens.muted,
+                              ),
+                            ),
+                          ),
                         const SizedBox(height: 8),
-                        for (final d in docs) ...[
+                        for (final d in listDocs) ...[
                           Text(
-                            '${d['kind']} · ${d['status']}',
+                            '${kycKindLabel(strings, '${d['kind'] ?? ''}')} · ${kycStatusLabel(strings, '${d['status'] ?? ''}')}',
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
+                          if ('${d['captureSource'] ?? ''}'.isNotEmpty ||
+                              '${d['clientQuality'] ?? ''}'.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2, bottom: 4),
+                              child: Text(
+                                [
+                                  if ('${d['captureSource'] ?? ''}'.isNotEmpty)
+                                    '${strings.tr('kyc_assist_capture')}: ${d['captureSource']}',
+                                  if ('${d['clientQuality'] ?? ''}'.isNotEmpty)
+                                    '${strings.tr('kyc_assist_quality')}: ${d['clientQuality']}',
+                                ].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: LaniTokens.muted,
+                                ),
+                              ),
+                            ),
                           const SizedBox(height: 6),
                           if ('${d['id'] ?? ''}'.trim().isNotEmpty)
                             _KycDocThumb(
@@ -550,6 +720,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                               docId: '${d['id']}'.trim(),
                               kind: '${d['kind'] ?? ''}',
                               openLabel: strings.tr('kyc_open_media'),
+                              portrait: '${d['kind']}' == 'SELFIE_WITH_ID',
                             ),
                           const SizedBox(height: 14),
                         ],
@@ -570,7 +741,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: Text(
-                                      '${row['termsVersion']} · ${row['locale']} · ${row['acceptedAt']} · IP ${row['ipAddress']}',
+                                      '${row['termsVersion']} · ${row['locale']} · ${row['acceptedAt']} · ${strings.tr('kyc_field_ip', {'ip': '${row['ipAddress'] ?? ''}'})}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         height: 1.35,
@@ -599,7 +770,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: Text(
-                                      '${row['createdAt']} · ${row['action']} · ${row['ipAddress'] ?? ''}',
+                                      '${row['createdAt']} · ${auditActionLabel(strings, '${row['action'] ?? ''}')} · ${row['ipAddress'] ?? ''}',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         height: 1.35,
@@ -611,16 +782,23 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_print_dossier'),
-                          onPress:
-                              _busy ? null : () => _printDossier(share: false),
-                        ),
-                        const SizedBox(height: 8),
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_share_dossier'),
-                          onPress:
-                              _busy ? null : () => _printDossier(share: true),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            AdminPillButton(
+                              label: strings.tr('kyc_print_dossier'),
+                              onPress: _busy
+                                  ? null
+                                  : () => _printDossier(share: false),
+                            ),
+                            AdminPillButton(
+                              label: strings.tr('kyc_share_dossier'),
+                              onPress: _busy
+                                  ? null
+                                  : () => _printDossier(share: true),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 12),
                         LaniPrimaryButton(
@@ -628,14 +806,19 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
                           onPress: _busy ? null : _approve,
                         ),
                         const SizedBox(height: 8),
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_send_back'),
-                          onPress: _busy ? null : _reject,
-                        ),
-                        const SizedBox(height: 8),
-                        LaniOutlineButton(
-                          label: strings.tr('kyc_suspend'),
-                          onPress: _busy ? null : _suspend,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            AdminPillButton(
+                              label: strings.tr('kyc_send_back'),
+                              onPress: _busy ? null : _reject,
+                            ),
+                            AdminPillButton(
+                              label: strings.tr('kyc_suspend'),
+                              onPress: _busy ? null : _suspend,
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 24),
                       ],
@@ -713,12 +896,14 @@ class _KycDocThumb extends ConsumerStatefulWidget {
     required this.docId,
     required this.kind,
     required this.openLabel,
+    this.portrait = false,
   });
 
   final String sellerId;
   final String docId;
   final String kind;
   final String openLabel;
+  final bool portrait;
 
   @override
   ConsumerState<_KycDocThumb> createState() => _KycDocThumbState();
@@ -788,7 +973,7 @@ class _KycDocThumbState extends ConsumerState<_KycDocThumb> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: AspectRatio(
-        aspectRatio: 85.6 / 54,
+        aspectRatio: widget.portrait ? 3 / 4 : 85.6 / 54,
         child: Material(
           color: const Color(0x11000000),
           child: InkWell(

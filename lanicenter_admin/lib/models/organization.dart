@@ -1,6 +1,7 @@
 class Organization {
   const Organization({
     required this.id,
+    this.publicId = '',
     required this.name,
     required this.phone,
     required this.businessType,
@@ -24,6 +25,7 @@ class Organization {
   });
 
   final String id;
+  final String publicId;
   final String name;
   final String phone;
   final String businessType;
@@ -45,9 +47,49 @@ class Organization {
   final bool topRated;
   final bool posEnabled;
 
+  Organization copyWith({
+    bool? isActive,
+    String? suspendedReason,
+    bool? verified,
+    bool? topRated,
+    bool? posEnabled,
+    double? platformFeePercent,
+    String? settlementMode,
+    String? settlementScheduleCron,
+    int? settlementDelayDays,
+    int? payoutMinIqd,
+  }) {
+    return Organization(
+      id: id,
+      publicId: publicId,
+      name: name,
+      phone: phone,
+      businessType: businessType,
+      isActive: isActive ?? this.isActive,
+      createdAt: createdAt,
+      users: users,
+      products: products,
+      orders: orders,
+      suspendedAt: suspendedAt,
+      suspendedReason: suspendedReason ?? this.suspendedReason,
+      staff: staff,
+      recentOrders: recentOrders,
+      platformFeePercent: platformFeePercent ?? this.platformFeePercent,
+      settlementMode: settlementMode ?? this.settlementMode,
+      settlementScheduleCron:
+          settlementScheduleCron ?? this.settlementScheduleCron,
+      settlementDelayDays: settlementDelayDays ?? this.settlementDelayDays,
+      payoutMinIqd: payoutMinIqd ?? this.payoutMinIqd,
+      verified: verified ?? this.verified,
+      topRated: topRated ?? this.topRated,
+      posEnabled: posEnabled ?? this.posEnabled,
+    );
+  }
+
   factory Organization.fromJson(Map<String, dynamic> json) {
     return Organization(
       id: '${json['id'] ?? ''}',
+      publicId: '${json['publicId'] ?? ''}',
       name: '${json['name'] ?? ''}',
       phone: '${json['phone'] ?? ''}',
       businessType: '${json['businessType'] ?? ''}',

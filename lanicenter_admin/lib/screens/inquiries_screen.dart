@@ -48,8 +48,8 @@ class InquiriesScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: LaniPrimaryButton(
-                    expand: false,
+                  child: AdminPillButton(
+                    filled: true,
                     label: s.tr('open_support_desk'),
                     onPress: () => context.go('/support-desk'),
                   ),
@@ -122,10 +122,10 @@ class InquiriesScreen extends ConsumerWidget {
                                 ].join('\n\n');
                                 showLaniSheet<void>(
                                   context: context,
-                                  title: inquiryStatusLabel(
-                                    s,
-                                    '${items[i]['status'] ?? ''}',
-                                  ),
+                                  title:
+                                      '${items[i]['sellerName'] ?? items[i]['sellerId'] ?? '—'}',
+                                  expandBody: false,
+                                  mainAxisMaxRatio: 0.55,
                                   builder: (ctx) => Padding(
                                     padding: const EdgeInsets.fromLTRB(
                                       16,
@@ -133,12 +133,33 @@ class InquiriesScreen extends ConsumerWidget {
                                       16,
                                       24,
                                     ),
-                                    child: Text(
-                                      body.isEmpty ? '—' : body,
-                                      style: TextStyle(
-                                        color: LaniColors.text,
-                                        height: 1.35,
-                                      ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text(
+                                          inquiryStatusLabel(
+                                            s,
+                                            '${items[i]['status'] ?? ''}',
+                                          ),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          body.isEmpty ? s.tr('empty') : body,
+                                          style: const TextStyle(height: 1.4),
+                                        ),
+                                        if ('${items[i]['phone'] ?? items[i]['sellerPhone'] ?? ''}'
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            '${s.tr('phone')}: ${items[i]['phone'] ?? items[i]['sellerPhone']}',
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
                                 );

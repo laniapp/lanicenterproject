@@ -11,8 +11,65 @@ import {
 } from './platformShared.js';
 import { publicProductId, resolveProductId } from '../utils/productVariants.js';
 import { buyerLaneWhere, requestDataLane } from '../services/dataLane.js';
+import { buyerIdsForQuery, publicIdsFor } from '../services/peopleDesk.js';
+import { applyActiveStore, ensureStaffStore } from '../services/staffStores.js';
 
 const orderTotalIqd = (o: any) => Number(o.codAmountIqd ?? o.totalUsd ?? 0);
+
+const STORE_SETTING_KEYS = [
+  'companyName',
+  'companyNameCkb',
+  'companyNameAr',
+  'companyLogo',
+  'sysStorePaused',
+  'sysSupportPhone',
+  'sysSupportWhatsapp',
+  'storeBranches',
+  'publicVerified',
+  'publicTopRated',
+];
+
+function clipText(value: unknown, max: number) {
+  return String(value ?? '').trim().slice(0, max);
+}
+
+function cleanMedia(value: unknown) {
+  const raw = clipText(value, 500);
+  if (!raw) return '';
+  if (raw.startsWith('/') || /^https?:\/\//i.test(raw)) return raw;
+  return '';
+}
+
+async function writeStoreSetting(sellerId: string, shortKey: string, value: string) {
+  const key = `seller:${sellerId}:${shortKey}`;
+  await prisma.setting.upsert({
+    where: { key },
+    update: { value },
+    create: { key, value },
+  });
+}
+
+async function applySellerFace(sellerId: string, body: Record<string, unknown>) {
+  if (Object.prototype.hasOwnProperty.call(body, 'logo')) {
+    const logo = cleanMedia(body.logo);
+    if (logo) await writeStoreSetting(sellerId, 'companyLogo', logo);
+  }
+  if (body.verified === true) {
+    await prisma.seller.update({
+      where: { id: sellerId },
+      data: {
+        verificationStatus: 'APPROVED',
+        verifiedAt: new Date(),
+        isActive: true,
+        suspendedAt: null,
+        rejectionReason: null,
+      },
+    });
+    await writeStoreSetting(sellerId, 'publicVerified', 'true');
+  } else if (body.verified === false) {
+    await writeStoreSetting(sellerId, 'publicVerified', 'false');
+  }
+}
 
 export class PlatformOpsController {
   /** GET /api/platform/orders */
@@ -182,6 +239,12 @@ export class PlatformOpsController {
       } else if (action === 'mark_return') {
         await prisma.order.update({ where: { id }, data: { status: 'RETURNED' } });
         await writePlatformAudit(req, 'order.mark_return', 'Order', id, { note });
+      } else if (action === 'delete') {
+        await prisma.$transaction(async (tx) => {
+          await tx.setting.deleteMany({ where: { key: `platform:orderNote:${id}` } });
+          await tx.order.delete({ where: { id } });
+        });
+        await writePlatformAudit(req, 'order.delete', 'Order', id, { note });
       } else {
         return res.status(400).json({ error: 'Unknown action', errorKey: 'err_validation' });
       }
@@ -202,11 +265,14 @@ export class PlatformOpsController {
       const isActiveRaw = req.query.isActive;
       const lane = requestDataLane(req as any);
       const where: any = buyerLaneWhere(lane);
+      where.NOT = { isActive: false, name: 'Deleted' };
       if (q) {
+        const matchedIds = await buyerIdsForQuery(q);
         where.OR = [
           { name: { contains: q, mode: 'insensitive' } },
           { phone: { contains: q } },
-          { email: { contains: q, mode: 'insensitive' } }
+          { email: { contains: q, mode: 'insensitive' } },
+          ...(matchedIds.length ? [{ id: { in: matchedIds } }] : [])
         ];
       }
       if (isActiveRaw === 'true' || isActiveRaw === 'false') {
@@ -224,6 +290,7 @@ export class PlatformOpsController {
         })
       ]);
 
+      const codes = await publicIdsFor('buyers', rows.map((b) => b.id));
       res.json({
         status: 'ok',
         page,
@@ -231,6 +298,7 @@ export class PlatformOpsController {
         total,
         items: rows.map((b) => ({
           id: b.id,
+          publicId: codes.get(b.id) || null,
           name: b.name,
           phone: b.phone,
           email: b.email,
@@ -272,14 +340,20 @@ export class PlatformOpsController {
           }
         }
       });
-      if (!buyer || String((buyer as any).dataLane || 'PUBLIC') !== lane) {
+      if (!buyer || String((buyer as any).dataLane || 'PUBLIC') !== lane || (!buyer.isActive && buyer.name === 'Deleted')) {
         return res.status(404).json({ error: 'Buyer not found', errorKey: 'err_buyer_not_found' });
       }
+
+      const publicRows = await prisma.$queryRawUnsafe<{ publicId: string | null }[]>(
+        `SELECT "publicId" FROM buyers WHERE id = $1 LIMIT 1`,
+        buyer.id
+      );
 
       res.json({
         status: 'ok',
         buyer: {
           id: buyer.id,
+          publicId: publicRows[0]?.publicId ?? null,
           name: buyer.name,
           phone: buyer.phone,
           email: buyer.email,
@@ -373,9 +447,6 @@ export class PlatformOpsController {
         });
       }
       const taken = await prisma.sellerStaff.findUnique({ where: { email: ownerEmail } });
-      if (taken) {
-        return res.status(400).json({ error: 'Owner email already in use', errorKey: 'err_seller_owner_email_in_use' });
-      }
 
       const org = await prisma.seller.create({
         data: {
@@ -385,16 +456,20 @@ export class PlatformOpsController {
           isActive: true
         }
       });
-      const user = await prisma.sellerStaff.create({
-        data: {
-          email: ownerEmail,
-          passwordHash: await bcrypt.hash(ownerPassword, 10),
-          name: ownerName,
-          role: 'SUPER_ADMIN',
-          sellerId: org.id,
-          isActive: true
-        }
-      });
+      const user = taken
+        ? taken
+        : await prisma.sellerStaff.create({
+            data: {
+              email: ownerEmail,
+              passwordHash: await bcrypt.hash(ownerPassword, 10),
+              name: ownerName,
+              role: 'SUPER_ADMIN',
+              sellerId: org.id,
+              isActive: true
+            }
+          });
+      await ensureStaffStore(user.id, org.id, 'OWNER');
+      if (!user.sellerId) await applyActiveStore(user.id, org.id);
 
       const adminNote = req.body?.adminNote != null
         ? String(req.body.adminNote).trim().slice(0, 2000)
@@ -1481,6 +1556,143 @@ export class PlatformOpsController {
         perAsin,
       });
     } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  /** POST /api/platform/organizations/:id/store-settings */
+  static async updateStoreSettings(req: Request, res: Response) {
+    try {
+      if (!requirePlatformPermission(req, res, 'settings.write')) return;
+      const sellerId = String(req.params.id || '');
+      const seller = await prisma.seller.findUnique({ where: { id: sellerId } });
+      if (!seller) return res.status(404).json({ error: 'Organization not found', errorKey: 'err_seller_not_found' });
+      const incoming = req.body?.settings;
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+        return res.status(400).json({ error: 'Settings are required', errorKey: 'err_validation' });
+      }
+      const written: string[] = [];
+      const bag = incoming as Record<string, unknown>;
+      for (const key of STORE_SETTING_KEYS) {
+        if (!Object.prototype.hasOwnProperty.call(bag, key)) continue;
+        await writeStoreSetting(sellerId, key, clipText(bag[key], 2000));
+        written.push(key);
+      }
+      if (req.body?.verified === true || req.body?.verified === false) {
+        await applySellerFace(sellerId, { verified: req.body.verified });
+      }
+      await writePlatformAudit(req, 'organization.store_settings', 'Seller', sellerId, { written });
+      res.json({ status: 'ok' });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  }
+
+  /** POST /api/platform/people/profile — name, phone, photo, logo, and a new password. */
+  static async updatePersonProfile(req: Request, res: Response) {
+    try {
+      if (!requirePlatformPermission(req, res, 'buyers.write')) return;
+      const kind = String(req.body?.kind || '');
+      const id = clipText(req.body?.id, 80);
+      if (id.length < 8) {
+        return res.status(400).json({ error: 'Person is required', errorKey: 'err_validation' });
+      }
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const has = (key: string) => Object.prototype.hasOwnProperty.call(body, key);
+      const password = clipText(body.password, 200);
+      if (password && password.length < 6) {
+        return res.status(400).json({ error: 'Password must be at least 6 characters', errorKey: 'err_password_min_6' });
+      }
+
+      if (kind === 'buyer') {
+        const buyer = await prisma.buyer.findUnique({ where: { id } });
+        if (!buyer) return res.status(404).json({ error: 'Buyer not found', errorKey: 'err_user_not_found' });
+        const data: {
+          name?: string;
+          phone?: string | null;
+          email?: string | null;
+          avatarUrl?: string | null;
+          passwordHash?: string;
+        } = {};
+        if (has('name')) {
+          const name = clipText(body.name, 80);
+          if (!name) return res.status(400).json({ error: 'Name is required', errorKey: 'err_validation' });
+          data.name = name;
+        }
+        if (has('phone')) data.phone = clipText(body.phone, 32) || null;
+        if (has('email')) data.email = clipText(body.email, 160).toLowerCase() || null;
+        if (has('avatarUrl')) data.avatarUrl = cleanMedia(body.avatarUrl) || null;
+        if (password) data.passwordHash = await bcrypt.hash(password, 10);
+        await prisma.buyer.update({ where: { id }, data });
+        await writePlatformAudit(req, 'buyer.profile', 'Buyer', id, {
+          fields: Object.keys(data).filter((key) => key !== 'passwordHash'),
+          passwordSet: Boolean(password),
+        });
+        return res.json({ status: 'ok' });
+      }
+
+      if (kind === 'seller_staff') {
+        const staff = await prisma.sellerStaff.findUnique({ where: { id } });
+        if (!staff) return res.status(404).json({ error: 'User not found', errorKey: 'err_user_not_found' });
+        const data: {
+          name?: string;
+          phoneNumber?: string | null;
+          email?: string;
+          avatarUrl?: string | null;
+          passwordHash?: string;
+        } = {};
+        if (has('name')) {
+          const name = clipText(body.name, 80);
+          if (!name) return res.status(400).json({ error: 'Name is required', errorKey: 'err_validation' });
+          data.name = name;
+        }
+        if (has('phone')) data.phoneNumber = clipText(body.phone, 32) || null;
+        if (has('email')) {
+          const email = clipText(body.email, 160).toLowerCase();
+          if (!email.includes('@')) {
+            return res.status(400).json({ error: 'Email is required', errorKey: 'err_validation' });
+          }
+          data.email = email;
+        }
+        if (has('avatarUrl')) data.avatarUrl = cleanMedia(body.avatarUrl) || null;
+        if (password) data.passwordHash = await bcrypt.hash(password, 10);
+        await prisma.sellerStaff.update({ where: { id }, data });
+        if (staff.sellerId) await applySellerFace(staff.sellerId, body);
+        await writePlatformAudit(req, 'staff.profile', 'SellerStaff', id, {
+          fields: Object.keys(data).filter((key) => key !== 'passwordHash'),
+          passwordSet: Boolean(password),
+        });
+        return res.json({ status: 'ok' });
+      }
+
+      if (kind === 'seller') {
+        const seller = await prisma.seller.findUnique({ where: { id } });
+        if (!seller) return res.status(404).json({ error: 'Seller not found', errorKey: 'err_seller_not_found' });
+        const data: { name?: string; phone?: string } = {};
+        if (has('name')) {
+          const name = clipText(body.name, 120);
+          if (!name) return res.status(400).json({ error: 'Name is required', errorKey: 'err_validation' });
+          const clash = await prisma.seller.findFirst({ where: { name, NOT: { id } } });
+          if (clash) return res.status(400).json({ error: 'Seller name already exists', errorKey: 'err_seller_name_exists' });
+          data.name = name;
+        }
+        if (has('phone')) {
+          const phone = clipText(body.phone, 32);
+          if (!phone) return res.status(400).json({ error: 'Phone is required', errorKey: 'err_validation' });
+          data.phone = phone;
+        }
+        if (Object.keys(data).length) await prisma.seller.update({ where: { id }, data });
+        if (data.name) await writeStoreSetting(id, 'companyName', data.name);
+        await applySellerFace(id, body);
+        await writePlatformAudit(req, 'seller.profile', 'Seller', id, { fields: Object.keys(data) });
+        return res.json({ status: 'ok' });
+      }
+
+      return res.status(400).json({ error: 'Unknown person', errorKey: 'err_validation' });
+    } catch (err: any) {
+      if (err?.code === 'P2002') {
+        return res.status(400).json({ error: 'That email or phone is already used', errorKey: 'err_email_in_use' });
+      }
       res.status(500).json({ error: err.message });
     }
   }

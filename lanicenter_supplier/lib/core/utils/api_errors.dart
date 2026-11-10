@@ -11,6 +11,7 @@ class ApiErrors {
     'err_network': 'Network problem. Please try again.',
     'err_timeout': 'The server took too long. Please try again.',
     'err_unauthorized': 'Please sign in again.',
+    'err_device_banned': 'This device is blocked.',
     'err_forbidden': 'You do not have permission for this action.',
     'err_not_found': 'This could not be found. Try again later.',
     'err_generic': 'Something went wrong. Try again.',

@@ -27,6 +27,7 @@ export function deviceFromRequest(req: Request): ForensicDevice {
 type ForensicAction =
   | 'SELLER_REGISTER'
   | 'KYC_SUBMIT'
+  | 'KYC_DOC_UPLOAD'
   | 'TERMS_ACCEPT'
   | 'PRODUCT_CREATE'
   | 'PRODUCT_UPDATE'

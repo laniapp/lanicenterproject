@@ -135,8 +135,9 @@ class MoqPriceBlock extends StatelessWidget {
                         ? Theme.of(
                             context,
                           ).colorScheme.primary.withValues(alpha: 0.16)
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                        : Theme.of(context).colorScheme.surfaceContainerLowest,
                     borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    boxShadow: LaniColors.sheetLift,
                   ),
                   child: Row(
                     children: [

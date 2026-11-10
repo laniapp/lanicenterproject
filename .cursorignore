@@ -43,6 +43,19 @@ go.sum
 *.tar
 *.gz
 
+# Secrets — never index
+.env
+.env.*
+!.env.example
+**/*.pem
+**/*.p12
+**/*.jks
+**/*.keystore
+**/key.properties
+**/credentials.json
+**/*serviceAccount*.json
+**/.ssh/
+
 .git/
 *.mp4
 *.mov

@@ -79,7 +79,7 @@ function modelChainFor(task: AiTaskType): string[] {
     const primary =
       String(ENV.AI_MODEL_RESEARCH || ENV.AI_MODEL_KURDISH || DEFAULT_KURDISH).trim() ||
       DEFAULT_KURDISH;
-    const extras = splitModels(ENV.AI_MODEL_RESEARCH_FALLBACK || 'gemini-3.8-flash');
+    const extras = splitModels(ENV.AI_MODEL_RESEARCH_FALLBACK || 'claude-sonnet-4-6');
     return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
   }
   const primary =
@@ -88,7 +88,7 @@ function modelChainFor(task: AiTaskType): string[] {
   const extras = splitModels(
     ENV.AI_MODEL_KURDISH_FALLBACK ||
       ENV.GEMINI_FALLBACK_MODELS ||
-      'claude-sonnet-4-5,gemini-3.8-flash'
+      'claude-sonnet-4-6,claude-sonnet-5'
   );
   return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
 }

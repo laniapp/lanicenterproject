@@ -8,6 +8,7 @@ import {
   BUYER_REFRESH_DAYS,
 } from '../config/sessionTtl.js';
 import { parseDataLane } from '../services/dataLane.js';
+import { accountIsBanned } from '../services/deviceBan.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,6 +51,7 @@ export async function issueBuyerTokens(buyer: {
   deletionRequestedAt?: Date | string | null;
   deletionEffectiveAt?: Date | string | null;
 }) {
+  if (await accountIsBanned('buyer', buyer.id)) return { deviceBanned: true as const };
   const pending = deletionPendingPayload(buyer);
   if (pending) return pending;
   const dataLane = parseDataLane(buyer.dataLane);
@@ -87,12 +89,14 @@ export async function issueBuyerTokens(buyer: {
   };
 }
 
-/** Finalize accounts whose 30-day window has ended and that have no open order. */
+/** Remove accounts whose 30-day window has ended and that have no open order. */
 export async function purgeDueBuyerDeletions(): Promise<number> {
   const due = await prisma.buyer.findMany({
     where: {
-      deletionEffectiveAt: { lte: new Date() },
-      isActive: true,
+      OR: [
+        { deletionEffectiveAt: { lte: new Date() }, isActive: true },
+        { isActive: false, name: 'Deleted' },
+      ],
     },
     select: { id: true },
     take: 50,
@@ -106,6 +110,15 @@ export async function purgeDueBuyerDeletions(): Promise<number> {
       },
     });
     if (openOrders > 0) continue;
+    const wallet = await prisma.$queryRawUnsafe<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM buyer_wallet_ledger_entries WHERE "buyerId" = $1`,
+      row.id
+    );
+    if (Number(wallet[0]?.n || 0) === 0) {
+      await prisma.buyer.delete({ where: { id: row.id } });
+      n += 1;
+      continue;
+    }
     await prisma.buyerRefreshToken.deleteMany({ where: { buyerId: row.id } });
     await prisma.buyerDeviceToken.deleteMany({ where: { buyerId: row.id } });
     await prisma.buyer.update({

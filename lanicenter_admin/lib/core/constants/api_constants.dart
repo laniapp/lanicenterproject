@@ -92,6 +92,8 @@ class ApiConstants {
   static String platformOrganizationFinance(String id) =>
       '/api/platform/organizations/$id/finance';
   static const String platformFinanceSummary = '/api/platform/finance/summary';
+  static const String platformBank = '/api/platform/bank';
+  static const String platformBankAdjust = '/api/platform/bank/adjust';
   static const String platformSettlements = '/api/platform/settlements';
   static String platformSettlementRelease(String id) =>
       '/api/platform/settlements/$id/release';
@@ -153,6 +155,12 @@ class ApiConstants {
   static String platformOrder(String id) => '/api/platform/orders/$id';
   static String platformOrderAction(String id) =>
       '/api/platform/orders/$id/action';
+  static const String platformPeople = '/api/platform/people';
+  static const String platformPeopleNotify = '/api/platform/people/notify';
+  static const String platformPeopleDeviceBan = '/api/platform/people/device-ban';
+  static const String platformPeopleProfile = '/api/platform/people/profile';
+  static String platformOrderNotReceived(String id) =>
+      '/api/platform/orders/$id/not-received';
   static const String platformBuyers = '/api/platform/buyers';
   static String platformBuyer(String id) => '/api/platform/buyers/$id';
   static String platformBuyerActive(String id) =>
@@ -215,7 +223,17 @@ class ApiConstants {
   static String platformSupportDeskInviteRevoke(String id) =>
       '/api/platform/support-desk/invites/$id/revoke';
   static const String platformInstallInvites = '/api/platform/install-invites';
+  static const String platformPushToken = '/api/platform/push-token';
   static const String platformSelfUpdateLink = '/api/platform/self-update-link';
   static String platformInstallInviteRevoke(String id) =>
       '/api/platform/install-invites/$id/revoke';
+
+  static const String platformServicesEvents = '/api/platform/services/events';
+  static const String platformServicesOtpResend =
+      '/api/platform/services/otp/resend';
+  static const String platformServicesAbuseReset =
+      '/api/platform/services/abuse/reset';
+  static const String platformOpsTickets = '/api/platform/ops-tickets';
+  static String platformOpsTicket(String id) =>
+      '/api/platform/ops-tickets/$id';
 }

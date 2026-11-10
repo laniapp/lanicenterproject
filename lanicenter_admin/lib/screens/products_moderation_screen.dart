@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter_admin/core/optimistic.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
+import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -29,6 +31,48 @@ class _ProductsModerationScreenState
   final _q = TextEditingController();
   String _query = '';
   _ModerationFilter _filter = _ModerationFilter.all;
+  final Map<String, bool> _availabilityOverlay = {};
+
+  bool _productAvailable(Map<String, dynamic> p) {
+    final id = '${p['id']}';
+    if (_availabilityOverlay.containsKey(id)) {
+      return _availabilityOverlay[id]!;
+    }
+    return p['isAvailable'] != false;
+  }
+
+  Future<void> _setProductHidden(
+    BuildContext context,
+    String productId,
+    bool currentlyAvailable,
+  ) async {
+    final nextAvailable = !currentlyAvailable;
+    final hadKey = _availabilityOverlay.containsKey(productId);
+    final previous = _availabilityOverlay[productId];
+    await runOptimistic(
+      apply: () => setState(() => _availabilityOverlay[productId] = nextAvailable),
+      revert: () => setState(() {
+        if (hadKey) {
+          _availabilityOverlay[productId] = previous!;
+        } else {
+          _availabilityOverlay.remove(productId);
+        }
+      }),
+      sync: () async {
+        await ref.read(platformApiProvider).hideProduct(
+              productId,
+              hide: currentlyAvailable,
+            );
+        ref.invalidate(productsModerationProvider(_query));
+        if (mounted) {
+          setState(() => _availabilityOverlay.remove(productId));
+        }
+      },
+      onError: (e) {
+        if (context.mounted) ApiErrors.showSnack(context, ref, e);
+      },
+    );
+  }
 
   @override
   void dispose() {
@@ -39,9 +83,9 @@ class _ProductsModerationScreenState
   List<Map<String, dynamic>> _applyFilter(List<Map<String, dynamic>> items) {
     switch (_filter) {
       case _ModerationFilter.available:
-        return items.where((p) => p['isAvailable'] != false).toList();
+        return items.where((p) => _productAvailable(p)).toList();
       case _ModerationFilter.hidden:
-        return items.where((p) => p['isAvailable'] == false).toList();
+        return items.where((p) => !_productAvailable(p)).toList();
       case _ModerationFilter.all:
         return items;
     }
@@ -56,66 +100,112 @@ class _ProductsModerationScreenState
       title: s.tr('moderation'),
       onRefresh: () async =>
           ref.invalidate(productsModerationProvider(_query)),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: LaniTextField(
-                  controller: _q,
-                  label: s.tr('search'),
-                  prefix: const Icon(FLucideIcons.search),
-                ),
-              ),
-              const SizedBox(width: 8),
-              LaniOutlineButton(
-                expand: false,
-                label: s.tr('search'),
-                onPress: () => setState(() => _query = _q.text.trim()),
-              ),
-            ],
+      toolbar: AdminToolbar(
+        search: LaniSearchField(
+          controller: _q,
+          hint: s.tr('search'),
+          onChanged: (_) {},
+          onSubmitted: (value) => setState(() => _query = value.trim()),
+        ),
+        filters: [
+          LaniFilterChip(
+            label: s.tr('filter_available'),
+            selected: _filter == _ModerationFilter.available,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() => _filter = _ModerationFilter.available);
+            },
           ),
-          const SizedBox(height: 12),
-          LaniChoiceGroup(
-            children: [
-              LaniFilterChip(
-                label: s.tr('filter_available'),
-                selected: _filter == _ModerationFilter.available,
-                onSelected: (_) {
-                  LaniMotion.lightHaptic();
-                  setState(() => _filter = _ModerationFilter.available);
-                },
-              ),
-              LaniFilterChip(
-                label: s.tr('hidden'),
-                selected: _filter == _ModerationFilter.hidden,
-                onSelected: (_) {
-                  LaniMotion.lightHaptic();
-                  setState(() => _filter = _ModerationFilter.hidden);
-                },
-              ),
-              LaniFilterChip(
-                label: s.tr('filter_all'),
-                selected: _filter == _ModerationFilter.all,
-                onSelected: (_) {
-                  LaniMotion.lightHaptic();
-                  setState(() => _filter = _ModerationFilter.all);
-                },
-              ),
-            ],
+          LaniFilterChip(
+            label: s.tr('hidden'),
+            selected: _filter == _ModerationFilter.hidden,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() => _filter = _ModerationFilter.hidden);
+            },
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: AsyncBody(
-              async: async,
-              onRetry: () =>
-                  ref.invalidate(productsModerationProvider(_query)),
-              builder: (items) {
+          LaniFilterChip(
+            label: s.tr('filter_all'),
+            selected: _filter == _ModerationFilter.all,
+            onSelected: (_) {
+              LaniMotion.lightHaptic();
+              setState(() => _filter = _ModerationFilter.all);
+            },
+          ),
+        ],
+      ),
+      child: AsyncBody(
+        async: async,
+        onRetry: () => ref.invalidate(productsModerationProvider(_query)),
+        builder: (items) {
                 final filtered = _applyFilter(items);
                 if (filtered.isEmpty) {
                   return LaniEmptyBody(
                     message: s.tr('empty'),
                     lottie: LaniLottieAsset.document,
+                  );
+                }
+                if (adminIsDesktop(context)) {
+                  return AdminDeskTable(
+                    columns: [
+                      AdminDeskColumn(s.tr('moderation'), flex: 3),
+                      AdminDeskColumn(s.tr('supporters'), flex: 2),
+                      AdminDeskColumn(s.tr('status')),
+                    ],
+                    rows: [
+                      for (final p in filtered)
+                        AdminDeskRowData(
+                          onTap: () {
+                            LaniMotion.lightHaptic();
+                            final available = _productAvailable(p);
+                            final name =
+                                '${p['nameEn'] ?? p['nameCkb'] ?? p['brand'] ?? p['id']}';
+                            showLaniSheet<void>(
+                              context: context,
+                              title: name,
+                              expandBody: false,
+                              mainAxisMaxRatio: 0.5,
+                              builder: (ctx) => Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text('${p['sellerName'] ?? p['sellerId'] ?? ''}'),
+                                    const SizedBox(height: 8),
+                                    AdminPillButton(
+                                      label: available ? s.tr('hide') : s.tr('unhide'),
+                                      onPress: () {
+                                        Navigator.pop(ctx);
+                                        _setProductHidden(
+                                          context,
+                                          '${p['id']}',
+                                          available,
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                          cells: [
+                            adminDeskText(
+                              '${p['nameEn'] ?? p['nameCkb'] ?? p['brand'] ?? p['id']}',
+                              strong: true,
+                            ),
+                            adminDeskText('${p['sellerName'] ?? p['sellerId'] ?? ''}'),
+                            LaniStatusBadge(
+                              label: _productAvailable(p)
+                                  ? s.tr('status_active')
+                                  : s.tr('hidden'),
+                              tone: _productAvailable(p)
+                                  ? LaniTone.success
+                                  : LaniTone.muted,
+                            ),
+                          ],
+                        ),
+                    ],
                   );
                 }
                 return ListView(
@@ -126,7 +216,7 @@ class _ProductsModerationScreenState
                           Builder(
                             builder: (context) {
                               final p = filtered[i];
-                              final available = p['isAvailable'] != false;
+                              final available = _productAvailable(p);
                               final name =
                                   '${p['nameEn'] ?? p['nameCkb'] ?? p['brand'] ?? p['id']}';
                               return LaniFadeRise(
@@ -140,24 +230,69 @@ class _ProductsModerationScreenState
                                     '${p['sellerName'] ?? p['sellerId'] ?? ''} · '
                                     '${available ? s.tr('status_active') : s.tr('hidden')}',
                                 showDivider: i < filtered.length - 1,
+                                onTap: () {
+                                  LaniMotion.lightHaptic();
+                                  showLaniSheet<void>(
+                                    context: context,
+                                    title: name,
+                                    expandBody: false,
+                                    mainAxisMaxRatio: 0.5,
+                                    builder: (ctx) => Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        8,
+                                        16,
+                                        24,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(
+                                            '${p['sellerName'] ?? p['sellerId'] ?? ''}',
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            available
+                                                ? s.tr('status_active')
+                                                : s.tr('hidden'),
+                                          ),
+                                          if ('${p['retailPriceIqd'] ?? p['priceIqd'] ?? ''}'
+                                              .isNotEmpty) ...[
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              s.tr('amount_iqd_value', {
+                                                'amount':
+                                                    '${p['retailPriceIqd'] ?? p['priceIqd']}',
+                                              }),
+                                            ),
+                                          ],
+                                          const SizedBox(height: 12),
+                                          AdminPillButton(
+                                            label: available
+                                                ? s.tr('hide')
+                                                : s.tr('unhide'),
+                                            onPress: () {
+                                              Navigator.pop(ctx);
+                                              _setProductHidden(
+                                                context,
+                                                '${p['id']}',
+                                                available,
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
                                 trailing: LaniSpringTap(
-                                  onTap: () async {
-                                    try {
-                                      await ref
-                                          .read(platformApiProvider)
-                                          .hideProduct(
-                                            '${p['id']}',
-                                            hide: available,
-                                          );
-                                      ref.invalidate(
-                                        productsModerationProvider(_query),
-                                      );
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        ApiErrors.showSnack(context, ref, e);
-                                      }
-                                    }
-                                  },
+                                  onTap: () => _setProductHidden(
+                                    context,
+                                    '${p['id']}',
+                                    available,
+                                  ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
@@ -180,10 +315,7 @@ class _ProductsModerationScreenState
                     ),
                   ],
                 );
-              },
-            ),
-          ),
-        ],
+        },
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
+import 'package:lanicenter_admin/l10n/status_labels.dart';
 import 'package:lanicenter_admin/models/platform_dashboard.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/screens/health_screen.dart' show healthOpsProvider;
@@ -42,7 +43,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     with WidgetsBindingObserver {
   Timer? _poll;
   DateTime? _lastUpdated;
-  bool _showAnalytics = false;
 
   @override
   void initState() {
@@ -179,21 +179,37 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               title: strings.tr('orders_trend'),
               emptyLabel: strings.tr('chart_empty'),
               points: data.ordersOverTime,
+              entranceDelay: const Duration(milliseconds: 40),
             ),
             StatusMixChart(
               title: strings.tr('orders_by_status'),
               emptyLabel: strings.tr('chart_empty'),
-              items: data.ordersByStatus,
+              entranceDelay: const Duration(milliseconds: 100),
+              items: [
+                for (final row in data.ordersByStatus)
+                  StatusCount(
+                    status: orderStatusLabel(strings, row.status),
+                    count: row.count,
+                  ),
+              ],
             ),
             PaymentMixChart(
               title: strings.tr('payment_mix'),
               emptyLabel: strings.tr('chart_empty'),
-              items: data.ordersByPaymentMethod,
+              entranceDelay: const Duration(milliseconds: 160),
+              items: [
+                for (final row in data.ordersByPaymentMethod)
+                  MethodCount(
+                    method: paymentMethodLabel(strings, row.method),
+                    count: row.count,
+                  ),
+              ],
             ),
             SellersTrendChart(
               title: strings.tr('new_supporters_over_time'),
               emptyLabel: strings.tr('chart_empty'),
               points: data.orgsOverTime,
+              entranceDelay: const Duration(milliseconds: 220),
             ),
           ];
 
@@ -212,14 +228,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             ),
                       ),
                     ),
-                    LaniChoiceGroup(
+                    Wrap(
+                      spacing: 8,
                       children: [
                         for (final d in [7, 30, 90])
-                          LaniFilterChip(
-                            label: '$d',
-                            selected: days == d,
-                            onSelected: (_) {
-                              LaniMotion.lightHaptic();
+                          AdminPillButton(
+                            filled: days == d,
+                            label: strings.tr('period_days', {'days': '$d'}),
+                            onPress: () {
                               ref.read(dashboardDaysProvider.notifier).state =
                                   d;
                             },
@@ -325,65 +341,49 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
               SliverToBoxAdapter(
-                child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          strings.tr('analytics'),
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
+                child: Text(
+                  strings.tr('analytics'),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                      LaniOutlineButton(
-                        expand: false,
-                        onPress: () =>
-                            setState(() => _showAnalytics = !_showAnalytics),
-                        label: _showAnalytics
-                            ? strings.tr('hide')
-                            : strings.tr('show'),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 10)),
+              if (desktop)
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: charts[0]),
+                          const SizedBox(width: 16),
+                          Expanded(child: charts[1]),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: charts[2]),
+                          const SizedBox(width: 16),
+                          Expanded(child: charts[3]),
+                        ],
                       ),
                     ],
                   ),
-              ),
-              if (_showAnalytics) ...[
-                const SliverToBoxAdapter(child: SizedBox(height: 10)),
-                if (desktop)
-                  SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: charts[0]),
-                            const SizedBox(width: 12),
-                            Expanded(child: charts[1]),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: charts[2]),
-                            const SizedBox(width: 12),
-                            Expanded(child: charts[3]),
-                          ],
-                        ),
+                )
+              else
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < charts.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 16),
+                        charts[i],
                       ],
-                    ),
-                  )
-                else
-                  SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        charts[0],
-                        const SizedBox(height: 12),
-                        charts[1],
-                      ],
-                    ),
+                    ],
                   ),
-              ],
+                ),
               const SliverToBoxAdapter(child: SizedBox(height: 20)),
               SliverToBoxAdapter(
                 child: LaniFadeRise(
