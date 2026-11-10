@@ -1,3 +1,4 @@
+- Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.
 - lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
 - https://lanicenter.github.io/ is updated (`lanicenter.github.io` @ `90ce981`): compact nav and marketplace videos.

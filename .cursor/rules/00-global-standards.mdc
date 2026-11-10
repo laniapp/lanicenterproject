@@ -14,7 +14,7 @@ These rules cover the whole monorepo, not one app.
 | `lanicenter_admin/` | Admin app |
 | `lanicenter_pos/` | POS app |
 | `packages/lani_design/`, `lani_pos/`, `lani_map/`, `lani_qi_payment/`, `lani_kyant_glass/` | Shared Flutter packages |
-| `liquid_glass_flutter/`, `adaptive_native_ui/`, `adaptive_platform_ui/` | Shared UI experiments used by the apps |
+| `liquid_glass_flutter/` | Buyer glass lab. Apps do not depend on other vendored UI catalogs. |
 | `server/` including `server/pos-api/` | API, Prisma, POS service |
 | `lanicenter_support/` | Support desk assets and deploy |
 | `scripts/`, `docs/` | Ops and agent docs |
