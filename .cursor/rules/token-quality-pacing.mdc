@@ -30,7 +30,7 @@ Production-grade Lani work. No intentional “cheap wrong” first pass on money
 
 | Signal | Route |
 |--------|-------|
-| Screenshot / numbered bug | `surgical-debug` / root-cause-debugger |
+| Screenshot / numbered bug / crash report | `ai-debugging-playbook`, then `surgical-debug` / root-cause-debugger |
 | New feature (API/schema) | architect-and-build |
 | UI chrome / theme | lani-design-pack skill |
 | Search only | codebase-scout |
