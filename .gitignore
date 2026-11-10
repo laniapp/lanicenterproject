@@ -70,6 +70,15 @@ server/public/
 server/data/mail-quota.json
 *.log
 
+# Agent screenshot dumps and local Netlify state. Never commit these.
+shot_*
+adb_*
+soft_*
+signoff*
+.glass-verify/
+store-screenshots/
+.netlify/
+
 # Local caches / scratch
 .cache/
 tmp/
