@@ -16,6 +16,7 @@ import 'package:lanicenter/services/biometric_lock.dart';
 import 'package:lanicenter/services/local_push_service.dart';
 import 'package:lanicenter/services/notification_prefs.dart';
 import 'package:lanicenter/services/session_idle_prefs.dart';
+import 'package:lanicenter/widgets/bug_report_sheet.dart';
 import 'package:lanicenter/widgets/force_update_gate.dart';
 
 import 'package:lanicenter/widgets/language_flag.dart';
@@ -152,7 +153,7 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: s.tr('report_bug_settings_sub'),
                 onTap: () {
                   LaniMotion.lightHaptic();
-                  context.push('/report-bug');
+                  showBugReportSheet(context);
                 },
               ),
               _SettingsCell(

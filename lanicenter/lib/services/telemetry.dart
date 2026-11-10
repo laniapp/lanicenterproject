@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/constants/app_info.dart';
+import 'package:lanicenter/services/bug_report_prompt.dart';
 
 /// Crash + analytics → POST `/api/storefront/telemetry` (homeserver only).
 class Telemetry {
@@ -21,20 +22,14 @@ class Telemetry {
 
   Future<void> install() async {
     FlutterError.onError = (details) {
-      FlutterError.presentError(details);
-      unawaited(
-        recordError(
-          details.exceptionAsString(),
-          details.stack,
-          fatal: false,
-          name: 'flutter_error',
-        ),
+      FlutterError.dumpErrorToConsole(details);
+      BugReportPrompt.offer(
+        errorKey: 'flutter_error',
+        detail: details.exceptionAsString(),
       );
     };
     PlatformDispatcher.instance.onError = (error, stack) {
-      unawaited(
-        recordError('$error', stack, fatal: true, name: 'platform_error'),
-      );
+      BugReportPrompt.offer(errorKey: 'platform_error', detail: '$error');
       return true;
     };
   }
