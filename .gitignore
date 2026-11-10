@@ -96,6 +96,7 @@ backups/
 *.fig
 *.penpot
 *.mp4
+!server/site-pages/assets/video/*.mp4
 HyperMart App (Community).*
 WhatsApp Video*
 
