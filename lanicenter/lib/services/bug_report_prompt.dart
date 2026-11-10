@@ -31,17 +31,19 @@ class BugReportPrompt {
     _present(errorKey: errorKey, detail: detail);
   }
 
+  static int _tries = 0;
+
   static void _present({String? errorKey, String? detail}) {
-    final ctx = rootNavigatorKey.currentContext;
+    final ctx = rootNavigatorKey.currentState?.overlay?.context;
     if (ctx == null || !ctx.mounted) {
+      if (_tries > 25) return;
+      _tries += 1;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_visible) return;
-        final next = rootNavigatorKey.currentContext;
-        if (next == null || !next.mounted) return;
-        _open(next, errorKey: errorKey, detail: detail);
+        _present(errorKey: errorKey, detail: detail);
       });
       return;
     }
+    _tries = 0;
     _open(ctx, errorKey: errorKey, detail: detail);
   }
 
