@@ -1,7 +1,6 @@
 # Liquid Glass Flutter
 
-Exact Flutter recreation of the Kyant **LiquidGlassApp** Compose catalog
-(`../LiquidGlassApp`) — same destinations, labels, and demo structure.
+Flutter catalog of the Kyant liquid-glass destinations. The buyer lab opens this package.
 
 ## Optics
 
