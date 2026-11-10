@@ -3,6 +3,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// Native Google Sign-In → OpenID ID token for storefront `/auth/google`.
+///
+/// Android Play / upload-signed builds use Firebase SHA from
+/// `secrets/play-app-signing/FINGERPRINTS.md`. Debug installs need the Mac
+/// debug SHA registered in Firebase (otherwise Google returns error 10).
 class GoogleSignInService {
   GoogleSignInService._();
 
@@ -13,7 +17,7 @@ class GoogleSignInService {
   String get _serverClientId =>
       (dotenv.env['GOOGLE_SERVER_CLIENT_ID'] ?? '').trim();
 
-  /// False when Web OAuth client ID is not configured in `.env`.
+  /// False when Web OAuth client ID is not configured in `.env.example`.
   bool get isAvailable => _serverClientId.isNotEmpty;
 
   Future<void> _ensureInitialized() async {
@@ -22,6 +26,8 @@ class GoogleSignInService {
     if (clientId.isEmpty) {
       throw StateError('GOOGLE_SERVER_CLIENT_ID is not configured');
     }
+    // serverClientId = Web client so the ID token audience matches our API
+    // (GOOGLE_OAUTH_CLIENT_IDS). Do not pass a Cursor / Android client here.
     await GoogleSignIn.instance.initialize(serverClientId: clientId);
     _initialized = true;
   }
@@ -33,7 +39,13 @@ class GoogleSignInService {
     }
     try {
       await _ensureInitialized();
-      final account = await GoogleSignIn.instance.authenticate();
+      // Drop any stale Google session so a previous cancel/fail cannot stick.
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+      final account = await GoogleSignIn.instance.authenticate(
+        scopeHint: const ['email', 'profile', 'openid'],
+      );
       final idToken = account.authentication.idToken;
       if (idToken == null || idToken.isEmpty) {
         throw StateError('Google Sign-In returned no ID token');
@@ -49,30 +61,17 @@ class GoogleSignInService {
       }
       if (e.code == GoogleSignInExceptionCode.interrupted ||
           e.code == GoogleSignInExceptionCode.uiUnavailable) {
-        throw StateError(
-          'Google Sign-In did not finish. If this is a debug install, '
-          'Firebase needs SHA-1 12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
-          'for com.lanicenter.app, or install the release-signed APK.',
-        );
+        throw StateError('err_google_signin_interrupted');
       }
       if (e.code == GoogleSignInExceptionCode.clientConfigurationError ||
           e.code == GoogleSignInExceptionCode.providerConfigurationError) {
-        throw StateError(
-          'Google Sign-In misconfigured: add this Mac debug SHA-1 '
-          '12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
-          'to Firebase Android app com.lanicenter.app, then refresh google-services.json. '
-          'Play Store builds use a different SHA.',
-        );
+        throw StateError('err_google_signin_config');
       }
       final detail = (e.description ?? e.toString()).toLowerCase();
       if (detail.contains('10:') ||
           detail.contains('developer_error') ||
           detail.contains('api_exception: 10')) {
-        throw StateError(
-          'Google Sign-In error 10: Firebase is missing this build SHA-1. '
-          'Debug: 12:EA:56:0B:E9:F4:27:4F:E4:F1:27:D2:82:E8:81:CC:E6:A8:23:A6 '
-          '(com.lanicenter.app). Or install the Play Store APK.',
-        );
+        throw StateError('err_google_signin_sha');
       }
       rethrow;
     }

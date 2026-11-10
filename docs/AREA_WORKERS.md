@@ -12,11 +12,11 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | Area | Branch | Allowed paths | Owner | Status | Current task | Updated |
 |------|--------|---------------|-------|--------|--------------|---------|
 | Server / API | `area/server` | `server/**` | Shankar Mardan | claimed | OPS Services events + tickets APIs | 2026-11-04 |
-| Buyer app | `area/buyer` | `lanicenter/**` | Shankar Mardan | claimed | Google Sign-In SHA + API phone login | 2026-10-29 |
+| Buyer app | `area/buyer` | `lanicenter/**` | Shankar Mardan | claimed | Daily, weekly, and inactive buyer notifications | 2026-11-06 |
 | Supplier app | `area/supplier` | `lanicenter_supplier/**` | `Shankar Mardan` | claimed | Report bug + OPS tickets | 2026-11-04 |
 | Admin app | `area/admin` | `lanicenter_admin/**` | Shankar Mardan | claimed | Lani Center supplier store and multi-store staff | 2026-11-06 |
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
-| Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Lani Design v2 3.0.0 | 2026-10-29 |
+| Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Nested surface lightness law | 2026-11-05 |
 | Support desk | `area/support` | `lanicenter_support/**` | `rand.bahadinpsn@gmail.com` | claimed | Test worker lockdown | 2026-10-27 |
 
 **Status values:** `free` · `claimed` · `blocked` · `review`

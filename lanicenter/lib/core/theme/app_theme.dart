@@ -7,6 +7,13 @@ import 'package:lani_design/lani_design.dart';
 export 'package:lani_design/lani_design.dart';
 
 /// Buyer color aliases → Ocean / Forui.
+///
+/// Surface nesting (keep this everywhere):
+/// - Child fill must be **lighter** than its parent background (visibility).
+/// - Page → canvas grey; card/field/search → white ([fieldFill] / surface).
+/// - On white parents: same white + soft shadow — never darker grey wells,
+///   never hairline borders for contrast.
+/// - Primary CTAs stay Ocean blue. See `.cursor/rules/lani-surface-nesting.mdc`.
 class LaniColors {
   LaniColors._();
 
@@ -32,6 +39,20 @@ class LaniColors {
   static const Color slate = LaniOcean.slate;
   static const Color slateLine = LaniOcean.slateLine;
   static const Color fieldFill = LaniOcean.fieldFill;
+
+  /// White control on a white sheet. The pack's soft shadow is too faint.
+  static const List<BoxShadow> sheetLift = [
+    BoxShadow(
+      color: Color(0x24000000),
+      blurRadius: 18,
+      offset: Offset(0, 8),
+    ),
+    BoxShadow(
+      color: Color(0x14000000),
+      blurRadius: 2,
+      offset: Offset(0, 1),
+    ),
+  ];
 
   /// Theme-aware page canvas (light Ocean / dark Ocean).
   static Color canvasOf(BuildContext context) {

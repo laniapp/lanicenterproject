@@ -13,6 +13,7 @@ import 'package:lanicenter/models/buyer.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/profile_avatar.dart';
 import 'package:lanicenter/widgets/intl_phone_field.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -361,7 +362,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 LaniStagger(
                   step: const Duration(milliseconds: 45),
                   children: [
-                LaniPanel(
+                LaniBuyerPanel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -546,7 +547,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                LaniPanel(
+                LaniBuyerPanel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

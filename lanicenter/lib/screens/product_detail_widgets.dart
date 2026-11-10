@@ -21,14 +21,11 @@ class _ProductFeatureRow extends ConsumerWidget {
       items.add((icon: FLucideIcons.circleCheck, label: v));
       if (items.length >= 2) break;
     }
-    if (protection != null && protection.isNotEmpty) {
+    // Order protection is payments/refunds/support — never a free-delivery promise.
+    if (protection?['freeShipping'] == true) {
       items.add((
         icon: FLucideIcons.truck,
         label: s.tr('feature_free_shipping'),
-      ));
-      items.add((
-        icon: FLucideIcons.rotateCcw,
-        label: s.tr('feature_easy_returns'),
       ));
     }
     if (items.isEmpty) return const SizedBox.shrink();
@@ -36,7 +33,7 @@ class _ProductFeatureRow extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: LaniPanel(
+      child: LaniBuyerPanel(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         child: Row(
           children: [
@@ -99,6 +96,7 @@ class _SellerRow extends ConsumerWidget {
       child: DecoratedBox(
         decoration: LaniSurfaces.panel().copyWith(
           color: LaniSurfaces.fillOf(context),
+          boxShadow: LaniColors.sheetLift,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -151,8 +149,21 @@ class _SellerRow extends ConsumerWidget {
                   ],
                 ),
               ),
-              LaniDirectionalIcons.chevronForward(
-                color: Theme.of(context).colorScheme.primary,
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: LaniOcean.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Center(
+                    child: LaniDirectionalIcons.chevronForward(
+                      size: 18,
+                      color: LaniOcean.onPrimary,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -553,9 +564,7 @@ class _OrderProtectionCard extends ConsumerWidget {
         }
         body = _humanizePaymentCopy(body, s);
         return DecoratedBox(
-          decoration: LaniSurfaces.card(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-          ),
+          decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(

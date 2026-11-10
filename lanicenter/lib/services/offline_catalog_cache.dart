@@ -54,6 +54,17 @@ class OfflineCatalogCache {
     await prefs.setString(_productKey(id), jsonEncode(json));
   }
 
+  /// One prefs read for a whole page. List fetches must not await this.
+  Future<void> saveProductShells(List<Map<String, dynamic>> rows) async {
+    if (rows.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    for (final row in rows) {
+      final id = '${row['id'] ?? ''}'.trim();
+      if (id.isEmpty) continue;
+      await prefs.setString(_productKey(id), jsonEncode(row));
+    }
+  }
+
   Future<Map<String, dynamic>?> loadProduct(String id) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_productKey(id));

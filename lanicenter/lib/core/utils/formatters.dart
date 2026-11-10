@@ -1,5 +1,6 @@
 // File: lib/core/utils/formatters.dart
 import 'package:intl/intl.dart';
+import 'package:lanicenter/l10n/app_locale.dart';
 
 class Money {
   Money._();
@@ -46,16 +47,16 @@ class Money {
 
   static String formatIqd(num value, {bool tight = false}) {
     final n = value.round().abs();
-    if (tight && n >= 100000) return compactIqd(value);
-    return '${_full.format(value.round())} $iqdLabel';
+    if (tight && n >= 100000) return latinDigits(compactIqd(value));
+    return latinDigits('${_full.format(value.round())} $iqdLabel');
   }
 
   static String format(num value) {
     if (_isUsd) {
-      return '\$${_fx.format(toDisplay(value))}';
+      return latinDigits('\$${_fx.format(toDisplay(value))}');
     }
     if (_isEur) {
-      return '€${_fx.format(toDisplay(value))}';
+      return latinDigits('€${_fx.format(toDisplay(value))}');
     }
     return formatIqd(value);
   }

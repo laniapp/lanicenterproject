@@ -360,7 +360,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               value: _progress > 0 ? _progress : null,
               height: 6,
               color: Theme.of(context).colorScheme.primary,
-              trackColor: LaniColors.surfaceMuted,
+              trackColor: Theme.of(context).colorScheme.surfaceContainerLowest,
             ),
             const SizedBox(height: 8),
             Text(

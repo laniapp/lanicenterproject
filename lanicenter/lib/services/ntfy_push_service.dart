@@ -162,17 +162,31 @@ class NtfyPushService {
       final title = map['title']?.toString() ?? 'Lani Center';
       var body = map['message']?.toString() ?? map['body']?.toString() ?? '';
       String orderId = '';
+      String type = '';
+      String route = '/';
       final extrasIdx = body.lastIndexOf('\n\n{');
       if (extrasIdx >= 0) {
         try {
           final extras = jsonDecode(body.substring(extrasIdx + 2));
           if (extras is Map) {
             orderId = extras['orderId']?.toString() ?? '';
+            type = extras['type']?.toString() ?? '';
+            route = extras['route']?.toString() ?? '/';
           }
         } catch (e) {
           debugPrint('[ntfy] extras json parse failed: $e');
         }
         body = body.substring(0, extrasIdx).trim();
+      }
+      if (type == 'campaign') {
+        unawaited(
+          LocalPushService.instance.showCampaign(
+            title: title,
+            body: body,
+            route: route,
+          ),
+        );
+        return;
       }
       if (body.isEmpty && orderId.isEmpty) return;
       unawaited(

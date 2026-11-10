@@ -4,7 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show BuildContext, Theme;
 import 'package:flutter/services.dart';
-import 'package:lani_design/lani_design.dart';
+import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
 Decoration _solidFill(
@@ -12,11 +12,12 @@ Decoration _solidFill(
   required BorderRadius radius,
   bool circle = false,
 }) {
+  // White chrome — lighter than page canvas grey (matches search fields).
   return BoxDecoration(
     shape: circle ? BoxShape.circle : BoxShape.rectangle,
     borderRadius: circle ? null : radius,
-    color: Theme.of(context).colorScheme.surfaceContainer,
-    boxShadow: LaniSurfaces.elevationSoft,
+    color: Theme.of(context).colorScheme.surfaceContainerLowest,
+    boxShadow: LaniColors.sheetLift,
   );
 }
 
@@ -162,31 +163,24 @@ class LaniFrostActionPill extends StatelessWidget {
   }
 }
 
-/// Solid floating CTA bar — Lani / M3 surface over content (not Liquid Glass).
+/// CTA dock — same white as the product sheet, including the home-indicator inset.
+/// A grey canvas dock reads as a second background under the blue button.
 class LaniFrostBuyBar extends StatelessWidget {
   const LaniFrostBuyBar({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.fromLTRB(14, 10, 14, 10),
   });
 
   final Widget child;
-  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          color: Theme.of(context).colorScheme.surfaceContainer,
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
-        child: Padding(
-          padding: padding,
-          child: SizedBox(width: double.infinity, child: child),
-        ),
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 10, 14, 10 + bottom),
+        child: SizedBox(width: double.infinity, child: child),
       ),
     );
   }

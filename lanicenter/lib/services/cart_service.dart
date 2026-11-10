@@ -1,4 +1,5 @@
 // File: lib/services/cart_service.dart
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -16,10 +17,21 @@ class CartService {
   final ApiClient _api;
   static const _guestKey = 'lani_guest_cart_v2';
   static const _guestWishKey = 'lani_guest_wish_v1';
+  static const _memberWishKey = 'lani_member_wish_v1';
+  static const _wishShelfKey = 'lani_wish_shelf_v1';
+  static const _memberCartKey = 'lani_member_cart_v1';
 
   Future<CartSnapshot> fetchServerCart() async {
     final res = await _api.dio.get(ApiConstants.cart);
-    return CartSnapshot.fromJson(Map<String, dynamic>.from(res.data));
+    final map = Map<String, dynamic>.from(res.data as Map);
+    unawaited(_writeJson(_memberCartKey, map));
+    return CartSnapshot.fromJson(map);
+  }
+
+  Future<CartSnapshot?> peekMemberCart() async {
+    final map = await _readJsonMap(_memberCartKey);
+    if (map == null) return null;
+    return CartSnapshot.fromJson(map);
   }
 
   Future<CartSnapshot> upsertServerCart({
@@ -74,11 +86,37 @@ class CartService {
     await prefs.setStringList(_guestWishKey, ids.toList());
   }
 
+  Future<Set<String>> loadMemberWishlist() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_memberWishKey) ?? const []).toSet();
+  }
+
+  Future<void> saveMemberWishlist(Set<String> ids) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_memberWishKey, ids.toList());
+  }
+
+  Future<List<Product>> peekWishlistShelf() async {
+    final raw = await _readJsonList(_wishShelfKey);
+    if (raw == null) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Product.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> saveWishlistShelf(List<Product> items) {
+    return _writeJson(
+      _wishShelfKey,
+      items.map((p) => p.toLocalJson()).toList(),
+    );
+  }
+
   Future<List<Product>> fetchServerWishlist() async {
     final res = await _api.dio.get(ApiConstants.wishlist);
     final items = res.data['items'];
     if (items is! List) return const [];
-    return items
+    final products = items
         .whereType<Map>()
         .map((e) {
           final p = e['product'];
@@ -88,6 +126,30 @@ class CartService {
         })
         .whereType<Product>()
         .toList();
+    unawaited(saveWishlistShelf(products));
+    unawaited(saveMemberWishlist(products.map((p) => p.id).toSet()));
+    return products;
+  }
+
+  Future<Map<String, dynamic>?> _readJsonMap(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    final decoded = jsonDecode(raw);
+    return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+  }
+
+  Future<List<dynamic>?> _readJsonList(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    final decoded = jsonDecode(raw);
+    return decoded is List ? decoded : null;
+  }
+
+  Future<void> _writeJson(String key, Object value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, jsonEncode(value));
   }
 
   Future<bool> toggleServerWishlist(String productId) async {

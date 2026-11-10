@@ -46,6 +46,9 @@ Future<T?> showLaniFormSheet<T>({
     // Let Forui size to child; we cap with ConstrainedBox below.
     mainAxisMaxRatio: maxHeightFactor,
     expandBody: false,
+    // Forui already lifts the sheet above the keyboard. A sheet drag on top
+    // of that scroll dismisses the keyboard.
+    draggable: false,
     builder: (ctx) {
       return StatefulBuilder(
         builder: (ctx, setLocal) {
@@ -113,14 +116,10 @@ Future<T?> showLaniFormSheet<T>({
                 ]
               : const <Widget>[];
 
-          // Header stays put; keyboard inset pads actions + scroll bottom only.
-          final bodyPad = EdgeInsets.fromLTRB(14, 10, 14, 6 + bottomInset);
-          final actionsPad = EdgeInsets.fromLTRB(
-            actionPad.left,
-            actionPad.top,
-            actionPad.right,
-            actionPad.bottom + bottomInset,
-          );
+          // Forui already moves the sheet above the keyboard. Padding by the
+          // inset again overflows the sheet and clips the buttons.
+          const bodyPad = EdgeInsets.fromLTRB(14, 10, 14, 6);
+          final actionsPad = actionPad;
 
           return ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),
@@ -141,7 +140,7 @@ Future<T?> showLaniFormSheet<T>({
                           child: SingleChildScrollView(
                             padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
                             keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
+                                ScrollViewKeyboardDismissBehavior.manual,
                             child: body(ctx, setLocal),
                           ),
                         ),
@@ -164,7 +163,7 @@ Future<T?> showLaniFormSheet<T>({
                           child: SingleChildScrollView(
                             padding: bodyPad,
                             keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
+                                ScrollViewKeyboardDismissBehavior.manual,
                             child: body(ctx, setLocal),
                           ),
                         ),

@@ -93,26 +93,23 @@ export const mediaFailLimiter = rateLimit({
 const UPLOADS_ABS_ROOT = UPLOADS_ROOT;
 export function signedUploadsMiddleware(req: Request, res: Response, next: NextFunction) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return res.status(405).type('text/plain').send('Method Not Allowed');
+    return res.status(404).type('text/plain').set('Cache-Control', 'no-store').send('');
   }
 
   const pathname = normalizeUploadPath(req.path.startsWith('/uploads') ? req.path : `/uploads${req.path}`);
-  if (!pathname) return res.status(404).type('text/plain').send('Not Found');
+  if (!pathname) return res.status(404).type('text/plain').set('Cache-Control', 'no-store').send('');
 
   const status = verifyMediaSignature(pathname, req.query.exp, req.query.sig);
-  if (status === 'missing' || status === 'invalid') {
-    return res.status(403).type('text/plain').send('Forbidden');
-  }
-  if (status === 'expired') {
-    return res.status(410).type('text/plain').send('Gone');
+  if (status !== 'ok') {
+    return res.status(404).type('text/plain').set('Cache-Control', 'no-store').send('');
   }
 
   const abs = resolveUploadAbsPath(pathname);
   if (!abs || !abs.startsWith(UPLOADS_ABS_ROOT)) {
-    return res.status(403).type('text/plain').send('Forbidden');
+    return res.status(404).type('text/plain').set('Cache-Control', 'no-store').send('');
   }
   if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
-    return res.status(404).type('text/plain').send('Not Found');
+    return res.status(404).type('text/plain').set('Cache-Control', 'no-store').send('');
   }
 
   res.setHeader('Cache-Control', 'private, max-age=300');

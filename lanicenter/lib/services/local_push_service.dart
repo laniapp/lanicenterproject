@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/app_router.dart';
+import 'package:lanicenter/services/engagement_inbox.dart';
 
 /// Local OS notifications — custom sound from res/raw/lani_order.ogg
 class LocalPushService {
@@ -82,6 +83,14 @@ class LocalPushService {
   }
 
   void _openOrder(String orderId) {
+    if (orderId.startsWith('go:')) {
+      final route = orderId.substring(3);
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null && route.startsWith('/')) {
+        GoRouter.of(ctx).go(route);
+      }
+      return;
+    }
     onOpenOrder?.call(orderId);
     final ctx = rootNavigatorKey.currentContext;
     if (ctx != null) {
@@ -154,6 +163,44 @@ class LocalPushService {
         ),
       ),
       payload: orderId,
+    );
+  }
+
+  Future<void> showCampaign({
+    required String title,
+    required String body,
+    required String route,
+  }) async {
+    if (kIsWeb) return;
+    await init();
+    final dest = route.startsWith('/') ? route : '/';
+    await EngagementInbox.add(title: title, body: body, route: dest);
+    final id = (title + body).hashCode & 0x7fffffff;
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          channelId,
+          _channelName,
+          channelDescription: _channelDescription,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.recommendation,
+          icon: 'ic_stat_lani',
+          largeIcon: const DrawableResourceAndroidBitmap('ic_notification_large'),
+          playSound: true,
+          sound: const RawResourceAndroidNotificationSound(_soundName),
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          sound: 'lani_order.aiff',
+        ),
+      ),
+      payload: 'go:$dest',
     );
   }
 }

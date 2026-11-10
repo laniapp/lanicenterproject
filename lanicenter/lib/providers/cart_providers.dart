@@ -125,6 +125,12 @@ class CartNotifier extends StateNotifier<AsyncValue<CartSnapshot>> {
 
   Future<void> refresh({bool? showLoading}) async {
     final token = ++_op;
+    // Paint the last saved cart before the server round trip.
+    if (!state.hasValue && _authed) {
+      final cached = await _cart.peekMemberCart();
+      if (token != _op) return;
+      if (cached != null) state = AsyncValue.data(cached);
+    }
     // Soft refresh when we already have cart data — avoids full-screen wipe.
     final wipe = showLoading ?? !state.hasValue;
     if (wipe) state = const AsyncValue.loading();
@@ -351,22 +357,38 @@ class WishlistNotifier extends StateNotifier<Set<String>> {
 
   final CartService _cart;
   final Ref _ref;
+  int _gen = 0;
+  bool _open = true;
 
-  Future<void> refresh() async {
-    if (_ref.read(authProvider).isAuthenticated) {
-      final items = await _cart.fetchServerWishlist();
-      state = items.map((e) => e.id).toSet();
-    } else {
-      state = await _cart.loadGuestWishlist();
-    }
+  @override
+  void dispose() {
+    _open = false;
+    super.dispose();
   }
 
-  Future<bool> toggle(String productId) async {
+  Future<void> refresh() async {
+    final gen = ++_gen;
     if (_ref.read(authProvider).isAuthenticated) {
-      final wished = await _cart.toggleServerWishlist(productId);
-      await refresh();
-      return wished;
+      final local = await _cart.loadMemberWishlist();
+      if (!_open || gen != _gen) return;
+      if (local.isNotEmpty) state = local;
+      try {
+        final items = await _cart.fetchServerWishlist();
+        if (!_open || gen != _gen) return;
+        state = items.map((e) => e.id).toSet();
+      } catch (e) {
+        debugPrint('[wishlist] sync failed: $e');
+      }
+      return;
     }
+    final guest = await _cart.loadGuestWishlist();
+    if (!_open || gen != _gen) return;
+    state = guest;
+  }
+
+  /// Heart fills immediately. The server copy catches up after.
+  Future<bool> toggle(String productId) async {
+    final gen = ++_gen;
     final next = {...state};
     final wished = !next.contains(productId);
     if (wished) {
@@ -374,8 +396,26 @@ class WishlistNotifier extends StateNotifier<Set<String>> {
     } else {
       next.remove(productId);
     }
-    await _cart.saveGuestWishlist(next);
     state = next;
+    if (_ref.read(authProvider).isAuthenticated) {
+      unawaited(_cart.saveMemberWishlist(next));
+      try {
+        final serverWished = await _cart.toggleServerWishlist(productId);
+        if (!_open || gen != _gen) return wished;
+        final corrected = {...state};
+        if (serverWished) {
+          corrected.add(productId);
+        } else {
+          corrected.remove(productId);
+        }
+        state = corrected;
+        unawaited(_cart.saveMemberWishlist(corrected));
+      } catch (e) {
+        debugPrint('[wishlist] toggle sync failed: $e');
+      }
+      return wished;
+    }
+    await _cart.saveGuestWishlist(next);
     return wished;
   }
 }

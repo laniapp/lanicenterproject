@@ -140,12 +140,16 @@ class AppStrings {
     return latinDigits(value);
   }
 
-  static Future<Map<String, String>> _loadMap(String code) async {
-    final raw = await rootBundle.loadString('assets/l10n/$code.json');
-    final decoded = jsonDecode(raw) as Map<String, dynamic>;
-    final map = <String, String>{};
-    decoded.forEach((k, v) => map[k] = v.toString());
-    return map;
+  static final Map<String, Future<Map<String, String>>> _maps = {};
+
+  static Future<Map<String, String>> _loadMap(String code) {
+    return _maps.putIfAbsent(code, () async {
+      final raw = await rootBundle.loadString('assets/l10n/$code.json');
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final map = <String, String>{};
+      decoded.forEach((k, v) => map[k] = v.toString());
+      return map;
+    });
   }
 
   static Future<AppStrings> load(AppLang lang) async {

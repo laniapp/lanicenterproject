@@ -1,0 +1,9 @@
+---
+description: Video links become skills; every edit stays a minimum diff
+alwaysApply: true
+---
+
+# Video skills and minimum diffs
+
+- A TikTok, YouTube, or X link: follow `.cursor/skills/from-video/SKILL.md`. Install a named public skill if it exists. Otherwise add one project skill from what that video said.
+- Every edit: follow `.cursor/skills/minimum-change/SKILL.md`. Assumptions first. Smallest diff. Do not rewrite the monorepo because a video was shared.

@@ -361,12 +361,10 @@ class _HeroCarouselState extends State<_HeroCarousel>
                     height: 6,
                     decoration: BoxDecoration(
                       color: i == _index
-                          ? scheme.secondaryContainer
-                          : scheme.surfaceContainerHighest,
+                          ? scheme.primary
+                          : scheme.surfaceContainerLowest,
                       borderRadius: BorderRadius.circular(99),
-                      boxShadow: i == _index
-                          ? LaniSurfaces.elevationSoft
-                          : null,
+                      boxShadow: LaniSurfaces.elevationSoft,
                     ),
                   ),
               ],

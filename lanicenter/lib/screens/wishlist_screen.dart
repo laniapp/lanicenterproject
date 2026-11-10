@@ -1,4 +1,6 @@
 // File: lib/screens/wishlist_screen.dart
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/services/cart_service.dart';
 import 'package:lanicenter/widgets/product_card.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
@@ -19,14 +22,26 @@ import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 typedef WishlistResult = ({List<Product> items, int failedCount});
 
 final wishlistProductsProvider =
-    FutureProvider.autoDispose<WishlistResult>((ref) async {
-  final auth = ref.watch(authProvider);
-  final cart = ref.watch(cartServiceProvider);
-  final ids = ref.watch(wishlistProvider);
-  if (auth.isAuthenticated) {
-    final items = await cart.fetchServerWishlist();
-    return (items: items, failedCount: 0);
-  }
+    AutoDisposeAsyncNotifierProvider<WishlistShelfNotifier, WishlistResult>(
+      WishlistShelfNotifier.new,
+    );
+
+class WishlistShelfNotifier extends AutoDisposeAsyncNotifier<WishlistResult> {
+  @override
+  Future<WishlistResult> build() async {
+    final auth = ref.watch(authProvider);
+    final cart = ref.read(cartServiceProvider);
+    final ids = ref.watch(wishlistProvider);
+    if (auth.isAuthenticated) {
+      final cached = await cart.peekWishlistShelf();
+      final shown = cached.where((p) => ids.contains(p.id)).toList();
+      if (shown.isNotEmpty) {
+        unawaited(_syncShelf(cart));
+        return (items: shown, failedCount: 0);
+      }
+      final items = await cart.fetchServerWishlist();
+      return (items: items, failedCount: 0);
+    }
   if (ids.isEmpty) return (items: const <Product>[], failedCount: 0);
   final catalog = ref.watch(catalogServiceProvider);
   final out = <Product>[];
@@ -38,8 +53,16 @@ final wishlistProductsProvider =
       failedCount++;
     }
   }
-  return (items: out, failedCount: failedCount);
-});
+    return (items: out, failedCount: failedCount);
+  }
+
+  Future<void> _syncShelf(CartService cart) async {
+    try {
+      final items = await cart.fetchServerWishlist();
+      state = AsyncData((items: items, failedCount: 0));
+    } catch (_) {}
+  }
+}
 
 class WishlistScreen extends ConsumerWidget {
   const WishlistScreen({super.key});

@@ -19,6 +19,9 @@ Future<T?> showLaniSheet<T>({
   bool useRootNavigator = true,
   bool framed = true,
   bool dragDismissible = true,
+  /// When false, a vertical drag does not move the sheet. Forms need this so
+  /// scrolling does not dismiss the keyboard.
+  bool draggable = true,
   /// When false with [framed], sheet hugs content instead of filling max ratio.
   bool expandBody = true,
   String? title,
@@ -57,6 +60,7 @@ Future<T?> showLaniSheet<T>({
     useSafeArea: useSafeArea,
     barrierDismissible: barrierDismissible,
     useRootNavigator: useRootNavigator,
+    draggable: draggable,
   );
 }
 

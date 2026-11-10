@@ -200,8 +200,9 @@ class _RailRetry extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+            boxShadow: LaniSurfaces.elevationSoft,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

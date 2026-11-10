@@ -412,13 +412,8 @@ class _AuthBottomSheetState extends ConsumerState<AuthBottomSheet> {
             decoration: BoxDecoration(
               color: enabled
                   ? scheme.surfaceContainerLowest
-                  : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                  : scheme.surfaceContainerLowest.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: enabled
-                    ? scheme.primary.withValues(alpha: 0.35)
-                    : scheme.outlineVariant.withValues(alpha: 0.5),
-              ),
               boxShadow: enabled ? LaniSurfaces.elevationSoft : null,
             ),
             child: SizedBox(

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
+import 'package:lanicenter/widgets/lani_buyer_panel.dart';
 
 class OrderTrackingTimeline extends StatelessWidget {
   const OrderTrackingTimeline({
@@ -222,7 +223,7 @@ class _HorizontalStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniPanel(
+    return LaniBuyerPanel(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
       child: Column(
         children: [
@@ -312,7 +313,8 @@ class _StepDot extends StatelessWidget {
             ? LaniColors.primary
             : active
                 ? LaniColors.primary.withValues(alpha: 0.18)
-                : LaniOcean.surface2,
+                : Theme.of(context).colorScheme.surfaceContainerLowest,
+        boxShadow: done || active ? null : LaniSurfaces.elevationSoft,
       ),
       child: done
           ? Icon(FLucideIcons.check, size: 14, color: LaniOcean.onPrimary)
