@@ -1,3 +1,4 @@
+- Buyer 1.0.160 (1793888100) is on Play closed testing and in review. The report sheet no longer opens when nothing failed, and restart does not bring it back. Testers stay on 1.0.139 until Google finishes review. `area/buyer` @ `bd63c01`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.
 - lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
