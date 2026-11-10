@@ -19,7 +19,6 @@ import 'package:lanicenter/screens/order_detail_screen.dart';
 import 'package:lanicenter/screens/orders_screen.dart';
 import 'package:lanicenter/screens/product_detail_screen.dart';
 import 'package:lanicenter/screens/edit_profile_screen.dart';
-import 'package:lanicenter/screens/liquid_glass_lab_screen.dart';
 import 'package:lanicenter/screens/profile_screen.dart';
 import 'package:lanicenter/screens/report_bug_screen.dart';
 import 'package:lanicenter/screens/settings_screen.dart';

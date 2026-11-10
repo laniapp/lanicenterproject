@@ -56,8 +56,6 @@ dependencies:
     path: ../packages/lani_design
   lani_kyant_glass:
     path: ../packages/lani_kyant_glass
-  liquid_glass_flutter:
-    path: ../liquid_glass_flutter
   image_picker: ^1.2.3
   speech_to_text: ^7.3.0
   qr_flutter: ^4.1.0

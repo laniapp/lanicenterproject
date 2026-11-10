@@ -156,23 +156,6 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
-        // Liquid Glass Lab — full kitchen-sink Kyant catalog.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.lanicenter.app/liquid_lab")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "open" -> {
-                        startActivity(
-                            Intent(
-                                this,
-                                com.lanicenter.app.liquidlab.LiquidGlassLabActivity::class.java,
-                            ),
-                        )
-                        result.success(null)
-                    }
-                    else -> result.notImplemented()
-                }
-            }
-
         // Kyant LiquidBottomTabs PlatformView (buyer dock).
         flutterEngine
             .platformViewsController
