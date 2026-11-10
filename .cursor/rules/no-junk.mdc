@@ -1,0 +1,22 @@
+---
+description: Do not commit screenshots, temp videos, or debug dumps. Keep diffs short.
+alwaysApply: true
+---
+
+# No junk
+
+Screenshots, screen recordings, and one-off debug files stay off git. Put a proof image in the chat, not in the repo.
+
+## Never commit
+
+- `shot_*`, `adb_*`, `soft_*`, `signoff*`, `v[0-9]_*.png` at an app root
+- `.glass-verify/`, `store-screenshots/`, `.netlify/`
+- Unused `.mp4`, `.mov`, `.webm`, or poster frames nothing links to
+- `.bak`, `.orig`, `.tmp`, editor `._*` files
+
+## When editing
+
+- Delete a file only after a search shows nothing references it.
+- Do not shorten a live screen by dropping behavior. Cut unused imports, dead branches, and duplicate copy.
+- A 1000-line file stays if every part is called. Shrink only the unused part.
+- One cleanup pass does not rewrite every app. Junk removal is the default; a wide restyle is a separate task.
