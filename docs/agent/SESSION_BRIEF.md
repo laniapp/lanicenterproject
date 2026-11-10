@@ -1,3 +1,4 @@
+- Website pages are on `area/site`. The first screen shows the mall clip instead of only the blue particles. GitHub Pages `8ab8178`. Homeserver copy of lanicenter.com still needs a pull.
 - Lani Supplier release is installed at /Applications/Lani Supplier.app. Update with lanicenter_supplier/scripts/install-lani-supplier.sh. `area/supplier`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.

@@ -18,6 +18,7 @@ Canonical host / path rules: [`DEV_HOSTS_WORKFLOW.md`](DEV_HOSTS_WORKFLOW.md).
 | POS | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | _unassigned_ | free | — | 2026-10-26 |
 | Design pack | `area/design` | `packages/lani_design/**` | `randa-mac` | claimed | Nested surface lightness law | 2026-11-05 |
 | Support desk | `area/support` | `lanicenter_support/**` | `rand.bahadinpsn@gmail.com` | claimed | Test worker lockdown | 2026-10-27 |
+| Website pages | `area/site` | `server/site-pages/**` | Shankar Mardan | claimed | Current coming-soon pages on lanicenter.com | 2026-11-11 |
 
 **Status values:** `free` · `claimed` · `blocked` · `review`
 

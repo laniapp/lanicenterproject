@@ -16,6 +16,7 @@ area_prefixes_for() {
     pos)      printf '%s\n' 'lanicenter_pos/' 'packages/lani_pos/' ;;
     design)   printf '%s\n' 'packages/lani_design/' ;;
     support)  printf '%s\n' 'lanicenter_support/' ;;
+    site)     printf '%s\n' 'server/site-pages/' ;;
     *)        return 1 ;;
   esac
 }
