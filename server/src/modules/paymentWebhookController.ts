@@ -14,6 +14,7 @@ import {
 import { verifyZainRedirectToken } from '../services/payments/providers/zain.js';
 import { markMembershipFailedOrExpired, markMembershipPaid, markSellerMonetizationFailedOrExpired, markSellerMonetizationPaid } from '../services/promotions.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
+import { recordPaymentWebhookFail } from '../services/opsEventService.js';
 
 function assertOptionalWebhookSecret(req: Request, res: Response): boolean {
   const expected = String(process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
@@ -171,6 +172,7 @@ export class PaymentWebhookController {
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
+      await recordPaymentWebhookFail('fib', err);
       res.status(500).json({ error: err.message || 'FIB webhook failed' });
     }
   }
@@ -214,6 +216,7 @@ export class PaymentWebhookController {
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
+      await recordPaymentWebhookFail('fastpay', err);
       res.status(500).json({ error: err.message || 'FastPay IPN failed' });
     }
   }
@@ -451,6 +454,7 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       // Close WebView without success chrome; client poll will resolve status.
       return finish(false, 'unmatched');
     } catch (err: any) {
+      await recordPaymentWebhookFail('zain', err);
       if (wantsHtml) {
         return res
           .status(200)
@@ -485,6 +489,7 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
+      await recordPaymentWebhookFail('qi', err);
       res.status(500).json({ error: err.message || 'Qi webhook failed' });
     }
   }
@@ -528,6 +533,7 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
+      await recordPaymentWebhookFail('asiapay', err);
       res.status(500).json({ error: err.message || 'AsiaPay webhook failed' });
     }
   }

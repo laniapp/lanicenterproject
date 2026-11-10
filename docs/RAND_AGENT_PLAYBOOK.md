@@ -78,6 +78,16 @@ Always Lani Design Pack / Ocean `#2563EB`. Skill: [`.cursor/skills/lani-design-p
 
 Read [`server/docs/db.md`](../server/docs/db.md). Prefer `WalletLedgerEntry` + `OrderSettlement`. Do not add new credits to `FinancialLedger` or settings wallet balances. Tenant root = `sellerId`.
 
+### Standing order: “migrate”
+
+When Rand says **migrate** (or “migrate everything”), do **not** ask. Apply pending Prisma migrations **everywhere that matters**, with **Linux live mandatory**:
+
+1. Sync `server/prisma/migrations` onto the homeserver API tree (`/opt/lanicenter/server`).
+2. `cd /opt/lanicenter/server && npx prisma migrate deploy` (live `lanicenter` DB).
+3. Deploy on Mac local DB too if that environment is in use for the task.
+4. Confirm `npx prisma migrate status` is up to date on Linux.
+5. Report which migrations applied (or already current). Never stop at Mac-only.
+
 ## 12. Publish
 
 Only when the user **explicitly asks** to build or publish (`no-auto-flutter-builds`). Builds on **randa-mac**.

@@ -134,6 +134,8 @@ class ApiConstants {
   static const String aiTranslateCopy = '/api/admin/ai/translate-copy';
   static const String aiEnhanceProductImage =
       '/api/admin/ai/enhance-product-image';
+  static const String opsTickets = '/api/admin/ops/tickets';
+  static const String opsDiagnose = '/api/admin/ops/diagnose';
 
   static const String notifications = '/api/notifications';
   static const String notificationsUnread = '/api/notifications/unread-count';

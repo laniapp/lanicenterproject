@@ -40,21 +40,24 @@ const TYPING_INJECT = `
   }
   #lani-live-draft-strip {
     display: none;
-    position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: max(72px, env(safe-area-inset-bottom, 0px) + 64px);
-    z-index: 2147483646;
-    max-width: min(560px, 94vw);
+    position: relative;
+    inset: auto;
+    left: auto;
+    transform: none;
+    bottom: auto;
+    z-index: 5;
+    box-sizing: border-box;
     width: 100%;
+    max-width: none;
     margin: 0;
-    padding: 12px 14px;
-    border-radius: 14px;
+    padding: 10px 14px;
+    border-radius: 0;
     background: #0f172a;
-    border: 1px solid #1e3a8a;
-    border-left: 4px solid #2563EB;
-    box-shadow: 0 12px 40px rgba(0,0,0,.45);
-    font-size: 15px;
+    border: 0;
+    border-top: 1px solid #1e3a8a;
+    border-inline-start: 4px solid #2563EB;
+    box-shadow: none;
+    font-size: 14px;
     line-height: 1.45;
     color: #e2e8f0;
     white-space: pre-wrap;
@@ -68,7 +71,7 @@ const TYPING_INJECT = `
     text-transform: none;
     color: #93c5fd;
     font-weight: 800;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   @media (max-width: 720px) {
     .conversations-list .conversation,
@@ -76,21 +79,23 @@ const TYPING_INJECT = `
       padding-top: 10px !important;
       padding-bottom: 10px !important;
     }
-    #lani-live-draft-strip {
-      bottom: max(96px, env(safe-area-inset-bottom, 0px) + 80px);
-      font-size: 16px;
-    }
+    #lani-live-draft-strip { font-size: 15px; }
   }
 </style>
 <script id="lani-live-draft-inject">
 (function(){
-  if (window.__laniLiveDraftV3) return;
-  window.__laniLiveDraftV3 = true;
+  if (window.__laniLiveDraftV6) return;
+  window.__laniLiveDraftV6 = true;
   var API = location.origin;
   var keys = [];
   var lastText = '';
   var lastConvPath = '';
   var es = null;
+
+  // Only open conversation threads — never login / inbox / settings.
+  function inConversation() {
+    return /\\/accounts\\/\\d+\\/conversations\\/\\d+/.test(location.pathname || '');
+  }
 
   function setKeys(list) {
     keys = [];
@@ -101,7 +106,7 @@ const TYPING_INJECT = `
   }
 
   function applyContact(contact) {
-    if (!contact) return;
+    if (!contact || !inConversation()) return;
     var attrs = contact.custom_attributes || {};
     setKeys([
       attrs.buyer_id, attrs.buyerId, attrs.order_id, attrs.orderId,
@@ -123,7 +128,14 @@ const TYPING_INJECT = `
   async function resolveFromConversation() {
     try {
       var m = location.pathname.match(/\\/accounts\\/(\\d+)\\/conversations\\/(\\d+)/);
-      if (!m) return;
+      if (!m) {
+        keys = [];
+        lastConvPath = '';
+        paint('', false);
+        disconnectSse();
+        return;
+      }
+      connectSse();
       if (m[0] === lastConvPath && keys.length) return;
       lastConvPath = m[0];
       var res = await fetch('/api/v1/accounts/' + m[1] + '/conversations/' + m[2], {
@@ -137,25 +149,52 @@ const TYPING_INJECT = `
     } catch (e) {}
   }
 
+  function replyHost() {
+    return (
+      document.querySelector('.reply-box') ||
+      document.querySelector('[class*="reply-box"]') ||
+      document.querySelector('[data-testid="conversation-reply"]') ||
+      null
+    );
+  }
+
   function ensureStrip() {
     var n = document.getElementById('lani-live-draft-strip');
-    if (n) return n;
-    n = document.createElement('div');
-    n.id = 'lani-live-draft-strip';
-    n.innerHTML = '<div class="lbl">● Buyer typing / کڕیار دەنووسێت</div><div class="txt"></div>';
-    document.body.appendChild(n);
+    var host = replyHost();
+    if (!n) {
+      n = document.createElement('div');
+      n.id = 'lani-live-draft-strip';
+      n.innerHTML = '<div class="lbl">● Buyer typing / کڕیار دەنووسێت</div><div class="txt"></div>';
+    }
+    // Sit directly above the Chatwoot reply composer in the open chat column.
+    if (host && host.parentNode) {
+      if (n.parentNode !== host.parentNode || n.nextSibling !== host) {
+        host.parentNode.insertBefore(n, host);
+      }
+    } else if (!n.parentNode) {
+      document.body.appendChild(n);
+    }
     return n;
   }
 
   function paint(text, show) {
-    var strip = ensureStrip();
-    var box = strip.querySelector('.txt');
+    // Recover strip in chat; only hard-block outside conversations.
+    if (!inConversation()) {
+      show = false;
+      text = '';
+    }
     if (!show || !text) {
-      strip.classList.remove('on');
+      var existing = document.getElementById('lani-live-draft-strip');
+      if (existing) {
+        existing.classList.remove('on');
+        var emptyBox = existing.querySelector('.txt');
+        if (emptyBox) emptyBox.textContent = '';
+      }
       lastText = '';
-      if (box) box.textContent = '';
       return;
     }
+    var strip = ensureStrip();
+    var box = strip.querySelector('.txt');
     if (text === lastText && strip.classList.contains('on')) return;
     lastText = text;
     if (box) box.textContent = text;
@@ -163,7 +202,10 @@ const TYPING_INJECT = `
   }
 
   function eventMatches(ev) {
+    if (!inConversation()) return false;
     var pk = ev.keys || [];
+    // Inside an open chat: keep prior match rules so the strip still paints
+    // while contact keys are loading (login is already gated above).
     if (!pk.length) return !keys.length;
     if (!keys.length) return true;
     for (var i = 0; i < keys.length; i++) {
@@ -173,7 +215,7 @@ const TYPING_INJECT = `
   }
 
   function onPayload(ev) {
-    if (!ev) return;
+    if (!ev || !inConversation()) return;
     if (ev.type === 'hello' && Array.isArray(ev.items)) {
       for (var i = 0; i < ev.items.length; i++) {
         if (eventMatches(ev.items[i]) && ev.items[i].active && ev.items[i].text) {
@@ -188,7 +230,13 @@ const TYPING_INJECT = `
     else paint('', false);
   }
 
+  function disconnectSse() {
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+  }
+
   function connectSse() {
+    if (!inConversation()) { disconnectSse(); return; }
+    if (es && es.readyState !== 2) return;
     if (es) { try { es.close(); } catch (e) {} }
     try {
       es = new EventSource(API + '/api/support/live-draft/stream');
@@ -214,6 +262,10 @@ const TYPING_INJECT = `
 
   async function pollBackup() {
     await resolveFromConversation();
+    if (!inConversation()) {
+      paint('', false);
+      return;
+    }
     if (!keys.length) return;
     try {
       var res = await fetch(API + '/api/support/live-draft/' + encodeURIComponent(keys[0]), {
@@ -225,15 +277,23 @@ const TYPING_INJECT = `
     } catch (e) {}
   }
 
+  function onRoute() {
+    lastConvPath = '';
+    resolveFromConversation();
+  }
+
   var _push = history.pushState;
   history.pushState = function() {
     _push.apply(this, arguments);
-    lastConvPath = '';
-    resolveFromConversation();
+    onRoute();
   };
-  window.addEventListener('popstate', function(){ lastConvPath = ''; resolveFromConversation(); });
+  var _replace = history.replaceState;
+  history.replaceState = function() {
+    _replace.apply(this, arguments);
+    onRoute();
+  };
+  window.addEventListener('popstate', onRoute);
 
-  connectSse();
   resolveFromConversation();
   hideNavJunk();
   setInterval(function(){ hideNavJunk(); pollBackup(); }, 1200);

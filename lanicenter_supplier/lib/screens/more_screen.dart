@@ -127,6 +127,12 @@ class MoreScreen extends ConsumerWidget {
           onTap: () => context.push('/settings'),
         ),
       LaniTgCell(
+        leading: _icon(FLucideIcons.bug),
+        title: strings.tr('report_bug_title'),
+        subtitle: strings.tr('report_bug_settings_sub'),
+        onTap: () => context.push('/report-bug'),
+      ),
+      LaniTgCell(
         leading: _icon(
           FLucideIcons.idCard,
           color: kycApproved ? LaniColors.success : null,

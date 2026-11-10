@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_perspective.dart';
+import 'package:lanicenter_supplier/features/kyc/kyc_face_gate.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_image_quality.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_telemetry.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -107,6 +108,17 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
         }
         return;
       }
+      final face = await KycFaceGate.assessSelfie(bytes);
+      if (!face.passed) {
+        kycLog('kyc_capture_fail_face', extras: {
+          'kind': 'SELFIE_WITH_ID',
+          'fail': face.fail.name,
+        });
+        if (mounted) {
+          ApiErrors.showMessage(context, strings.tr(face.messageKey));
+        }
+        return;
+      }
       kycLog('kyc_capture_success', extras: {'kind': 'SELFIE_WITH_ID'});
       if (mounted) Navigator.of(context).pop(Uint8List.fromList(bytes));
     } catch (_) {
@@ -177,6 +189,20 @@ class _KycSelfieCaptureScreenState extends ConsumerState<KycSelfieCaptureScreen>
                       fontWeight: FontWeight.w700,
                       height: 1.35,
                       fontSize: 15,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Text(
+                    strings.tr('kyc_face_pre_shutter'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                      fontSize: 13,
                     ),
                   ),
                 ),

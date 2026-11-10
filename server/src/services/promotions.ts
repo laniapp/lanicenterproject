@@ -6,6 +6,15 @@
 import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
 
+/** Eastern Arabic-Indic / Persian digits → Western 0-9 for UI prices and plan labels. */
+function latinDigits(input: string): string {
+  return String(input || '').replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (ch) => {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
+    return String(code - 0x06f0);
+  });
+}
+
 export const PROMO_KINDS = [
   'FEED_SPONSORED',
   'SEARCH_SPONSORED',
@@ -30,10 +39,10 @@ export type MarketPlusPlan = {
 
 /** Default 30/90/365-day plans; plus_30 mirrors legacy platform:marketPlusPriceIqd/-Days. */
 const DEFAULT_MARKET_PLUS_PLANS: MarketPlusPlan[] = [
-  { id: 'plus_30', days: 30, priceIqd: 15000, labelEn: 'Plus · 30 days', labelCkb: 'پڵەس · ٣٠ ڕۆژ', labelAr: 'بلس · 30 يومًا' },
-  { id: 'plus_90', days: 90, priceIqd: 40000, labelEn: 'Plus · 90 days', labelCkb: 'پڵەس · ٩٠ ڕۆژ', labelAr: 'بلس · 90 يومًا' },
-  { id: 'plus_365', days: 365, priceIqd: 120000, labelEn: 'Plus · 365 days', labelCkb: 'پڵەس · ٣٦٥ ڕۆژ', labelAr: 'بلس · 365 يومًا' },
-  { id: 'pro_30', days: 30, priceIqd: 35000, labelEn: 'Pro · 30 days', labelCkb: 'پرۆ · ٣٠ ڕۆژ', labelAr: 'برو · 30 يومًا' }
+  { id: 'plus_30', days: 30, priceIqd: 15000, labelEn: 'Plus · 30 days', labelCkb: 'پڵەس · 30 ڕۆژ', labelAr: 'بلس · 30 يومًا' },
+  { id: 'plus_90', days: 90, priceIqd: 40000, labelEn: 'Plus · 90 days', labelCkb: 'پڵەس · 90 ڕۆژ', labelAr: 'بلس · 90 يومًا' },
+  { id: 'plus_365', days: 365, priceIqd: 120000, labelEn: 'Plus · 365 days', labelCkb: 'پڵەس · 365 ڕۆژ', labelAr: 'بلس · 365 يومًا' },
+  { id: 'pro_30', days: 30, priceIqd: 35000, labelEn: 'Pro · 30 days', labelCkb: 'پرۆ · 30 ڕۆژ', labelAr: 'برو · 30 يومًا' }
 ];
 
 /** Benefit i18n keys the client resolves as `market_plus_benefit_<key>`. */
@@ -51,9 +60,9 @@ function parseMarketPlusPlans(raw: unknown, legacyPriceIqd: number, legacyDays: 
               id: String(p?.id || `plus_${idx}`).trim() || `plus_${idx}`,
               days,
               priceIqd: Math.max(0, Math.round(Number(p?.priceIqd)) || 0),
-              labelEn: String(p?.labelEn || `${days} days`),
-              labelCkb: String(p?.labelCkb || `${days} ڕۆژ`),
-              labelAr: String(p?.labelAr || `${days} يومًا`)
+              labelEn: latinDigits(String(p?.labelEn || `${days} days`)),
+              labelCkb: latinDigits(String(p?.labelCkb || `${days} ڕۆژ`)),
+              labelAr: latinDigits(String(p?.labelAr || `${days} يومًا`))
             };
           })
           .filter((p) => p.id && p.days > 0);

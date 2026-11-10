@@ -152,6 +152,8 @@ class _SupplierVerificationReviewScreenState
         mode: widget.mode,
         skipReview: true,
         allowSkipBack: true,
+        cameraOnly: true,
+        strictQuality: true,
       );
       if (!mounted || photos == null) return;
       setState(() {
@@ -222,6 +224,9 @@ class _SupplierVerificationReviewScreenState
         idFrontBytes: _front,
         idBackBytes: _back,
         selfieBytes: _selfie,
+        ocrNationalIdHint: widget.initial.ocrNationalIdHint,
+        captureSource: widget.initial.captureSource,
+        clientQuality: widget.initial.clientQuality,
       ),
     );
   }

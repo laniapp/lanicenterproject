@@ -73,6 +73,7 @@
 - Lani OPS bug pass (spacing, equal pills, contrast, richer buyer/seller/finance ops, l10n, wordmark) on `area/admin`.
 - Lani OPS chrome matches supplier soft lift: no hairline borders on cards/table/pills — `LaniSurfaces` fill + `elevationSoft` + spring tap. Branch `area/admin` @ `0ae2d49`.
 - Desks share `AdminPage` + `AdminToolbar` + hug `AdminPillButton`. Sidebar stays. Staff rose brand.
+- KYC bank-lite is on the supplier app (camera capture, on-device text and face checks) and the server stores the capture assist. `area/supplier` `fc6870a`, `area/server` `6954ba5`.
 - Admin app matches the supplier shell (white rail, glass phone dock, light theme) and keeps the rose brand. Every active operator sees and can run every desk: hide products, send a WhatsApp code, edit operators, and open finance, security, and settings.
 - Buyer 1.0.139 (1789711403) is on Play closed testing and sent for review. Live support retries the session before it shows the unavailable screen. Testers stay on 1.0.138 until Play publishes 1.0.139.
 - Login codes stay on OTPIQ WhatsApp, then SMS.
