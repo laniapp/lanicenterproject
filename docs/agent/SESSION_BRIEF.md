@@ -1,3 +1,4 @@
+- lanicenter.com story videos are hosted on the site, so the mall clip plays. The old blue-only screen was the video being blocked. `area/site`.
 - lanicenter.com is the only public site. The temporary GitHub Pages copy was emptied and now sends people to lanicenter.com. The mall clip is on the live homepage. `area/site` @ `be54c0f`.
 - Lani Supplier release is installed at /Applications/Lani Supplier.app. Update with lanicenter_supplier/scripts/install-lani-supplier.sh. `area/supplier`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
