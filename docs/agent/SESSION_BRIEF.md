@@ -1,3 +1,4 @@
+- lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
 - https://lanicenter.github.io/ is updated (`lanicenter.github.io` @ `90ce981`): compact nav and marketplace videos.
 - Coming-soon backgrounds are a mall, parcel packing, hands on a phone, a card terminal, and the city at night. `area/admin` on github-backup.
 - Coming-soon nav shrinks on scroll down and opens again on scroll up. `area/admin` on github-backup.
