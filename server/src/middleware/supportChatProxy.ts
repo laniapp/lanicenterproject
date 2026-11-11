@@ -103,6 +103,54 @@ const TYPING_INJECT = `
   .bg-n-alpha-2 {
     background-color: #eff6ff !important;
   }
+  a[href*="/reports"],
+  a[href*="/campaigns"],
+  a[href*="/portals"],
+  a[href*="/settings"] {
+    display: none !important;
+  }
+  #lani-quick {
+    position: fixed;
+    z-index: 40;
+    top: 16px;
+    bottom: 16px;
+    inset-inline-end: 16px;
+    width: min(300px, calc(100vw - 32px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 16px;
+    background: #fff;
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+    overflow: auto;
+  }
+  #lani-quick b { font-size: 18px; }
+  #lani-quick input, #lani-conv-find {
+    width: 100%;
+    border: 0;
+    background: #f3f6fb;
+    color: #0f172a;
+    border-radius: 999px;
+    padding: 10px 14px;
+    font: inherit;
+  }
+  #lani-conv-find { margin-top: 8px; }
+  .lani-quick-item {
+    display: block;
+    width: 100%;
+    text-align: start;
+    border: 0;
+    background: #eff6ff;
+    color: #1e3a8a;
+    border-radius: 16px;
+    padding: 10px 12px;
+    margin: 0 0 8px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .lani-quick-empty { color: #475569; margin: 0; }
 </style>
 <style id="lani-desk-simplify">
   a[href*="/campaigns"],
@@ -168,8 +216,8 @@ const TYPING_INJECT = `
 </style>
 <script id="lani-live-draft-inject">
 (function(){
-  if (window.__laniLiveDraftV6) return;
-  window.__laniLiveDraftV6 = true;
+  if (window.__laniLiveDraftV8) return;
+  window.__laniLiveDraftV8 = true;
   var API = location.origin;
   var keys = [];
   var lastText = '';
@@ -331,6 +379,134 @@ const TYPING_INJECT = `
     } catch (e) {}
   }
 
+  var ku = {
+    'My Inbox': 'نامەکانی من',
+    'Conversations': 'گفتوگۆکان',
+    'All Conversations': 'هەموو گفتوگۆکان',
+    'Channels': 'کەناڵەکان',
+    'Labels': 'نیشانەکان',
+    'Contacts': 'پەیوەندییەکان',
+    'Mine': 'هی من',
+    'Unassigned': 'بێ خاوەن',
+    'All': 'هەموو',
+    'Open': 'کراوە',
+    'Search': 'گەڕان',
+    'There are no active conversations in this group.': 'هیچ گفتوگۆیەکی چالاک لەم گرووپەدا نییە.',
+    'No customer messages yet.': 'هیچ نامەیەکی کڕیار نییە.'
+  };
+
+  function kurdish() {
+    document.querySelectorAll('a, button, span, p, h1, h2, h3').forEach(function(el) {
+      if (el.children.length) return;
+      var text = (el.textContent || '').trim();
+      if (!ku[text]) return;
+      el.textContent = ku[text];
+    });
+  }
+
+  function accountId() {
+    var parts = location.pathname.split('/');
+    var i = parts.indexOf('accounts');
+    return i >= 0 ? parts[i + 1] : '';
+  }
+
+  var replies = [];
+
+  function insertReply(content) {
+    var editor = document.querySelector('.ProseMirror') || document.querySelector('[contenteditable="true"]') || document.querySelector('textarea');
+    if (!editor) return;
+    editor.focus();
+    if (editor.tagName === 'TEXTAREA') {
+      editor.value = content;
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    document.execCommand('insertText', false, content);
+  }
+
+  function renderQuick() {
+    var list = document.getElementById('lani-quick-list');
+    var find = document.getElementById('lani-quick-find');
+    if (!list || !find) return;
+    var q = (find.value || '').toLowerCase();
+    list.innerHTML = '';
+    var shown = 0;
+    replies.forEach(function(item) {
+      var code = item.short_code || '';
+      var content = item.content || '';
+      var blob = (code + ' ' + content).toLowerCase();
+      if (q && blob.indexOf(q) < 0) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lani-quick-item';
+      btn.textContent = code || content.slice(0, 48);
+      btn.title = content;
+      btn.addEventListener('click', function() { insertReply(content); });
+      list.appendChild(btn);
+      shown = shown + 1;
+    });
+    if (!shown) {
+      var empty = document.createElement('p');
+      empty.className = 'lani-quick-empty';
+      empty.textContent = 'هیچ وەڵامێکی خێرا نییە.';
+      list.appendChild(empty);
+    }
+  }
+
+  function ensureQuick() {
+    if (document.getElementById('lani-quick')) return;
+    var box = document.createElement('aside');
+    box.id = 'lani-quick';
+    box.innerHTML = '<b>وەڵامی خێرا</b><input id="lani-quick-find" placeholder="گەڕان" /><div id="lani-quick-list"></div>';
+    document.body.appendChild(box);
+    box.querySelector('#lani-quick-find').addEventListener('input', renderQuick);
+    renderQuick();
+  }
+
+  function loadQuick() {
+    var id = accountId();
+    if (!id) return;
+    fetch(API + '/api/v1/accounts/' + id + '/canned_responses', {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    }).then(function(res) { return res.json(); }).then(function(data) {
+      var list = data;
+      if (data && data.payload) list = data.payload;
+      if (!list || !list.length) replies = [];
+      else replies = list;
+      renderQuick();
+    }).catch(function() {});
+  }
+
+  function filterConvs() {
+    var find = document.getElementById('lani-conv-find');
+    if (!find) return;
+    var q = (find.value || '').toLowerCase();
+    document.querySelectorAll('a[href*="/conversations/"]').forEach(function(row) {
+      var show = !q || (row.textContent || '').toLowerCase().indexOf(q) >= 0;
+      row.style.setProperty('display', show ? '' : 'none', 'important');
+    });
+  }
+
+  function ensureConvSearch() {
+    if (document.getElementById('lani-conv-find')) return;
+    var nodes = document.querySelectorAll('span, h1, h2, div');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length) continue;
+      var text = (el.textContent || '').trim();
+      if (text !== 'Conversations' && text !== 'گفتوگۆکان') continue;
+      var host = el.parentElement;
+      if (!host || host.querySelector('#lani-conv-find')) return;
+      var input = document.createElement('input');
+      input.id = 'lani-conv-find';
+      input.placeholder = 'گەڕان لە گفتوگۆکان';
+      input.addEventListener('input', filterConvs);
+      host.appendChild(input);
+      return;
+    }
+  }
+
   function keepLight() {
     document.documentElement.classList.remove('dark');
     document.body.classList.remove('dark');
@@ -338,8 +514,8 @@ const TYPING_INJECT = `
 
   function hideNavJunk() {
     keepLight();
-    var names = ['reports', 'campaigns', 'help center', 'captain', 'mentions', 'portals', 'agent bots'];
-    var bits = ['/reports', '/campaigns', '/portals', '/captain', '/mentions', '/agent_bots'];
+    var names = ['reports', 'campaigns', 'help center', 'captain', 'mentions', 'portals', 'agent bots', 'settings'];
+    var bits = ['/reports', '/campaigns', '/portals', '/captain', '/mentions', '/agent_bots', '/settings'];
     document.querySelectorAll('a, button, span').forEach(function(el) {
       var raw = (el.textContent || '').toLowerCase();
       while (raw.indexOf('  ') >= 0) raw = raw.split('  ').join(' ');
@@ -409,8 +585,13 @@ const TYPING_INJECT = `
   window.addEventListener('popstate', onRoute);
 
   resolveFromConversation();
+  ensureQuick();
+  loadQuick();
   hideNavJunk();
-  setInterval(function(){ hideNavJunk(); pollBackup(); }, 1200);
+  kurdish();
+  ensureConvSearch();
+  setInterval(function(){ hideNavJunk(); kurdish(); ensureQuick(); ensureConvSearch(); pollBackup(); }, 1200);
+  setInterval(loadQuick, 30000);
 
   // Optional: browser notification when tab is backgrounded (PWA / Add to Home Screen).
   try {
@@ -502,6 +683,7 @@ function proxyHttp(
         const outHeaders = { ...proxyRes.headers };
         delete outHeaders['content-length'];
         delete outHeaders['content-encoding'];
+        outHeaders['cache-control'] = 'no-store';
         res.writeHead(proxyRes.statusCode || 200, outHeaders);
         res.end(html);
       });
