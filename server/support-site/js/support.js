@@ -1,77 +1,81 @@
 (function () {
-  var root = document.documentElement;
   var key = "lani-lang";
+  var root = document.documentElement;
+  var allowed = { en: "ltr", ckb: "rtl", ar: "rtl", bad: "rtl" };
 
   function apply(lang) {
-    if (lang !== "en" && lang !== "ckb") lang = "ckb";
+    if (!allowed[lang]) lang = "ckb";
     root.lang = lang;
-    root.dir = lang === "en" ? "ltr" : "rtl";
+    root.dir = allowed[lang];
+    root.dataset.lang = lang;
+    try {
+      localStorage.setItem(key, lang);
+    } catch (err) {
+      /* private mode */
+    }
+    document.cookie = "lani_lang=" + lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
     var title = document.querySelector("title");
     if (title) {
-      var next = title.getAttribute(lang === "en" ? "data-en" : "data-ckb");
-      if (next) title.textContent = next;
+      var titled = title.getAttribute("data-" + (lang === "en" ? "en" : "ckb"));
+      if (titled) title.textContent = titled;
     }
-    document.querySelectorAll("[data-lang]").forEach(function (el) {
-      if (el.getAttribute("data-lang") === lang) el.setAttribute("aria-current", "true");
+    document.querySelectorAll("a[data-lang], button[data-lang]").forEach(function (el) {
+      var on = el.getAttribute("data-lang") === lang;
+      if (el.tagName === "BUTTON") el.setAttribute("aria-pressed", on ? "true" : "false");
+      else if (on) el.setAttribute("aria-current", "true");
       else el.removeAttribute("aria-current");
     });
-    try { localStorage.setItem(key, lang); } catch (err) { /* private mode */ }
+    window.dispatchEvent(new CustomEvent("lani-lang", { detail: { lang: lang } }));
   }
 
+  var params = new URLSearchParams(window.location.search);
+  var fromQuery = params.get("lang");
   var saved = null;
-  try { saved = localStorage.getItem(key); } catch (err) { saved = null; }
-  apply(saved || root.lang || "ckb");
+  try {
+    saved = localStorage.getItem(key);
+  } catch (err) {
+    saved = null;
+  }
+  apply(fromQuery || saved || root.getAttribute("lang") || "ckb");
 
-  document.querySelectorAll("[data-lang]").forEach(function (el) {
+  if (fromQuery) {
+    params.delete("lang");
+    var next = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
+    window.history.replaceState(null, "", next);
+  }
+
+  // Only language toggles — never <html data-lang>, or every bubbled click is cancelled.
+  document.querySelectorAll("a[data-lang], button[data-lang]").forEach(function (el) {
     el.addEventListener("click", function (event) {
       event.preventDefault();
       apply(el.getAttribute("data-lang") || "ckb");
-      var wash = document.querySelector(".wash");
-      if (!wash) return;
-      wash.style.left = event.clientX + "px";
-      wash.style.top = event.clientY + "px";
-      wash.classList.remove("on");
-      void wash.offsetWidth;
-      wash.classList.add("on");
     });
   });
 
-  var clock = document.querySelector(".clock");
-  function tick() {
-    if (!clock) return;
-    var now = new Date();
-    var h = String(now.getHours()).padStart(2, "0");
-    var m = String(now.getMinutes()).padStart(2, "0");
-    clock.textContent = h + ":" + m;
+  var nav = document.querySelector("header.nav");
+  if (nav) {
+    var lastY = window.scrollY;
+    var down = 0;
+    var up = 0;
+    window.addEventListener("scroll", function () {
+      var y = window.scrollY;
+      var delta = y - lastY;
+      lastY = y;
+      if (y < 24) {
+        nav.classList.remove("is-compact");
+        down = 0;
+        up = 0;
+        return;
+      }
+      if (delta > 0) {
+        down += delta;
+        up = 0;
+        if (down > 10) nav.classList.add("is-compact");
+      } else if (delta < 0) {
+        up += -delta;
+        down = 0;
+        if (up > 10) nav.classList.remove("is-compact");
+      }
+    }, { passive: true });
   }
-  tick();
-  setInterval(tick, 10000);
-
-  var sheet = document.querySelector(".sheet");
-  if (!sheet) return;
-  var drag = null;
-  sheet.addEventListener("pointerdown", function (event) {
-    if (event.target.closest("a, button")) return;
-    drag = { y: event.clientY, dusk: parseFloat(getComputedStyle(root).getPropertyValue("--dusk")) || 0.28 };
-    sheet.setPointerCapture(event.pointerId);
-  });
-  sheet.addEventListener("pointermove", function (event) {
-    if (!drag) return;
-    var next = drag.dusk + (event.clientY - drag.y) / 320;
-    next = Math.min(1, Math.max(0, next));
-    root.style.setProperty("--dusk", next.toFixed(3));
-  });
-  function end() { drag = null; }
-  sheet.addEventListener("pointerup", end);
-  sheet.addEventListener("pointercancel", end);
-
-  var stage = document.querySelector(".stage");
-  if (stage) stage.classList.add("is-loading");
-  function reveal() {
-    window.setTimeout(function () {
-      if (stage) stage.classList.remove("is-loading");
-    }, 280);
-  }
-  if (document.readyState === "complete") reveal();
-  else window.addEventListener("load", reveal);
 })();
