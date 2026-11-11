@@ -1,3 +1,4 @@
+- Lani Counter phase 1 is in the supplier app at More → Counter: open the day, sell, hold, take cash, close the day. `area/supplier`.
 - Lani Supplier release is installed at /Applications/Lani Supplier.app. Update with lanicenter_supplier/scripts/install-lani-supplier.sh. `area/supplier`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.

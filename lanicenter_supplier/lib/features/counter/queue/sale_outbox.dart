@@ -1,0 +1,74 @@
+import 'dart:convert';
+
+import 'package:lanicenter_supplier/features/counter/day/day_session.dart';
+import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class CounterSnapshot {
+  const CounterSnapshot({
+    this.day,
+    this.sales = const [],
+    this.held = const [],
+    this.catalog = const [],
+  });
+
+  final DaySession? day;
+  final List<QueuedSale> sales;
+  final List<SaleLine> held;
+  final List<CounterProduct> catalog;
+
+  int cashTakenIqd(String dayId) {
+    var sum = 0;
+    for (final sale in sales) {
+      if (sale.dayId == dayId && sale.status != 'rejected') sum += sale.totalIqd;
+    }
+    return sum;
+  }
+}
+
+/// Seller-scoped JSON queue. No second database.
+class SaleOutbox {
+  static String _key(String sellerId) => 'lani_counter_v1_$sellerId';
+
+  static Future<CounterSnapshot> load(String sellerId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_key(sellerId));
+    if (raw == null || raw.isEmpty) return const CounterSnapshot();
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return const CounterSnapshot();
+    final json = Map<String, dynamic>.from(decoded);
+    final dayRaw = json['day'];
+    return CounterSnapshot(
+      day: dayRaw is Map
+          ? DaySession.fromJson(Map<String, dynamic>.from(dayRaw))
+          : null,
+      sales: _list(json['sales'], QueuedSale.fromJson),
+      held: _list(json['held'], SaleLine.fromJson),
+      catalog: _list(json['catalog'], CounterProduct.fromJson),
+    );
+  }
+
+  static Future<void> save(String sellerId, CounterSnapshot snapshot) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _key(sellerId),
+      jsonEncode({
+        'day': snapshot.day?.toJson(),
+        'sales': snapshot.sales.map((e) => e.toJson()).toList(),
+        'held': snapshot.held.map((e) => e.toJson()).toList(),
+        'catalog': snapshot.catalog.map((e) => e.toJson()).toList(),
+      }),
+    );
+  }
+
+  static List<T> _list<T>(
+    Object? raw,
+    T Function(Map<String, dynamic>) parse,
+  ) {
+    if (raw is! List) return <T>[];
+    return raw
+        .whereType<Map>()
+        .map((e) => parse(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+}

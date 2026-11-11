@@ -25,6 +25,7 @@ import 'package:lanicenter_supplier/screens/settings_screen.dart';
 import 'package:lanicenter_supplier/screens/shell_screen.dart';
 import 'package:lanicenter_supplier/screens/splash_screen.dart';
 import 'package:lanicenter_supplier/screens/staff_roles_screen.dart';
+import 'package:lanicenter_supplier/features/counter/sale/counter_screen.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_onboarding_screen.dart';
 /// Module-level keys survive hot reload; nesting them inside the provider
 /// recreates GlobalKeys while old Navigators are still mounted → duplicate keys.
@@ -259,6 +260,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/report-bug',
         name: 'report-bug',
         builder: (_, _) => const ReportBugScreen(),
+      ),
+      _overlayRoute(
+        path: '/counter',
+        name: 'counter',
+        builder: (_, _) => const CounterScreen(),
       ),
       _overlayRoute(
         path: '/notifications',

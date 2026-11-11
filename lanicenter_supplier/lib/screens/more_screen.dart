@@ -107,6 +107,12 @@ class MoreScreen extends ConsumerWidget {
           };
 
     final workspace = _withLastNoDivider([
+      LaniTgCell(
+        leading: _icon(FLucideIcons.store, color: LaniPos.primary),
+        title: strings.tr('counter_title'),
+        subtitle: strings.tr('counter_open_body'),
+        onTap: () => context.push('/counter'),
+      ),
       if (canStaff)
         LaniTgCell(
           leading: _icon(FLucideIcons.users),

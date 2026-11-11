@@ -1,0 +1,283 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lanicenter_supplier/features/counter/counter_role.dart';
+import 'package:lanicenter_supplier/features/counter/day/day_session.dart';
+import 'package:lanicenter_supplier/features/counter/queue/sale_outbox.dart';
+import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
+import 'package:lanicenter_supplier/models/product_item.dart';
+import 'package:lanicenter_supplier/providers/auth_provider.dart';
+
+class CounterState {
+  const CounterState({
+    this.ready = false,
+    this.loadingCatalog = false,
+    this.busy = false,
+    this.error = '',
+    this.notice = '',
+    this.query = '',
+    this.day,
+    this.lines = const [],
+    this.held = const [],
+    this.products = const [],
+    this.sales = const [],
+    this.role = CounterRole.counter,
+  });
+
+  final bool ready;
+  final bool loadingCatalog;
+  final bool busy;
+  final String error;
+  final String notice;
+  final String query;
+  final DaySession? day;
+  final List<SaleLine> lines;
+  final List<SaleLine> held;
+  final List<CounterProduct> products;
+  final List<QueuedSale> sales;
+  final CounterRole role;
+
+  int get totalIqd => lines.fold(0, (sum, line) => sum + line.lineIqd);
+
+  int expectedCashIqd(DaySession day) {
+    var taken = 0;
+    for (final sale in sales) {
+      if (sale.dayId == day.id && sale.status != 'rejected') {
+        taken += sale.totalIqd;
+      }
+    }
+    return day.cashOpenIqd + taken;
+  }
+
+  List<CounterProduct> get visible {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return products.take(12).toList();
+    return products.where((product) {
+      final blob =
+          '${product.nameCkb} ${product.nameEn} ${product.nameAr}'.toLowerCase();
+      return blob.contains(q);
+    }).take(30).toList();
+  }
+
+  CounterState copyWith({
+    bool? ready,
+    bool? loadingCatalog,
+    bool? busy,
+    String? error,
+    String? notice,
+    String? query,
+    DaySession? day,
+    bool clearDay = false,
+    List<SaleLine>? lines,
+    List<SaleLine>? held,
+    List<CounterProduct>? products,
+    List<QueuedSale>? sales,
+    CounterRole? role,
+  }) {
+    return CounterState(
+      ready: ready ?? this.ready,
+      loadingCatalog: loadingCatalog ?? this.loadingCatalog,
+      busy: busy ?? this.busy,
+      error: error ?? this.error,
+      notice: notice ?? this.notice,
+      query: query ?? this.query,
+      day: clearDay ? null : (day ?? this.day),
+      lines: lines ?? this.lines,
+      held: held ?? this.held,
+      products: products ?? this.products,
+      sales: sales ?? this.sales,
+      role: role ?? this.role,
+    );
+  }
+}
+
+class CounterNotifier extends StateNotifier<CounterState> {
+  CounterNotifier(this._ref) : super(const CounterState()) {
+    _boot();
+  }
+
+  final Ref _ref;
+  String _sellerId = 'local';
+
+  String get sellerId => _sellerId;
+
+  Future<void> _boot() async {
+    final user = _ref.read(authProvider).user;
+    _sellerId = (user?.sellerId ?? user?.id ?? 'local').trim();
+    if (_sellerId.isEmpty) _sellerId = 'local';
+    final snap = await SaleOutbox.load(_sellerId);
+    final day = snap.day != null && snap.day!.isOpen ? snap.day : null;
+    state = state.copyWith(
+      ready: true,
+      role: counterRoleOf(user),
+      day: day,
+      clearDay: day == null,
+      lines: const [],
+      held: snap.held,
+      products: snap.catalog,
+      sales: snap.sales,
+    );
+    await refreshCatalog();
+  }
+
+  Future<void> refreshCatalog() async {
+    state = state.copyWith(loadingCatalog: true, error: '');
+    try {
+      final items = await _ref.read(sellerApiProvider).listProducts(lite: true);
+      final products = items.map(_fromItem).where((p) => p.id.isNotEmpty).toList();
+      state = state.copyWith(loadingCatalog: false, products: products);
+      await _persist();
+    } catch (e) {
+      state = state.copyWith(
+        loadingCatalog: false,
+        error: state.products.isEmpty ? '$e' : '',
+      );
+    }
+  }
+
+  Future<void> openDay({required int cashIqd, required String person}) async {
+    if (state.busy || state.day != null) return;
+    state = state.copyWith(busy: true, error: '');
+    final day = DaySession(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      openedAt: DateTime.now(),
+      cashOpenIqd: cashIqd,
+      personName: person.trim(),
+    );
+    state = state.copyWith(busy: false, day: day, lines: const []);
+    await _persist();
+  }
+
+  void setQuery(String value) {
+    state = state.copyWith(query: value);
+  }
+
+  String? addProduct(CounterProduct product, String lang) {
+    if (product.stock <= 0) return 'out';
+    final lines = [...state.lines];
+    final index = lines.indexWhere((line) => line.productId == product.id);
+    if (index >= 0) {
+      final next = lines[index].qty + 1;
+      if (next > product.stock) return 'out';
+      lines[index] = lines[index].copyWith(qty: next);
+    } else {
+      lines.add(
+        SaleLine(
+          productId: product.id,
+          name: product.nameFor(lang),
+          unitIqd: product.priceIqd,
+          qty: 1,
+          stock: product.stock,
+        ),
+      );
+    }
+    state = state.copyWith(lines: lines, notice: '');
+    return null;
+  }
+
+  void setQty(String productId, int qty) {
+    final lines = [...state.lines];
+    final index = lines.indexWhere((line) => line.productId == productId);
+    if (index < 0) return;
+    if (qty <= 0) {
+      lines.removeAt(index);
+    } else if (qty <= lines[index].stock) {
+      lines[index] = lines[index].copyWith(qty: qty);
+    }
+    state = state.copyWith(lines: lines);
+  }
+
+  Future<void> hold() async {
+    if (state.lines.isEmpty) return;
+    state = state.copyWith(held: [...state.lines], lines: const []);
+    await _persist();
+  }
+
+  void resumeHeld() {
+    if (state.held.isEmpty) return;
+    state = state.copyWith(lines: [...state.held], held: const []);
+  }
+
+  Future<void> payCash() async {
+    final day = state.day;
+    if (state.busy || day == null || state.lines.isEmpty) return;
+    state = state.copyWith(busy: true, notice: '');
+    final sale = QueuedSale(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      dayId: day.id,
+      lines: state.lines,
+      totalIqd: state.totalIqd,
+      at: DateTime.now(),
+    );
+    final products = [...state.products];
+    for (final line in sale.lines) {
+      final index = products.indexWhere((p) => p.id == line.productId);
+      if (index < 0) continue;
+      final left = products[index].stock - line.qty;
+      products[index] = CounterProduct(
+        id: products[index].id,
+        nameCkb: products[index].nameCkb,
+        nameEn: products[index].nameEn,
+        nameAr: products[index].nameAr,
+        priceIqd: products[index].priceIqd,
+        stock: left < 0 ? 0 : left,
+      );
+    }
+    state = state.copyWith(
+      busy: false,
+      lines: const [],
+      sales: [...state.sales, sale],
+      products: products,
+      notice: 'queued',
+    );
+    await _persist();
+  }
+
+  Future<String?> closeDay({required int countedIqd, required String reason}) async {
+    final day = state.day;
+    if (state.busy || day == null) return 'closed';
+    final expected = state.expectedCashIqd(day);
+    if (countedIqd != expected && reason.trim().isEmpty) return 'reason';
+    state = state.copyWith(busy: true);
+    state = state.copyWith(
+      busy: false,
+      clearDay: true,
+      lines: const [],
+      day: day.close(cashCloseIqd: countedIqd, reason: reason.trim()),
+    );
+    // Keep the closed day only inside the sales history. The till needs a new open day.
+    state = state.copyWith(clearDay: true);
+    await _persist();
+    return null;
+  }
+
+  Future<void> _persist() async {
+    final snap = await SaleOutbox.load(_sellerId);
+    await SaleOutbox.save(
+      _sellerId,
+      CounterSnapshot(
+        day: state.day,
+        sales: state.sales.isEmpty ? snap.sales : state.sales,
+        held: state.held,
+        catalog: state.products,
+      ),
+    );
+  }
+
+  CounterProduct _fromItem(ProductItem item) {
+    final price = item.priceTiers.isNotEmpty
+        ? item.priceTiers.first.price.round()
+        : item.retailPriceUsd.round();
+    return CounterProduct(
+      id: item.id,
+      nameCkb: item.nameCkb,
+      nameEn: item.nameEn,
+      nameAr: item.nameAr,
+      priceIqd: price < 0 ? 0 : price,
+      stock: item.totalStock < 0 ? 0 : item.totalStock,
+    );
+  }
+}
+
+final counterProvider =
+    StateNotifierProvider<CounterNotifier, CounterState>((ref) {
+  return CounterNotifier(ref);
+});
