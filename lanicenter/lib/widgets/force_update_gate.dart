@@ -13,6 +13,7 @@ import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/apk_update_installer.dart';
 import 'package:lanicenter/services/app_rating.dart';
 import 'package:lanicenter/services/force_update_service.dart';
+import 'package:lanicenter/services/store_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ForceUpdateGate {
@@ -30,7 +31,8 @@ class ForceUpdateGate {
   }
 
   static String _downloadLabel(AsyncValue<AppStrings> s) {
-    if (!kIsWeb && Platform.isAndroid) return s.tr('update_download_apk');
+    if (StoreUpdate.isAndroid) return s.tr('update_open_play');
+    if (StoreUpdate.isIos) return s.tr('update_open_app_store');
     return s.tr('update_now');
   }
 
@@ -75,9 +77,18 @@ class ForceUpdateGate {
       return;
     }
 
-    _showing = true;
     final s = ref.read(stringsProvider);
     final force = result.severity == UpdateSeverity.force;
+    final storeMobile = StoreUpdate.isAndroid || StoreUpdate.isIos;
+    if (storeMobile && !force) {
+      final opened = StoreUpdate.isAndroid
+          ? await StoreUpdate.showPlay(packageId: AppRating.packageId)
+          : await StoreUpdate.showAppStore(bundleId: 'com.lanicenter.app');
+      if (!context.mounted) return;
+      if (opened) return;
+    }
+
+    _showing = true;
     final current = result.currentVersion ?? '';
     final live = result.liveVersion ?? result.minVersion ?? '';
     final versionLine = (current.isNotEmpty && live.isNotEmpty)
@@ -96,9 +107,16 @@ class ForceUpdateGate {
         builder: (ctx) => PopScope(
           canPop: !force,
           child: _UpdateDialog(
-            body:
-                '${s.tr(force ? 'force_update_body' : 'soft_update_body')}$versionLine',
-            force: force,
+            body: StoreUpdate.isDesktop
+                ? s.tr('update_phone_only')
+                : '${s.tr(force ? 'force_update_body' : 'soft_update_body')}$versionLine',
+            force: force && !StoreUpdate.isDesktop,
+            phoneOnly: StoreUpdate.isDesktop,
+            openStore: storeMobile
+                ? () => StoreUpdate.isAndroid
+                    ? StoreUpdate.showPlay(packageId: AppRating.packageId)
+                    : StoreUpdate.showAppStore(bundleId: 'com.lanicenter.app')
+                : null,
             apkUrl: result.storeUrl,
             liveVersion: live,
             laterLabel: s.tr('update_later'),
@@ -126,6 +144,8 @@ class _UpdateDialog extends StatefulWidget {
   const _UpdateDialog({
     required this.body,
     required this.force,
+    this.phoneOnly = false,
+    this.openStore,
     required this.apkUrl,
     required this.liveVersion,
     required this.laterLabel,
@@ -140,6 +160,8 @@ class _UpdateDialog extends StatefulWidget {
 
   final String body;
   final bool force;
+  final bool phoneOnly;
+  final Future<bool> Function()? openStore;
   final String? apkUrl;
   final String liveVersion;
   final String laterLabel;
@@ -167,7 +189,12 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   @override
   void initState() {
     super.initState();
-    _restoreCache();
+    if (widget.openStore == null && !widget.phoneOnly) _restoreCache();
+    if (widget.openStore != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startUpdate();
+      });
+    }
   }
 
   Future<void> _restoreCache() async {
@@ -207,6 +234,22 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
   Future<void> _startUpdate() async {
     HapticFeedback.mediumImpact();
+    final openStore = widget.openStore;
+    if (openStore != null) {
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      final ok = await openStore();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        if (!ok) _error = widget.failedLabel;
+      });
+      if (ok && !widget.force) Navigator.pop(context);
+      return;
+    }
+    if (widget.phoneOnly) return;
     if (_ready && _apk != null) {
       await _openInstaller();
       return;
@@ -391,11 +434,14 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                 },
               ),
             ),
-          LaniPrimaryButton(
-            icon: FLucideIcons.download,
-            label: primaryLabel,
-            onPress: _busy ? null : _startUpdate,
-          ),
+          if (!widget.phoneOnly)
+            LaniPrimaryButton(
+              icon: widget.openStore == null
+                  ? FLucideIcons.download
+                  : FLucideIcons.arrowUpRight,
+              label: primaryLabel,
+              onPress: _busy ? null : _startUpdate,
+            ),
         ],
       ),
     );

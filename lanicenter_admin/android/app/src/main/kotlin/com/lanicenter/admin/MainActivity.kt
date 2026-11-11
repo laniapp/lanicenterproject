@@ -14,6 +14,10 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         captureLaunchExtras(intent)
+        PlayUpdateBridge.register(
+            this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lani/store_update"),
+        )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -114,6 +114,9 @@ class AppUpdateService {
       return from('linux', 'sellerLinuxDownloadUrl') ??
           from('android', 'sellerApkDownloadUrl');
     }
+    if (!kIsWeb && Platform.isMacOS) {
+      return from('macos', 'sellerMacosDownloadUrl');
+    }
     return from('android', 'sellerApkDownloadUrl');
   }
 

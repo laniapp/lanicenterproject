@@ -21,6 +21,7 @@ Canonical roster: [`docs/AREA_WORKERS.md`](../../docs/AREA_WORKERS.md). Host/pat
 | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` |
 | `area/design` | `packages/lani_design/**` |
 | `area/support` | `lanicenter_support/**` |
+| `area/site` | `server/site-pages/**` |
 
 ## Meta / agent-ops — owner only
 

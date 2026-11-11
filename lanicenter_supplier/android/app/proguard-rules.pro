@@ -4,6 +4,8 @@
 
 # Flutter Play Store deferred components (unused)
 -dontwarn com.google.android.play.core.**
+-keep class com.google.android.play.core.appupdate.** { *; }
+-keep class com.google.android.play.core.install.** { *; }
 
 # Keep Gson / JSON reflection surfaces used by plugins
 -keepattributes Signature
