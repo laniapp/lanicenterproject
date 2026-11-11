@@ -44,6 +44,8 @@ const TYPING_INJECT = `
     --border-container: 226 232 240;
     --border-weak: 226 232 240;
     --text-blue: 30 64 175;
+    --button-color: 255 255 255;
+    --button-hover-color: 239 246 255;
   }
   html, body, #app {
     background: #f3f6fb !important;
@@ -79,6 +81,27 @@ const TYPING_INJECT = `
     background: #eff6ff !important;
     color: #1d4ed8 !important;
     border-radius: 12px !important;
+  }
+  aside.bg-n-background {
+    background: #ffffff !important;
+    border: 0 !important;
+    border-radius: 28px !important;
+    margin: 12px 0 12px 12px;
+    height: calc(100% - 24px) !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
+  }
+  .bg-n-background {
+    background-color: #f3f6fb !important;
+  }
+  a[href*="/search"] {
+    background: #ffffff !important;
+    color: #475569 !important;
+    border-radius: 999px !important;
+    outline: none !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  .bg-n-alpha-2 {
+    background-color: #eff6ff !important;
   }
 </style>
 <style id="lani-desk-simplify">
@@ -308,13 +331,26 @@ const TYPING_INJECT = `
     } catch (e) {}
   }
 
+  function keepLight() {
+    document.documentElement.classList.remove('dark');
+    document.body.classList.remove('dark');
+  }
+
   function hideNavJunk() {
-    var kill = /^(reports|campaigns|help center|captain|mentions|portals|agent bots)$/i;
+    keepLight();
+    var names = ['reports', 'campaigns', 'help center', 'captain', 'mentions', 'portals', 'agent bots'];
+    var bits = ['/reports', '/campaigns', '/portals', '/captain', '/mentions', '/agent_bots'];
     document.querySelectorAll('a, button, span').forEach(function(el) {
-      if (el.children.length > 2) return;
-      var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      var href = el.getAttribute && (el.getAttribute('href') || '') || '';
-      var drop = kill.test(text) || /\/(reports|campaigns|portals|captain|mentions|agent_bots)(\/|$)/.test(href);
+      var raw = (el.textContent || '').toLowerCase();
+      while (raw.indexOf('  ') >= 0) raw = raw.split('  ').join(' ');
+      var text = raw.trim();
+      var href = (el.getAttribute && el.getAttribute('href')) || '';
+      var drop = names.indexOf(text) >= 0;
+      if (!drop) {
+        for (var i = 0; i < bits.length; i++) {
+          if (href.indexOf(bits[i]) >= 0) drop = true;
+        }
+      }
       if (!drop) return;
       var row = el.closest('li') || el.closest('a') || el.parentElement;
       if (row && row !== document.body) row.style.setProperty('display', 'none', 'important');
@@ -322,7 +358,15 @@ const TYPING_INJECT = `
     document.querySelectorAll('p, span, h1, h2, h3, div').forEach(function(el) {
       if (el.children.length) return;
       var text = (el.textContent || '').trim();
-      if (text.indexOf('Uh oh!') === 0) el.textContent = 'No customer messages yet.';
+      if (text.indexOf('Uh oh') === 0) {
+        el.textContent = 'No customer messages yet.';
+        var block = el.parentElement;
+        if (block) {
+          block.querySelectorAll('img, svg').forEach(function(pic) {
+            pic.style.setProperty('display', 'none', 'important');
+          });
+        }
+      }
       if (text === 'to open command menu' || text === 'to view keyboard shortcuts') {
         var box = el.parentElement;
         if (box) box.style.setProperty('display', 'none', 'important');

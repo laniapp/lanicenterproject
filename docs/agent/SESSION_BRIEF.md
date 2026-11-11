@@ -1,4 +1,4 @@
-- The hidden support desk drops Reports, Campaigns, and Help Center. Search and the empty inbox use the lanicenter.com light style. `area/server`.
+- The hidden support desk script was broken, so the old Chatwoot screen stayed. It is fixed: light canvas, white sidebar, Ocean row, and Reports, Campaigns, and Help Center are removed. `area/server`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.
 - lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
