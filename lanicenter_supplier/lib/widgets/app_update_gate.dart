@@ -10,7 +10,9 @@ import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/services/apk_update_installer.dart';
 import 'package:lanicenter_supplier/services/app_update_service.dart';
+import 'package:lanicenter_supplier/services/desktop_uninstaller.dart';
 import 'package:lanicenter_supplier/services/seller_store.dart';
+import 'package:lanicenter_supplier/services/store_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AppUpdateGate {
@@ -19,8 +21,8 @@ class AppUpdateGate {
   static bool _showing = false;
   static DateTime? _lastCheckAt;
 
-  /// Android → Play Store. Desktop → native installer download.
-  static bool get _usePlayStore => Platform.isAndroid;
+  /// Phone stores update themselves. Desktop uses Lani's installer.
+  static bool get _storeOnly => StoreUpdate.isAndroid || StoreUpdate.isIos;
 
   static String _installLabel(AsyncValue<AppStrings> s) {
     if (Platform.isWindows) return s.tr('update_install_windows');
@@ -30,8 +32,11 @@ class AppUpdateGate {
   }
 
   static String _downloadLabel(AsyncValue<AppStrings> s) {
-    if (_usePlayStore) {
+    if (StoreUpdate.isAndroid) {
       return s.softMin('update_open_play', 'Update on Google Play');
+    }
+    if (StoreUpdate.isIos) {
+      return s.softMin('update_open_app_store', 'Update on the App Store');
     }
     return s.tr('update_now');
   }
@@ -75,9 +80,27 @@ class AppUpdateGate {
       return;
     }
 
-    _showing = true;
     final s = ref.read(stringsProvider);
     final force = result.severity == SellerUpdateSeverity.force;
+    if (_storeOnly && !force) {
+      final opened = StoreUpdate.isAndroid
+          ? await StoreUpdate.showPlay(packageId: SellerStore.packageId)
+          : await StoreUpdate.showAppStore(
+              bundleId: 'com.lanicenter.lanicenterSupplier',
+            );
+      if (!context.mounted) return;
+      if (opened) return;
+      showLaniErrorToast(
+        context,
+        s.softMin(
+          'update_store_missing',
+          'This update is not on the store yet.',
+        ),
+      );
+      return;
+    }
+
+    _showing = true;
     final current = result.currentVersion ?? '';
     final live = result.liveVersion ?? result.minVersion ?? '';
     final versionLine = (current.isNotEmpty && live.isNotEmpty)
@@ -106,7 +129,33 @@ class AppUpdateGate {
             readyBody: _readyBody(s),
             downloadingLabel: s.tr('update_downloading'),
             failedLabel: s.tr('update_download_failed'),
-            usePlayStore: _usePlayStore,
+            usePlayStore: _storeOnly,
+            features: _storeOnly
+                ? const <String>[]
+                : <String>[
+                    s.softMin(
+                      'update_feature_installer',
+                      "Downloads Lani's installer for this computer.",
+                    ),
+                    s.softMin('update_feature_keeps', 'Keeps your sign-in.'),
+                    s.softMin(
+                      'update_feature_uninstall',
+                      'Uninstall removes the app from this computer.',
+                    ),
+                  ],
+            uninstallLabel: _storeOnly
+                ? null
+                : s.softMin('update_uninstall', 'Uninstall'),
+            onUninstall: _storeOnly
+                ? null
+                : () => _uninstall(context, s),
+            openStore: _storeOnly
+                ? () => StoreUpdate.isAndroid
+                    ? StoreUpdate.showPlay(packageId: SellerStore.packageId)
+                    : StoreUpdate.showAppStore(
+                        bundleId: 'com.lanicenter.lanicenterSupplier',
+                      )
+                : null,
             resolveSsoUrl: () => AppUpdateService(ref.read(apiClientProvider))
                 .mintSelfUpdateUrl(fallback: result.apkUrl),
             onLater: force
@@ -118,6 +167,48 @@ class AppUpdateGate {
       );
     } finally {
       _showing = false;
+    }
+  }
+
+  static Future<void> _uninstall(
+    BuildContext context,
+    AsyncValue<AppStrings> s,
+  ) async {
+    const appName = 'Lani Supplier';
+    final ok = await showLaniConfirmSheet(
+      context: context,
+      title: s.softMin('update_uninstall_title', 'Uninstall this app'),
+      message: s.softMin(
+        'update_uninstall_body',
+        'Remove {app} from this computer. Your account stays on Lani Center.',
+        {'app': appName},
+      ),
+      confirmLabel: s.softMin('update_uninstall', 'Uninstall'),
+      cancelLabel: s.tr('update_later'),
+      destructive: true,
+    );
+    if (ok != true || !context.mounted) return;
+    final removed = await DesktopUninstaller.remove(
+      appName: appName,
+      linuxSlug: 'lani-supplier',
+    );
+    if (!context.mounted) return;
+    switch (removed) {
+      case DesktopUninstallResult.started:
+        showLaniToast(
+          context,
+          title: s.softMin('update_uninstall_done', 'Uninstall started.'),
+        );
+      case DesktopUninstallResult.missing:
+        showLaniErrorToast(
+          context,
+          s.softMin(
+            'update_uninstall_missing',
+            'This copy was not installed by Lani.',
+          ),
+        );
+      case DesktopUninstallResult.failed:
+        showLaniErrorToast(context, s.tr('update_download_failed'));
     }
   }
 }
@@ -136,6 +227,10 @@ class _SellerUpdateDialog extends StatefulWidget {
     required this.downloadingLabel,
     required this.failedLabel,
     required this.usePlayStore,
+    this.features = const [],
+    this.uninstallLabel,
+    this.onUninstall,
+    this.openStore,
     required this.resolveSsoUrl,
     required this.onLater,
   });
@@ -152,6 +247,10 @@ class _SellerUpdateDialog extends StatefulWidget {
   final String downloadingLabel;
   final String failedLabel;
   final bool usePlayStore;
+  final List<String> features;
+  final String? uninstallLabel;
+  final Future<void> Function()? onUninstall;
+  final Future<bool> Function()? openStore;
   final Future<String?> Function() resolveSsoUrl;
   final Future<void> Function()? onLater;
 
@@ -172,6 +271,11 @@ class _SellerUpdateDialogState extends State<_SellerUpdateDialog> {
   void initState() {
     super.initState();
     if (!widget.usePlayStore) _restoreCache();
+    if (widget.usePlayStore) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startUpdate();
+      });
+    }
   }
 
   Future<void> _restoreCache() async {
@@ -204,7 +308,7 @@ class _SellerUpdateDialogState extends State<_SellerUpdateDialog> {
         _busy = true;
         _error = null;
       });
-      final ok = await SellerStore.open();
+      final ok = await (widget.openStore?.call() ?? SellerStore.open());
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -315,14 +419,41 @@ class _SellerUpdateDialogState extends State<_SellerUpdateDialog> {
               Navigator.pop(context);
             },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.features.isNotEmpty) ...[
+              const Center(
+                child: LaniBrandMark(size: 48, brand: LaniAppBrand.supplier),
+              ),
+              const SizedBox(height: 12),
+            ],
             Text(
               (!widget.usePlayStore && _ready) ? widget.readyBody : widget.body,
             ),
+            if (widget.features.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              for (final line in widget.features)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        FLucideIcons.check,
+                        size: 16,
+                        color: LaniColors.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(line, style: const TextStyle(height: 1.35)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
             if (_busy && !widget.usePlayStore) ...[
               const SizedBox(height: 16),
               LinearProgressIndicator(
@@ -372,6 +503,29 @@ class _SellerUpdateDialogState extends State<_SellerUpdateDialog> {
               label: _busy && widget.usePlayStore ? '…' : primaryLabel,
               onPress: _busy ? null : _startUpdate,
             ),
+            if (widget.uninstallLabel != null && widget.onUninstall != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 8),
+                child: LaniSpringTap(
+                  onTap: _busy
+                      ? null
+                      : () {
+                          LaniMotion.lightHaptic();
+                          widget.onUninstall?.call();
+                        },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      widget.uninstallLabel!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: LaniColors.danger,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
