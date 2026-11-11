@@ -216,8 +216,8 @@ const TYPING_INJECT = `
 </style>
 <script id="lani-live-draft-inject">
 (function(){
-  if (window.__laniLiveDraftV8) return;
-  window.__laniLiveDraftV8 = true;
+  if (window.__laniLiveDraftV9) return;
+  window.__laniLiveDraftV9 = true;
   var API = location.origin;
   var keys = [];
   var lastText = '';
@@ -454,13 +454,20 @@ const TYPING_INJECT = `
   }
 
   function ensureQuick() {
-    if (document.getElementById('lani-quick')) return;
-    var box = document.createElement('aside');
-    box.id = 'lani-quick';
-    box.innerHTML = '<b>وەڵامی خێرا</b><input id="lani-quick-find" placeholder="گەڕان" /><div id="lani-quick-list"></div>';
-    document.body.appendChild(box);
-    box.querySelector('#lani-quick-find').addEventListener('input', renderQuick);
-    renderQuick();
+    var box = document.getElementById('lani-quick');
+    if (!inConversation()) {
+      if (box) box.style.setProperty('display', 'none', 'important');
+      return;
+    }
+    if (!box) {
+      box = document.createElement('aside');
+      box.id = 'lani-quick';
+      box.innerHTML = '<b>وەڵامی خێرا</b><input id="lani-quick-find" placeholder="گەڕان" /><div id="lani-quick-list"></div>';
+      document.body.appendChild(box);
+      box.querySelector('#lani-quick-find').addEventListener('input', renderQuick);
+      renderQuick();
+    }
+    box.style.setProperty('display', 'flex', 'important');
   }
 
   function loadQuick() {
