@@ -98,6 +98,11 @@ class MainActivity : FlutterFragmentActivity() {
                     .addOnFailureListener { result.success(null) }
             }
 
+        PlayUpdateBridge.register(
+            this,
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lani/store_update"),
+        )
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lanicenter/device_compat")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -32,6 +32,7 @@ import 'package:lanicenter/screens/wishlist_screen.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:lanicenter/widgets/auth_required_gate.dart';
 import 'package:lanicenter/widgets/lani_system_back.dart';
+import 'package:lanicenter/services/bug_report_prompt.dart';
 import 'package:lanicenter/services/funnel_analytics.dart';
 import 'package:lanicenter/services/pending_navigation.dart';
 
@@ -60,6 +61,7 @@ GoRouter createRouter() {
     navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     redirect: (context, state) {
+      BugReportPrompt.noteScreen(state.uri.path);
       unawaited(FunnelAnalytics.instance.captureAttribution(state.uri));
       unawaited(PendingNavigation.saveFromUri(state.uri));
       return null;
@@ -299,16 +301,6 @@ GoRouter createRouter() {
             fallbackLocation: '/profile',
             child: EditProfileScreen(),
           ),
-        ),
-      ),
-      GoRoute(
-        path: '/liquid-lab',
-        name: 'liquidLab',
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (context, state) => _push(
-          state,
-          fallback: '/profile',
-          child: const GlassLabScreen(),
         ),
       ),
       GoRoute(
