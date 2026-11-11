@@ -19,6 +19,54 @@ const SITE_PUBLIC = path.join(__dirname, '../../public/site');
 
 /** Injected into Chatwoot /app HTML: SSE live draft + simplified nav. */
 const TYPING_INJECT = `
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap"/>
+<style id="lani-desk-theme">
+  :root, .dark, html.dark {
+    color-scheme: light;
+    --background-color: 243 246 251;
+    --surface-1: 255 255 255;
+    --surface-2: 255 255 255;
+    --surface-active: 239 246 255;
+    --solid-1: 255 255 255;
+    --solid-2: 255 255 255;
+    --solid-3: 243 246 251;
+    --solid-active: 239 246 255;
+    --slate-1: 243 246 251;
+    --slate-2: 239 246 255;
+    --slate-3: 226 232 240;
+    --slate-4: 226 232 240;
+    --slate-11: 71 85 105;
+    --slate-12: 15 23 42;
+    --blue-9: 37 99 235;
+    --blue-10: 29 78 216;
+    --blue-11: 30 64 175;
+    --blue-12: 30 58 138;
+    --border-container: 226 232 240;
+    --border-weak: 226 232 240;
+    --text-blue: 30 64 175;
+  }
+  html, body, #app {
+    background: #f3f6fb !important;
+    color: #0f172a;
+    font-family: Vazirmatn, "Nunito Sans", "Noto Sans Arabic", system-ui, sans-serif !important;
+  }
+  .bg-n-brand, .bg-n-blue-9, .bg-woot-500 {
+    background-color: #2563eb !important;
+  }
+  .text-n-brand, .text-n-blue-11, .text-woot-500 {
+    color: #1d4ed8 !important;
+  }
+  button.bg-n-brand, a.bg-n-brand, .bg-n-brand {
+    border-radius: 999px !important;
+  }
+  input, textarea, select {
+    border-radius: 16px !important;
+    font-family: inherit !important;
+  }
+  .rounded-xl, .rounded-2xl {
+    border-radius: 28px !important;
+  }
+</style>
 <style id="lani-desk-simplify">
   a[href*="/campaigns"],
   a[href*="/reports"],
@@ -52,14 +100,13 @@ const TYPING_INJECT = `
     margin: 0;
     padding: 10px 14px;
     border-radius: 0;
-    background: #0f172a;
+    background: #fff;
     border: 0;
-    border-top: 1px solid #1e3a8a;
-    border-inline-start: 4px solid #2563EB;
-    box-shadow: none;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
     font-size: 14px;
     line-height: 1.45;
-    color: #e2e8f0;
+    color: #0f172a;
     white-space: pre-wrap;
     word-break: break-word;
     pointer-events: none;
@@ -69,7 +116,7 @@ const TYPING_INJECT = `
     font-size: 11px;
     letter-spacing: .04em;
     text-transform: none;
-    color: #93c5fd;
+    color: #1d4ed8;
     font-weight: 800;
     margin-bottom: 4px;
   }

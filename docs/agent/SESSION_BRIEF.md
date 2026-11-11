@@ -1,4 +1,4 @@
-- The support page uses the same lanicenter.com page style: pill nav, canvas, and white card. `area/server`.
+- The hidden support agent desk uses the lanicenter.com light canvas, white surfaces, and Ocean buttons. `area/server`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.
 - lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
