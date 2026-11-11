@@ -1236,7 +1236,17 @@ html[lang="ar"] .ring i { direction: rtl; }
 .rate { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 801px) {
-  .nav-links { margin-left: 8px; }
+  .nav {
+    height: auto;
+    min-height: 60px;
+    padding-block: 6px;
+  }
+  .nav-links {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 8px;
+  }
+  .nav-links a { white-space: nowrap; }
 }
 @media (max-width: 1100px) {
   .flow-orbit { --orbit: min(24vw, 140px); width: min(62vw, 360px); height: min(62vw, 360px); }
@@ -1244,7 +1254,8 @@ html[lang="ar"] .ring i { direction: rtl; }
   .dots { right: max(10px, env(safe-area-inset-right)); }
 }
 @media (max-width: 800px) {
-  :root { --nav-h: 112px; }
+  :root { --nav-h: 176px; }
+  .read-main { margin-top: 188px; }
   .nav {
     left: 12px;
     right: 12px;
@@ -1256,8 +1267,8 @@ html[lang="ar"] .ring i { direction: rtl; }
     direction: ltr;
   }
   .nav-links {
-    max-height: 48px;
-    overflow: hidden;
+    max-height: none;
+    overflow: visible;
     transition: max-height 220ms var(--ease), opacity 180ms var(--ease);
   }
   .nav.is-compact {
@@ -1336,7 +1347,8 @@ html[lang="ar"] .ring i { direction: rtl; }
   .read-main { padding: 28px 20px 36px; border-radius: 28px; }
 }
 @media (max-width: 480px) {
-  :root { --nav-h: 128px; }
+  :root { --nav-h: 196px; }
+  .read-main { margin-top: 208px; }
   .nav { left: 8px; right: 8px; gap: 8px; }
   .brand-wordmark { height: 30px; }
   .nav-links a, .lang a { padding: 7px 10px; font-size: 13px; }
