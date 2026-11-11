@@ -19,7 +19,7 @@ const SITE_PUBLIC = path.join(__dirname, '../../public/site');
 
 /** Injected into Chatwoot /app HTML: SSE live draft + simplified nav. */
 const TYPING_INJECT = `
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap"/>
+<link rel="stylesheet" href="/css/lani-type.css?v=1"/>
 <style id="lani-desk-theme">
   :root, .dark, html.dark {
     color-scheme: light;
@@ -50,7 +50,20 @@ const TYPING_INJECT = `
   html, body, #app {
     background: #f3f6fb !important;
     color: #0f172a;
-    font-family: Vazirmatn, "Nunito Sans", "Noto Sans Arabic", system-ui, sans-serif !important;
+    font-family: "NRT", "Peshang", "Ubuntu", "Nunito Sans", sans-serif !important;
+  }
+  .font-sans, button, input, textarea, select {
+    font-family: "NRT", "Peshang", "Ubuntu", "Nunito Sans", sans-serif !important;
+  }
+  .bg-n-slate-3, .bg-n-slate-4 {
+    background-color: #eff6ff !important;
+    color: #1e3a8a !important;
+    border-radius: 999px !important;
+  }
+  .rounded-full.bg-n-alpha-1 {
+    background-color: #ffffff !important;
+    color: #1e3a8a !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   }
   .bg-n-brand, .bg-n-blue-9, .bg-woot-500 {
     background-color: #2563eb !important;
@@ -61,9 +74,21 @@ const TYPING_INJECT = `
   button.bg-n-brand, a.bg-n-brand, .bg-n-brand {
     border-radius: 999px !important;
   }
-  input, textarea, select {
-    border-radius: 16px !important;
+  input:not([type="checkbox"]):not([type="radio"]), textarea, select, .ProseMirror {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
     font-family: inherit !important;
+  }
+  textarea, .ProseMirror {
+    border-radius: 20px !important;
+  }
+  button.bg-n-brand:disabled, button[disabled].bg-n-brand {
+    opacity: 1 !important;
+    background: rgba(37, 99, 235, 0.55) !important;
+    color: #ffffff !important;
   }
   .rounded-xl, .rounded-2xl {
     border-radius: 28px !important;
@@ -129,13 +154,19 @@ const TYPING_INJECT = `
   #lani-quick input, #lani-conv-find {
     width: 100%;
     border: 0;
-    background: #f3f6fb;
-    color: #0f172a;
+    background: #ffffff;
+    color: #000;
     border-radius: 999px;
     padding: 10px 14px;
     font: inherit;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   }
-  #lani-conv-find { margin-top: 8px; }
+  #lani-conv-find {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    box-sizing: border-box;
+  }
   .lani-quick-item {
     display: block;
     width: 100%;
@@ -239,8 +270,8 @@ const TYPING_INJECT = `
 </style>
 <script id="lani-live-draft-inject">
 (function(){
-  if (window.__laniLiveDraftV10) return;
-  window.__laniLiveDraftV10 = true;
+  if (window.__laniLiveDraftV14) return;
+  window.__laniLiveDraftV14 = true;
   var API = location.origin;
   var keys = [];
   var lastText = '';
@@ -414,17 +445,25 @@ const TYPING_INJECT = `
     'All': 'هەموو',
     'Open': 'کراوە',
     'Search': 'گەڕان',
+    'Search...': 'گەڕان',
     'There are no active conversations in this group.': 'هیچ گفتوگۆیەکی چالاک لەم گرووپەدا نییە.',
     'No customer messages yet.': 'هیچ نامەیەکی کڕیار نییە.'
   };
 
   function kurdish() {
-    document.querySelectorAll('a, button, span, p, h1, h2, h3').forEach(function(el) {
-      if (el.children.length) return;
-      var text = (el.textContent || '').trim();
-      if (!ku[text]) return;
-      el.textContent = ku[text];
-    });
+    var nodes = document.querySelectorAll('a, button, span, p, h1, h2, h3, label, div');
+    for (var i = 0; i < nodes.length; i++) {
+      var kids = nodes[i].childNodes;
+      for (var j = 0; j < kids.length; j++) {
+        var node = kids[j];
+        if (node.nodeType !== 3) continue;
+        var raw = node.nodeValue || '';
+        var text = raw.trim();
+        if (!ku[text]) continue;
+        var lead = raw.indexOf(text);
+        node.nodeValue = raw.slice(0, lead) + ku[text] + raw.slice(lead + text.length);
+      }
+    }
   }
 
   function accountId() {
@@ -526,13 +565,13 @@ const TYPING_INJECT = `
       if (el.children.length) continue;
       var text = (el.textContent || '').trim();
       if (text !== 'Conversations' && text !== 'گفتوگۆکان') continue;
-      var host = el.parentElement;
-      if (!host || host.querySelector('#lani-conv-find')) return;
+      var row = el.closest('li') || el.parentElement;
+      if (!row || row.querySelector('#lani-conv-find')) return;
       var input = document.createElement('input');
       input.id = 'lani-conv-find';
       input.placeholder = 'گەڕان لە گفتوگۆکان';
       input.addEventListener('input', filterConvs);
-      host.appendChild(input);
+      row.insertBefore(input, row.children[1] || null);
       return;
     }
   }
@@ -771,8 +810,17 @@ function tryServePortal(req: Request, res: Response): boolean {
     file = path.join(SUPPORT_SITE, 'css', 'support.css');
   } else if ((p === '/js/support.js' || p.startsWith('/js/support.js?')) && !p.includes('..')) {
     file = path.join(SUPPORT_SITE, 'js', 'support.js');
-  } else if (p === '/app/login' || p === '/app/login/') {
+  } else if (
+    p === '/app/login' ||
+    p === '/app/login/' ||
+    p === '/app/auth' ||
+    p.startsWith('/app/auth/')
+  ) {
     file = path.join(SUPPORT_SITE, 'desk-login.html');
+  } else if (p === '/css/lani-type.css' || p.startsWith('/css/lani-type.css?')) {
+    file = path.join(SUPPORT_SITE, 'css', 'lani-type.css');
+  } else if (p.startsWith('/fonts/') && !p.includes('..')) {
+    file = path.join(SUPPORT_SITE, p.replace(/^\//, ''));
   } else if ((p === '/js/desk-login.js' || p.startsWith('/js/desk-login.js?')) && !p.includes('..')) {
     file = path.join(SUPPORT_SITE, 'js', 'desk-login.js');
   } else if (p.startsWith('/support-agent/') && !p.includes('..')) {
@@ -784,6 +832,7 @@ function tryServePortal(req: Request, res: Response): boolean {
     return false;
   }
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-store');
   res.sendFile(file);
   return true;
 }
@@ -803,7 +852,11 @@ export function supportHostProxy(req: Request, res: Response, next: NextFunction
     p === '/js/support.js' ||
     p === '/app/login' ||
     p === '/app/login/' ||
+    p === '/app/auth' ||
+    p.startsWith('/app/auth/') ||
     p === '/js/desk-login.js' ||
+    p === '/css/lani-type.css' ||
+    p.startsWith('/fonts/') ||
     p.startsWith('/support-agent/') ||
     p.startsWith('/brand/') ||
     p === '/favicon.png' ||

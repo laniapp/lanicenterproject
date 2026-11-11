@@ -1,4 +1,4 @@
-- Support login at `/app/login` is the lanicenter.com page (wordmark, white card, Ocean button). Hard-refresh. `area/server` @ `855512e` on origin and github-backup.
+- Support desk uses the app fonts (NRT for Kurdish, Ubuntu for English). Login and reset password are the site card. Hard-refresh. `area/server`.
 - The hidden support desk script was broken, so the old Chatwoot screen stayed. It is fixed: light canvas, white sidebar, Ocean row, and Reports, Campaigns, and Help Center are removed. `area/server`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.

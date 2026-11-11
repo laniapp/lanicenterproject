@@ -6,10 +6,8 @@
   <title data-ckb="چوونەژوورەوە | لانی سەنتەر" data-en="Log in | Lani Center">چوونەژوورەوە | لانی سەنتەر</title>
   <meta name="description" content="Log in to the Lani Center support desk."/>
   <link rel="canonical" href="https://support.lanicenter.com/app/login"/>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/css/support.css?v=12"/>
+  <link rel="stylesheet" href="/css/lani-type.css?v=1"/>
+  <link rel="stylesheet" href="/css/support.css?v=14"/>
 </head>
 <body>
   <header class="nav" dir="ltr">
@@ -23,17 +21,45 @@
       <a href="?lang=en" data-lang="en">EN</a>
     </div>
   </header>
-  <main class="read-main">
-    <h1><span class="t-ckb">چوونەژوورەوە</span><span class="t-en">Log in</span></h1>
-    <p><span class="t-ckb">بۆ مێزی پاڵپشتی لانی سەنتەر.</span><span class="t-en">For the Lani Center support desk.</span></p>
-    <form id="desk-login">
-      <label for="email"><span class="t-ckb">ئیمەیل</span><span class="t-en">Email</span></label>
-      <input id="email" name="email" type="email" autocomplete="username" required/>
-      <label for="password"><span class="t-ckb">وشەی نهێنی</span><span class="t-en">Password</span></label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required/>
-      <p class="err" id="login-error" role="alert"></p>
-      <button class="cta" type="submit"><span class="t-ckb">چوونەژوورەوە</span><span class="t-en">Log in</span></button>
-    </form>
+  <main class="read-main desk-auth">
+    <section id="panel-login">
+      <h1><span class="t-ckb">چوونەژوورەوە</span><span class="t-en">Log in</span></h1>
+      <p><span class="t-ckb">بۆ مێزی پاڵپشتی لانی سەنتەر.</span><span class="t-en">For the Lani Center support desk.</span></p>
+      <form id="desk-login">
+        <label for="email"><span class="t-ckb">ئیمەیل</span><span class="t-en">Email</span></label>
+        <input id="email" name="email" type="email" autocomplete="username" required/>
+        <label for="password"><span class="t-ckb">وشەی نهێنی</span><span class="t-en">Password</span></label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required/>
+        <p class="quiet"><a href="/app/auth/reset/password"><span class="t-ckb">وشەی نهێنیم لەبیرچووە</span><span class="t-en">Forgot password</span></a></p>
+        <p class="err" id="login-error" role="alert"></p>
+        <button class="cta" type="submit"><span class="t-ckb">چوونەژوورەوە</span><span class="t-en">Log in</span></button>
+      </form>
+    </section>
+    <section id="panel-reset" hidden>
+      <h1><span class="t-ckb">وشەی نهێنی نوێ</span><span class="t-en">Reset password</span></h1>
+      <p><span class="t-ckb">ئیمەیلەکەت بنووسە. ڕێنمایی گۆڕینی وشەی نهێنی بۆت دەنێرین.</span><span class="t-en">Enter your email. We will send the reset steps.</span></p>
+      <form id="desk-reset">
+        <label for="reset-email"><span class="t-ckb">ئیمەیل</span><span class="t-en">Email</span></label>
+        <input id="reset-email" name="email" type="email" autocomplete="username" required/>
+        <p class="err" id="reset-error" role="alert"></p>
+        <p class="ok" id="reset-ok" role="status"></p>
+        <button class="cta" type="submit"><span class="t-ckb">ناردن</span><span class="t-en">Send</span></button>
+      </form>
+      <p class="quiet"><a href="/app/login"><span class="t-ckb">گەڕانەوە بۆ چوونەژوورەوە</span><span class="t-en">Back to log in</span></a></p>
+    </section>
+    <section id="panel-password" hidden>
+      <h1><span class="t-ckb">وشەی نهێنی نوێ</span><span class="t-en">New password</span></h1>
+      <p><span class="t-ckb">وشەی نهێنی نوێ بنووسە و دووبارە بینووسەوە.</span><span class="t-en">Type a new password, then type it again.</span></p>
+      <form id="desk-password">
+        <label for="new-password"><span class="t-ckb">وشەی نهێنی</span><span class="t-en">Password</span></label>
+        <input id="new-password" name="password" type="password" autocomplete="new-password" required/>
+        <label for="new-password-2"><span class="t-ckb">دووبارە</span><span class="t-en">Again</span></label>
+        <input id="new-password-2" name="password2" type="password" autocomplete="new-password" required/>
+        <p class="err" id="password-error" role="alert"></p>
+        <button class="cta" type="submit"><span class="t-ckb">پاشەکەوتکردن</span><span class="t-en">Save</span></button>
+      </form>
+      <p class="quiet"><a href="/app/login"><span class="t-ckb">گەڕانەوە بۆ چوونەژوورەوە</span><span class="t-en">Back to log in</span></a></p>
+    </section>
   </main>
   <footer class="foot">
     <a href="https://lanicenter.com/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
@@ -41,6 +67,6 @@
     <a href="https://lanicenter.com/terms"><span class="t-ckb">مەرجەکان</span><span class="t-en">Terms</span></a>
   </footer>
   <script src="/js/support.js?v=7"></script>
-  <script src="/js/desk-login.js?v=1"></script>
+  <script src="/js/desk-login.js?v=2"></script>
 </body>
 </html>
