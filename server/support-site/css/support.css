@@ -1353,6 +1353,15 @@ html[lang="ar"] .ring i { direction: rtl; }
   .story-beat h2 { font-size: clamp(26px, 8vw, 34px); }
   .partner { height: 68px; min-width: 112px; border-radius: 18px; }
 }
+html, body {
+  background: #f3f6fb;
+  color: #0f172a;
+}
+.nav, .flow-cities span, .flow-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track, .partner-track, .shop-orb, .pointer-orb, .stage-rig, .boot-mark { animation: none; }
   .boot { display: none; }

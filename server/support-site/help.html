@@ -12,7 +12,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/css/support.css?v=9"/>
+  <script>
+    try {
+      if (navigator.serviceWorker) {
+        navigator.serviceWorker.getRegistrations().then(function (list) {
+          list.forEach(function (reg) { reg.unregister(); });
+        });
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/css/support.css?v=10"/>
 </head>
 <body>
   <header class="nav" dir="ltr">
