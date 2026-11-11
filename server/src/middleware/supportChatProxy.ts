@@ -151,6 +151,29 @@ const TYPING_INJECT = `
     cursor: pointer;
   }
   .lani-quick-empty { color: #475569; margin: 0; }
+  main.bg-n-brand\/5,
+  main[class*="bg-n-brand"] {
+    background: #f3f6fb !important;
+  }
+  main section.bg-white,
+  main section.dark\:bg-n-solid-2 {
+    background: #ffffff !important;
+    border-radius: 36px !important;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08) !important;
+    border: 0 !important;
+  }
+  main input {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  main button[type="submit"] {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+    font-weight: 800;
+  }
 </style>
 <style id="lani-desk-simplify">
   a[href*="/campaigns"],
@@ -216,8 +239,8 @@ const TYPING_INJECT = `
 </style>
 <script id="lani-live-draft-inject">
 (function(){
-  if (window.__laniLiveDraftV9) return;
-  window.__laniLiveDraftV9 = true;
+  if (window.__laniLiveDraftV10) return;
+  window.__laniLiveDraftV10 = true;
   var API = location.origin;
   var keys = [];
   var lastText = '';
@@ -514,6 +537,22 @@ const TYPING_INJECT = `
     }
   }
 
+  function styleLogin() {
+    if (location.pathname.indexOf('/login') < 0) return;
+    document.querySelectorAll('img').forEach(function(img) {
+      var src = img.getAttribute('src') || '';
+      if (src.indexOf('logo') < 0) return;
+      img.src = '/brand/lani-wordmark.svg';
+      img.style.height = '44px';
+      img.style.width = 'auto';
+    });
+    document.querySelectorAll('input').forEach(function(input) {
+      var ph = input.getAttribute('placeholder') || '';
+      if (ph.indexOf('example@') === 0) input.setAttribute('placeholder', 'Email');
+      if (ph === 'Password') input.setAttribute('placeholder', 'Password');
+    });
+  }
+
   function keepLight() {
     document.documentElement.classList.remove('dark');
     document.body.classList.remove('dark');
@@ -593,11 +632,12 @@ const TYPING_INJECT = `
 
   resolveFromConversation();
   ensureQuick();
+  styleLogin();
   loadQuick();
   hideNavJunk();
   kurdish();
   ensureConvSearch();
-  setInterval(function(){ hideNavJunk(); kurdish(); ensureQuick(); ensureConvSearch(); pollBackup(); }, 1200);
+  setInterval(function(){ hideNavJunk(); kurdish(); ensureQuick(); ensureConvSearch(); styleLogin(); pollBackup(); }, 1200);
   setInterval(loadQuick, 30000);
 
   // Optional: browser notification when tab is backgrounded (PWA / Add to Home Screen).
