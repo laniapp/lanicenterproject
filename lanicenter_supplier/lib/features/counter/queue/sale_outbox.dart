@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:lanicenter_supplier/features/counter/day/day_session.dart';
 import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
+import 'package:lanicenter_supplier/features/counter/shelf/stock_movement.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CounterSnapshot {
@@ -10,12 +11,16 @@ class CounterSnapshot {
     this.sales = const [],
     this.held = const [],
     this.catalog = const [],
+    this.movements = const [],
+    this.lastClosed,
   });
 
   final DaySession? day;
   final List<QueuedSale> sales;
   final List<SaleLine> held;
   final List<CounterProduct> catalog;
+  final List<StockMovement> movements;
+  final DaySession? lastClosed;
 
   int cashTakenIqd(String dayId) {
     var sum = 0;
@@ -45,6 +50,10 @@ class SaleOutbox {
       sales: _list(json['sales'], QueuedSale.fromJson),
       held: _list(json['held'], SaleLine.fromJson),
       catalog: _list(json['catalog'], CounterProduct.fromJson),
+      movements: _list(json['movements'], StockMovement.fromJson),
+      lastClosed: json['lastClosed'] is Map
+          ? DaySession.fromJson(Map<String, dynamic>.from(json['lastClosed'] as Map))
+          : null,
     );
   }
 
@@ -72,13 +81,25 @@ class SaleOutbox {
   static CounterSnapshot _copy(
     CounterSnapshot snap, {
     List<QueuedSale>? sales,
+    List<StockMovement>? movements,
   }) {
     return CounterSnapshot(
       day: snap.day,
       sales: sales ?? snap.sales,
       held: snap.held,
       catalog: snap.catalog,
+      movements: movements ?? snap.movements,
+      lastClosed: snap.lastClosed,
     );
+  }
+
+  static Future<void> addStockMovement(String sellerId, StockMovement movement) async {
+    final snap = await load(sellerId);
+    final movements = [
+      ...snap.movements.where((row) => row.id != movement.id),
+      movement,
+    ];
+    await save(sellerId, _copy(snap, movements: movements));
   }
 
   static Future<void> save(String sellerId, CounterSnapshot snapshot) async {
@@ -90,6 +111,8 @@ class SaleOutbox {
         'sales': snapshot.sales.map((e) => e.toJson()).toList(),
         'held': snapshot.held.map((e) => e.toJson()).toList(),
         'catalog': snapshot.catalog.map((e) => e.toJson()).toList(),
+        'movements': snapshot.movements.map((e) => e.toJson()).toList(),
+        'lastClosed': snapshot.lastClosed?.toJson(),
       }),
     );
   }

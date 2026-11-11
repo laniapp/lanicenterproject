@@ -7,6 +7,7 @@ import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/theme/layout.dart';
 import 'package:lanicenter_supplier/core/utils/network_image_headers.dart';
 import 'package:lanicenter_supplier/core/utils/role_labels.dart';
+import 'package:lanicenter_supplier/features/counter/counter_role.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
@@ -106,13 +107,22 @@ class MoreScreen extends ConsumerWidget {
             _ => strings.tr('kyc_status_title'),
           };
 
+    final counterRole = counterRoleOf(user);
     final workspace = _withLastNoDivider([
-      LaniTgCell(
-        leading: _icon(FLucideIcons.store, color: LaniPos.primary),
-        title: strings.tr('counter_title'),
-        subtitle: strings.tr('counter_open_body'),
-        onTap: () => context.push('/counter'),
-      ),
+      if (counterCanSell(counterRole))
+        LaniTgCell(
+          leading: _icon(FLucideIcons.store, color: LaniPos.primary),
+          title: strings.tr('counter_title'),
+          subtitle: strings.tr('counter_open_body'),
+          onTap: () => context.push('/counter'),
+        ),
+      if (counterRole == CounterRole.owner || counterRole == CounterRole.shelf)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.clipboardList, color: LaniPos.primary),
+          title: strings.tr('counter_shelf'),
+          subtitle: strings.tr('counter_shelf_body'),
+          onTap: () => context.push('/counter/shelf'),
+        ),
       if (canStaff)
         LaniTgCell(
           leading: _icon(FLucideIcons.users),

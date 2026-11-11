@@ -3,6 +3,7 @@ import 'package:lanicenter_supplier/features/counter/counter_role.dart';
 import 'package:lanicenter_supplier/features/counter/day/day_session.dart';
 import 'package:lanicenter_supplier/features/counter/queue/sale_outbox.dart';
 import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
+import 'package:lanicenter_supplier/features/counter/shelf/stock_movement.dart';
 import 'package:lanicenter_supplier/models/product_item.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 
@@ -40,15 +41,24 @@ class CounterState {
   bool get payBlocked =>
       lines.isEmpty || lines.any((line) => line.outOfStock);
 
-  int expectedCashIqd(DaySession day) {
+  int _methodTotal(String dayId, String method) {
     var taken = 0;
     for (final sale in sales) {
-      if (sale.dayId == day.id && sale.status != 'rejected') {
+      if (sale.dayId == dayId &&
+          sale.status != 'rejected' &&
+          sale.method == method) {
         taken += sale.totalIqd;
       }
     }
-    return day.cashOpenIqd + taken;
+    return taken;
   }
+
+  int expectedCashIqd(DaySession day) =>
+      day.cashOpenIqd + _methodTotal(day.id, 'cash');
+
+  int cardTotalIqd(DaySession day) => _methodTotal(day.id, 'card');
+
+  int debtAddedIqd(DaySession day) => _methodTotal(day.id, 'debt');
 
   List<CounterProduct> get visible {
     final q = query.trim().toLowerCase();
@@ -254,21 +264,47 @@ class CounterNotifier extends StateNotifier<CounterState> {
     final day = state.day;
     if (state.busy || day == null) return 'closed';
     final expected = state.expectedCashIqd(day);
-    if (countedIqd != expected && reason.trim().isEmpty) return 'reason';
+    final words = reason
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .length;
+    if (countedIqd != expected && words < 3) return 'reason';
+    final closed = day.close(cashCloseIqd: countedIqd, reason: reason.trim());
     state = state.copyWith(busy: true);
-    state = state.copyWith(
-      busy: false,
-      clearDay: true,
-      lines: const [],
-      day: day.close(cashCloseIqd: countedIqd, reason: reason.trim()),
-    );
-    // Keep the closed day only inside the sales history. The till needs a new open day.
-    state = state.copyWith(clearDay: true);
-    await _persist();
+    state = state.copyWith(busy: false, clearDay: true, lines: const []);
+    await _persist(lastClosed: closed);
     return null;
   }
 
-  Future<void> _persist() async {
+  Future<void> recordCount(CounterProduct product, int counted, String lang) async {
+    if (state.busy || counted < 0) return;
+    final movement = StockMovement(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      productId: product.id,
+      name: product.nameFor(lang),
+      previous: product.stock,
+      counted: counted,
+      at: DateTime.now(),
+    );
+    final products = [...state.products];
+    final index = products.indexWhere((row) => row.id == product.id);
+    if (index >= 0) {
+      products[index] = CounterProduct(
+        id: product.id,
+        nameCkb: product.nameCkb,
+        nameEn: product.nameEn,
+        nameAr: product.nameAr,
+        priceIqd: product.priceIqd,
+        stock: counted,
+      );
+    }
+    state = state.copyWith(products: products, notice: 'counted');
+    await SaleOutbox.addStockMovement(_sellerId, movement);
+    await _persist();
+  }
+
+  Future<void> _persist({DaySession? lastClosed}) async {
     final snap = await SaleOutbox.load(_sellerId);
     await SaleOutbox.save(
       _sellerId,
@@ -277,6 +313,8 @@ class CounterNotifier extends StateNotifier<CounterState> {
         sales: state.sales.isEmpty ? snap.sales : state.sales,
         held: state.held,
         catalog: state.products,
+        movements: snap.movements,
+        lastClosed: lastClosed ?? snap.lastClosed,
       ),
     );
   }
