@@ -14,7 +14,7 @@ import { fileURLToPath } from 'url';
 import { ENV } from '../config/env.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SUPPORT_SITE = path.join(__dirname, '../../public/support-site');
+const SUPPORT_SITE = path.join(__dirname, '../../support-site');
 const SITE_PUBLIC = path.join(__dirname, '../../public/site');
 
 /** Injected into Chatwoot /app HTML: SSE live draft + simplified nav. */
