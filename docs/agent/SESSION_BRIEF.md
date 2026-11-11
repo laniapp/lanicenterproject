@@ -1,3 +1,7 @@
+- Phone updates open Google Play or the App Store. Supplier and OPS desktops show Lani's installer, with uninstall for the installed app. `area/buyer` @ `d1f498c`, `area/supplier` @ `432c4dd`, `area/admin` @ `ac9f27a`.
+- Kurdish works on the legal pages. Their script was blocked, so کوردی did nothing. Terms, privacy, rules, returns, sell, support, and delete-account now open in Kurdish, and EN still switches. `area/site` @ `77426bd`.
+- lanicenter.com story videos are hosted on the site, so the mall clip plays. The old blue-only screen was the video being blocked. `area/site`.
+- lanicenter.com is the only public site. The temporary GitHub Pages copy was emptied and now sends people to lanicenter.com. The mall clip is on the live homepage. `area/site` @ `be54c0f`.
 - Lani OPS release is installed at /Applications/Lani OPS.app. Update with lanicenter_admin/scripts/install-lani-ops.sh (macOS, Windows, Linux). `area/admin`.
 - AI debugging playbook is on for every app: evidence before a fix (logs, two images, or `ops_tickets`). `area/admin` @ `09f9dfe`.
 - Buyer 1.0.160 (1793888100) is on Play closed testing and in review. The report sheet no longer opens when nothing failed, and restart does not bring it back. Testers stay on 1.0.139 until Google finishes review. `area/buyer` @ `bd63c01`.
@@ -5,10 +9,9 @@
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
 - Removed 3,835 buyer screenshot dumps and unused coming-soon videos. A standing no-junk rule blocks that class of file. `area/admin`.
 - lanicenter.com serves the coming-soon site from the homeserver. The buyer app talks only to https://api.lanicenter.com. Supabase demo catalog is gone.
-- https://lanicenter.github.io/ is updated (`lanicenter.github.io` @ `90ce981`): compact nav and marketplace videos.
 - Coming-soon backgrounds are a mall, parcel packing, hands on a phone, a card terminal, and the city at night. `area/admin` on github-backup.
 - Coming-soon nav shrinks on scroll down and opens again on scroll up. `area/admin` on github-backup.
-- Coming-soon site for friends is https://lanicenter.github.io/ (public `lanicenter/lanicenter.github.io`). The Netlify drop stays suspended. `area/admin` on github-backup.
+- The Netlify drop stays suspended.
 - English shows English city chips and an English phone mock. `area/admin` @ `ff93139` on github-backup.
 - City banner keeps moving after switching to English. `area/admin` @ `f71e04b` on github-backup.
 - AsiaPay scale eased to 1.12. `area/admin` @ `d8d620c` on github-backup.

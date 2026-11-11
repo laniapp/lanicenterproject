@@ -31,6 +31,7 @@ Full chat-starter blocks: [`docs/SHANKAR_OWNER_AREAS.md`](../../docs/SHANKAR_OWN
 | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` | Indigo `#4F46E5`. Both trees; not server/buyer. |
 | `area/design` | `packages/lani_design/**` | **Claimed by randa-mac — do not open until free.** Pack 3.0.0. Figma SoT. Solid panes; no Fresnel in pack. |
 | `area/support` | `lanicenter_support/**` | **Claimed by rand.bahadinpsn@gmail.com — do not open until free.** Brand `#0369A1`. |
+| `area/site` | `server/site-pages/**` | Coming-soon pages for lanicenter.com. |
 
 ## Owner meta (separate chat, not an area)
 
