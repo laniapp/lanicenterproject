@@ -66,6 +66,20 @@ const TYPING_INJECT = `
   .rounded-xl, .rounded-2xl {
     border-radius: 28px !important;
   }
+  aside, [class*="sidebar"] {
+    background: #ffffff !important;
+  }
+  aside input, [class*="sidebar"] input, input[placeholder*="Search"] {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-radius: 999px !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  a.router-link-active, a[aria-current="page"] {
+    background: #eff6ff !important;
+    color: #1d4ed8 !important;
+    border-radius: 12px !important;
+  }
 </style>
 <style id="lani-desk-simplify">
   a[href*="/campaigns"],
@@ -295,14 +309,23 @@ const TYPING_INJECT = `
   }
 
   function hideNavJunk() {
-    var hide = ['campaigns','reports','portals','captain','mentions','participating','unattended','agent_bots'];
-    document.querySelectorAll('a[href]').forEach(function(a){
-      var href = a.getAttribute('href') || '';
-      for (var i = 0; i < hide.length; i++) {
-        if (href.indexOf('/' + hide[i]) >= 0) {
-          (a.closest('li') || a).style.display = 'none';
-          break;
-        }
+    var kill = /^(reports|campaigns|help center|captain|mentions|portals|agent bots)$/i;
+    document.querySelectorAll('a, button, span').forEach(function(el) {
+      if (el.children.length > 2) return;
+      var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      var href = el.getAttribute && (el.getAttribute('href') || '') || '';
+      var drop = kill.test(text) || /\/(reports|campaigns|portals|captain|mentions|agent_bots)(\/|$)/.test(href);
+      if (!drop) return;
+      var row = el.closest('li') || el.closest('a') || el.parentElement;
+      if (row && row !== document.body) row.style.setProperty('display', 'none', 'important');
+    });
+    document.querySelectorAll('p, span, h1, h2, h3, div').forEach(function(el) {
+      if (el.children.length) return;
+      var text = (el.textContent || '').trim();
+      if (text.indexOf('Uh oh!') === 0) el.textContent = 'No customer messages yet.';
+      if (text === 'to open command menu' || text === 'to view keyboard shortcuts') {
+        var box = el.parentElement;
+        if (box) box.style.setProperty('display', 'none', 'important');
       }
     });
   }
