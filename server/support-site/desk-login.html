@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title data-ckb="چوونەژوورەوە | لانی سەنتەر" data-en="Log in | Lani Center">چوونەژوورەوە | لانی سەنتەر</title>
+  <meta name="description" content="Log in to the Lani Center support desk."/>
+  <link rel="canonical" href="https://support.lanicenter.com/app/login"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/css/support.css?v=12"/>
+</head>
+<body>
+  <header class="nav" dir="ltr">
+    <a class="brand" href="https://lanicenter.com/" aria-label="Lani Center"><img class="brand-wordmark" src="/brand/lani-wordmark.svg" alt="Lani Center" width="168" height="44"/></a>
+    <nav class="nav-links" aria-label="Site">
+      <a href="/"><span class="t-ckb">پاڵپشتی</span><span class="t-en">Support</span></a>
+      <a href="https://lanicenter.com/privacy"><span class="t-ckb">تایبەتمەندی</span><span class="t-en">Privacy</span></a>
+    </nav>
+    <div class="lang">
+      <a href="?lang=ckb" data-lang="ckb">کوردی</a>
+      <a href="?lang=en" data-lang="en">EN</a>
+    </div>
+  </header>
+  <main class="read-main">
+    <h1><span class="t-ckb">چوونەژوورەوە</span><span class="t-en">Log in</span></h1>
+    <p><span class="t-ckb">بۆ مێزی پاڵپشتی لانی سەنتەر.</span><span class="t-en">For the Lani Center support desk.</span></p>
+    <form id="desk-login">
+      <label for="email"><span class="t-ckb">ئیمەیل</span><span class="t-en">Email</span></label>
+      <input id="email" name="email" type="email" autocomplete="username" required/>
+      <label for="password"><span class="t-ckb">وشەی نهێنی</span><span class="t-en">Password</span></label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required/>
+      <p class="err" id="login-error" role="alert"></p>
+      <button class="cta" type="submit"><span class="t-ckb">چوونەژوورەوە</span><span class="t-en">Log in</span></button>
+    </form>
+  </main>
+  <footer class="foot">
+    <a href="https://lanicenter.com/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
+    <a href="https://lanicenter.com/privacy"><span class="t-ckb">تایبەتمەندی</span><span class="t-en">Privacy</span></a>
+    <a href="https://lanicenter.com/terms"><span class="t-ckb">مەرجەکان</span><span class="t-en">Terms</span></a>
+  </footer>
+  <script src="/js/support.js?v=7"></script>
+  <script src="/js/desk-login.js?v=1"></script>
+</body>
+</html>

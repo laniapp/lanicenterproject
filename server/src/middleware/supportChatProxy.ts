@@ -771,6 +771,10 @@ function tryServePortal(req: Request, res: Response): boolean {
     file = path.join(SUPPORT_SITE, 'css', 'support.css');
   } else if ((p === '/js/support.js' || p.startsWith('/js/support.js?')) && !p.includes('..')) {
     file = path.join(SUPPORT_SITE, 'js', 'support.js');
+  } else if (p === '/app/login' || p === '/app/login/') {
+    file = path.join(SUPPORT_SITE, 'desk-login.html');
+  } else if ((p === '/js/desk-login.js' || p.startsWith('/js/desk-login.js?')) && !p.includes('..')) {
+    file = path.join(SUPPORT_SITE, 'js', 'desk-login.js');
   } else if (p.startsWith('/support-agent/') && !p.includes('..')) {
     const name = p.replace('/support-agent/', '').replace(/\/$/, '');
     file = path.join(SITE_PUBLIC, 'support-agent', name);
@@ -797,6 +801,9 @@ export function supportHostProxy(req: Request, res: Response, next: NextFunction
     p.startsWith('/help/') ||
     p === '/css/support.css' ||
     p === '/js/support.js' ||
+    p === '/app/login' ||
+    p === '/app/login/' ||
+    p === '/js/desk-login.js' ||
     p.startsWith('/support-agent/') ||
     p.startsWith('/brand/') ||
     p === '/favicon.png' ||
