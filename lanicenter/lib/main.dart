@@ -148,6 +148,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
   @override
   Widget build(BuildContext context) {
     final lang = ref.watch(localeProvider);
+    Money.uiLang = lang.code;
     final stringsAsync = ref.watch(stringsProvider);
 
     // Ensure Dio is ready for telemetry; log one app_open.

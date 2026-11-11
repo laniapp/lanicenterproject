@@ -18,6 +18,9 @@ class Money {
   /// in RTL locales while staying "IQD" in English.
   static String iqdLabel = 'IQD';
 
+  /// Current buyer language. The app sets this when the locale changes.
+  static String uiLang = 'ckb';
+
   static String get code => displayCurrency.toUpperCase();
 
   static bool get _isUsd => code == 'USD';
@@ -67,16 +70,36 @@ class Money {
     if (_isUsd || _isEur) return format(value);
     final n = value.round().abs();
     if (n >= 1000000) {
-      final m = n / 1000000;
-      final text = _trimDecimals(m, 2);
-      return '${text}M $iqdLabel';
+      final text = _trimDecimals(n / 1000000, 2);
+      return _scaled(text, million: true);
     }
     if (n >= 100000) {
-      final k = n / 1000;
-      final text = _trimDecimals(k, 1);
-      return '${text}K $iqdLabel';
+      final text = _trimDecimals(n / 1000, 1);
+      return _scaled(text, million: false);
     }
     return format(value);
+  }
+
+  /// English stays `100K`. Kurdish uses هەزار / ملیۆن. Arabic uses الف / ملیون.
+  static String _scaled(String text, {required bool million}) {
+    final lang = uiLang.toLowerCase();
+    final String word;
+    switch (lang) {
+      case 'ar':
+        word = million ? 'مليون' : 'الف';
+        break;
+      case 'ckb':
+      case 'bad':
+      case 'hac':
+        word = million ? 'ملیۆن' : 'هەزار';
+        break;
+      case 'kmr':
+        word = million ? 'milyon' : 'hezar';
+        break;
+      default:
+        return '$text${million ? 'M' : 'K'} $iqdLabel';
+    }
+    return '$text $word $iqdLabel';
   }
 
   static String _trimDecimals(double v, int maxFrac) {
@@ -87,9 +110,15 @@ class Money {
   }
 
   static String compact(num value) {
-    final n = value.round();
-    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
-    if (n >= 1000) return '${(n / 1000).toStringAsFixed(0)}k';
-    return n.toString();
+    final n = value.round().abs();
+    if (n >= 1000000) {
+      return _scaled((n / 1000000).toStringAsFixed(1), million: true)
+          .replaceAll(' $iqdLabel', '');
+    }
+    if (n >= 1000) {
+      return _scaled((n / 1000).toStringAsFixed(0), million: false)
+          .replaceAll(' $iqdLabel', '');
+    }
+    return '$n';
   }
 }
