@@ -37,6 +37,9 @@ class CounterState {
 
   int get totalIqd => lines.fold(0, (sum, line) => sum + line.lineIqd);
 
+  bool get payBlocked =>
+      lines.isEmpty || lines.any((line) => line.outOfStock);
+
   int expectedCashIqd(DaySession day) {
     var taken = 0;
     for (final sale in sales) {
@@ -156,13 +159,11 @@ class CounterNotifier extends StateNotifier<CounterState> {
   }
 
   String? addProduct(CounterProduct product, String lang) {
-    if (product.stock <= 0) return 'out';
     final lines = [...state.lines];
     final index = lines.indexWhere((line) => line.productId == product.id);
     if (index >= 0) {
-      final next = lines[index].qty + 1;
-      if (next > product.stock) return 'out';
-      lines[index] = lines[index].copyWith(qty: next);
+      if (product.stock > 0 && lines[index].qty + 1 > product.stock) return 'out';
+      lines[index] = lines[index].copyWith(qty: lines[index].qty + 1);
     } else {
       lines.add(
         SaleLine(
@@ -175,7 +176,7 @@ class CounterNotifier extends StateNotifier<CounterState> {
       );
     }
     state = state.copyWith(lines: lines, notice: '');
-    return null;
+    return product.stock <= 0 ? 'out' : null;
   }
 
   void setQty(String productId, int qty) {
@@ -201,17 +202,31 @@ class CounterNotifier extends StateNotifier<CounterState> {
     state = state.copyWith(lines: [...state.held], held: const []);
   }
 
-  Future<void> payCash() async {
+  void setLineNote(String productId, String note) {
+    final lines = [...state.lines];
+    final index = lines.indexWhere((line) => line.productId == productId);
+    if (index < 0) return;
+    lines[index] = lines[index].copyWith(note: note.trim());
+    state = state.copyWith(lines: lines);
+  }
+
+  Future<void> finalizeSale({
+    required String method,
+    String customerName = '',
+  }) async {
     final day = state.day;
-    if (state.busy || day == null || state.lines.isEmpty) return;
-    state = state.copyWith(busy: true, notice: '');
+    if (state.busy || day == null || state.payBlocked) return;
     final sale = QueuedSale(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       dayId: day.id,
       lines: state.lines,
       totalIqd: state.totalIqd,
       at: DateTime.now(),
+      method: method,
+      customerName: customerName,
     );
+    state = state.copyWith(busy: true, lines: const [], notice: '');
+    await SaleOutbox.addSaleToQueue(_sellerId, sale);
     final products = [...state.products];
     for (final line in sale.lines) {
       final index = products.indexWhere((p) => p.id == line.productId);
@@ -228,7 +243,6 @@ class CounterNotifier extends StateNotifier<CounterState> {
     }
     state = state.copyWith(
       busy: false,
-      lines: const [],
       sales: [...state.sales, sale],
       products: products,
       notice: 'queued',

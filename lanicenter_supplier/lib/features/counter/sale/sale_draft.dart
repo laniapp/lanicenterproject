@@ -5,6 +5,7 @@ class SaleLine {
     required this.unitIqd,
     required this.qty,
     required this.stock,
+    this.note = '',
   });
 
   final String productId;
@@ -12,16 +13,20 @@ class SaleLine {
   final int unitIqd;
   final int qty;
   final int stock;
+  final String note;
+
+  bool get outOfStock => stock <= 0;
 
   int get lineIqd => unitIqd * qty;
 
-  SaleLine copyWith({int? qty, int? stock}) {
+  SaleLine copyWith({int? qty, int? stock, String? note}) {
     return SaleLine(
       productId: productId,
       name: name,
       unitIqd: unitIqd,
       qty: qty ?? this.qty,
       stock: stock ?? this.stock,
+      note: note ?? this.note,
     );
   }
 
@@ -31,6 +36,7 @@ class SaleLine {
         'unitIqd': unitIqd,
         'qty': qty,
         'stock': stock,
+        'note': note,
       };
 
   factory SaleLine.fromJson(Map<String, dynamic> json) {
@@ -40,6 +46,7 @@ class SaleLine {
       unitIqd: _int(json['unitIqd']),
       qty: _int(json['qty']),
       stock: _int(json['stock']),
+      note: '${json['note'] ?? ''}',
     );
   }
 }
@@ -160,6 +167,8 @@ class QueuedSale {
     required this.totalIqd,
     required this.at,
     this.status = 'queued',
+    this.method = 'cash',
+    this.customerName = '',
     this.note = '',
   });
 
@@ -169,6 +178,8 @@ class QueuedSale {
   final int totalIqd;
   final DateTime at;
   final String status;
+  final String method;
+  final String customerName;
   final String note;
 
   Map<String, dynamic> toJson() => {
@@ -178,6 +189,8 @@ class QueuedSale {
         'totalIqd': totalIqd,
         'at': at.toIso8601String(),
         'status': status,
+        'method': method,
+        'customerName': customerName,
         'note': note,
       };
 
@@ -196,6 +209,8 @@ class QueuedSale {
       totalIqd: _int(json['totalIqd']),
       at: DateTime.tryParse('${json['at']}') ?? DateTime.now(),
       status: '${json['status'] ?? 'queued'}',
+      method: '${json['method'] ?? 'cash'}',
+      customerName: '${json['customerName'] ?? ''}',
       note: '${json['note'] ?? ''}',
     );
   }

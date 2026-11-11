@@ -48,6 +48,39 @@ class SaleOutbox {
     );
   }
 
+  static Future<void> addSaleToQueue(String sellerId, QueuedSale sale) async {
+    final snap = await load(sellerId);
+    final sales = [...snap.sales.where((row) => row.id != sale.id), sale];
+    await save(sellerId, _copy(snap, sales: sales));
+  }
+
+  static Future<List<QueuedSale>> getPendingSales(String sellerId) async {
+    final snap = await load(sellerId);
+    return snap.sales.where((sale) => sale.status == 'queued').toList();
+  }
+
+  static Future<void> removeSyncedSales(String sellerId, Iterable<String> ids) async {
+    final done = ids.toSet();
+    if (done.isEmpty) return;
+    final snap = await load(sellerId);
+    await save(
+      sellerId,
+      _copy(snap, sales: snap.sales.where((sale) => !done.contains(sale.id)).toList()),
+    );
+  }
+
+  static CounterSnapshot _copy(
+    CounterSnapshot snap, {
+    List<QueuedSale>? sales,
+  }) {
+    return CounterSnapshot(
+      day: snap.day,
+      sales: sales ?? snap.sales,
+      held: snap.held,
+      catalog: snap.catalog,
+    );
+  }
+
   static Future<void> save(String sellerId, CounterSnapshot snapshot) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
