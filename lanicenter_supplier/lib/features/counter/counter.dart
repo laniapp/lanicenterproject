@@ -133,7 +133,11 @@ class CounterNotifier extends StateNotifier<CounterState> {
     }
   }
 
-  Future<void> openDay({required int cashIqd, required String person}) async {
+  Future<void> openDay({
+    required int cashIqd,
+    required String person,
+    String note = '',
+  }) async {
     if (state.busy || state.day != null) return;
     state = state.copyWith(busy: true, error: '');
     final day = DaySession(
@@ -141,6 +145,7 @@ class CounterNotifier extends StateNotifier<CounterState> {
       openedAt: DateTime.now(),
       cashOpenIqd: cashIqd,
       personName: person.trim(),
+      note: note.trim(),
     );
     state = state.copyWith(busy: false, day: day, lines: const []);
     await _persist();

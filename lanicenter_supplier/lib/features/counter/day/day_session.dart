@@ -4,6 +4,7 @@ class DaySession {
     required this.openedAt,
     required this.cashOpenIqd,
     required this.personName,
+    this.note = '',
     this.closedAt,
     this.cashCloseIqd,
     this.reason = '',
@@ -13,6 +14,7 @@ class DaySession {
   final DateTime openedAt;
   final int cashOpenIqd;
   final String personName;
+  final String note;
   final DateTime? closedAt;
   final int? cashCloseIqd;
   final String reason;
@@ -25,6 +27,7 @@ class DaySession {
       openedAt: openedAt,
       cashOpenIqd: cashOpenIqd,
       personName: personName,
+      note: note,
       closedAt: DateTime.now(),
       cashCloseIqd: cashCloseIqd,
       reason: reason,
@@ -36,6 +39,7 @@ class DaySession {
         'openedAt': openedAt.toIso8601String(),
         'cashOpenIqd': cashOpenIqd,
         'personName': personName,
+        'note': note,
         'closedAt': closedAt?.toIso8601String(),
         'cashCloseIqd': cashCloseIqd,
         'reason': reason,
@@ -48,6 +52,7 @@ class DaySession {
       openedAt: DateTime.tryParse('${json['openedAt']}') ?? DateTime.now(),
       cashOpenIqd: _int(json['cashOpenIqd']),
       personName: '${json['personName'] ?? ''}',
+      note: '${json['note'] ?? ''}',
       closedAt: closed == null ? null : DateTime.tryParse('$closed'),
       cashCloseIqd: json['cashCloseIqd'] == null ? null : _int(json['cashCloseIqd']),
       reason: '${json['reason'] ?? ''}',

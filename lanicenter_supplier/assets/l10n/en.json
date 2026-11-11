@@ -522,6 +522,8 @@
   "counter_open_body": "Count the cash in the drawer and name who is selling.",
   "counter_cash": "Cash in the drawer",
   "counter_person": "Person on the counter",
+  "counter_person_needed": "Write the name of the person on the counter.",
+  "counter_note": "Note",
   "counter_search": "Search products",
   "counter_add": "Add",
   "counter_pay": "Take cash",

@@ -44,6 +44,68 @@ class SaleLine {
   }
 }
 
+/// One open sale: lines, quantities, hold, and the IQD total.
+class SaleDraft {
+  const SaleDraft({
+    this.lines = const [],
+    this.held = false,
+  });
+
+  final List<SaleLine> lines;
+  final bool held;
+
+  int get totalIqd => lines.fold(0, (sum, line) => sum + line.lineIqd);
+
+  bool get isEmpty => lines.isEmpty;
+
+  SaleDraft add(SaleLine incoming) {
+    final next = [...lines];
+    final index = next.indexWhere((line) => line.productId == incoming.productId);
+    if (index >= 0) {
+      final qty = next[index].qty + incoming.qty;
+      if (qty > next[index].stock) return this;
+      next[index] = next[index].copyWith(qty: qty);
+    } else {
+      if (incoming.qty > incoming.stock || incoming.qty < 1) return this;
+      next.add(incoming);
+    }
+    return SaleDraft(lines: next, held: false);
+  }
+
+  SaleDraft setQty(String productId, int qty) {
+    final next = [...lines];
+    final index = next.indexWhere((line) => line.productId == productId);
+    if (index < 0) return this;
+    if (qty <= 0) {
+      next.removeAt(index);
+    } else if (qty <= next[index].stock) {
+      next[index] = next[index].copyWith(qty: qty);
+    }
+    return SaleDraft(lines: next, held: held);
+  }
+
+  SaleDraft hold() => SaleDraft(lines: lines, held: lines.isNotEmpty);
+
+  SaleDraft resume() => SaleDraft(lines: lines, held: false);
+
+  Map<String, dynamic> toJson() => {
+        'held': held,
+        'lines': lines.map((line) => line.toJson()).toList(),
+        'totalIqd': totalIqd,
+      };
+
+  factory SaleDraft.fromJson(Map<String, dynamic> json) {
+    final raw = json['lines'];
+    final lines = raw is List
+        ? raw
+            .whereType<Map>()
+            .map((e) => SaleLine.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+        : <SaleLine>[];
+    return SaleDraft(lines: lines, held: json['held'] == true);
+  }
+}
+
 class CounterProduct {
   const CounterProduct({
     required this.id,

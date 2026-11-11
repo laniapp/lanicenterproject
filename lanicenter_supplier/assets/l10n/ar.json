@@ -522,6 +522,8 @@
   "counter_open_body": "عد النقد في الصندوق واكتب اسم البائع.",
   "counter_cash": "النقد في الصندوق",
   "counter_person": "اسم البائع",
+  "counter_person_needed": "اكتب اسم الشخص على الكاشير.",
+  "counter_note": "ملاحظة",
   "counter_search": "ابحث عن المنتجات",
   "counter_add": "أضف",
   "counter_pay": "خذ النقد",
