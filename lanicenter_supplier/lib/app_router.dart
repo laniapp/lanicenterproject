@@ -25,6 +25,8 @@ import 'package:lanicenter_supplier/screens/settings_screen.dart';
 import 'package:lanicenter_supplier/screens/shell_screen.dart';
 import 'package:lanicenter_supplier/screens/splash_screen.dart';
 import 'package:lanicenter_supplier/screens/staff_roles_screen.dart';
+import 'package:lanicenter_supplier/features/counter/order/driver_screen.dart';
+import 'package:lanicenter_supplier/features/counter/order/online_queue_screen.dart';
 import 'package:lanicenter_supplier/features/counter/sale/counter_screen.dart';
 import 'package:lanicenter_supplier/features/counter/shelf/count_screen.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_onboarding_screen.dart';
@@ -271,6 +273,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/counter/shelf',
         name: 'counter-shelf',
         builder: (_, _) => const ShelfCountScreen(),
+      ),
+      _overlayRoute(
+        path: '/counter/online',
+        name: 'counter-online',
+        builder: (_, _) => const OnlineQueueScreen(),
+      ),
+      _overlayRoute(
+        path: '/counter/driver',
+        name: 'counter-driver',
+        builder: (_, _) => const DriverScreen(),
       ),
       _overlayRoute(
         path: '/notifications',

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/features/counter/counter_role.dart';
 import 'package:lanicenter_supplier/features/counter/day/day_session.dart';
 import 'package:lanicenter_supplier/features/counter/queue/sale_outbox.dart';
+import 'package:lanicenter_supplier/features/counter/order/online_order.dart';
 import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
 import 'package:lanicenter_supplier/features/counter/shelf/stock_movement.dart';
 import 'package:lanicenter_supplier/models/product_item.dart';
@@ -20,6 +21,7 @@ class CounterState {
     this.held = const [],
     this.products = const [],
     this.sales = const [],
+    this.onlineOrders = const [],
     this.role = CounterRole.counter,
   });
 
@@ -34,7 +36,24 @@ class CounterState {
   final List<SaleLine> held;
   final List<CounterProduct> products;
   final List<QueuedSale> sales;
+  final List<OnlineOrder> onlineOrders;
   final CounterRole role;
+
+  int reservedQty(String productId) {
+    var qty = 0;
+    for (final order in onlineOrders) {
+      if (!order.reservesStock) continue;
+      for (final line in order.lines) {
+        if (line.productId == productId) qty += line.qty;
+      }
+    }
+    return qty;
+  }
+
+  int availableQty(CounterProduct product) {
+    final left = product.stock - reservedQty(product.id);
+    return left < 0 ? 0 : left;
+  }
 
   int get totalIqd => lines.fold(0, (sum, line) => sum + line.lineIqd);
 
@@ -83,6 +102,7 @@ class CounterState {
     List<SaleLine>? held,
     List<CounterProduct>? products,
     List<QueuedSale>? sales,
+    List<OnlineOrder>? onlineOrders,
     CounterRole? role,
   }) {
     return CounterState(
@@ -97,6 +117,7 @@ class CounterState {
       held: held ?? this.held,
       products: products ?? this.products,
       sales: sales ?? this.sales,
+      onlineOrders: onlineOrders ?? this.onlineOrders,
       role: role ?? this.role,
     );
   }
@@ -118,6 +139,7 @@ class CounterNotifier extends StateNotifier<CounterState> {
     if (_sellerId.isEmpty) _sellerId = 'local';
     final snap = await SaleOutbox.load(_sellerId);
     final day = snap.day != null && snap.day!.isOpen ? snap.day : null;
+    final orders = snap.onlineSeeded ? snap.onlineOrders : OnlineOrder.demo();
     state = state.copyWith(
       ready: true,
       role: counterRoleOf(user),
@@ -127,7 +149,9 @@ class CounterNotifier extends StateNotifier<CounterState> {
       held: snap.held,
       products: snap.catalog,
       sales: snap.sales,
+      onlineOrders: orders,
     );
+    if (!snap.onlineSeeded) await _persist(seedOnline: true);
     await refreshCatalog();
   }
 
@@ -169,11 +193,25 @@ class CounterNotifier extends StateNotifier<CounterState> {
   }
 
   String? addProduct(CounterProduct product, String lang) {
+    final available = state.availableQty(product);
     final lines = [...state.lines];
     final index = lines.indexWhere((line) => line.productId == product.id);
+    if (available <= 0 && index < 0) {
+      lines.add(
+        SaleLine(
+          productId: product.id,
+          name: product.nameFor(lang),
+          unitIqd: product.priceIqd,
+          qty: 1,
+          stock: 0,
+        ),
+      );
+      state = state.copyWith(lines: lines, notice: '');
+      return 'out';
+    }
     if (index >= 0) {
-      if (product.stock > 0 && lines[index].qty + 1 > product.stock) return 'out';
-      lines[index] = lines[index].copyWith(qty: lines[index].qty + 1);
+      if (lines[index].qty + 1 > available) return 'out';
+      lines[index] = lines[index].copyWith(qty: lines[index].qty + 1, stock: available);
     } else {
       lines.add(
         SaleLine(
@@ -181,12 +219,55 @@ class CounterNotifier extends StateNotifier<CounterState> {
           name: product.nameFor(lang),
           unitIqd: product.priceIqd,
           qty: 1,
-          stock: product.stock,
+          stock: available,
         ),
       );
     }
     state = state.copyWith(lines: lines, notice: '');
-    return product.stock <= 0 ? 'out' : null;
+    return null;
+  }
+
+  Future<void> advanceOnline(String orderId) async {
+    const next = {'new': 'packing', 'packing': 'ready'};
+    final orders = [
+      for (final order in state.onlineOrders)
+        order.id == orderId && next.containsKey(order.status)
+            ? order.copyWith(status: next[order.status])
+            : order,
+    ];
+    state = state.copyWith(onlineOrders: orders);
+    await _persist();
+  }
+
+  Future<void> handOver(String orderId) async {
+    final orders = [
+      for (final order in state.onlineOrders)
+        if (order.id == orderId) order.copyWith(status: 'handed') else order,
+    ];
+    state = state.copyWith(onlineOrders: orders);
+    await _persist();
+  }
+
+  Future<void> markOut(String orderId) async {
+    final orders = [
+      for (final order in state.onlineOrders)
+        if (order.id == orderId && order.status == 'ready')
+          order.copyWith(status: 'out')
+        else
+          order,
+    ];
+    state = state.copyWith(onlineOrders: orders);
+    await _persist();
+  }
+
+  Future<void> reloadQueue() async {
+    final sales = await SaleOutbox.getPendingSales(_sellerId);
+    final snap = await SaleOutbox.load(_sellerId);
+    state = state.copyWith(
+      sales: sales,
+      notice: sales.isEmpty ? '' : state.notice,
+      products: snap.catalog.isEmpty ? state.products : snap.catalog,
+    );
   }
 
   void setQty(String productId, int qty) {
@@ -304,7 +385,7 @@ class CounterNotifier extends StateNotifier<CounterState> {
     await _persist();
   }
 
-  Future<void> _persist({DaySession? lastClosed}) async {
+  Future<void> _persist({DaySession? lastClosed, bool seedOnline = false}) async {
     final snap = await SaleOutbox.load(_sellerId);
     await SaleOutbox.save(
       _sellerId,
@@ -314,6 +395,8 @@ class CounterNotifier extends StateNotifier<CounterState> {
         held: state.held,
         catalog: state.products,
         movements: snap.movements,
+        onlineOrders: state.onlineOrders,
+        onlineSeeded: seedOnline || snap.onlineSeeded,
         lastClosed: lastClosed ?? snap.lastClosed,
       ),
     );

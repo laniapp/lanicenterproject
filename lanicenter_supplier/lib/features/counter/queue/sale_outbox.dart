@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:lanicenter_supplier/features/counter/day/day_session.dart';
 import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
+import 'package:lanicenter_supplier/features/counter/order/online_order.dart';
 import 'package:lanicenter_supplier/features/counter/shelf/stock_movement.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +13,8 @@ class CounterSnapshot {
     this.held = const [],
     this.catalog = const [],
     this.movements = const [],
+    this.onlineOrders = const [],
+    this.onlineSeeded = false,
     this.lastClosed,
   });
 
@@ -20,6 +23,8 @@ class CounterSnapshot {
   final List<SaleLine> held;
   final List<CounterProduct> catalog;
   final List<StockMovement> movements;
+  final List<OnlineOrder> onlineOrders;
+  final bool onlineSeeded;
   final DaySession? lastClosed;
 
   int cashTakenIqd(String dayId) {
@@ -51,6 +56,8 @@ class SaleOutbox {
       held: _list(json['held'], SaleLine.fromJson),
       catalog: _list(json['catalog'], CounterProduct.fromJson),
       movements: _list(json['movements'], StockMovement.fromJson),
+      onlineOrders: _list(json['onlineOrders'], OnlineOrder.fromJson),
+      onlineSeeded: json['onlineSeeded'] == true,
       lastClosed: json['lastClosed'] is Map
           ? DaySession.fromJson(Map<String, dynamic>.from(json['lastClosed'] as Map))
           : null,
@@ -61,6 +68,27 @@ class SaleOutbox {
     final snap = await load(sellerId);
     final sales = [...snap.sales.where((row) => row.id != sale.id), sale];
     await save(sellerId, _copy(snap, sales: sales));
+  }
+
+  static Future<List<StockMovement>> getPendingMovements(String sellerId) async {
+    final snap = await load(sellerId);
+    return snap.movements.where((row) => row.status == 'queued').toList();
+  }
+
+  static Future<void> removeSyncedMovements(
+    String sellerId,
+    Iterable<String> ids,
+  ) async {
+    final done = ids.toSet();
+    if (done.isEmpty) return;
+    final snap = await load(sellerId);
+    await save(
+      sellerId,
+      _copy(
+        snap,
+        movements: snap.movements.where((row) => !done.contains(row.id)).toList(),
+      ),
+    );
   }
 
   static Future<List<QueuedSale>> getPendingSales(String sellerId) async {
@@ -82,6 +110,7 @@ class SaleOutbox {
     CounterSnapshot snap, {
     List<QueuedSale>? sales,
     List<StockMovement>? movements,
+    List<OnlineOrder>? onlineOrders,
   }) {
     return CounterSnapshot(
       day: snap.day,
@@ -89,6 +118,8 @@ class SaleOutbox {
       held: snap.held,
       catalog: snap.catalog,
       movements: movements ?? snap.movements,
+      onlineOrders: onlineOrders ?? snap.onlineOrders,
+      onlineSeeded: snap.onlineSeeded,
       lastClosed: snap.lastClosed,
     );
   }
@@ -112,6 +143,8 @@ class SaleOutbox {
         'held': snapshot.held.map((e) => e.toJson()).toList(),
         'catalog': snapshot.catalog.map((e) => e.toJson()).toList(),
         'movements': snapshot.movements.map((e) => e.toJson()).toList(),
+        'onlineOrders': snapshot.onlineOrders.map((e) => e.toJson()).toList(),
+        'onlineSeeded': snapshot.onlineSeeded,
         'lastClosed': snapshot.lastClosed?.toJson(),
       }),
     );
