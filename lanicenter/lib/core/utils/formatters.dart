@@ -80,26 +80,31 @@ class Money {
     return format(value);
   }
 
-  /// English stays `100K`. Kurdish uses هەزار / ملیۆن. Arabic uses الف / ملیون.
+  /// English stays `100K`. Kurdish keeps the word beside دینار: `ملیۆن دینار`.
   static String _scaled(String text, {required bool million}) {
     final lang = uiLang.toLowerCase();
     final String word;
+    final String dinar;
     switch (lang) {
       case 'ar':
         word = million ? 'مليون' : 'الف';
+        dinar = 'دينار';
         break;
       case 'ckb':
       case 'bad':
       case 'hac':
         word = million ? 'ملیۆن' : 'هەزار';
+        dinar = 'دینار';
         break;
       case 'kmr':
         word = million ? 'milyon' : 'hezar';
+        dinar = 'dînar';
         break;
       default:
         return '$text${million ? 'M' : 'K'} $iqdLabel';
     }
-    return '$text $word $iqdLabel';
+    // Isolate the digits so the scale word stays beside the currency word.
+    return '\u2066$text\u2069 $word $dinar';
   }
 
   static String _trimDecimals(double v, int maxFrac) {
@@ -113,11 +118,11 @@ class Money {
     final n = value.round().abs();
     if (n >= 1000000) {
       return _scaled((n / 1000000).toStringAsFixed(1), million: true)
-          .replaceAll(' $iqdLabel', '');
+          .replaceFirst(RegExp(r' (?:دینار|دينار|dînar|IQD)$'), '');
     }
     if (n >= 1000) {
       return _scaled((n / 1000).toStringAsFixed(0), million: false)
-          .replaceAll(' $iqdLabel', '');
+          .replaceFirst(RegExp(r' (?:دینار|دينار|dînar|IQD)$'), '');
     }
     return '$n';
   }
