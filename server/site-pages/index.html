@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/store-assets/site.css?v=11"/>
+  <link rel="stylesheet" href="/store-assets/site.css?v=12"/>
 </head>
 <body class="story-page is-booting">
   <div class="boot" id="boot" aria-hidden="true">
@@ -223,14 +223,12 @@
   <script>
     (function () {
       var phone = window.matchMedia("(max-width: 800px)").matches;
-      var files = phone
-        ? ["/store-assets/home.js?v=4"]
-        : [
-            "/store-assets/vendor/lenis.min.js",
-            "/store-assets/vendor/gsap.min.js",
-            "/store-assets/vendor/ScrollTrigger.min.js",
-            "/store-assets/home.js?v=4"
-          ];
+      var files = [
+        "/store-assets/vendor/gsap.min.js",
+        "/store-assets/vendor/ScrollTrigger.min.js",
+        "/store-assets/home.js?v=5"
+      ];
+      if (!phone) files.unshift("/store-assets/vendor/lenis.min.js");
       function load() {
         var src = files.shift();
         if (!src) return;

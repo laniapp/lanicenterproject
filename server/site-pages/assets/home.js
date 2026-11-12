@@ -9,22 +9,21 @@
       if (boot.parentNode) boot.parentNode.removeChild(boot);
     }, 600);
   }
-  if (reduce || window.matchMedia("(max-width: 800px)").matches) {
+  var phone = window.matchMedia("(max-width: 800px)").matches;
+  if (reduce) {
     endBoot();
     return;
   }
-  else {
-    var bootDone = false;
-    function finishBoot() {
-      if (bootDone) return;
-      bootDone = true;
-      endBoot();
-    }
-    window.setTimeout(finishBoot, 900);
-    window.addEventListener("load", function () {
-      window.setTimeout(finishBoot, 180);
-    });
+  var bootDone = false;
+  function finishBoot() {
+    if (bootDone) return;
+    bootDone = true;
+    endBoot();
   }
+  window.setTimeout(finishBoot, phone ? 280 : 900);
+  window.addEventListener("load", function () {
+    window.setTimeout(finishBoot, 120);
+  });
 
   var remeasureMarquees = [];
 
@@ -68,12 +67,14 @@
     });
   });
 
-  document.querySelectorAll(".marquee-track").forEach(function (track) {
-    startMarquee(track, 40);
-  });
-  document.querySelectorAll(".partner-track").forEach(function (track) {
-    startMarquee(track, 34);
-  });
+  if (!phone) {
+    document.querySelectorAll(".marquee-track").forEach(function (track) {
+      startMarquee(track, 40);
+    });
+    document.querySelectorAll(".partner-track").forEach(function (track) {
+      startMarquee(track, 34);
+    });
+  }
 
   var story = document.querySelector(".story");
   var pin = document.querySelector(".story-pin");
@@ -143,7 +144,7 @@
       });
       liveSlot = incoming;
       var prefetch = liveSources[Math.min(liveSources.length - 1, next + 1)];
-      if (prefetch && prefetch !== src) loadLive(1 - liveSlot, prefetch, token);
+      if (!phone && prefetch && prefetch !== src) loadLive(1 - liveSlot, prefetch, token);
     });
   }
 
@@ -241,7 +242,7 @@
     }
   }
 
-  if (canvas && !reduce) {
+  if (canvas && !phone) {
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
     requestAnimationFrame(loop);
@@ -262,10 +263,10 @@
   }
 
   gsap.registerPlugin(ScrollTrigger);
-  gsap.ticker.lagSmoothing(0);
+  if (!phone) gsap.ticker.lagSmoothing(0);
 
   var lenis = null;
-  if (window.Lenis) {
+  if (!phone && window.Lenis) {
     lenis = new Lenis({
       lerp: 0.1,
       smoothWheel: true,
@@ -298,7 +299,7 @@
     if (!raf) raf = requestAnimationFrame(render);
   }
 
-  // Continuous ambient motion inside active scenes (mark / phone / cards).
+  if (!phone) {
   gsap.to(".flow-mark", {
     y: -10,
     duration: 2.8,
@@ -338,16 +339,18 @@
     repeat: -1,
     stagger: 0.16,
   });
+  }
 
   ScrollTrigger.create({
     trigger: story,
     start: "top top",
     end: function () {
-      return "+=" + Math.round(window.innerHeight * (stepCount * 1.35));
+      var pages = phone ? 1 : 1.35;
+      return "+=" + Math.round(window.innerHeight * (stepCount * pages));
     },
     pin: pin,
-    scrub: 1.05,
-    anticipatePin: 1,
+    scrub: phone ? 0.4 : 1.05,
+    anticipatePin: phone ? 0 : 1,
     invalidateOnRefresh: true,
     onUpdate: function (self) {
       onProgress(self.progress);
@@ -369,7 +372,7 @@
   });
 
   function ready() {
-    resizeCanvas();
+    if (!phone) resizeCanvas();
     ScrollTrigger.refresh();
     var st = ScrollTrigger.getAll().find(function (item) {
       return item.trigger === story;
