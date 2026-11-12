@@ -9,7 +9,10 @@
       if (boot.parentNode) boot.parentNode.removeChild(boot);
     }, 600);
   }
-  if (reduce) endBoot();
+  if (reduce || window.matchMedia("(max-width: 800px)").matches) {
+    endBoot();
+    return;
+  }
   else {
     var bootDone = false;
     function finishBoot() {

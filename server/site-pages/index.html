@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/store-assets/site.css?v=10"/>
+  <link rel="stylesheet" href="/store-assets/site.css?v=11"/>
 </head>
 <body class="story-page is-booting">
   <div class="boot" id="boot" aria-hidden="true">
@@ -82,8 +82,8 @@
 
           <div class="flow-scene" data-scene="2">
             <figure class="flow-phone">
-              <img class="t-ckb" src="/store-assets/coming-soon-phone.png" width="390" height="799" alt=""/>
-              <img class="t-en" src="/store-assets/coming-soon-phone-en.png" width="390" height="799" alt=""/>
+              <img class="t-ckb" src="/store-assets/coming-soon-phone.png" width="390" height="799" alt="" loading="lazy" decoding="async"/>
+              <img class="t-en" src="/store-assets/coming-soon-phone-en.png" width="390" height="799" alt="" loading="lazy" decoding="async"/>
             </figure>
             <div class="flow-app-steps">
               <span class="t-ckb">گەڕان</span><span class="t-en">Search</span>
@@ -220,9 +220,28 @@
 
   <script src="/store-assets/lang.js?v=5"></script>
   <script src="/store-assets/pause.js"></script>
-  <script src="/store-assets/vendor/lenis.min.js"></script>
-  <script src="/store-assets/vendor/gsap.min.js"></script>
-  <script src="/store-assets/vendor/ScrollTrigger.min.js"></script>
-  <script src="/store-assets/home.js?v=3"></script>
+  <script>
+    (function () {
+      var phone = window.matchMedia("(max-width: 800px)").matches;
+      var files = phone
+        ? ["/store-assets/home.js?v=4"]
+        : [
+            "/store-assets/vendor/lenis.min.js",
+            "/store-assets/vendor/gsap.min.js",
+            "/store-assets/vendor/ScrollTrigger.min.js",
+            "/store-assets/home.js?v=4"
+          ];
+      function load() {
+        var src = files.shift();
+        if (!src) return;
+        var s = document.createElement("script");
+        s.src = src;
+        s.onload = load;
+        s.onerror = load;
+        document.body.appendChild(s);
+      }
+      load();
+    })();
+  </script>
 </body>
 </html>
