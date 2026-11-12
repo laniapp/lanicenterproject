@@ -1,3 +1,4 @@
+- Phone home is a static page. No video, canvas, or scroll library. Each section is a title then its picture, and the bar scrolls away with the page. `area/server` @ `17d1de0`.
 - Phone pages on lanicenter.com and m.lanicenter.com keep a one-row pill. The page links scroll sideways under it, and the title starts below that row. `area/server` @ `d12ab68`. Live HTML and CSS are on the homeserver. Not merged to main.
 - lanicenter.com top bar links every public page. support.lanicenter.com keeps only the wordmark and language. `area/server` @ `742d094`.
 - The hidden support desk script was broken, so the old Chatwoot screen stayed. It is fixed: light canvas, white sidebar, Ocean row, and Reports, Campaigns, and Help Center are removed. `area/server`.
