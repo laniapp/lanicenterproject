@@ -1,3 +1,4 @@
+- Phone pages on lanicenter.com and m.lanicenter.com keep a one-row pill. The page links scroll sideways under it, and the title starts below that row. `area/server` @ `d12ab68`. Live HTML and CSS are on the homeserver. Not merged to main.
 - lanicenter.com top bar links every public page. support.lanicenter.com keeps only the wordmark and language. `area/server` @ `742d094`.
 - The hidden support desk script was broken, so the old Chatwoot screen stayed. It is fixed: light canvas, white sidebar, Ocean row, and Reports, Campaigns, and Help Center are removed. `area/server`.
 - Removed unused folders: LiquidGlassApp, adaptive UI catalogs, the parked Compose buyer, and the Hypermart reference. `area/admin`.
