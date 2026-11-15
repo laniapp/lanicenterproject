@@ -1,4 +1,4 @@
-- The AsiaPay wordmark fills its payment tile. `area/server`. Live CSS is `site.css?v=24`.
+- The AsiaPay wordmark is a step larger than the other marks, not edge to edge. `area/server`. Live CSS is `site.css?v=25`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
 - Badini and Hacari sentences are no longer copies of the Sorani text. `area/server`.
 - Kurdish copy uses the Kurdish letter for h, English dashes are sentences, and the brand in those strings is Lani Center. `area/server`.
