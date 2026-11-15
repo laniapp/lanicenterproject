@@ -1,4 +1,4 @@
-- Public pages now say Kurdish in the response header, matching the page. English stays English when that language is chosen. `area/server` @ `aca1505`.
+- The store badges line up with the heading: the right side in Kurdish, the left side in English. `area/server` @ `5d1673c`. Live CSS is `site.css?v=41`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
