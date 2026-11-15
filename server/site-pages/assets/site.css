@@ -1663,6 +1663,7 @@ body.home .foot { background: var(--canvas); }
 }
 @media (max-width: 800px) {
   .offer-row, .feature-row, .app-row, .foot.foot-cols { grid-template-columns: 1fr; }
+  .app-row > div { order: -1; }
   .home-hero { padding-top: 8px; }
   .read-main { margin-top: 8px; }
 }
