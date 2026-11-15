@@ -1,3 +1,4 @@
+- Kurdish UI no longer uses the Arabic letters in search and passkey, and the platform-category lines are active voice. `area/server` @ `4f9ccdf`.
 - Public pages: the paragraph lines up with the heading, the footer spans the page, and the phone menu no longer covers the title. `area/server`. Live HTML is on the homeserver.
 - `/shop` is gone. The address sends people home, and the Shop link is off the public pages. `area/server`.
 - Intro, loading, and outro share one mark. The square becomes the L, the name arrives, loading redraws that L, and the leave plays it backward. Supplier and OPS splashes, the shared loader, and the public home. `area/server`.
