@@ -1,4 +1,4 @@
-- The home phone pictures are WebP, about 30KB each, and the terms page spells ھیچ with the Kurdish h. `area/server` @ `c7da022`. Live CSS is `site.css?v=29`.
+- Public pages load only the Nunito and Vazirmatn weights they use, about 138KB instead of the full font set. `area/server`. Live CSS is `site.css?v=29`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
