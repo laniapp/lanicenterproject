@@ -1,4 +1,4 @@
-- The contact page shows a tappable phone number, and `/contact` opens that page. `area/server` @ `9481ce7`.
+- Public pages load Nunito Sans and Vazirmatn from this site, not Google. `area/server`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
