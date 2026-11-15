@@ -29,6 +29,7 @@ Release builds / `scripts/publish-*.sh` only when the user explicitly asks — s
 - Do **not** stop at a local commit — Forgejo (`origin`) and then `github-backup` must catch up in the same turn when network allows.
 - Do **not** sync retired Windows PC / Raman hosts.
 - **Never** force-push `main` / `master`.
+- **Never leave a merge.** The same turn updates `origin/main`, `github-backup/main`, local `main`, and the `area/*` branches.
 
 ## Commit style
 
