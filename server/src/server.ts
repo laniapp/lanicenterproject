@@ -521,10 +521,12 @@ const publicPageHtml = (html: string, lang: 'ckb' | 'en'): string => {
     `<html lang="${lang}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">`,
   );
   if (lang !== 'en') return withLang;
-  return withLang.replace(
-    '/store-assets/fonts/vazirmatn.woff2',
-    '/store-assets/fonts/nunito-sans.woff2',
-  );
+  return withLang
+    .replace('/store-assets/fonts/vazirmatn.woff2', '/store-assets/fonts/nunito-sans.woff2')
+    .replace(/<title\b([^>]*)>[\s\S]*?<\/title>/i, (full, attrs: string) => {
+      const en = /data-en="([^"]*)"/.exec(attrs);
+      return en ? `<title${attrs}>${en[1]}</title>` : full;
+    });
 };
 
 const renderSiteIndex = (): string | null => {
