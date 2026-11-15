@@ -155,9 +155,12 @@ class AppStrings {
   static Future<AppStrings> load(AppLang lang) async {
     final map = await _loadMap(lang.code);
     Map<String, String>? fallback;
-    // Badini falls back to Sorani for any incomplete keys.
-    if (lang == AppLang.bad) {
+    // Badini and the Hawrami file (still Sorani until a Hawrami rewrite)
+    // fall back to ckb. Latin Kurmanji falls back to English.
+    if (lang == AppLang.bad || lang == AppLang.hac) {
       fallback = await _loadMap(AppLang.ckb.code);
+    } else if (lang == AppLang.kmr) {
+      fallback = await _loadMap(AppLang.en.code);
     }
     return AppStrings(map, lang, fallback);
   }

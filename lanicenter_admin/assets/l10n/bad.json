@@ -491,7 +491,7 @@
   "support_expires_in": "بەسەردچیت ژ",
   "support_generate_copy": "دروستکرن و کۆپی بەستەر",
   "support_generating": "دروستدێتە کرن…",
-  "support_intro": "بەستەرێکی کاتی دروست بکە بو ڤەکرنا support.lanicenter.com. ستاف یەک جار ژ وێبگەڕی مۆبایلەکەیان دەیانکاتەوە، پاشان دەچنە ژوورەوە. /app/login مەبەست، بە ئەنقەست نادۆزرێتەوە.",
+  "support_intro": "بەستەرەکێ کاتی چێکە بو ڤەکرنا support.lanicenter.com. ستاف جارەکێ ژ وێبگەڕێ مۆبایلا خۆ دڤەکەن، پاشی دچنە ژوورێ. /app/login ب مەبەست ناھێتە دیتن.",
   "support_invite_line": "{status} · {uses} جار",
   "support_label_hint": "وەک: مۆبایلی ڕاند",
   "support_label_optional": "ناڤنیشان (ئارەزوومەند)",
