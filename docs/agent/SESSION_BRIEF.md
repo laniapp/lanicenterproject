@@ -1,3 +1,4 @@
+- The public home opens with the Lani mark built from a square, then the name, then the page. `area/server`.
 - Two sides. `work` is this Mac on Supabase. `public` is the homeserver and a copied env file cannot change that. Login codes stay on loopback work requests. Passwords are not written to a text file. `area/server`.
 - Supplier login for `+964 771 109 5000` finds the Lani Center store. WhatsApp sending has no credit, so the local debug app fills the code. The Mac keychain has no provisioning profile, so the session is kept in the app container when that write is refused. `area/server`.
 - Operators can point every app at one API, a list that rotates, or one section such as payments. The hidden API host is `a7875de002df4a7161739b705ef433ec6.lanicenter.com`. It uses the same tunnel as `api.lanicenter.com` and answers when the homeserver is on.

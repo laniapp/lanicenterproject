@@ -13,11 +13,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/store-assets/site.css?v=12"/>
+  <link rel="stylesheet" href="/store-assets/site.css?v=13"/>
 </head>
 <body class="story-page is-booting">
   <div class="boot" id="boot" aria-hidden="true">
-    <img class="boot-mark" src="/store-assets/brand/lani-wordmark.svg" alt="" width="248" height="64"/>
+    <svg class="boot-lockup" viewBox="0 0 248 64" role="img" aria-label="Lani Center">
+      <rect class="boot-plate" width="248" height="64" rx="14" fill="#2563EB"/>
+      <rect class="boot-stem" x="13.33" y="13.33" width="9.33" height="37.33" rx="4.67" fill="#fff"/>
+      <rect class="boot-foot" x="27.33" y="41.33" width="23.33" height="9.33" rx="4.67" fill="#fff"/>
+      <rect class="boot-dot" x="28" y="27.13" width="8.87" height="8.87" rx="2.48" fill="#fff"/>
+      <text class="boot-name" x="72" y="42">Lani Center</text>
+    </svg>
   </div>
   <a class="skip" href="#story"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
 
@@ -226,7 +232,7 @@
       var files = [
         "/store-assets/vendor/gsap.min.js",
         "/store-assets/vendor/ScrollTrigger.min.js",
-        "/store-assets/home.js?v=5"
+        "/store-assets/home.js?v=6"
       ];
       if (!phone) files.unshift("/store-assets/vendor/lenis.min.js");
       function load() {

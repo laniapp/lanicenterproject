@@ -20,10 +20,7 @@
     bootDone = true;
     endBoot();
   }
-  window.setTimeout(finishBoot, phone ? 280 : 900);
-  window.addEventListener("load", function () {
-    window.setTimeout(finishBoot, 120);
-  });
+  window.setTimeout(finishBoot, 1280);
 
   var remeasureMarquees = [];
 

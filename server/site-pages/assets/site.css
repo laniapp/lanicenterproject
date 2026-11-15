@@ -41,18 +41,55 @@ body {
     #07101f;
   transition: opacity 520ms var(--ease), visibility 520ms;
 }
-.boot-mark {
-  width: min(72vw, 260px);
+.boot-lockup {
+  width: min(78vw, 280px);
   height: auto;
-  border-radius: 16px;
-  transform: translateY(8px) scale(0.96);
-  opacity: 0;
-  animation: boot-in 700ms var(--ease) 80ms forwards;
+  overflow: visible;
   filter: drop-shadow(0 18px 40px rgba(37, 99, 235, 0.45));
 }
-@keyframes boot-in {
-  to { opacity: 1; transform: translateY(0) scale(1); }
+.boot-plate {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transform: scaleX(0.258);
+  animation: boot-plate 980ms var(--ease) forwards;
 }
+.boot-stem,
+.boot-foot,
+.boot-dot {
+  transform-box: fill-box;
+}
+.boot-stem {
+  transform-origin: top left;
+  transform: scaleY(0);
+  animation: boot-draw-y 380ms var(--ease) 140ms forwards;
+}
+.boot-foot {
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: boot-draw-x 320ms var(--ease) 420ms forwards;
+}
+.boot-dot {
+  transform-origin: center;
+  transform: scale(0);
+  animation: boot-pop 260ms var(--ease) 640ms forwards;
+}
+.boot-name {
+  font-family: var(--font-en);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  fill: #fff;
+  opacity: 0;
+  animation: boot-name 280ms var(--ease) 820ms forwards;
+}
+@keyframes boot-plate {
+  0%, 46% { transform: scaleX(0.258); }
+  100% { transform: scaleX(1); }
+}
+@keyframes boot-draw-y { to { transform: scaleY(1); } }
+@keyframes boot-draw-x { to { transform: scaleX(1); } }
+@keyframes boot-pop { to { transform: scale(1); } }
+@keyframes boot-name { to { opacity: 1; } }
 body:not(.is-booting) .boot {
   opacity: 0;
   visibility: hidden;
@@ -1440,7 +1477,8 @@ html[lang="ar"] .ring i { direction: rtl; }
   .partner { height: 68px; min-width: 112px; border-radius: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .partner-track, .shop-orb, .pointer-orb, .stage-rig, .boot-mark { animation: none; }
+  .marquee-track, .partner-track, .shop-orb, .pointer-orb, .stage-rig,
+  .boot-plate, .boot-stem, .boot-foot, .boot-dot, .boot-name { animation: none; }
   .boot { display: none; }
   .nav-links a, .lang a, .lang button, .cta, .foot a, .dots a { transition: none; }
   .wash-b, .pointer-orb, .flow-canvas, .flow-glow, .flow-live { display: none; }
