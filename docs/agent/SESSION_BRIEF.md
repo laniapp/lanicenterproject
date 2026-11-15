@@ -1,3 +1,18 @@
+- Lani Counter phase 1 is in the supplier app at More → Counter: open the day, sell, hold, take cash, close the day. `area/supplier` @ `6e09f1c`.
+- Buyer product prices read 1 ملیۆن دینار and 100 هەزار دینار. Installed on the BKQ N49. `area/buyer` @ `ba3e474`.
+- Kurdish UI no longer uses the Arabic letters in search and passkey, and the platform-category lines are active voice. `area/server` @ `4f9ccdf`.
+- Public pages: the paragraph lines up with the heading, the footer spans the page, and the phone menu no longer covers the title. `area/server`. Live HTML is on the homeserver.
+- `/shop` is gone. The address sends people home, and the Shop link is off the public pages. `area/server`.
+- Intro, loading, and outro share one mark. The square becomes the L, the name arrives, loading redraws that L, and the leave plays it backward. Supplier and OPS splashes, the shared loader, and the public home. `area/server`.
+- Two sides. `work` is this Mac on Supabase. `public` is the homeserver and a copied env file cannot change that. Login codes stay on loopback work requests. Passwords are not written to a text file. `area/server`.
+- Supplier login for `+964 771 109 5000` finds the Lani Center store. WhatsApp sending has no credit, so the local debug app fills the code. The Mac keychain has no provisioning profile, so the session is kept in the app container when that write is refused. `area/server`.
+- Operators can point every app at one API, a list that rotates, or one section such as payments. The hidden API host is `a7875de002df4a7161739b705ef433ec6.lanicenter.com`. It uses the same tunnel as `api.lanicenter.com` and answers when the homeserver is on.
+- Operators can change the app API, website, and download addresses from Lani OPS settings. The values live on Supabase `lani-demo`, and a daily GitHub check keeps that project from pausing.
+- Local API uses Supabase project `lani-demo` while the homeserver is off. Marketplace tables are empty there. Localhost serves the public site.
+- Phone home is the scroll film again. One scene at a time, video behind it, payment logos stay on the ring, and the title sits under the picture. `area/server` @ `7d55d3e`.
+- Phone pages on lanicenter.com and m.lanicenter.com keep a one-row pill. The page links scroll sideways under it, and the title starts below that row. `area/server` @ `d12ab68`. Live HTML and CSS are on the homeserver. Not merged to main.
+- lanicenter.com top bar links every public page. support.lanicenter.com keeps only the wordmark and language. `area/server` @ `742d094`.
+- The hidden support desk script was broken, so the old Chatwoot screen stayed. It is fixed: light canvas, white sidebar, Ocean row, and Reports, Campaigns, and Help Center are removed. `area/server`.
 - Phone updates open Google Play or the App Store. Supplier and OPS desktops show Lani's installer, with uninstall for the installed app. `area/buyer` @ `d1f498c`, `area/supplier` @ `432c4dd`, `area/admin` @ `ac9f27a`.
 - Kurdish works on the legal pages. Their script was blocked, so کوردی did nothing. Terms, privacy, rules, returns, sell, support, and delete-account now open in Kurdish, and EN still switches. `area/site` @ `77426bd`.
 - lanicenter.com story videos are hosted on the site, so the mall clip plays. The old blue-only screen was the video being blocked. `area/site`.

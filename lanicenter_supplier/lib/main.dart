@@ -5,6 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/app_router.dart';
+import 'package:lanicenter_supplier/core/constants/api_constants.dart';
 import 'package:lanicenter_supplier/core/debug/device_log.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
     await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
     DeviceLog.install();
     await dotenv.load(fileName: '.env');
+    await ApiConstants.loadRemoteConfig();
     await DesktopWindow.init(title: 'Lani Center Supplier');
     unawaited(
       PushBootstrap.instance.init().timeout(

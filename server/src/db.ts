@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import './config/env.js';
 
 /**
  * Neon pooler closes idle TCP sockets. A large Prisma pool then floods

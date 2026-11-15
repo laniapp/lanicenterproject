@@ -188,17 +188,13 @@ class ClassifiedHomeShell extends ConsumerWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(pad, 4, pad, 24),
-              child: LaniDialogActions(
-                secondaryLabel: s.tr('browse_products'),
-                primaryLabel: s.softMin(
+              child: LaniPrimaryButton(
+                label: s.softMin(
                   'vertical_back_shop',
                   'گەڕانەوە بۆ بازاڕ',
                 ),
-                onSecondary: () {
-                  HapticFeedback.selectionClick();
-                  context.push('/browse');
-                },
-                onPrimary: () {
+                icon: LaniDirectionalIcons.arrowBackDataOf(context),
+                onPress: () {
                   HapticFeedback.selectionClick();
                   ref
                       .read(appVerticalProvider.notifier)

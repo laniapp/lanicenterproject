@@ -30,9 +30,13 @@ export NODE_ENV="${NODE_ENV:-production}"
 
 MODE="${1:-}"
 if [ "$MODE" = "--dev" ] || [ "$MODE" = "dev" ]; then
-  echo "Starting Lani Center API in watch mode on :${PORT}"
+  export NODE_ENV=development
+  export LANI_SIDE="${LANI_SIDE:-work}"
+  echo "Starting Lani Center API in watch mode on :${PORT} (${LANI_SIDE})"
   exec npm run dev
 fi
+
+export LANI_SIDE=public
 
 if [ ! -f dist/server.js ]; then
   echo "dist/server.js missing — building…"

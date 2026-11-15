@@ -46,3 +46,4 @@ export 'src/m3/lani_scroll.dart';
 export 'src/platform/lani_platform_chrome.dart';
 export 'src/brand/lani_brand_wordmark.dart';
 export 'src/brand/lani_brand_mark.dart';
+export 'src/brand/lani_brand_intro.dart';

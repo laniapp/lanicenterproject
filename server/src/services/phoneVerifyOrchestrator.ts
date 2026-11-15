@@ -11,6 +11,7 @@ import {
   debugCodeField,
   type OtpProvider
 } from './otpService.js';
+import { allowLocalOtpDebug } from '../config/side.js';
 import { assertDailyAbuse } from './dailyAbuseService.js';
 import { recordOpsServiceEvent } from './opsEventService.js';
 
@@ -84,6 +85,8 @@ export async function startPhoneVerification(opts: {
   purpose?: string | null;
   /// Operator desk sends a code even when the daily limit is already used.
   skipAbuse?: boolean;
+  /// True only when the TCP peer is this machine. Forwarded headers do not count.
+  localDebug?: boolean;
 }): Promise<PhoneVerifyStartOk> {
   const phone = normalizeIraqPhone(opts.phoneRaw);
   if (!phone || phone.length < 12) {
@@ -127,6 +130,7 @@ export async function startPhoneVerification(opts: {
   }
 
   const preferred = normalizeUserOtpProvider(rawChannel) as OtpProvider | null;
+  const localCode = allowLocalOtpDebug(process.env, opts.localDebug === true);
   const code = createOtpCode();
   await storePhoneOtp(phone, code);
   const send = await sendOtpViaOtpiq(phone, code, {
@@ -146,10 +150,22 @@ export async function startPhoneVerification(opts: {
       channel: send.providerUsed || preferred || rawChannel,
       meta: { attempts: send.attempts || [] }
     });
-    throw Object.assign(
-      new Error('The code could not be sent. Try again.'),
-      { status: 502, errorKey: 'err_otp_delivery_failed', attempts: send.attempts }
-    );
+    if (!localCode) {
+      throw Object.assign(
+        new Error('The code could not be sent. Try again.'),
+        { status: 502, errorKey: 'err_otp_delivery_failed', attempts: send.attempts }
+      );
+    }
+    console.warn('[OTP] provider did not deliver. Local work API returns the code on this machine only.');
+    return {
+      mode: 'otp',
+      phone,
+      delivered: false,
+      mock: true,
+      provider: send.providerUsed,
+      attempts: send.attempts,
+      ...debugCodeField(code, true)
+    };
   }
 
   await recordOpsServiceEvent({
@@ -169,7 +185,7 @@ export async function startPhoneVerification(opts: {
     mock: send.mock,
     provider: send.providerUsed,
     attempts: send.attempts,
-    ...debugCodeField(code, Boolean(send.mock))
+    ...debugCodeField(code, Boolean(send.mock) && localCode)
   };
 }
 

@@ -7,6 +7,8 @@ alwaysApply: true
 
 Enforce **100% native** Sorani (`ckb`) and Badini (`kmr-Arab` / `ku-badini` / app locales `bad`, `hac`) orthography, morphology, and syntax based on Kurdish Academy (ئەکادیمیای کوردی), AsoSoft/KRG Unicode standards, and native Sulaymaniyah/Erbil/Duhok usage.
 
+Before shipping Sorani UI, run `.cursor/skills/sorani/scripts/check-sorani.mjs` on the `ckb` files. That skill is MIT (`arman-mahabad/sorani-skill`). It does not cover Badini. The brand is only `Lani Center`.
+
 Applies to: UI copy, l10n JSON, AI system prompts, AI output, notifications, product names/descriptions in Kurdish, and agent-generated text.
 
 ## A. Universal Kurdish Unicode orthography (ڕێنووسی یەکگرتووی کوردی — 34 letters)

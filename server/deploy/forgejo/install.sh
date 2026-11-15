@@ -13,7 +13,8 @@ fi
 mkdir -p "$DEST" /var/lib/lanicenter/backups/forgejo
 cp -a "$SRC/docker-compose.yml" "$DEST/"
 cp -a "$SRC/backup.sh" "$DEST/"
-chmod +x "$DEST/backup.sh"
+cp -a "$SRC/start.sh" "$DEST/"
+chmod +x "$DEST/backup.sh" "$DEST/start.sh"
 
 if [[ ! -f "$DEST/.env" ]]; then
   cp "$SRC/.env.example" "$DEST/.env"

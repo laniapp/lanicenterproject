@@ -1,13 +1,21 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { applyLaniSide } from './side.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Always load server/.env only (single env for the whole backend).
-// override: true so stale shell/systemd HOST_* values cannot shadow .env aliases.
+// override: true so stale shell HOST_* values cannot shadow .env aliases.
+// The process wins for side and production mode, so a copied env file cannot
+// turn the homeserver into the work database.
+const pinnedNodeEnv = process.env.NODE_ENV;
+const pinnedSide = process.env.LANI_SIDE;
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
+if (pinnedNodeEnv) process.env.NODE_ENV = pinnedNodeEnv;
+if (pinnedSide) process.env.LANI_SIDE = pinnedSide;
+applyLaniSide();
 
 process.env.TZ = 'Asia/Baghdad';
 
@@ -32,6 +40,8 @@ if (process.env.NODE_ENV === 'production') {
 const mediaSecret = mediaRaw || jwtSecret;
 
 export const ENV = {
+  /** public = homeserver. work = Supabase. */
+  LANI_SIDE: process.env.LANI_SIDE === 'public' ? 'public' : 'work',
   PORT: process.env.PORT || '3000',
   DATABASE_URL: process.env.DATABASE_URL || '',
   JWT_SECRET: jwtSecret,
@@ -265,10 +275,14 @@ export const ENV = {
   POS_API_ORIGIN: String(
     process.env.POS_API_ORIGIN || 'http://127.0.0.1:3000'
   ).trim(),
-  /** Shared with Nest POS_BOOTSTRAP_SECRET for seller → POS JWT mint. */
-  POS_BOOTSTRAP_SECRET: String(
-    process.env.POS_BOOTSTRAP_SECRET || process.env.JWT_SECRET || ''
-  ).trim(),
+  /** Shared with Nest POS_BOOTSTRAP_SECRET for seller → POS JWT mint. Production does not reuse the JWT secret. */
+  POS_BOOTSTRAP_SECRET: (() => {
+    const explicit = String(process.env.POS_BOOTSTRAP_SECRET || '').trim();
+    if (explicit) return explicit;
+    const nodeEnv = String(process.env.NODE_ENV || '').toLowerCase();
+    if (nodeEnv === 'production' || nodeEnv === 'prod') return '';
+    return String(process.env.JWT_SECRET || '').trim();
+  })(),
   /** Chatwoot CE white-labeled as Lani Center Support (:3020). */
   SUPPORT_CHAT_UPSTREAM: String(
     process.env.SUPPORT_CHAT_UPSTREAM || 'http://127.0.0.1:3020'

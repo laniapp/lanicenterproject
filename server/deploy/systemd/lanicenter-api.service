@@ -16,6 +16,7 @@ StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=lanicenter-api
 Environment=NODE_ENV=production
+Environment=LANI_SIDE=public
 Environment=TZ=Asia/Baghdad
 Environment=LANI_DATA_ROOT=/var/lib/lanicenter
 Environment=LANICENTER_SERVER_ROOT=/opt/lanicenter/server

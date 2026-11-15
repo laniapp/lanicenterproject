@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
-import 'package:lanicenter_supplier/widgets/brand_logo.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -13,56 +12,63 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  var _ready = false;
+  var _leaving = false;
+  String? _dest;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _go());
-    // Failsafe: never stay on splash if auth bootstrap stalls.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pick());
     Future<void>.delayed(const Duration(seconds: 12), () {
       if (!mounted) return;
-      if (ref.read(authProvider).status == AuthStatus.unknown) {
-        context.go('/login');
-      }
+      _dest ??= '/login';
+      _leave();
     });
   }
 
-  void _go() {
+  void _pick() {
     final status = ref.read(authProvider).status;
     if (status == AuthStatus.authenticated) {
-      context.go('/');
+      _dest = '/';
     } else if (status == AuthStatus.unauthenticated) {
-      context.go('/login');
+      _dest = '/login';
     }
+    _leave();
+  }
+
+  void _leave() {
+    if (!_ready || _dest == null || _leaving || !mounted) return;
+    _leaving = true;
+    setState(() {});
+    Future<void>.delayed(const Duration(milliseconds: 460), () {
+      if (!mounted || _dest == null) return;
+      context.go(_dest!);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(authProvider, (_, next) {
       if (next.status == AuthStatus.authenticated) {
-        context.go('/');
+        _dest = '/';
       } else if (next.status == AuthStatus.unauthenticated) {
-        context.go('/login');
+        _dest = '/login';
       }
+      _leave();
     });
     return Scaffold(
       backgroundColor: LaniColors.surface,
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const BrandMark(size: 96, asAppIcon: true),
-            const SizedBox(height: 18),
-            const BrandWordmark(height: 36, maxWidth: 200),
-            const SizedBox(height: 28),
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: LaniColors.primary,
-              ),
-            ),
-          ],
+        child: LaniBrandIntro(
+          brand: LaniAppBrand.supplier,
+          color: LaniSupplier.primary,
+          height: 84,
+          outro: _leaving,
+          onReady: () {
+            _ready = true;
+            _leave();
+          },
         ),
       ),
     );

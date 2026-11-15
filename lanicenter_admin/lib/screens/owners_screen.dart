@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/core/optimistic.dart';
@@ -66,7 +67,7 @@ class _OwnersScreenState extends ConsumerState<OwnersScreen> {
           );
       setState(() {
         _otpSent = true;
-        if ((started.debugCode ?? '').isNotEmpty) {
+        if (kDebugMode && (started.debugCode ?? '').isNotEmpty) {
           _otp.text = started.debugCode!;
           _phoneCode = started.debugCode;
         }

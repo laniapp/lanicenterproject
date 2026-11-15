@@ -100,7 +100,7 @@ class _VerticalChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final isOcean = accent == LaniOcean.primary;
-    final resting = dark ? scheme.surfaceContainerHigh : soft;
+    final resting = dark ? scheme.surfaceContainerHigh : LaniOcean.surface;
     final fill = selected
         ? (isOcean
               ? scheme.secondaryContainer

@@ -5,6 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_admin/app_router.dart';
+import 'package:lanicenter_admin/core/constants/api_constants.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   PaintingBinding.instance.imageCache.maximumSize = 120;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 80 << 20;
   await dotenv.load(fileName: '.env');
+  await ApiConstants.loadRemoteConfig();
   await DesktopWindow.init(title: 'Lani OPS');
   unawaited(PushBootstrap.instance.init());
   runApp(const ProviderScope(child: LaniCenterAdminApp()));

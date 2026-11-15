@@ -56,6 +56,7 @@ Future<void> main() async {
       usePathUrlStrategy();
       // Public hosts only. `.env` is gitignored and is not an asset.
       await dotenv.load(fileName: '.env.example');
+      await ApiConstants.loadRemoteConfig();
       await DesktopWindow.init(title: 'Lani Center');
       await Telemetry.instance.install();
       // Phone-portrait only on mobile; desktop stays free to resize.
@@ -148,6 +149,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
   @override
   Widget build(BuildContext context) {
     final lang = ref.watch(localeProvider);
+    Money.uiLang = lang.code;
     final stringsAsync = ref.watch(stringsProvider);
 
     // Ensure Dio is ready for telemetry; log one app_open.

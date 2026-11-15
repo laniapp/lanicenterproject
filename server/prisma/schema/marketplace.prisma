@@ -289,6 +289,15 @@ model MarketplaceFeatureFlag {
   @@map("marketplace_feature_flags")
 }
 
+/// Public addresses the apps read on launch. Operators change them from OPS.
+model AppRemoteConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_remote_config")
+}
+
 model Coupon {
   id          String    @id @default(uuid())
   /// null = platform-funded coupon

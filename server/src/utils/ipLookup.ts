@@ -28,6 +28,12 @@ export const normalizeIp = (raw: unknown) => {
   return ip;
 };
 
+/** The TCP peer, ignoring forwarded headers a caller can set. */
+export const isDirectLoopback = (req: Request) => {
+  const ip = normalizeIp(req.socket?.remoteAddress || '');
+  return ip === '127.0.0.1' || ip === '::1';
+};
+
 export const clientIp = (req: Request) => {
   // Prefer Cloudflare / edge headers when present (tunnel may omit X-Forwarded-For).
   const cf = String(req.headers['cf-connecting-ip'] || '').trim();

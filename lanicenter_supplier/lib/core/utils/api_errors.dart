@@ -88,6 +88,7 @@ class ApiErrors {
       if (key != null && key.isNotEmpty) {
         final localized = _t(s, key);
         if (localized != key) return localized;
+        if (s != null && s.lang != AppLang.en) return _t(s, 'err_generic');
         if (serverMsg != null && serverMsg.isNotEmpty) return serverMsg;
       }
 

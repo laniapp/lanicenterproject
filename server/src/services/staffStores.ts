@@ -1,6 +1,4 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../db.js';
 import { defaultStoreLogoUrl } from '../utils/storeLogo.js';
@@ -8,9 +6,14 @@ import { defaultStoreLogoUrl } from '../utils/storeLogo.js';
 export type StoreRole = 'OWNER' | 'CO_OWNER' | 'STAFF';
 
 const HOUSE_NAME = 'Lani Center';
-const HOUSE_PEOPLE: { email: string; name: string; storeRole: StoreRole }[] = [
+const HOUSE_PEOPLE: { email: string; name: string; storeRole: StoreRole; phone?: string }[] = [
   { email: 'shankarmardan2@gmail.com', name: 'Shankar Mardan', storeRole: 'OWNER' },
-  { email: 'rand.bahadinpsn@gmail.com', name: 'Rand Bahadin', storeRole: 'CO_OWNER' },
+  {
+    email: 'rand.bahadinpsn@gmail.com',
+    name: 'Rand Bahadin',
+    storeRole: 'CO_OWNER',
+    phone: '9647711095000',
+  },
 ];
 
 export function parseStoreRole(raw: unknown): StoreRole {
@@ -154,24 +157,13 @@ function freshPassword() {
   return out;
 }
 
-function rememberLogin(email: string, password: string) {
-  const dir = '/opt/lanicenter/server/secrets';
-  if (!fs.existsSync(dir)) return false;
-  const file = path.join(dir, 'lani-center-supplier-logins.txt');
-  fs.appendFileSync(file, `${new Date().toISOString()} ${email} ${password}\n`, { mode: 0o600 });
-  try {
-    fs.chmodSync(file, 0o600);
-  } catch {
-    /* the directory may already be locked down */
-  }
-  return true;
-}
-
 /** Verified Lani Center supplier store. Owner and co-owner keep their own passwords when one already exists. */
 export async function ensureLaniCenterStore() {
   await backfillStaffStores();
   const lookedUp = await Promise.all(
-    HOUSE_PEOPLE.map(async (person) => {
+    HOUSE_PEOPLE.map((person) =>
+      process.env.LANI_SIDE === 'work' ? person : { ...person, phone: undefined }
+    ).map(async (person) => {
       const staff = await prisma.sellerStaff.findUnique({ where: { email: person.email } });
       const buyer = await prisma.buyer.findFirst({
         where: { email: { equals: person.email, mode: 'insensitive' } },
@@ -199,7 +191,9 @@ export async function ensureLaniCenterStore() {
     seller = named;
   }
   const phone =
-    lookedUp.map((row) => row.staff?.phoneNumber || row.buyer?.phone || row.operator?.phone).find((value) => value) ||
+    lookedUp
+      .map((row) => row.staff?.phoneNumber || row.phone || row.buyer?.phone || row.operator?.phone)
+      .find((value) => value) ||
     seller?.phone ||
     '';
   if (!seller && !phone) {
@@ -234,24 +228,22 @@ export async function ensureLaniCenterStore() {
 
   const logo = defaultStoreLogoUrl();
   await putSetting(seller.id, 'companyName', HOUSE_NAME);
-  await putSetting(seller.id, 'companyNameCkb', 'سەنتەری لانی');
-  await putSetting(seller.id, 'companyNameAr', 'مركز لاني');
+  await putSetting(seller.id, 'companyNameCkb', 'Lani Center');
+  await putSetting(seller.id, 'companyNameAr', 'Lani Center');
   await putSetting(seller.id, 'companyLogo', logo);
   await putSetting(seller.id, 'publicVerified', 'true');
   await putSetting(seller.id, 'publicTopRated', 'true');
 
-  let wrotePassword = false;
   for (const row of lookedUp) {
     let staff = row.staff;
     if (!staff) {
       const hash = row.buyer?.passwordHash || row.operator?.passwordHash || '';
-      let passwordHash = hash;
-      if (!passwordHash) {
-        const password = freshPassword();
-        passwordHash = await bcrypt.hash(password, 10);
-        wrotePassword = rememberLogin(row.email, password) || wrotePassword;
-      }
-      const phoneNumber = await firstFreePhone([row.operator?.phone, row.buyer?.phone]);
+      const passwordHash = hash || (await bcrypt.hash(freshPassword(), 10));
+      const phoneNumber = await firstFreePhone([
+        row.phone,
+        row.operator?.phone,
+        row.buyer?.phone,
+      ]);
       staff = await prisma.sellerStaff.create({
         data: {
           email: row.email,
@@ -268,7 +260,7 @@ export async function ensureLaniCenterStore() {
     } else if (!staff.phoneNumber || !staff.phoneVerified) {
       const phoneNumber =
         staff.phoneNumber ||
-        (await firstFreePhone([row.operator?.phone, row.buyer?.phone], staff.id));
+        (await firstFreePhone([row.phone, row.operator?.phone, row.buyer?.phone], staff.id));
       if (phoneNumber) {
         staff = await prisma.sellerStaff.update({
           where: { id: staff.id },
@@ -281,7 +273,4 @@ export async function ensureLaniCenterStore() {
   }
 
   console.log(`[lani-center] store ${seller.id} ready`);
-  if (wrotePassword) {
-    console.log('[lani-center] a new supplier password is in secrets/lani-center-supplier-logins.txt');
-  }
 }

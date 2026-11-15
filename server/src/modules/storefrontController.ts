@@ -65,7 +65,7 @@ import {
 } from '../services/phoneVerifyOrchestrator.js';
 import { unpackSummaryLocales } from '../services/productI18n.js';
 import { parseOptionalCoords, coordsPayload } from '../utils/geoCoords.js';
-import { clientIp } from '../utils/ipLookup.js';
+import { clientIp, isDirectLoopback } from '../utils/ipLookup.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
 
 /** Built-in category display names so UI stays monolingual per app language. */
@@ -2552,7 +2552,7 @@ export class StorefrontController {
         status: 'ok',
         sent: true,
         mock: send.mock,
-        ...debugCodeField(code, Boolean(send.mock))
+        ...debugCodeField(code, Boolean(send.mock) && isDirectLoopback(req))
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message || 'Failed to send code.', errorKey: 'err_generic' });

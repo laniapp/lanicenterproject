@@ -21,6 +21,7 @@ import rateLimit from 'express-rate-limit';
 import { AdminController } from './modules/adminController.js';
 import { AuthController } from './modules/authController.js';
 import { PlatformController, platformAuthorize } from './modules/platformController.js';
+import { getRemoteConfig, refreshOperatorApiHosts, saveRemoteConfig } from './modules/remoteConfig.js';
 import {
   registerPlatformPushToken,
   unregisterPlatformPushToken
@@ -111,7 +112,7 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { i18nMiddleware } from './middleware/i18n.js';
 import jwt from 'jsonwebtoken';
-import { clientIp, geoToMetadata, lookupIp } from './utils/ipLookup.js';
+import { clientIp, geoToMetadata, isDirectLoopback, lookupIp } from './utils/ipLookup.js';
 import {
   readPublishedAppVersion,
   readPublishedSellerAppVersion,
@@ -431,7 +432,7 @@ const storeRobotsTxt = (origin: string) => {
 };
 
 const storeSitemapXml = (origin: string) => {
-  const locs = ['/', '/shop', '/privacy', '/terms', '/rules', '/returns', '/delete-account', '/support', '/sell']
+  const locs = ['/', '/privacy', '/terms', '/rules', '/returns', '/delete-account', '/support', '/sell']
     .map((path) => `  <url><loc>${origin}${path}</loc></url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`;
@@ -506,6 +507,15 @@ const renderSiteIndex = (): string | null => {
 
 const isStoreLandingHost = (role: unknown) => role === 'app';
 
+const isLocalDevHost = (req: express.Request) => {
+  const host = String(req.headers.host || req.hostname || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '');
+  return host === '127.0.0.1' || host === 'localhost' || host === '::1';
+};
+
 /** Legacy admin./supplier. hosts — SSO + version JSON only; binaries live on download.*. */
 const redirectRetiredOpsHost = (
   req: express.Request,
@@ -542,6 +552,7 @@ const redirectRetiredOpsHost = (
 
 /** Pretty storefront URLs: /product.html?… → /product?… (before static serves the file). */
 const sitePrettySlugByHtml: Record<string, string> = {
+  '/index.html': '',
   '/shop.html': 'shop',
   '/product.html': 'product',
   '/search.html': 'shop',
@@ -569,7 +580,7 @@ app.use((req, res, next) => {
   const role = (req as any).hostRole;
   if (role === 'sellers' || role === 'staff' || role === 'api' || role === 'docs') return next();
   const slug = sitePrettySlugByHtml[req.path];
-  if (!slug) return next();
+  if (slug === undefined) return next();
   const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
   return res.redirect(301, `/${slug}${qs}`);
 });
@@ -578,7 +589,9 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   const role = (req as any).hostRole;
   if (role === 'docs') return docsStatic(req, res, next);
-  if (isStoreLandingHost(role)) return siteStatic(req, res, next);
+  if (isStoreLandingHost(role) || (role === 'any' && isLocalDevHost(req))) {
+    return siteStatic(req, res, next);
+  }
   return next();
 });
 
@@ -625,7 +638,7 @@ app.get('/', (req, res) => {
 <h1>Lani Center</h1>
 <p class="lead">Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. Prices are in IQD.</p>
 <p class="actions"><a class="btn btn-primary" href="${PLAY_APPS.buyer.storeUrl}">Get the buyer app</a></p>
-<p class="lead"><a href="/shop">Shop</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a></p>
+<p class="lead"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a></p>
 </body></html>`
     );
   }
@@ -652,6 +665,10 @@ ${PLAY_APP_LIST.map(
 </ul>
 </body></html>`
     );
+  }
+  if (role === 'any' && isLocalDevHost(req)) {
+    const siteIndex = renderSiteIndex();
+    if (siteIndex !== null) return res.type('html').send(siteIndex);
   }
   // Legacy staff / sellers hosts → buyer store APK download (download.* still CF-404).
   if (role === 'staff') return redirectRetiredOpsHost(req, res, 'staff');
@@ -1302,11 +1319,13 @@ app.use((req, res, next) => {
 });
 
 
-// Transactional email HTML previews (OTP + contact ack, EN/CKB/AR)
-app.get('/email/preview/otp', (_req, res) => {
+// Transactional email HTML previews stay on this machine. The sample code is not a public page.
+app.get('/email/preview/otp', (req, res) => {
+  if (!isDirectLoopback(req)) return res.status(404).json({ error: 'Not found' });
   res.type('html').send(previewOtpHtml());
 });
 app.get('/email/preview/contact', (req, res) => {
+  if (!isDirectLoopback(req)) return res.status(404).json({ error: 'Not found' });
   const lang = normalizeEmailLocale(String(req.query.lang || 'en'));
   res.type('html').send(previewContactHtml(lang));
 });
@@ -1390,6 +1409,7 @@ app.get('/api/health', apiLimiter, (req, res) => {
 
   res.status(200).json({
     status: 'online',
+    side: ENV.LANI_SIDE,
     timezoneLocked: process.env.TZ || 'Asia/Baghdad',
     timestamp: new Date().toISOString(),
     // Buyer (storefront) — also on /api/storefront/health
@@ -1685,8 +1705,13 @@ const adminAuthorize = (allowedRoles: string[]) => {
         return finishSellerAuth(req, res, next, allowedRoles);
       }
 
-      // Local/dev convenience only when no session/token is present.
-      if (process.env.NODE_ENV === 'production' || isSellerFlutterClient(req)) {
+      // Loopback work side only. A forwarded header cannot turn a remote caller into this machine.
+      if (
+        process.env.NODE_ENV === 'production' ||
+        process.env.LANI_SIDE !== 'work' ||
+        !isDirectLoopback(req) ||
+        isSellerFlutterClient(req)
+      ) {
         return res.status(401).json({ error: 'Authentication required.', errorKey: 'err_auth_required' });
       }
 
@@ -1727,6 +1752,8 @@ app.post('/api/platform/auth/verify-login-otp', authLimiter, PlatformController.
 app.post('/api/platform/auth/verify-login-mfa', authLimiter, PlatformController.verifyLoginMfa);
 app.post('/api/platform/auth/send-signup-otp', authLimiter, PlatformController.sendSignupOtp);
 app.post('/api/platform/logout', PlatformController.logout);
+app.get('/api/platform/remote-config', platformAuthorize, getRemoteConfig);
+app.put('/api/platform/remote-config', platformAuthorize, saveRemoteConfig);
 app.get('/api/platform/me', platformAuthorize, PlatformController.me);
 app.post('/api/platform/push-token', platformAuthorize, registerPlatformPushToken);
 app.delete('/api/platform/push-token', platformAuthorize, unregisterPlatformPushToken);
@@ -2918,9 +2945,9 @@ const sitePageMap: Record<string, string> = {
 /** Paths that collide with seller panel — only on app host (or explicit .html). */
 const siteAppOnlySlugs = new Set(['login', 'register', 'account', 'orders', 'addresses', 'notifications']);
 const sendSitePage = (file: string, res: express.Response) => {
-  const published = path.join(sitePublicDir, file);
   const bundled = path.join(__dirname, '../site-pages', file);
-  const abs = fs.existsSync(published) ? published : bundled;
+  const published = path.join(sitePublicDir, file);
+  const abs = fs.existsSync(bundled) ? bundled : published;
   if (!fs.existsSync(abs)) {
     return res.status(404).type('html').send(renderLani404(lani404ForHostRole('app')));
   }
@@ -2979,7 +3006,14 @@ const sendSitePage = (file: string, res: express.Response) => {
   res.type('html').sendFile(abs);
 };
 /** Buy-only storefront: no supplier directory / RFQ. Supplier profile pages are allowed. */
-const siteBuyerBlockedSlugs = new Set(['suppliers', 'rfq']);
+const siteBuyerBlockedSlugs = new Set([
+  'suppliers',
+  'rfq',
+  'shop',
+  'search',
+  'deals',
+  'marketplace',
+]);
 for (const [slug, file] of Object.entries(sitePageMap)) {
   // Include trailing-slash variants — Play / crawlers often request /privacy/ and
   // used to fall through to /not-found (blocking Play Console policy checks).
@@ -3204,7 +3238,12 @@ httpServer.on('upgrade', (req, socket, head) => {
 
 const bindHost = String(process.env.BIND_HOST || '127.0.0.1').trim() || '127.0.0.1';
 httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
+  void refreshOperatorApiHosts();
+  setInterval(() => {
+    void refreshOperatorApiHosts();
+  }, 60_000).unref();
   console.log(`[Lani Center Core Backend Engine System Operational]`);
+  console.log(`Side: ${ENV.LANI_SIDE}`);
   console.log(`Port binding: ${bindHost}:${ENV.PORT}`);
   console.log(`Timezone lock verified: ${process.env.TZ || 'Asia/Baghdad'}`);
   const instance = String(process.env.NODE_APP_INSTANCE ?? '0');
