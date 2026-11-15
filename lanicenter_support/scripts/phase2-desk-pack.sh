@@ -32,14 +32,14 @@ inbox.update!(
 # --- Auto-assign (keep on) + greeting / OOO (ckb + ar + en) ---
 ooo = <<~MSG.strip
   Lani Center Support is offline right now.
-  لانی سەنتەر ئێستا دەرەوەی کاتژمێری کارە.
-  دعم لاني سنتر خارج أوقات العمل حالياً.
+  Lani Center ئێستا دەرەوەی کاتژمێری کارە.
+  دعم Lani Center خارج أوقات العمل حالياً.
   We will reply when agents are back online.
 MSG
 greeting = <<~MSG.strip
   Welcome to Lani Center Support — how can we help?
-  بەخێربێیت بۆ لانی سەنتەر — چۆن دەتوانین یارمەتیت بدەین؟
-  أهلاً بك في دعم لاني سنتر — كيف يمكننا مساعدتك؟
+  بەخێربێیت بۆ Lani Center — چۆن دەتوانین یارمەتیت بدەین؟
+  أهلاً بك في دعم Lani Center — كيف يمكننا مساعدتك؟
 MSG
 inbox.update!(
   enable_auto_assignment: true,
@@ -69,11 +69,11 @@ end
 
 # --- Canned replies (macros) ---
 macros = [
-  ["hello", "Hello! Thanks for contacting Lani Center. How can we help today?\nسڵاو! سوپاس بۆ پەیوەندیکردن بە لانی سەنتەر.\nمرحباً! شكراً لتواصلك مع لاني سنتر."],
+  ["hello", "Hello! Thanks for contacting Lani Center. How can we help today?\nسڵاو! سوپاس بۆ پەیوەندیکردن بە Lani Center.\nمرحباً! شكراً لتواصلك مع Lani Center."],
   ["order", "Please share your order ID and we will check the status right away.\nتکایە ناسنامەی داواکاری بنێرە تا دۆخەکەی بپشکنین.\nمن فضلك أرسل رقم الطلب لنتحقق من حالته فوراً."],
   ["ship", "Your order is on the way. You will get a delivery update soon.\nداواکارییەکەت لە ڕێگادایە. بەم زووانە نوێکاری گەیاندن وەردەگریت.\nطلبك في الطريق. ستصلك تحديثات التوصيل قريباً."],
   ["plus", "Market Plus members get free shipping and early deals. Ask in the app under Membership.\nئەندامانی Market Plus گەیاندنی خۆڕایی و ئۆفەری زوو وەردەگرن.\nأعضاء Market Plus يحصلون على شحن مجاني وعروض مبكرة."],
-  ["bye", "Glad we could help. Message us anytime — Lani Center Support.\nدڵخۆشین یارمەتیماندا. هەر کاتێک پەیاممان بنێرە — لانی سەنتەر.\nسعداء بمساعدتك. راسلنا في أي وقت — دعم لاني سنتر."]
+  ["bye", "Glad we could help. Message us anytime — Lani Center Support.\nدڵخۆشین یارمەتیماندا. هەر کاتێک پەیاممان بنێرە — Lani Center.\nسعداء بمساعدتك. راسلنا في أي وقت — دعم Lani Center."]
 ]
 macros.each do |code, content|
   row = CannedResponse.find_or_initialize_by(account_id: acc.id, short_code: code)

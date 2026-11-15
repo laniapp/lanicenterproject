@@ -13,7 +13,7 @@ struct LaniSwiftUIHomeScreen: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 18) {
-        LaniSwiftUISearchField(placeholder: "گەڕان لە لانی سەنتەر…")
+        LaniSwiftUISearchField(placeholder: "گەڕان لە Lani Center…")
 
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 10) {

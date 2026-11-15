@@ -20,7 +20,7 @@ struct LaniSwiftUISearchField: View {
 struct LaniSwiftUIHeroBanner: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("بەخێربێیت بۆ لانی سەنتەر")
+      Text("بەخێربێیت بۆ Lani Center")
         .font(.title2.weight(.bold))
         .foregroundStyle(.white)
       Text("تاقیکردنەوەی SwiftUI + Liquid Glass (iOS 26+)")
