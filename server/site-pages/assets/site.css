@@ -157,14 +157,14 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 img { max-width: 100%; }
 
 .skip {
-  position: absolute;
+  position: fixed;
   inset-inline-start: 16px;
   top: -40px;
   background: var(--ink);
   color: white;
   padding: 8px 12px;
   border-radius: 999px;
-  z-index: 20;
+  z-index: 80;
 }
 .skip:focus { top: 12px; }
 
