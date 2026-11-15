@@ -363,6 +363,7 @@
   "err_phone_change_needs_otp": "تغيير الهاتف يتطلب رمز تحقق.",
   "err_phone_otp_login_disabled": "رموز الهاتف غير مستخدمة لتسجيل الدخول. استخدم المصادقة.",
   "err_phone_required": "رقم هاتف صالح مطلوب.",
+  "err_phone_not_registered": "لا يوجد حساب لهذا الرقم.",
   "err_phone_same_account": "رقم الهاتف موجود بالفعل في حسابك.",
   "err_phone_verify_expired": "انتهت صلاحية التحقق. اطلب رمزاً جديداً.",
   "err_product_name_required": "اسم المنتج مطلوب.",

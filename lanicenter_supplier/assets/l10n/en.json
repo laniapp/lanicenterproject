@@ -363,6 +363,7 @@
   "err_phone_change_needs_otp": "Phone change requires OTP verification.",
   "err_phone_otp_login_disabled": "Phone codes are not used for sign-in 2FA. Use authenticator.",
   "err_phone_required": "Valid phone number is required.",
+  "err_phone_not_registered": "No account found for this phone.",
   "err_phone_same_account": "That phone number is already on your account.",
   "err_phone_verify_expired": "Phone verification expired. Request a new code.",
   "err_product_name_required": "Product name is required.",

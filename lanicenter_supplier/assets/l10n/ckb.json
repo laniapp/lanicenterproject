@@ -363,6 +363,7 @@
   "err_phone_change_needs_otp": "گۆڕینی مۆبایل پێویستی بە دڵنیابوونەوەی OTP هەیە.",
   "err_phone_otp_login_disabled": "کۆدی مۆبایل بۆ چوونەژوورەوە بەکارناهێنرێت. ئەپ بەکاربهێنە.",
   "err_phone_required": "ژمارەی مۆبایلی دروست پێویستە.",
+  "err_phone_not_registered": "هیچ هەژمارێک بەم ژمارەی مۆبایلە تۆمار نەکراوە.",
   "err_phone_same_account": "ئەم ژمارەیە پێشتر بەستراوەتەوە بە هەژمارەکەتەوە.",
   "err_phone_verify_expired": "دڵنیابوونەوەی مۆبایل بەسەرچوو. کۆدی نوێ داوا بکە.",
   "err_product_name_required": "ناوی بەرهەم پێویستە.",
