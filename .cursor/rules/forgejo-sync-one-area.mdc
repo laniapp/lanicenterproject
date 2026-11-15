@@ -38,5 +38,6 @@ After every meaningful change, in the **same turn**:
 | `area/pos` | `lanicenter_pos/**`, `packages/lani_pos/**` |
 | `area/design` | `packages/lani_design/**` |
 | `area/support` | `lanicenter_support/**` |
+| `area/site` | `server/site-pages/**` |
 
 - **Owner-only** (not a worker area): `.cursor/**`, `docs/AREA_WORKERS.md`, `docs/OWNER_MEMBER_CONTROL.md`, `docs/WORKER_ACCOUNT_LOCKDOWN.md`, `docs/worker-account/**`. Workers must not edit them.

@@ -24,7 +24,9 @@ import 'package:lanicenter/services/desktop_window.dart';
 import 'package:lanicenter/services/funnel_analytics.dart';
 import 'package:lanicenter/services/local_push_service.dart';
 import 'package:lanicenter/services/push_bootstrap.dart';
+import 'package:lanicenter/services/bug_report_prompt.dart';
 import 'package:lanicenter/services/telemetry.dart';
+import 'package:lanicenter/widgets/app_restart.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 import 'package:lanicenter/widgets/buyer_desktop_chrome.dart';
 import 'package:lanicenter/widgets/lani_system_back.dart';
@@ -56,6 +58,7 @@ Future<void> main() async {
       await dotenv.load(fileName: '.env.example');
       await ApiConstants.loadRemoteConfig();
       await DesktopWindow.init(title: 'Lani Center');
+      await Telemetry.instance.install();
       // Phone-portrait only on mobile; desktop stays free to resize.
       if (!isDesktopOs) {
         await SystemChrome.setPreferredOrientations(const [
@@ -81,7 +84,9 @@ Future<void> main() async {
       unawaited(warmOnboarding);
       runApp(
         laniWebPreviewRoot(
-          builder: (context) => const ProviderScope(child: LaniCenterApp()),
+          builder: (context) => const ProviderScope(
+            child: AppRestart(child: LaniCenterApp()),
+          ),
         ),
       );
       if (kDebugMode) {
@@ -95,18 +100,10 @@ Future<void> main() async {
         );
       }
       unawaited(PushBootstrap.instance.init());
-      unawaited(Telemetry.instance.install());
       unawaited(LocalPushService.instance.init());
     },
     (error, stack) {
-      unawaited(
-        Telemetry.instance.recordError(
-          '$error',
-          stack,
-          fatal: true,
-          name: 'zone_error',
-        ),
-      );
+      BugReportPrompt.offer(errorKey: 'zone_error', detail: '$error');
     },
   );
 }

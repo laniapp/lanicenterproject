@@ -20,6 +20,7 @@ Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/R
 | `token-quality-pacing.mdc` | Quality + month pacing + anti-loop |
 | `rand-working-style.mdc` | CleanShot / Fixed–Not fixed / short replies |
 | `job-definition-of-done.mdc` | Zero unfinished / zero residue / verify gate |
+| `ai-debugging-playbook.mdc` | Logs, two images, or a stored crash report before a fix |
 | `no-auto-flutter-builds.mdc` | No release builds unless user asks |
 | `publish-all-three-apks.mdc` | Publish only on explicit ask (randa-mac) |
 | `forui-ocean-design.mdc` | Ocean / lani_design chrome |
@@ -49,6 +50,7 @@ Index for Cursor rules, agents, skills, and hooks. Canonical narrative: [`docs/R
 | Skill | When |
 |-------|------|
 | `architect-and-build` | New feature end-to-end |
+| `ai-debugging-playbook` | Any bug: backend logs, two images, or crash reports |
 | `surgical-debug` | Screenshot / numbered bugs |
 | `lani-design-pack` | UI chrome / theme |
 | `strict-audit` | Pre-merge security review |

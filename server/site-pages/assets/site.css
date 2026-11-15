@@ -446,10 +446,7 @@ html[lang="en"] .lang [data-lang="en"] {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(7, 16, 31, 0.35), rgba(7, 16, 31, 0.22) 35%, rgba(7, 16, 31, 0.55)),
-    radial-gradient(70% 60% at 50% 20%, rgba(37, 99, 235, 0.28), transparent 68%),
-    rgba(7, 16, 31, 0.28);
+  background: linear-gradient(180deg, rgba(7, 16, 31, 0.18), rgba(7, 16, 31, 0.08) 40%, rgba(7, 16, 31, 0.42));
   pointer-events: none;
 }
 .flow-canvas {
@@ -458,7 +455,7 @@ html[lang="en"] .lang [data-lang="en"] {
   width: 100%;
   height: 100%;
   display: block;
-  opacity: 0.55;
+  opacity: 0.16;
   mix-blend-mode: screen;
 }
 .flow-glow {
@@ -606,14 +603,14 @@ html[lang="en"] .lang [data-lang="en"] {
 }
 .flow-orbit {
   --spin: 0;
-  --orbit: min(28vw, 168px);
-  width: min(56vw, 420px);
-  height: min(56vw, 420px);
+  --orbit: 168px;
+  width: 420px;
+  height: 420px;
   position: relative;
+  z-index: 2;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background:
-    radial-gradient(circle at 50% 50%, rgba(37, 99, 235, 0.22), transparent 58%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle at 50% 50%, rgba(7, 16, 31, 0.28), transparent 62%);
 }
 .flow-orbit-core {
   position: absolute;
@@ -625,6 +622,12 @@ html[lang="en"] .lang [data-lang="en"] {
   color: #fff;
   letter-spacing: -0.04em;
 }
+.flow-orbit > i:nth-of-type(1) { --a: 0; }
+.flow-orbit > i:nth-of-type(2) { --a: 60; }
+.flow-orbit > i:nth-of-type(3) { --a: 120; }
+.flow-orbit > i:nth-of-type(4) { --a: 180; }
+.flow-orbit > i:nth-of-type(5) { --a: 240; }
+.flow-orbit > i:nth-of-type(6) { --a: 300; }
 .flow-orbit > i {
   position: absolute;
   left: 50%;
@@ -641,7 +644,7 @@ html[lang="en"] .lang [data-lang="en"] {
   font-weight: 800;
   font-size: 11px;
   color: #0f172a;
-  transform: translate(-50%, -50%) rotate(calc((var(--a) + var(--spin)) * 1deg)) translateY(calc(var(--orbit) * -1)) rotate(calc((var(--a) + var(--spin)) * -1deg));
+  transform: translate(-50%, -50%) rotate(calc(var(--a) * 1deg + var(--spin) * 1deg)) translateY(calc(var(--orbit) * -1)) rotate(calc(var(--a) * -1deg + var(--spin) * -1deg));
 }
 .flow-orbit > i img {
   width: 72%;
@@ -1073,7 +1076,7 @@ html[lang="ckb"] .pay h2 { letter-spacing: 0; }
   border-radius: 50%;
   padding: 0;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-  transform: translate(-50%, -50%) rotate(calc((var(--a) + var(--spin)) * 1deg)) translateY(calc(var(--orbit) * -1)) rotate(calc((var(--a) + var(--spin)) * -1deg));
+  transform: translate(-50%, -50%) rotate(calc(var(--a) * 1deg + var(--spin) * 1deg)) translateY(calc(var(--orbit) * -1)) rotate(calc(var(--a) * -1deg + var(--spin) * -1deg));
 }
 .ring i img {
   width: 68%;
@@ -1278,7 +1281,7 @@ html[lang="ar"] .ring i { direction: rtl; }
   .nav-links a { white-space: nowrap; }
 }
 @media (max-width: 1100px) {
-  .flow-orbit { --orbit: min(24vw, 140px); width: min(62vw, 360px); height: min(62vw, 360px); }
+  .flow-orbit { --orbit: 140px; width: 340px; height: 340px; }
   .flow-orbit > i { width: 56px; height: 56px; }
   .dots { right: max(10px, env(safe-area-inset-right)); }
 }

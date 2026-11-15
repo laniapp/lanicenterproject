@@ -1,0 +1,46 @@
+---
+description: Evidence before a fix. Logs, two images, or a stored crash report. Applies to every Lani app.
+alwaysApply: true
+---
+
+# AI debugging playbook
+
+Applies to buyer (`lanicenter`), supplier (`lanicenter_supplier`), admin (`lanicenter_admin`), POS (`lanicenter_pos`), and `server`. Load `.cursor/skills/ai-debugging-playbook/SKILL.md` and use its prompt. Do not guess a fix from “it’s broken” or “looks off”.
+
+Two failed fixes in a row with no new evidence: stop. The next chat starts with what you learned.
+
+## Backend
+
+Server and `server/pos-api`.
+
+1. Start from the exact error and stack.
+2. Add temporary logs prefixed `[debug]` where the data comes in, where it is loaded, and on the line that fails.
+3. Log types and keys only. Never passwords, tokens, OTP codes, or a full phone number.
+4. Run it again. Name the wrong value, then the cause, then the smallest fix.
+5. Delete every `[debug]` log in that same change.
+
+## Frontend
+
+Buyer, supplier, admin, POS, and the public site.
+
+1. Image 1 is the screen now. Image 2 is how it should look. A screen recording is image 1 when the bug moves.
+2. List every difference you can see.
+3. Check the console and the network first. A bad price or empty list is data until the payload shows otherwise.
+4. Fix only those differences. Do not restyle the rest. Reuse `lani_design`.
+5. Screenshot again and compare it with image 2 before calling it fixed.
+
+## Production reports
+
+A new crash report is sent only after the person taps Send.
+
+| App | Report path |
+|-----|-------------|
+| Buyer | `OpsTicketService` → `POST /api/storefront/ops/tickets`. Anonymous `Telemetry` posts to `/api/storefront/telemetry` (server log only, not the inbox). |
+| Supplier | Report bug screen → `POST /api/admin/ops/tickets`. Device lines use `[LANI_ERR]`. |
+| Admin | Services screen reads `GET /api/platform/ops-tickets`. No in-app crash ask yet. |
+| POS | No crash ask yet. |
+| Server | Rows live in `ops_tickets` and `ops_service_events`. |
+
+When reports are in hand: group by cause, rank by how many people each cause hits, show the error, the line, and the steps just before it. Add a failing test, make the smallest fix, and show the test output. Do not merge. The user reviews first.
+
+Fill the gaps in the skill before editing: what is wrong, how to make it happen, how often, what should happen, what happens instead, where it crashed, what changed, the setup, and what fixed means.

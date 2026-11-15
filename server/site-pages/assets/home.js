@@ -88,11 +88,11 @@
     : [];
   // One royalty-free Mixkit clip per story chapter (matched to the section).
   var liveSources = [
-    "https://assets.mixkit.co/videos/31086/31086-720.mp4",   // 0 Start — shopping mall
-    "https://assets.mixkit.co/videos/42137/42137-720.mp4",   // 1 Shop — packing an order
-    "https://assets.mixkit.co/videos/1712/1712-720.mp4",     // 2 App — hands on a phone
-    "https://assets.mixkit.co/videos/6367/6367-720.mp4",     // 3 Pay — card terminal
-    "https://assets.mixkit.co/videos/49878/49878-720.mp4",   // 4 Soon — city night
+    "/store-assets/video/mall.mp4",
+    "/store-assets/video/pack.mp4",
+    "/store-assets/video/phone.mp4",
+    "/store-assets/video/pay.mp4",
+    "/store-assets/video/city.mp4",
   ];
   var liveIndex = -1;
   var liveSlot = 0;
@@ -174,7 +174,15 @@
     setLiveScene(active);
   }
 
-  if (!reduce && liveClips.length) setLiveScene(0);
+  if (!reduce && liveClips.length && liveSources.length) {
+    liveClips[0].src = liveSources[0];
+    liveClips[0].dataset.src = liveSources[0];
+    playClip(liveClips[0]);
+    liveIndex = 0;
+    liveSlot = 0;
+    var nextSrc = liveSources[1];
+    if (nextSrc) loadLive(1, nextSrc, liveToken);
+  }
 
   // 60fps soft particle field behind the story.
   var particles = [];
