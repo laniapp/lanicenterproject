@@ -1,4 +1,4 @@
-- Payment logos now carry their real pixel size, and the phone row stays two across. `area/server` @ `da58bca`.
+- The public pages have a skip link to the content. It stays off-screen until it is focused. `area/server`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
