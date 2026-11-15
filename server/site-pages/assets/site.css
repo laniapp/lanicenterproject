@@ -1262,6 +1262,7 @@ html[lang="ar"] .ring i { direction: rtl; }
   object-fit: cover;
   transform: scale(1.12);
 }
+.brand-lock { white-space: nowrap; unicode-bidi: isolate; }
 .rate { white-space: nowrap; }
 .read-main { text-align: start; }
 .read-main ul { padding-inline-start: 1.25em; margin: 0; }
