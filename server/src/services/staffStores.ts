@@ -228,8 +228,8 @@ export async function ensureLaniCenterStore() {
 
   const logo = defaultStoreLogoUrl();
   await putSetting(seller.id, 'companyName', HOUSE_NAME);
-  await putSetting(seller.id, 'companyNameCkb', 'سەنتەری لانی');
-  await putSetting(seller.id, 'companyNameAr', 'مركز لاني');
+  await putSetting(seller.id, 'companyNameCkb', 'Lani Center');
+  await putSetting(seller.id, 'companyNameAr', 'Lani Center');
   await putSetting(seller.id, 'companyLogo', logo);
   await putSetting(seller.id, 'publicVerified', 'true');
   await putSetting(seller.id, 'publicTopRated', 'true');

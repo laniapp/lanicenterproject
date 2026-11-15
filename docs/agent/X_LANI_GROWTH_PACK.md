@@ -21,7 +21,7 @@ App & web → link in bio
 
 **Day 2 — COD trust**
 ```
-پارە لە بەردەرگا؟ لە لانی سەنتەر ئەمە ئاساییە بۆ زۆرێک لە فرۆشیارەکان.
+پارە لە بەردەرگا؟ لە Lani Center ئەمە ئاساییە بۆ زۆرێک لە فرۆشیارەکان.
 
 COD when the seller supports it — clear before you order.
 ```
@@ -50,7 +50,7 @@ Only reply when the post is about shopping / city life / payments / SMBs — not
 
 **A — helpful (ckb)**
 ```
-ئەگەر بەدوای فرۆشیاری متمانەپێکراودا دەگەڕێیت لە عێراق/کوردستان، کاتالۆگی تاک و جوملە لە لانی سەنتەر کۆکراوەتەوە — لینک لە بایۆ.
+ئەگەر بەدوای فرۆشیاری متمانەپێکراودا دەگەڕێیت لە عێراق/کوردستان، کاتالۆگی تاک و جوملە لە Lani Center کۆکراوەتەوە — لینک لە بایۆ.
 ```
 
 **B — helpful (ar)**

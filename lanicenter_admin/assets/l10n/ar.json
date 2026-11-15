@@ -629,7 +629,7 @@
   "block_supplier": "احظر البائع",
   "default_owner_name": "المالك",
   "delete_order": "احذف الطلب",
-  "delete_order_body": "سيُحذف هذا الطلب من لاني سنتر. لن يراه المشتري ولا البائع بعد ذلك.",
+  "delete_order_body": "سيُحذف هذا الطلب من Lani Center. لن يراه المشتري ولا البائع بعد ذلك.",
   "err_ops_reactivate_pending": "بانتظار موافقة المالك الآخر لإعادة التفعيل. موافقة واحدة ما زالت معلّقة.",
   "fee_split": "العمولة {fee}٪ · البائع {supplier}٪",
   "orders_queue_summary": "بانتظار {pending} · قيد التجهيز {processing} · تم الشحن {dispatched} · بانتظار الدفع {awaiting}",

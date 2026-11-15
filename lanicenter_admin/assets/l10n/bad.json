@@ -629,7 +629,7 @@
   "block_supplier": "فرۆشیارێ ببەستە",
   "default_owner_name": "خاوەن",
   "delete_order": "داواکاریێ ژێببە",
-  "delete_order_body": "ئەڤ داواکارییە ژ لانی سەنتەر دهێتە ژێبرن. کڕیار و فرۆشیار ڤێ داواکاریێ نابینن.",
+  "delete_order_body": "ئەڤ داواکارییە ژ Lani Center دهێتە ژێبرن. کڕیار و فرۆشیار ڤێ داواکاریێ نابینن.",
   "err_ops_reactivate_pending": "چاڤەڕێیا پەسەندا خاوەنێ دی یە بۆ ڤەکرنێ. پەسەندەک هێشتا ماوە.",
   "fee_split": "کرێ {fee}٪ · فرۆشیار {supplier}٪",
   "orders_queue_summary": "چاڤەڕێ {pending} · د جێبەجێکرنێ دا {processing} · هنارتی {dispatched} · چاڤەڕێیا پارەدانێ {awaiting}",
