@@ -1,3 +1,4 @@
+- A merge is not done until `main` matches on Forgejo, GitHub backup, and every area branch. `main` @ `bc70503`.
 - Forgejo starts after the Tailscale address exists, and every area is on main. `main` @ `0c3520a`.
 - Lani Counter phase 1 is in the supplier app at More → Counter: open the day, sell, hold, take cash, close the day. `area/supplier` @ `6e09f1c`.
 - Buyer product prices read 1 ملیۆن دینار and 100 هەزار دینار. Installed on the BKQ N49. `area/buyer` @ `ba3e474`.

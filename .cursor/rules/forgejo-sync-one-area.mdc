@@ -16,6 +16,7 @@ After every meaningful change, in the **same turn**:
 3. **Then** push the **same branch** to **`github-backup`** so the Mac can fetch a cold copy.
 4. If `origin` push fails: retry once, leave the local SHA, and report **Forgejo** as the blocker. Do **not** stop at a local commit. Do **not** stop at `github-backup` only.
 5. **Never** force-push `main` / `master`.
+6. **Never leave a merge.** Finish it in the same turn: merge the pull request into `main`, fast-forward local `main` and every `area/*` branch, then push `main` and those branches to **`origin`** and **`github-backup`**. A merge commit that exists only on an area branch, or only on Forgejo, is not done.
 
 ## 2. Other computers pull Forgejo — no copy / no second-Mac sync
 
