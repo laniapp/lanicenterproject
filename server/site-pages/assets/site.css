@@ -1628,7 +1628,7 @@ html[lang="ckb"] .feature b { letter-spacing: 0; }
 .step-row span { background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 800; box-shadow: var(--shadow); }
 .app-row { display: grid; grid-template-columns: 180px 1fr; gap: 32px; align-items: center; }
 .app-row > img { width: 180px; height: auto; }
-.home-band .store-row { justify-content: flex-start; }
+.home-band .store-row { justify-content: flex-start; direction: inherit; }
 .home-band .store .store-mark {
   width: 36px;
   height: 36px;
