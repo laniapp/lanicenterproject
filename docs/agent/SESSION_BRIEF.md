@@ -1,3 +1,4 @@
+- Kurdish copy uses the Kurdish letter for h, English dashes are sentences, and the brand in those strings is Lani Center. `area/server`.
 - A merge is not done until `main` matches on Forgejo, GitHub backup, and every area branch. `main` @ `bc70503`.
 - Forgejo starts after the Tailscale address exists, and every area is on main. `main` @ `0c3520a`.
 - Lani Counter phase 1 is in the supplier app at More → Counter: open the day, sell, hold, take cash, close the day. `area/supplier` @ `6e09f1c`.
