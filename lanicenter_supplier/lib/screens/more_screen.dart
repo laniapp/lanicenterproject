@@ -7,6 +7,7 @@ import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/core/theme/layout.dart';
 import 'package:lanicenter_supplier/core/utils/network_image_headers.dart';
 import 'package:lanicenter_supplier/core/utils/role_labels.dart';
+import 'package:lanicenter_supplier/features/counter/counter_role.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_providers.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
@@ -106,32 +107,63 @@ class MoreScreen extends ConsumerWidget {
             _ => strings.tr('kyc_status_title'),
           };
 
+    final counterRole = counterRoleOf(user);
     final workspace = _withLastNoDivider([
-      if (canStaff)
+      if (counterCanSell(counterRole))
+        LaniTgCell(
+          leading: _icon(FLucideIcons.store, color: LaniPos.primary),
+          title: strings.tr('counter_title'),
+          subtitle: strings.tr('counter_open_body'),
+          onTap: () => context.push('/counter'),
+        ),
+      if (counterRole == CounterRole.owner || counterRole == CounterRole.shelf)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.clipboardList, color: LaniPos.primary),
+          title: strings.tr('counter_shelf'),
+          subtitle: strings.tr('counter_shelf_body'),
+          onTap: () => context.push('/counter/shelf'),
+        ),
+      if (counterCanSell(counterRole))
+        LaniTgCell(
+          leading: _icon(FLucideIcons.listOrdered, color: LaniPos.primary),
+          title: strings.tr('counter_online'),
+          subtitle: strings.tr('counter_online_body'),
+          onTap: () => context.push('/counter/online'),
+        ),
+      if (counterRole == CounterRole.driver || counterRole == CounterRole.owner)
+        LaniTgCell(
+          leading: _icon(FLucideIcons.truck, color: LaniPos.primary),
+          title: strings.tr('counter_driver'),
+          subtitle: strings.tr('counter_driver_body'),
+          onTap: () => context.push('/counter/driver'),
+        ),
+      if (counterRole != CounterRole.driver && canStaff)
         LaniTgCell(
           leading: _icon(FLucideIcons.users),
           title: strings.tr('nav_staff'),
           onTap: () => context.push('/staff'),
         ),
-      if (canRoles)
+      if (counterRole != CounterRole.driver && canRoles)
         LaniTgCell(
           leading: _icon(FLucideIcons.badgeCheck),
           title: strings.tr('nav_roles'),
           onTap: () => context.push('/roles'),
         ),
-      if (canSettings)
+      if (counterRole != CounterRole.driver && canSettings)
         LaniTgCell(
           leading: _icon(FLucideIcons.settings),
           title: strings.tr('nav_settings'),
           subtitle: strings.tr('store_logo_hint'),
           onTap: () => context.push('/settings'),
         ),
+      if (counterRole != CounterRole.driver)
       LaniTgCell(
         leading: _icon(FLucideIcons.bug),
         title: strings.tr('report_bug_title'),
         subtitle: strings.tr('report_bug_settings_sub'),
         onTap: () => context.push('/report-bug'),
       ),
+      if (counterRole != CounterRole.driver)
       LaniTgCell(
         leading: _icon(
           FLucideIcons.idCard,
@@ -154,7 +186,9 @@ class MoreScreen extends ConsumerWidget {
       ),
     ]);
 
-    final advanced = _withLastNoDivider([
+    final advanced = counterRole == CounterRole.driver
+        ? <Widget>[]
+        : _withLastNoDivider([
       if (canReports)
         LaniTgCell(
           leading: _icon(FLucideIcons.chartColumn),
