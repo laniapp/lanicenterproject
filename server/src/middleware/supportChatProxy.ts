@@ -905,8 +905,8 @@ export function supportPathProxy(req: Request, res: Response, next: NextFunction
   ) {
     return res.status(404).type('text/plain').send('Not Found');
   }
-  // Legacy /support → buyer chat page
-  if (pathName === '/support' || pathName === '/support/') {
+  // Legacy /support and /contact → the public contact page.
+  if (pathName === '/support' || pathName === '/support/' || pathName === '/contact' || pathName === '/contact/') {
     const q = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
     return res.redirect(302, `/chat${q}`);
   }

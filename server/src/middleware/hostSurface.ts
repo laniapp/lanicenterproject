@@ -594,6 +594,8 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       '/support-chat.html',
       '/support',
       '/support/',
+      '/contact',
+      '/contact/',
       '/help',
       '/help/'
     ]);
