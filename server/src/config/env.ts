@@ -7,8 +7,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Always load server/.env only (single env for the whole backend).
-// override: true so stale shell/systemd HOST_* values cannot shadow .env aliases.
+// override: true so stale shell HOST_* values cannot shadow .env aliases.
+// The process wins for side and production mode, so a copied env file cannot
+// turn the homeserver into the work database.
+const pinnedNodeEnv = process.env.NODE_ENV;
+const pinnedSide = process.env.LANI_SIDE;
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
+if (pinnedNodeEnv) process.env.NODE_ENV = pinnedNodeEnv;
+if (pinnedSide) process.env.LANI_SIDE = pinnedSide;
 applyLaniSide();
 
 process.env.TZ = 'Asia/Baghdad';

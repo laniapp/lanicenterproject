@@ -1,6 +1,4 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../db.js';
 import { defaultStoreLogoUrl } from '../utils/storeLogo.js';
@@ -159,19 +157,6 @@ function freshPassword() {
   return out;
 }
 
-function rememberLogin(email: string, password: string) {
-  const dir = '/opt/lanicenter/server/secrets';
-  if (!fs.existsSync(dir)) return false;
-  const file = path.join(dir, 'lani-center-supplier-logins.txt');
-  fs.appendFileSync(file, `${new Date().toISOString()} ${email} ${password}\n`, { mode: 0o600 });
-  try {
-    fs.chmodSync(file, 0o600);
-  } catch {
-    /* the directory may already be locked down */
-  }
-  return true;
-}
-
 /** Verified Lani Center supplier store. Owner and co-owner keep their own passwords when one already exists. */
 export async function ensureLaniCenterStore() {
   await backfillStaffStores();
@@ -249,17 +234,11 @@ export async function ensureLaniCenterStore() {
   await putSetting(seller.id, 'publicVerified', 'true');
   await putSetting(seller.id, 'publicTopRated', 'true');
 
-  let wrotePassword = false;
   for (const row of lookedUp) {
     let staff = row.staff;
     if (!staff) {
       const hash = row.buyer?.passwordHash || row.operator?.passwordHash || '';
-      let passwordHash = hash;
-      if (!passwordHash) {
-        const password = freshPassword();
-        passwordHash = await bcrypt.hash(password, 10);
-        wrotePassword = rememberLogin(row.email, password) || wrotePassword;
-      }
+      const passwordHash = hash || (await bcrypt.hash(freshPassword(), 10));
       const phoneNumber = await firstFreePhone([
         row.phone,
         row.operator?.phone,
@@ -294,7 +273,4 @@ export async function ensureLaniCenterStore() {
   }
 
   console.log(`[lani-center] store ${seller.id} ready`);
-  if (wrotePassword) {
-    console.log('[lani-center] a new supplier password is in secrets/lani-center-supplier-logins.txt');
-  }
 }

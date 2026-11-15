@@ -24,7 +24,8 @@ import {
   passwordSessionStamp
 } from '../middleware/sessionCookies.js';
 import { isSellerFlutterClient } from '../middleware/sellerClientAuth.js';
-import { clientIp } from '../utils/ipLookup.js';
+import { clientIp, isDirectLoopback } from '../utils/ipLookup.js';
+import { allowLocalOtpDebug } from '../config/side.js';
 import { ENV } from '../config/env.js';
 import { listStaffStores } from './staffStores.js';
 import { SESSION_JWT_TTL } from '../config/sessionTtl.js';
@@ -153,10 +154,6 @@ export const beginNewDeviceChallenge = async (user: any, req: Request) => {
     }
   }
 
-  if (!delivered && process.env.NODE_ENV !== 'production') {
-    console.info(`[device-otp] staff=${user.id} code=${code} challenge=${challengeKey}`);
-  }
-
   await auditSecurity(user.id, 'device.verify.sent', req, {
     channel,
     maskedDestination,
@@ -174,8 +171,7 @@ export const beginNewDeviceChallenge = async (user: any, req: Request) => {
     channel,
     maskedDestination,
     expiresAt,
-    // Only in non-prod for automated tests / local UX.
-    ...(process.env.NODE_ENV !== 'production' ? { devCode: code } : {})
+    ...(allowLocalOtpDebug(process.env, isDirectLoopback(req)) ? { devCode: code } : {})
   };
 };
 

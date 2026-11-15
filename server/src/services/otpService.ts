@@ -4,6 +4,7 @@
  * API key: process.env.OTPIQ_API_TOKEN. Never hardcode it.
  */
 import crypto from 'crypto';
+import { allowLocalOtpDebug } from '../config/side.js';
 
 const OTPIQ_URL = 'https://api.otpiq.com/api/sms';
 
@@ -29,7 +30,7 @@ export function debugCodeField(
   allow = true
 ): { debugCode?: string } {
   const value = String(code || '').trim();
-  if (!allow || !value || isProductionEnv()) return {};
+  if (!allow || !value || !allowLocalOtpDebug(process.env, true)) return {};
   return { debugCode: value };
 }
 
