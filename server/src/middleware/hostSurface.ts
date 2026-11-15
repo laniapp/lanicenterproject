@@ -229,6 +229,7 @@ const isStaticAsset = (path: string) =>
   path === '/logo-png.png' ||
   path === '/icon-192.png' ||
   path === '/icon-512.png' ||
+  path === '/apple-touch-icon.png' ||
   path === '/manifest.webmanifest';
 
 /** Browser tab / document navigation — hide JSON API bodies (api.* parity). */
@@ -625,6 +626,7 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       path === '/default-store-logo.png' ||
       path === '/icon-192.png' ||
       path === '/icon-512.png' ||
+      path === '/apple-touch-icon.png' ||
       path === '/manifest.webmanifest';
     if (!ok) return goNotFound(res);
     return next();
