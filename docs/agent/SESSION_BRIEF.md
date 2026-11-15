@@ -1,3 +1,4 @@
+- Forgejo starts after the Tailscale address exists, and every area is on main. `main` @ `0c3520a`.
 - Lani Counter phase 1 is in the supplier app at More → Counter: open the day, sell, hold, take cash, close the day. `area/supplier` @ `6e09f1c`.
 - Buyer product prices read 1 ملیۆن دینار and 100 هەزار دینار. Installed on the BKQ N49. `area/buyer` @ `ba3e474`.
 - Kurdish UI no longer uses the Arabic letters in search and passkey, and the platform-category lines are active voice. `area/server` @ `4f9ccdf`.
