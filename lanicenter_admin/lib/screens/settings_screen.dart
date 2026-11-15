@@ -37,7 +37,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _saving = false;
   bool _savingRemote = false;
 
-  static const _remoteKeys = ['apiBase', 'siteBase', 'releasesHost'];
+  static const _remoteKeys = [
+    'apiBase',
+    'apiPool',
+    'sections',
+    'rotateMinutes',
+    'siteBase',
+    'releasesHost',
+  ];
 
   static const _keys = [
     'defaultFeePercent',

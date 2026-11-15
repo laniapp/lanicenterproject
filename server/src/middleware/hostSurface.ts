@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ENV } from '../config/env.js';
+import { isOperatorApiHost } from '../modules/remoteConfig.js';
 import { isDigitalAssetLinksPath } from '../config/androidAssetLinks.js';
 import { isSupportPublicHost } from './supportChatProxy.js';
 
@@ -177,6 +178,9 @@ export function canonicalHostRedirect(req: Request, res: Response, next: NextFun
     return next();
   }
 
+  // Operator API hosts stay on this server. They are not public site names.
+  if (isOperatorApiHost(host)) return next();
+
   // Random / unknown subdomain on our zone → customer app root only.
   if (!isLoopbackHost(host) && isUnknownPublicHost(host)) {
     const appHost = listHosts(ENV.HOST_APP)[0] || 'lanicenter.com';
@@ -313,7 +317,8 @@ export function earlySecurityHeaders(req: Request, res: Response, next: NextFunc
 
 /** Apply stricter security headers per surface. */
 export function securityHeadersByHost(req: Request, res: Response, next: NextFunction) {
-  const role = resolveHostRole(req.hostname || req.headers.host || '');
+  const rawHost = req.hostname || req.headers.host || '';
+  const role = isOperatorApiHost(String(rawHost)) ? 'api' : resolveHostRole(rawHost);
   const path = req.path || '/';
   const isApiPath = path === '/api' || path === '/api/' || path.startsWith('/api/');
 
@@ -471,7 +476,9 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
   // Let CORS middleware answer OPTIONS; never hide preflight behind 404.
   if (req.method === 'OPTIONS') return next();
 
-  const role: HostRole = (req as any).hostRole || resolveHostRole(req.hostname || req.headers.host || '');
+  const rawHost = req.hostname || req.headers.host || '';
+  const role: HostRole = (req as any).hostRole
+    || (isOperatorApiHost(String(rawHost)) ? 'api' : resolveHostRole(rawHost));
   const path = req.path || '/';
 
   if (path === '/.well-known/security.txt') {

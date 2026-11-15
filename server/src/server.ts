@@ -21,7 +21,7 @@ import rateLimit from 'express-rate-limit';
 import { AdminController } from './modules/adminController.js';
 import { AuthController } from './modules/authController.js';
 import { PlatformController, platformAuthorize } from './modules/platformController.js';
-import { getRemoteConfig, saveRemoteConfig } from './modules/remoteConfig.js';
+import { getRemoteConfig, refreshOperatorApiHosts, saveRemoteConfig } from './modules/remoteConfig.js';
 import {
   registerPlatformPushToken,
   unregisterPlatformPushToken
@@ -3223,6 +3223,10 @@ httpServer.on('upgrade', (req, socket, head) => {
 
 const bindHost = String(process.env.BIND_HOST || '127.0.0.1').trim() || '127.0.0.1';
 httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
+  void refreshOperatorApiHosts();
+  setInterval(() => {
+    void refreshOperatorApiHosts();
+  }, 60_000).unref();
   console.log(`[Lani Center Core Backend Engine System Operational]`);
   console.log(`Port binding: ${bindHost}:${ENV.PORT}`);
   console.log(`Timezone lock verified: ${process.env.TZ || 'Asia/Baghdad'}`);

@@ -68,6 +68,8 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          final picked = ApiConstants.originFor(options.uri.path);
+          if (picked.isNotEmpty) options.baseUrl = picked;
           // Never send Content-Type on GET/HEAD — some WAFs / CF edges reject it.
           final m = options.method.toUpperCase();
           if (m == 'GET' || m == 'HEAD' || m == 'DELETE') {

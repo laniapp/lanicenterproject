@@ -52,6 +52,8 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          final picked = ApiConstants.originFor(options.uri.path);
+          if (picked.isNotEmpty) options.baseUrl = picked;
           final m = options.method.toUpperCase();
           if (m == 'GET' || m == 'HEAD' || m == 'DELETE') {
             options.headers.remove(Headers.contentTypeHeader);

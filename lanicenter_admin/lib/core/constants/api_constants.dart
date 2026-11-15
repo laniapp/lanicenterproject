@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -21,12 +23,34 @@ class ApiConstants {
 
   static String? _remoteApi;
   static String? _remoteReleases;
+  static List<String> _pool = const [];
+  static Map<String, String> _sections = const {};
+  static int _rotateMinutes = 30;
 
   static String? _httpsOrigin(String raw) {
     final uri = Uri.tryParse(raw.trim());
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
     if (uri.userInfo.isNotEmpty) return null;
     return uri.origin;
+  }
+
+  static String? _sectionName(String path) {
+    final raw = path.startsWith('http') ? (Uri.tryParse(path)?.path ?? path) : path;
+    final parts = raw.split('/').where((part) => part.isNotEmpty).toList();
+    if (parts.length < 2 || parts.first != 'api') return null;
+    return _sections.containsKey(parts[1]) ? parts[1] : null;
+  }
+
+  static String originFor(String path) {
+    final pinned = _sections[_sectionName(path) ?? ''];
+    if (pinned != null) return pinned;
+    final pool = _pool.isNotEmpty
+        ? _pool
+        : (_remoteApi == null ? const <String>[] : <String>[_remoteApi!]);
+    if (pool.isEmpty) return '';
+    final minutes = _rotateMinutes.clamp(5, 1440);
+    final bucket = DateTime.now().millisecondsSinceEpoch ~/ (minutes * 60000);
+    return pool[bucket.abs() % pool.length];
   }
 
   static Future<void> loadRemoteConfig() async {
@@ -44,9 +68,24 @@ class ApiConstants {
       final res = await dio.get<List<dynamic>>(_remoteConfigUrl);
       for (final row in res.data ?? const <dynamic>[]) {
         if (row is! Map) continue;
-        final value = _httpsOrigin('${row['value']}');
+        final key = '${row['key']}';
+        final raw = '${row['value']}';
+        if (key == 'apiPool') {
+          _pool = _urlList(raw);
+          continue;
+        }
+        if (key == 'sections') {
+          _sections = _sectionMap(raw);
+          continue;
+        }
+        if (key == 'rotateMinutes') {
+          final minutes = int.tryParse(raw);
+          if (minutes != null) _rotateMinutes = minutes.clamp(5, 1440);
+          continue;
+        }
+        final value = _httpsOrigin(raw);
         if (value == null) continue;
-        switch ('${row['key']}') {
+        switch (key) {
           case 'apiBase':
             _remoteApi = value;
           case 'releasesHost':
@@ -54,6 +93,45 @@ class ApiConstants {
         }
       }
     } catch (_) {}
+  }
+
+  static List<String> _urlList(String raw) {
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      decoded = null;
+    }
+    final List<Object?> items;
+    if (decoded is List) {
+      items = decoded.cast<Object?>();
+    } else {
+      items = raw.split(RegExp(r'[\s,]+')).where((part) => part.isNotEmpty).toList();
+    }
+    final out = <String>[];
+    for (final item in items) {
+      final url = _httpsOrigin('$item');
+      if (url != null && !out.contains(url) && out.length < 8) out.add(url);
+    }
+    return out;
+  }
+
+  static Map<String, String> _sectionMap(String raw) {
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      decoded = null;
+    }
+    if (decoded is! Map) return const {};
+    final out = <String, String>{};
+    for (final entry in decoded.entries) {
+      final key = '${entry.key}';
+      if (!RegExp(r'^[a-z][a-z0-9]{1,23}$').hasMatch(key)) continue;
+      final url = _httpsOrigin('${entry.value}');
+      if (url != null && out.length < 12) out[key] = url;
+    }
+    return out;
   }
 
   /// Public installer host for APK / version JSON (no trailing slash).
@@ -85,7 +163,7 @@ class ApiConstants {
     const fromDefine = String.fromEnvironment('API_BASE');
     final fromEnv = (fromDefine.trim().isNotEmpty
             ? fromDefine
-            : (_remoteApi ?? (dotenv.env['API_BASE'] ?? '')))
+            : (originFor('').isNotEmpty ? originFor('') : (dotenv.env['API_BASE'] ?? '')))
         .trim()
         .replaceAll(
       RegExp(r'/$'),
