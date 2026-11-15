@@ -1,4 +1,4 @@
-- The public page description and share title follow the page language. `area/server` @ `487a5ca`.
+- Payment logos sit in even rows: six on a wide screen, three and three on a medium screen, two per row on a phone. `area/server` @ `7f2d328`. Live CSS is `site.css?v=42`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
