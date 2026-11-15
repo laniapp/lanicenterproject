@@ -560,23 +560,11 @@ export class MarketplaceRoadmapController {
         bannerUrl: c.bannerUrl,
         sellerId: c.sellerId,
         viewerCount: 0,
-        stub: true
+        stub: false
       }));
 
       if (!sessions.length) {
-        return res.json({
-          sessions: [
-            {
-              id: 'stub_live_1',
-              type: 'LIVE',
-              titleEn: 'Lani Live Deals',
-              startsAt: now.toISOString(),
-              endsAt: new Date(now.getTime() + 3600000).toISOString(),
-              viewerCount: 0,
-              stub: true
-            }
-          ]
-        });
+        return res.json({ sessions: [] });
       }
 
       res.json({ sessions });
@@ -881,28 +869,12 @@ export class MarketplaceRoadmapController {
 
   /** GET /api/driver/shift-stub */
   static async driverShiftStub(_req: Request, res: Response) {
-    res.json({
-      shift: {
-        id: 'shift_stub',
-        status: 'AVAILABLE',
-        zones: ['Erbil', 'Sulaymaniyah', 'Duhok'],
-        codLimitIqd: 500000,
-        maxStops: 25,
-        startedAt: null
-      },
-      stub: true
-    });
+    res.status(404).json({ errorKey: 'err_not_available', error: 'Not available' });
   }
 
   /** GET /api/storefront/fintech-offers */
   static async fintechOffers(_req: Request, res: Response) {
-    res.json({
-      offers: [
-        { type: 'BNPL', provider: 'Qi Installments', maxIqd: 2000000, stub: true },
-        { type: 'CREDIT', provider: 'FIB Business Credit', stub: true },
-        { type: 'INSURANCE', provider: 'Device Protection+', stub: true }
-      ]
-    });
+    res.status(404).json({ errorKey: 'err_not_available', error: 'Not available' });
   }
 
   /** GET /api/storefront/creator-storefront */

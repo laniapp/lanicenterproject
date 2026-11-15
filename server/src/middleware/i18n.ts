@@ -13,7 +13,16 @@ const i18nextMiddleware = (i18nextMiddlewareModule as any).default || i18nextMid
  * Locale dictionaries: ckb | kmr | bad | hac | en | ar
  */
 await i18next.init({
-  fallbackLng: ['ckb', 'en', 'ar'],
+  // hac is Hawrami. The hac file is a Sorani copy until a Hawrami reader
+  // rewrites it, so missing or equal keys fall back to ckb.
+  // kmr is Latin Kurmanji. The kmr file is the English copy until that
+  // rewrite exists, so it falls back to en.
+  fallbackLng: {
+    hac: ['ckb', 'en'],
+    kmr: ['en', 'ckb'],
+    bad: ['ckb', 'en'],
+    default: ['ckb', 'en', 'ar']
+  },
   preload: ['ckb', 'kmr', 'bad', 'hac', 'en', 'ar'],
   resources: {
     ckb: { translation: ckb },
