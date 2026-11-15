@@ -691,6 +691,16 @@ html[lang="en"] .lang [data-lang="en"] {
     calc(28px + env(safe-area-inset-bottom));
   overflow: visible;
 }
+.story-beat[data-step="0"] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.flow-scene[data-scene="0"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
 .story-beat {
   grid-area: 1 / 1;
   width: min(720px, 100%);
@@ -1205,33 +1215,11 @@ html[lang="ar"] .ring i { direction: rtl; }
 .read-main h2 { margin: 28px 0 8px; font-size: 22px; }
 .read-main p, .read-main li { color: #334155; }
 .meta { color: var(--muted); }
-
-.shop-hero {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 120px 24px 64px;
-}
-.shop-orb {
-  width: min(70vw, 420px);
-  height: min(70vw, 420px);
-  border-radius: 50%;
-  margin: 0 auto 28px;
-  background:
-    radial-gradient(circle at 32% 30%, white, var(--soft-2) 36%, var(--ocean) 80%);
-  box-shadow: var(--shadow);
-  animation: float 7s var(--ease) infinite;
-}
+.read-main .cta { margin-top: 8px; }
 
 @keyframes drift {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
-}
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-12px); }
 }
 .partners { padding: 12px 0 8px; text-align: center; }
 .partners .marquee { direction: ltr; }
@@ -1301,19 +1289,6 @@ html[lang="ar"] .ring i { direction: rtl; }
     font-size: 28px;
     line-height: 1.25;
     letter-spacing: 0;
-  }
-  html[lang] .shop-hero h1 {
-    font-size: 32px;
-    line-height: 1.25;
-    letter-spacing: 0;
-  }
-  .shop-hero {
-    padding: 28px 20px 48px;
-  }
-  .shop-orb {
-    width: min(56vw, 220px);
-    height: min(56vw, 220px);
-    margin-bottom: 20px;
   }
   .nav {
     position: relative;
@@ -1481,7 +1456,7 @@ html[lang="ar"] .ring i { direction: rtl; }
   .partner { height: 68px; min-width: 112px; border-radius: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .partner-track, .shop-orb, .pointer-orb, .stage-rig,
+  .marquee-track, .partner-track, .pointer-orb, .stage-rig,
   .boot-plate, .boot-stem, .boot-foot, .boot-dot, .boot-name { animation: none; }
   .boot { display: none; }
   .nav-links a, .lang a, .lang button, .cta, .foot a, .dots a { transition: none; }

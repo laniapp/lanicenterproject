@@ -552,6 +552,7 @@ const redirectRetiredOpsHost = (
 
 /** Pretty storefront URLs: /product.html?… → /product?… (before static serves the file). */
 const sitePrettySlugByHtml: Record<string, string> = {
+  '/index.html': '',
   '/shop.html': 'shop',
   '/product.html': 'product',
   '/search.html': 'shop',
@@ -579,7 +580,7 @@ app.use((req, res, next) => {
   const role = (req as any).hostRole;
   if (role === 'sellers' || role === 'staff' || role === 'api' || role === 'docs') return next();
   const slug = sitePrettySlugByHtml[req.path];
-  if (!slug) return next();
+  if (slug === undefined) return next();
   const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
   return res.redirect(301, `/${slug}${qs}`);
 });
@@ -2944,9 +2945,9 @@ const sitePageMap: Record<string, string> = {
 /** Paths that collide with seller panel — only on app host (or explicit .html). */
 const siteAppOnlySlugs = new Set(['login', 'register', 'account', 'orders', 'addresses', 'notifications']);
 const sendSitePage = (file: string, res: express.Response) => {
-  const published = path.join(sitePublicDir, file);
   const bundled = path.join(__dirname, '../site-pages', file);
-  const abs = fs.existsSync(published) ? published : bundled;
+  const published = path.join(sitePublicDir, file);
+  const abs = fs.existsSync(bundled) ? bundled : published;
   if (!fs.existsSync(abs)) {
     return res.status(404).type('html').send(renderLani404(lani404ForHostRole('app')));
   }

@@ -13,30 +13,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/store-assets/site.css?v=14"/>
+  <link rel="stylesheet" href="/store-assets/site.css?v=15"/>
 </head>
-<body class="story-page is-booting">
-  <div class="boot" id="boot" aria-hidden="true">
-    <svg class="boot-lockup" viewBox="0 0 248 64" role="img" aria-label="Lani Center">
-      <rect class="boot-plate" width="248" height="64" rx="14" fill="#2563EB"/>
-      <rect class="boot-stem" x="13.33" y="13.33" width="9.33" height="37.33" rx="4.67" fill="#fff"/>
-      <rect class="boot-foot" x="27.33" y="41.33" width="23.33" height="9.33" rx="4.67" fill="#fff"/>
-      <rect class="boot-dot" x="28" y="27.13" width="8.87" height="8.87" rx="2.48" fill="#fff"/>
-      <text class="boot-name" x="72" y="42">Lani Center</text>
-    </svg>
-  </div>
+<body class="story-page">
   <a class="skip" href="#story"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
 
   <header class="nav" dir="ltr">
     <a class="brand" href="/" aria-label="Lani Center"><img class="brand-wordmark" src="/store-assets/brand/lani-wordmark.svg" alt="Lani Center" width="168" height="44"/></a>
     <nav class="nav-links" aria-label="Site">
-      <a href="/rules"><span class="t-ckb">یاساکان</span><span class="t-en">Rules</span></a>
-      <a href="/privacy"><span class="t-ckb">تایبەتمەندی</span><span class="t-en">Privacy</span></a>
-      <a href="/terms"><span class="t-ckb">مەرجەکان</span><span class="t-en">Terms</span></a>
-      <a href="/returns"><span class="t-ckb">گەڕاندنەوە</span><span class="t-en">Returns</span></a>
       <a href="/sell"><span class="t-ckb">فرۆشتن</span><span class="t-en">Sell</span></a>
       <a href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
-      <a href="/delete-account"><span class="t-ckb">سڕینەوەی هەژمار</span><span class="t-en">Delete account</span></a>
     </nav>
     <div class="lang">
       <a href="?lang=ckb" data-lang="ckb">کوردی</a>
@@ -214,7 +200,7 @@
   </section>
 
   <footer class="foot">
-<a href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
+    <a href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
     <a href="/privacy"><span class="t-ckb">تایبەتمەندی</span><span class="t-en">Privacy</span></a>
     <a href="/terms"><span class="t-ckb">مەرجەکان</span><span class="t-en">Terms</span></a>
     <a href="/rules"><span class="t-ckb">یاساکان</span><span class="t-en">Rules</span></a>
@@ -226,26 +212,9 @@
 
   <script src="/store-assets/lang.js?v=5"></script>
   <script src="/store-assets/pause.js"></script>
-  <script>
-    (function () {
-      var phone = window.matchMedia("(max-width: 800px)").matches;
-      var files = [
-        "/store-assets/vendor/gsap.min.js",
-        "/store-assets/vendor/ScrollTrigger.min.js",
-        "/store-assets/home.js?v=6"
-      ];
-      if (!phone) files.unshift("/store-assets/vendor/lenis.min.js");
-      function load() {
-        var src = files.shift();
-        if (!src) return;
-        var s = document.createElement("script");
-        s.src = src;
-        s.onload = load;
-        s.onerror = load;
-        document.body.appendChild(s);
-      }
-      load();
-    })();
-  </script>
+  <script src="/store-assets/vendor/gsap.min.js"></script>
+  <script src="/store-assets/vendor/ScrollTrigger.min.js"></script>
+  <script src="/store-assets/vendor/lenis.min.js"></script>
+  <script src="/store-assets/home.js?v=7"></script>
 </body>
 </html>
