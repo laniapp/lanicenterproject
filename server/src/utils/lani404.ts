@@ -6,15 +6,24 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const templatePath = path.join(here, '../../public/errors/lani-404.html');
+const templateCandidates = [
+  path.join(here, '../../site-pages/lani-404.html'),
+  path.join(here, '../../public/errors/lani-404.html'),
+];
 
 let cached = '';
 
 function loadTemplate() {
-  if (!cached) {
-    cached = fs.readFileSync(templatePath, 'utf8');
+  if (cached) return cached;
+  for (const file of templateCandidates) {
+    try {
+      cached = fs.readFileSync(file, 'utf8');
+      return cached;
+    } catch {
+      /* try the next copy */
+    }
   }
-  return cached;
+  throw new Error('missing 404 template');
 }
 
 export type Lani404Opts = {
@@ -54,9 +63,9 @@ export function lani404ForHostRole(role: string | undefined): Lani404Opts {
       };
     case 'app':
       return {
-        blurb: 'This page isn’t on Lani Center.',
+        blurb: 'This page is not on Lani Center.',
         ctaHref: '/',
-        ctaLabel: 'Go to store',
+        ctaLabel: 'Go home',
       };
     case 'download':
       return {

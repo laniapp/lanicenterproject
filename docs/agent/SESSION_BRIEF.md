@@ -1,4 +1,4 @@
-- Email addresses stay real mailto links. Cloudflare no longer rewrites them into a missing script. `area/server` @ `c56c7af`.
+- An unknown address shows the site not-found page and a link home. `area/server`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
