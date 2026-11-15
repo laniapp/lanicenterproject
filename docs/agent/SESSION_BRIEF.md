@@ -1,4 +1,4 @@
-- The public site opens on the offer: shop, pay, app, and sell, with the same bar and a three-column footer on every page. `area/server`. Live HTML is on the homeserver.
+- Public pages: the paragraph lines up with the heading, the footer spans the page, and the phone menu no longer covers the title. `area/server`. Live HTML is on the homeserver.
 - `/shop` is gone. The address sends people home, and the Shop link is off the public pages. `area/server`.
 - Intro, loading, and outro share one mark. The square becomes the L, the name arrives, loading redraws that L, and the leave plays it backward. Supplier and OPS splashes, the shared loader, and the public home. `area/server`.
 - Two sides. `work` is this Mac on Supabase. `public` is the homeserver and a copied env file cannot change that. Login codes stay on loopback work requests. Passwords are not written to a text file. `area/server`.
