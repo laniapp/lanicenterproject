@@ -1,4 +1,4 @@
-- On a 320px phone, every nav chip fits, including Contact and پەیوەندی. `area/server` @ `4a30ffe`. Live CSS is `site.css?v=30`.
+- The home heading no longer leaves one word on its own line. `area/server`. Live CSS is `site.css?v=31`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
