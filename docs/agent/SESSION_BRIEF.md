@@ -1,4 +1,4 @@
-- The not-found tab title follows the language: پەڕەکە نەدۆزرایەوە in Kurdish, Page not found in English. `area/server` @ `755d35e`.
+- The skip link opens the page headline, and the heading stays clear of the nav. `area/server` @ `8f3c8f0`. Live CSS is `site.css?v=39`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
