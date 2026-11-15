@@ -1264,7 +1264,8 @@ html[lang="ar"] .ring i { direction: rtl; }
 }
 .brand-lock { white-space: nowrap; unicode-bidi: isolate; }
 .rate { white-space: nowrap; }
-.read-main { text-align: start; }
+.read-main { text-align: start; scroll-margin-top: 96px; }
+#content:focus { outline: none; }
 .read-main ul { padding-inline-start: 1.25em; margin: 0; }
 .rate { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 
