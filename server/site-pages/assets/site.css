@@ -95,6 +95,10 @@ body:not(.is-booting) .boot {
   visibility: hidden;
   pointer-events: none;
 }
+body:not(.is-booting) .boot-lockup {
+  transform: scale(0.94);
+  transition: transform 520ms var(--ease);
+}
 body.is-booting {
   overflow: hidden;
 }

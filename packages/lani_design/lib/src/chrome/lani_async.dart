@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
+import 'package:lani_design/src/brand/lani_brand_intro.dart';
 import 'package:lani_design/src/motion/lani_lottie.dart';
 import 'package:lani_design/src/motion/lani_motion.dart';
 import 'package:lani_design/src/spacing.dart';
@@ -21,7 +22,7 @@ class LaniLoadingBody extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const FCircularProgress(),
+            const LaniMarkLoader(),
             if (message != null) ...[
               const SizedBox(height: LaniSpace.lg),
               Text(

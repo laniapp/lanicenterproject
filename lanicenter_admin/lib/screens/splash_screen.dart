@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter_admin/core/qa/qa_smoke_launch.dart';
 import 'package:lanicenter_admin/core/theme/app_theme.dart';
-import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -14,6 +13,10 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  var _ready = false;
+  var _leaving = false;
+  String? _dest;
+
   @override
   void initState() {
     super.initState();
@@ -29,47 +32,47 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   void _go() {
     final status = ref.read(authProvider).status;
     if (status == AuthStatus.authenticated) {
-      context.go(_homePath());
+      _dest = _homePath();
     } else if (status == AuthStatus.unauthenticated) {
-      context.go('/login');
+      _dest = '/login';
     }
+    _leave();
+  }
+
+  void _leave() {
+    if (!_ready || _dest == null || _leaving || !mounted) return;
+    _leaving = true;
+    setState(() {});
+    Future<void>.delayed(const Duration(milliseconds: 460), () {
+      if (!mounted || _dest == null) return;
+      context.go(_dest!);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     ref.listen(authProvider, (_, next) {
       if (next.status == AuthStatus.authenticated) {
-        context.go(_homePath());
+        _dest = _homePath();
       } else if (next.status == AuthStatus.unauthenticated) {
-        context.go('/login');
+        _dest = '/login';
       }
+      _leave();
     });
-    final strings = ref.watch(stringsProvider);
     return FScaffold(
       childPad: false,
-      child: Container(
+      child: ColoredBox(
         color: LaniColors.canvas,
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const LaniBrandMark(
-                size: 72,
-                brand: LaniAppBrand.staff,
-                color: LaniStaff.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                strings.tr('loading'),
-                style: TextStyle(color: LaniColors.muted),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: 28,
-                height: 28,
-                child: FCircularProgress(),
-              ),
-            ],
+          child: LaniBrandIntro(
+            brand: LaniAppBrand.staff,
+            color: LaniStaff.primary,
+            height: 84,
+            outro: _leaving,
+            onReady: () {
+              _ready = true;
+              _leave();
+            },
           ),
         ),
       ),
