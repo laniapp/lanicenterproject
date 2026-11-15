@@ -526,6 +526,11 @@ const publicPageHtml = (html: string, lang: 'ckb' | 'en'): string => {
     .replace(/<title\b([^>]*)>[\s\S]*?<\/title>/i, (full, attrs: string) => {
       const en = /data-en="([^"]*)"/.exec(attrs);
       return en ? `<title${attrs}>${en[1]}</title>` : full;
+    })
+    .replace(/<meta\b[^>]*>/gi, (tag) => {
+      if (!/\b(?:name="description"|property="og:description"|property="og:title")/.test(tag)) return tag;
+      const en = /\bdata-en="([^"]*)"/.exec(tag);
+      return en ? tag.replace(/\bcontent="[^"]*"/, `content="${en[1]}"`) : tag;
     });
 };
 
