@@ -1,4 +1,4 @@
-- The not-found page uses the same Nunito and Vazirmatn files as the rest of the site. `area/server` @ `9e592d3`.
+- The not-found button is a normal pill, and the sell-page email still fits in the card. `area/server`. Live CSS is `site.css?v=37`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.

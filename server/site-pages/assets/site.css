@@ -1470,7 +1470,7 @@ html[lang="ar"] .ring i { direction: rtl; }
   }
   .read-main .cta {
     max-width: 100%;
-    min-width: 0;
+    min-width: min(100%, 180px);
     padding-inline: 16px;
     box-sizing: border-box;
   }
