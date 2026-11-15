@@ -21,6 +21,7 @@ import rateLimit from 'express-rate-limit';
 import { AdminController } from './modules/adminController.js';
 import { AuthController } from './modules/authController.js';
 import { PlatformController, platformAuthorize } from './modules/platformController.js';
+import { getRemoteConfig, saveRemoteConfig } from './modules/remoteConfig.js';
 import {
   registerPlatformPushToken,
   unregisterPlatformPushToken
@@ -1742,6 +1743,9 @@ app.post('/api/platform/auth/verify-login-otp', authLimiter, PlatformController.
 app.post('/api/platform/auth/verify-login-mfa', authLimiter, PlatformController.verifyLoginMfa);
 app.post('/api/platform/auth/send-signup-otp', authLimiter, PlatformController.sendSignupOtp);
 app.post('/api/platform/logout', PlatformController.logout);
+app.get('/api/remote-config', getRemoteConfig);
+app.get('/api/platform/remote-config', platformAuthorize, getRemoteConfig);
+app.put('/api/platform/remote-config', platformAuthorize, saveRemoteConfig);
 app.get('/api/platform/me', platformAuthorize, PlatformController.me);
 app.post('/api/platform/push-token', platformAuthorize, registerPlatformPushToken);
 app.delete('/api/platform/push-token', platformAuthorize, unregisterPlatformPushToken);

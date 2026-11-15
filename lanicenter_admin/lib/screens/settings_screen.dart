@@ -14,6 +14,11 @@ final platformSettingsProvider =
   return ref.watch(platformApiProvider).getSettings();
 });
 
+final remoteConfigProvider =
+    FutureProvider.autoDispose<Map<String, String>>((ref) {
+  return ref.watch(platformApiProvider).getRemoteConfig();
+});
+
 final featureFlagsProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   return ref.watch(platformApiProvider).listFeatureFlags();
@@ -28,7 +33,11 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _ctrls = <String, TextEditingController>{};
+  final _remoteCtrls = <String, TextEditingController>{};
   bool _saving = false;
+  bool _savingRemote = false;
+
+  static const _remoteKeys = ['apiBase', 'siteBase', 'releasesHost'];
 
   static const _keys = [
     'defaultFeePercent',
@@ -43,6 +52,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void dispose() {
     for (final c in _ctrls.values) {
+      c.dispose();
+    }
+    for (final c in _remoteCtrls.values) {
       c.dispose();
     }
     super.dispose();
@@ -72,16 +84,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  TextEditingController _remoteCtrl(String key, String value) {
+    return _remoteCtrls.putIfAbsent(
+      key,
+      () => TextEditingController(text: value),
+    );
+  }
+
+  Future<void> _saveRemote() async {
+    LaniMotion.lightHaptic();
+    final s = ref.read(stringsProvider).valueOrNull;
+    setState(() => _savingRemote = true);
+    try {
+      final map = <String, String>{
+        for (final k in _remoteKeys) k: (_remoteCtrls[k]?.text ?? '').trim(),
+      };
+      await ref.read(platformApiProvider).saveRemoteConfig(map);
+      ref.invalidate(remoteConfigProvider);
+      if (mounted) {
+        ApiErrors.showMessage(context, s?.tr('toast_saved') ?? 'Saved');
+      }
+    } catch (e) {
+      if (mounted) ApiErrors.showSnack(context, ref, e);
+    } finally {
+      if (mounted) setState(() => _savingRemote = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final settingsAsync = ref.watch(platformSettingsProvider);
+    final remoteAsync = ref.watch(remoteConfigProvider);
     final flagsAsync = ref.watch(featureFlagsProvider);
 
     return AdminPage(
       title: s.tr('settings'),
       onRefresh: () async {
         ref.invalidate(platformSettingsProvider);
+        ref.invalidate(remoteConfigProvider);
         ref.invalidate(featureFlagsProvider);
       },
       child: ListView(
@@ -162,6 +203,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ),
                           ),
                         ],
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          LaniTgSection(
+            header: s.tr('remote_config_section'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+                child: AsyncBody(
+                  async: remoteAsync,
+                  onRetry: () => ref.invalidate(remoteConfigProvider),
+                  builder: (config) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          s.tr('remote_config_help'),
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: LaniOcean.muted,
+                                height: 1.35,
+                              ),
+                        ),
+                        const SizedBox(height: 12),
+                        for (final k in _remoteKeys) ...[
+                          LaniTextField(
+                            controller: _remoteCtrl(k, config[k] ?? ''),
+                            label: s.tr('remote_$k'),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        LaniPrimaryButton(
+                          onPress: _savingRemote ? null : _saveRemote,
+                          label: s.tr('save'),
+                        ),
                       ],
                     );
                   },

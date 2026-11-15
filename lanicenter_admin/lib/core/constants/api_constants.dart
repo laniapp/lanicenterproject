@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -13,9 +14,53 @@ class ApiConstants {
 
   static const String productionApiBase = 'https://api.lanicenter.com';
 
+  static const String _remoteConfigUrl =
+      'https://znccrvkitfjlupwtalqz.supabase.co/rest/v1/app_remote_config?select=key,value';
+  static const String _remoteConfigKey =
+      'sb_publishable_HLB2te5v42JepLtWj55yxQ_D694Vx9y';
+
+  static String? _remoteApi;
+  static String? _remoteReleases;
+
+  static String? _httpsOrigin(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
+    if (uri.userInfo.isNotEmpty) return null;
+    return uri.origin;
+  }
+
+  static Future<void> loadRemoteConfig() async {
+    try {
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+          headers: {
+            'apikey': _remoteConfigKey,
+            'Authorization': 'Bearer $_remoteConfigKey',
+          },
+        ),
+      );
+      final res = await dio.get<List<dynamic>>(_remoteConfigUrl);
+      for (final row in res.data ?? const <dynamic>[]) {
+        if (row is! Map) continue;
+        final value = _httpsOrigin('${row['value']}');
+        if (value == null) continue;
+        switch ('${row['key']}') {
+          case 'apiBase':
+            _remoteApi = value;
+          case 'releasesHost':
+            _remoteReleases = value;
+        }
+      }
+    } catch (_) {}
+  }
+
   /// Public installer host for APK / version JSON (no trailing slash).
   /// Prefer [RELEASES_HOST] / [DOWNLOAD_HOST]; falls back to download.lanicenter.com.
   static String get releasesHost {
+    final remote = _remoteReleases;
+    if (remote != null) return remote;
     final fromEnv = (dotenv.env['RELEASES_HOST'] ??
             dotenv.env['DOWNLOAD_HOST'] ??
             dotenv.env['STAFF_WEB_HOST'] ??
@@ -38,9 +83,9 @@ class ApiConstants {
   static String get baseUrl {
     // Debug override: flutter run --dart-define=API_BASE=https://api.lanicenter.com
     const fromDefine = String.fromEnvironment('API_BASE');
-    final fromEnv = (fromDefine.isNotEmpty
+    final fromEnv = (fromDefine.trim().isNotEmpty
             ? fromDefine
-            : (dotenv.env['API_BASE'] ?? ''))
+            : (_remoteApi ?? (dotenv.env['API_BASE'] ?? '')))
         .trim()
         .replaceAll(
       RegExp(r'/$'),
@@ -189,6 +234,7 @@ class ApiConstants {
   static const String platformDropshipRepairTitlesBulk =
       '/api/platform/dropship/repair-titles-bulk';
   static const String platformSettings = '/api/platform/settings';
+  static const String platformRemoteConfig = '/api/platform/remote-config';
   static const String platformLedger = '/api/platform/ledger';
   static const String platformSettlementsBulkRelease =
       '/api/platform/settlements/bulk-release';

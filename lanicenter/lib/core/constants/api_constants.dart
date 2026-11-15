@@ -1,4 +1,5 @@
 // File: lib/core/constants/api_constants.dart
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -9,6 +10,53 @@ class ApiConstants {
   ApiConstants._();
 
   static const String productionApiBase = 'https://api.lanicenter.com';
+
+  /// Operator config on Supabase. The publishable key is public read-only.
+  static const String _remoteConfigUrl =
+      'https://znccrvkitfjlupwtalqz.supabase.co/rest/v1/app_remote_config?select=key,value';
+  static const String _remoteConfigKey =
+      'sb_publishable_HLB2te5v42JepLtWj55yxQ_D694Vx9y';
+
+  static String? _remoteApi;
+  static String? _remoteSite;
+  static String? _remoteReleases;
+
+  static String? _httpsOrigin(String raw) {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
+    if (uri.userInfo.isNotEmpty) return null;
+    return uri.origin;
+  }
+
+  /// Reads the operator addresses. A failure leaves the built-in hosts in place.
+  static Future<void> loadRemoteConfig() async {
+    try {
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+          headers: {
+            'apikey': _remoteConfigKey,
+            'Authorization': 'Bearer $_remoteConfigKey',
+          },
+        ),
+      );
+      final res = await dio.get<List<dynamic>>(_remoteConfigUrl);
+      for (final row in res.data ?? const <dynamic>[]) {
+        if (row is! Map) continue;
+        final value = _httpsOrigin('${row['value']}');
+        if (value == null) continue;
+        switch ('${row['key']}') {
+          case 'apiBase':
+            _remoteApi = value;
+          case 'siteBase':
+            _remoteSite = value;
+          case 'releasesHost':
+            _remoteReleases = value;
+        }
+      }
+    } catch (_) {}
+  }
 
   static bool _isLoopbackOrLan(Uri uri) {
     final h = uri.host.toLowerCase();
@@ -21,6 +69,11 @@ class ApiConstants {
 
   static String get baseUrl {
     const fromDefine = String.fromEnvironment('API_BASE');
+    if (fromDefine.trim().isNotEmpty) {
+      return _checkedBase(fromDefine);
+    }
+    final remote = _remoteApi;
+    if (remote != null) return remote;
     final fromEnv = (fromDefine.trim().isNotEmpty
             ? fromDefine
             : (dotenv.env['API_BASE'] ?? ''))
@@ -34,6 +87,11 @@ class ApiConstants {
       // (dotenv not loaded, or empty API_BASE in `.env.example`).
       return productionApiBase;
     }
+    return _checkedBase(fromEnv);
+  }
+
+  static String _checkedBase(String raw) {
+    final fromEnv = raw.trim().replaceAll(RegExp(r'/$'), '');
     final uri = Uri.tryParse(fromEnv);
     if (uri == null ||
         (uri.scheme != 'https' && uri.scheme != 'http') ||
@@ -64,6 +122,8 @@ class ApiConstants {
 
   /// Public store host (share links / web). Prefer APP_WEB_HOST.
   static String get appWebHost {
+    final remote = _remoteSite;
+    if (remote != null) return remote;
     final fromEnv = (dotenv.env['APP_WEB_HOST'] ?? '').trim().replaceAll(
       RegExp(r'/$'),
       '',
@@ -74,6 +134,8 @@ class ApiConstants {
 
   /// Installer / updater host for APK + version JSON.
   static String get releasesHost {
+    final remote = _remoteReleases;
+    if (remote != null) return remote;
     final fromEnv = (dotenv.env['RELEASES_HOST'] ??
             dotenv.env['DOWNLOAD_HOST'] ??
             '')

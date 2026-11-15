@@ -54,6 +54,7 @@ Future<void> main() async {
       usePathUrlStrategy();
       // Public hosts only. `.env` is gitignored and is not an asset.
       await dotenv.load(fileName: '.env.example');
+      await ApiConstants.loadRemoteConfig();
       await DesktopWindow.init(title: 'Lani Center');
       // Phone-portrait only on mobile; desktop stays free to resize.
       if (!isDesktopOs) {

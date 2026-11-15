@@ -913,6 +913,21 @@ class PlatformApi {
     );
   }
 
+  Future<Map<String, String>> getRemoteConfig() async {
+    final res = await _api.dio.get(ApiConstants.platformRemoteConfig);
+    final data = Map<String, dynamic>.from(res.data as Map? ?? {});
+    return data.map((k, v) => MapEntry(k, '$v'));
+  }
+
+  Future<Map<String, String>> saveRemoteConfig(Map<String, String> config) async {
+    final res = await _api.dio.put(
+      ApiConstants.platformRemoteConfig,
+      data: config,
+    );
+    final data = Map<String, dynamic>.from(res.data as Map? ?? {});
+    return data.map((k, v) => MapEntry(k, '$v'));
+  }
+
   Future<List<Map<String, dynamic>>> listLedger({
     String? sellerId,
     String? accountType,
