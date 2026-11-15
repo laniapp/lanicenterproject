@@ -1461,6 +1461,10 @@ html[lang="ar"] .ring i { direction: rtl; }
   .flow-phone { width: min(44vw, 160px); }
   .partner { height: 68px; min-width: 112px; border-radius: 18px; }
 }
+@media (max-width: 400px) {
+  .nav-links { gap: 4px; padding-inline: 2px 4px; }
+  .nav-links a { padding: 6px 6px; font-size: 12px; }
+}
 body.home { background: #07101f; color: #fff; }
 .home-hero {
   display: flex;
