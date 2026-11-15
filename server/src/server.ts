@@ -112,7 +112,7 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { i18nMiddleware } from './middleware/i18n.js';
 import jwt from 'jsonwebtoken';
-import { clientIp, geoToMetadata, lookupIp } from './utils/ipLookup.js';
+import { clientIp, geoToMetadata, isDirectLoopback, lookupIp } from './utils/ipLookup.js';
 import {
   readPublishedAppVersion,
   readPublishedSellerAppVersion,
@@ -1318,11 +1318,13 @@ app.use((req, res, next) => {
 });
 
 
-// Transactional email HTML previews (OTP + contact ack, EN/CKB/AR)
-app.get('/email/preview/otp', (_req, res) => {
+// Transactional email HTML previews stay on this machine. The sample code is not a public page.
+app.get('/email/preview/otp', (req, res) => {
+  if (!isDirectLoopback(req)) return res.status(404).json({ error: 'Not found' });
   res.type('html').send(previewOtpHtml());
 });
 app.get('/email/preview/contact', (req, res) => {
+  if (!isDirectLoopback(req)) return res.status(404).json({ error: 'Not found' });
   const lang = normalizeEmailLocale(String(req.query.lang || 'en'));
   res.type('html').send(previewContactHtml(lang));
 });
@@ -1702,8 +1704,13 @@ const adminAuthorize = (allowedRoles: string[]) => {
         return finishSellerAuth(req, res, next, allowedRoles);
       }
 
-      // Local/dev convenience only when no session/token is present.
-      if (process.env.NODE_ENV === 'production' || isSellerFlutterClient(req)) {
+      // Loopback work side only. A forwarded header cannot turn a remote caller into this machine.
+      if (
+        process.env.NODE_ENV === 'production' ||
+        process.env.LANI_SIDE !== 'work' ||
+        !isDirectLoopback(req) ||
+        isSellerFlutterClient(req)
+      ) {
         return res.status(401).json({ error: 'Authentication required.', errorKey: 'err_auth_required' });
       }
 
@@ -1744,7 +1751,6 @@ app.post('/api/platform/auth/verify-login-otp', authLimiter, PlatformController.
 app.post('/api/platform/auth/verify-login-mfa', authLimiter, PlatformController.verifyLoginMfa);
 app.post('/api/platform/auth/send-signup-otp', authLimiter, PlatformController.sendSignupOtp);
 app.post('/api/platform/logout', PlatformController.logout);
-app.get('/api/remote-config', getRemoteConfig);
 app.get('/api/platform/remote-config', platformAuthorize, getRemoteConfig);
 app.put('/api/platform/remote-config', platformAuthorize, saveRemoteConfig);
 app.get('/api/platform/me', platformAuthorize, PlatformController.me);

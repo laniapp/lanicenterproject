@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  allowLocalOtpDebug,
   isSupabaseDatabaseUrl,
   resolveLaniSide,
   resolveSideDatabaseUrl,
@@ -34,5 +35,12 @@ describe('lani side', () => {
     );
     assert.throws(() => resolveSideDatabaseUrl('work', { DATABASE_URL: homeserver }), /Supabase/);
     assert.throws(() => resolveSideDatabaseUrl('public', { DATABASE_URL: supabase }), /homeserver/);
+  });
+
+  it('returns a login code only to the loopback work side', () => {
+    assert.equal(allowLocalOtpDebug({ LANI_SIDE: 'work' }, true), true);
+    assert.equal(allowLocalOtpDebug({ LANI_SIDE: 'work' }, false), false);
+    assert.equal(allowLocalOtpDebug({ LANI_SIDE: 'public' }, true), false);
+    assert.equal(allowLocalOtpDebug({ NODE_ENV: 'production', LANI_SIDE: 'work' }, true), false);
   });
 });

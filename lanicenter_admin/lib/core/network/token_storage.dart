@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,6 +22,7 @@ class TokenStorage {
     try {
       await _storage.write(key: _accessKey, value: accessToken);
     } catch (_) {}
+    if (!kDebugMode) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_accessKey, accessToken);
@@ -32,6 +34,7 @@ class TokenStorage {
       final secure = await _storage.read(key: _accessKey);
       if (secure != null && secure.isNotEmpty) return secure;
     } catch (_) {}
+    if (!kDebugMode) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
       final legacy = prefs.getString(_accessKey);

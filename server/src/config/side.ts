@@ -55,6 +55,12 @@ export function resolveSideDatabaseUrl(side: LaniSide, env: EnvLike = process.en
   return url;
 }
 
+/** A login code may be returned only to a loopback work process, never production. */
+export function allowLocalOtpDebug(env: EnvLike, localDebug: boolean): boolean {
+  if (resolveLaniSide(env) !== 'work') return false;
+  return localDebug === true;
+}
+
 /** Point this process at one side. Does not print the database URL. */
 export function applyLaniSide(env: EnvLike = process.env): LaniSide {
   const side = resolveLaniSide(env);

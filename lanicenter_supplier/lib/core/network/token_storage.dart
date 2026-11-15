@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
@@ -24,23 +25,30 @@ class TokenStorage {
 
   Future<void> saveToken(String accessToken) async {
     if (await _writeSecure(_accessKey, accessToken)) return;
+    if (!kDebugMode) {
+      throw StateError('The session could not be saved.');
+    }
     await _writePrivate(_accessKey, accessToken);
   }
 
   Future<String?> get accessToken async {
     final secure = await _readSecure(_accessKey);
     if (secure != null && secure.isNotEmpty) return secure;
+    if (!kDebugMode) return null;
     return _readPrivate(_accessKey);
   }
 
   Future<String> deviceId() async {
     final existing = await _readSecure(_deviceKey);
     if (existing != null && existing.isNotEmpty) return existing;
-    final saved = await _readPrivate(_deviceKey);
-    if (saved != null && saved.isNotEmpty) return saved;
+    if (kDebugMode) {
+      final saved = await _readPrivate(_deviceKey);
+      if (saved != null && saved.isNotEmpty) return saved;
+    }
     final id =
         'f_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}_${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
     if (!await _writeSecure(_deviceKey, id)) {
+      if (!kDebugMode) return id;
       await _writePrivate(_deviceKey, id);
     }
     return id;
@@ -50,7 +58,7 @@ class TokenStorage {
   Future<void> seedDeviceId(String id) async {
     final trimmed = id.trim();
     if (trimmed.isEmpty) return;
-    if (!await _writeSecure(_deviceKey, trimmed)) {
+    if (!await _writeSecure(_deviceKey, trimmed) && kDebugMode) {
       await _writePrivate(_deviceKey, trimmed);
     }
   }

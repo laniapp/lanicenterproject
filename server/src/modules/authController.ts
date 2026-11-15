@@ -25,7 +25,7 @@ import {
   passwordSessionStamp,
   readOrgSessionRawId
 } from '../middleware/sessionCookies.js';
-import { clientIp, geoToMetadata, locationFromMeta, lookupIp } from '../utils/ipLookup.js';
+import { clientIp, geoToMetadata, isDirectLoopback, locationFromMeta, lookupIp } from '../utils/ipLookup.js';
 import { generateTotpSecret, totpUri, verifyTotpCode } from '../services/totpService.js';
 import {
   beginPasskeyRegistration,
@@ -541,7 +541,8 @@ export class AuthController {
         requesterIp: clientIp(req),
         deviceId: String(req.headers['x-device-id'] || req.body?.deviceId || '').trim() || null,
         app,
-        purpose: 'login'
+        purpose: 'login',
+        localDebug: isDirectLoopback(req)
       });
 
       res.json({

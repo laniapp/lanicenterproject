@@ -176,7 +176,9 @@ function rememberLogin(email: string, password: string) {
 export async function ensureLaniCenterStore() {
   await backfillStaffStores();
   const lookedUp = await Promise.all(
-    HOUSE_PEOPLE.map(async (person) => {
+    HOUSE_PEOPLE.map((person) =>
+      process.env.LANI_SIDE === 'work' ? person : { ...person, phone: undefined }
+    ).map(async (person) => {
       const staff = await prisma.sellerStaff.findUnique({ where: { email: person.email } });
       const buyer = await prisma.buyer.findFirst({
         where: { email: { equals: person.email, mode: 'insensitive' } },
