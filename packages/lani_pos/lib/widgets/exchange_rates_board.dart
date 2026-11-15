@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/app_localizations.dart';
@@ -729,21 +730,12 @@ class _ExchangeRatesBoardDialogState extends State<_ExchangeRatesBoardDialog>
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-          child: TextField(
+          child: LaniTextField(
             controller: _search,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: loc?.translate('search_currency') ??
-                  'Search currency (EUR, Turkey, …)',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            ),
+            hint: loc?.translate('search_currency') ??
+                'Search currency (EUR, Turkey, …)',
+            prefix: const Icon(Icons.search),
           ),
         ),
         Padding(

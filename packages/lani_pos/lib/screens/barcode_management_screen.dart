@@ -150,12 +150,10 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                   width: MediaQuery.sizeOf(context).width > 500
                       ? 280
                       : MediaQuery.sizeOf(context).width - 40,
-                  child: TextField(
+                  child: LaniTextField(
                     controller: _barcodeController,
-                    decoration: InputDecoration(
-                      labelText: loc?.translate('barcode') ?? 'Barcode',
-                      hintText: loc?.translate('enter_barcode') ?? 'Enter barcode...',
-                    ),
+                    label: loc?.translate('barcode') ?? 'Barcode',
+                    hint: loc?.translate('enter_barcode') ?? 'Enter barcode...',
                     onSubmitted: (_) async {
                       await _onFindProduct();
                     },
@@ -163,38 +161,44 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                 ),
                 SizedBox(
                   width: 70,
-                  child: TextField(
+                  child: LaniTextField(
                     controller: _copiesController,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: loc?.translate('copies') ?? 'Copies'),
+                    label: loc?.translate('copies') ?? 'Copies',
                   ),
                 ),
-                ElevatedButton(onPressed: _onFindProduct, child: Text(loc?.translate('search') ?? 'Search')),
+                LaniPrimaryButton(
+                  expand: false,
+                  label: loc?.translate('search') ?? 'Search',
+                  onPress: _onFindProduct,
+                ),
                 if (PosPlatform.supportsStickerPrinters)
-                  ElevatedButton(
-                    onPressed: _printingNow ? null : () async {
-                      final code = _barcodeController.text.trim();
-                      if (code.isEmpty) return;
-                      final copies = int.tryParse(_copiesController.text.trim()) ?? 1;
-                      await _printNow(code, copies);
-                    },
-                    child: _printingNow
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(loc?.translate('print') ?? 'Print'),
+                  LaniPrimaryButton(
+                    expand: false,
+                    label: loc?.translate('print') ?? 'Print',
+                    onPress: _printingNow
+                        ? null
+                        : () async {
+                            final code = _barcodeController.text.trim();
+                            if (code.isEmpty) return;
+                            final copies = int.tryParse(_copiesController.text.trim()) ?? 1;
+                            await _printNow(code, copies);
+                          },
                   ),
                 // PDF works on phone and Windows (system print / preview).
                 if (PosPlatform.supportsPdfPrint)
-                  ElevatedButton(
+                  LaniPrimaryButton(
                     key: const Key('barcode_print_pdf_button'),
-                    onPressed: _printingNow ? null : () async {
-                      final code = _barcodeController.text.trim();
-                      if (code.isEmpty) return;
-                      final copies = int.tryParse(_copiesController.text.trim()) ?? 1;
-                      await _printOrSharePdf(singleCode: code, singleCopies: copies);
-                    },
-                    child: _printingNow
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(loc?.translate('print_pdf') ?? 'PDF'),
+                    expand: false,
+                    label: loc?.translate('print_pdf') ?? 'PDF',
+                    onPress: _printingNow
+                        ? null
+                        : () async {
+                            final code = _barcodeController.text.trim();
+                            if (code.isEmpty) return;
+                            final copies = int.tryParse(_copiesController.text.trim()) ?? 1;
+                            await _printOrSharePdf(singleCode: code, singleCopies: copies);
+                          },
                   ),
               ],
             ),
@@ -213,12 +217,16 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
               const Spacer(),
               Text(loc?.translate('selected_printer') ?? 'Printer:'),
               const SizedBox(width: 8),
-              ElevatedButton(
-                onPressed: () async {
-                  final currentLoc = loc; // capture before await
+              LaniPrimaryButton(
+                expand: false,
+                label: settings.selectedPrinterName?.isNotEmpty == true
+                    ? settings.selectedPrinterName!
+                    : (loc?.translate('select_printer') ?? 'Select'),
+                onPress: () async {
+                  final currentLoc = loc;
                   final printers = await WindowsPrinterHelper.listPrinters();
                   if (!mounted) return;
-                  String? picked = await showDialog<String>(
+                  final picked = await showDialog<String>(
                     context: context,
                     builder: (ctx) => SimpleDialog(
                       title: Text(currentLoc?.translate('select_printer') ?? 'Select printer'),
@@ -229,23 +237,20 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                     settings.setSelectedPrinterName(picked);
                   }
                 },
-                child: Text(settings.selectedPrinterName?.isNotEmpty == true ? settings.selectedPrinterName! : (loc?.translate('select_printer') ?? 'Select')),
               ),
             ]),
 
             if (PosPlatform.supportsStickerPrinters) const SizedBox(height: 8),
 
             // Live search filter for product list (by name or barcode)
-            TextField(
+            LaniTextField(
               controller: _searchController,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                labelText: loc?.translate('search_product') ?? 'Search products',
-                hintText: loc?.translate('search_for_product') ?? 'Type name or barcode',
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(icon: const Icon(Icons.clear), onPressed: () { setState(() { _searchQuery = ''; _searchController.clear(); }); })
-                    : null,
-              ),
+              prefix: const Icon(Icons.search),
+              label: loc?.translate('search_product') ?? 'Search products',
+              hint: loc?.translate('search_for_product') ?? 'Type name or barcode',
+              suffix: _searchQuery.isNotEmpty
+                  ? IconButton(icon: const Icon(Icons.clear), onPressed: () { setState(() { _searchQuery = ''; _searchController.clear(); }); })
+                  : null,
               onChanged: (v) => setState(() => _searchQuery = v.trim().toLowerCase()),
             ),
 
@@ -284,11 +289,9 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                             ),
                             SizedBox(
                               width: 64,
-                              child: TextField(
+                              child: LaniTextField(
                                 controller: _copiesControllers[p.barcode],
                                 keyboardType: TextInputType.number,
-                                textAlign: TextAlign.center,
-                                decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 8, horizontal: 8)),
                               ),
                             ),
                             IconButton(
@@ -607,8 +610,9 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
+                  child: LaniPrimaryButton(
+                    label: AppLocalizations.of(context)?.translate('generate_and_add') ?? 'Generate & Preview',
+                    onPress: () {
                       final prefix = prefixController.text;
                       final padding = int.tryParse(paddingController.text) ?? 4;
                       final start = int.tryParse(startController.text) ?? 1;
@@ -620,7 +624,6 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                       final lines = [for (int i = start; i <= end; i++) '$prefix${i.toString().padLeft(padding, '0')}'];
                       if (ctx.mounted) dialogSetState(() => generated = lines);
                     },
-                    child: Text(AppLocalizations.of(context)?.translate('generate_and_add') ?? 'Generate & Preview'),
                   ),
                 ),
                 const SizedBox(height: 12),

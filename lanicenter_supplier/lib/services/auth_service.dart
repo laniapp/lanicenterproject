@@ -355,9 +355,7 @@ class AuthService {
     return data;
   }
 
-  /// POST `/api/auth/passkey/register/verify` — pass a WebAuthn credential JSON.
-  /// Platform authenticator ceremony is not implemented; callers should obtain
-  /// [credential] from a future WebAuthn helper before invoking this.
+  /// POST `/api/auth/passkey/register/verify` with the credential from the passkey ceremony.
   Future<void> finishPasskeyEnroll({
     required Map<String, dynamic> credential,
     String? label,
@@ -393,9 +391,7 @@ class AuthService {
     return data;
   }
 
-  /// POST `/api/auth/passkey/login/verify` — pass a WebAuthn assertion JSON.
-  /// Platform authenticator ceremony is not implemented; use [beginPasskeyLogin]
-  /// for options, then call this once a credential map exists.
+  /// POST `/api/auth/passkey/login/verify` with the assertion from the passkey ceremony.
   Future<LoginResult> finishPasskeyLogin(
     Map<String, dynamic> credential,
   ) async {

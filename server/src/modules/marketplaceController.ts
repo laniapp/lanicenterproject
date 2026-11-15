@@ -140,7 +140,8 @@ export class MarketplaceController {
       }
       res.json({ suppliers: cards });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list suppliers' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list suppliers' });
     }
   }
 
@@ -213,7 +214,8 @@ export class MarketplaceController {
         products: mini
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load supplier' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load supplier' });
     }
   }
 
@@ -251,7 +253,8 @@ export class MarketplaceController {
       }
       res.json({ suppliers });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list saved suppliers' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list saved suppliers' });
     }
   }
 
@@ -290,7 +293,8 @@ export class MarketplaceController {
       });
       res.json({ products: mini });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load following feed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load following feed' });
     }
   }
 
@@ -359,7 +363,8 @@ export class MarketplaceController {
         }
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to create inquiry' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to create inquiry' });
     }
   }
 
@@ -383,7 +388,8 @@ export class MarketplaceController {
       });
       res.status(201).json({ rfq: row });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to create RFQ' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to create RFQ' });
     }
   }
 
@@ -405,7 +411,8 @@ export class MarketplaceController {
       });
       res.json({ saved: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to save supplier' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to save supplier' });
     }
   }
 
@@ -417,7 +424,8 @@ export class MarketplaceController {
       await (prisma as any).savedSeller.deleteMany({ where: { buyerId, sellerId } });
       res.json({ saved: false });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to unsave' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to unsave' });
     }
   }
 
@@ -536,7 +544,8 @@ export class MarketplaceController {
         serverNow: now.toISOString()
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load deals' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load deals' });
     }
   }
 
@@ -583,7 +592,8 @@ export class MarketplaceController {
         heroBanners: heroes
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load chrome' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load chrome' });
     }
   }
 
@@ -600,7 +610,8 @@ export class MarketplaceController {
       });
       res.json({ questions: rows });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list questions' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list questions' });
     }
   }
 
@@ -629,7 +640,8 @@ export class MarketplaceController {
       });
       res.status(201).json({ question: row });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to ask' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to ask' });
     }
   }
 
@@ -681,7 +693,8 @@ export class MarketplaceController {
         }))
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list inquiries' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list inquiries' });
     }
   }
 
@@ -699,7 +712,8 @@ export class MarketplaceController {
       if (!row.count) return res.status(404).json({ error: 'Inquiry not found' });
       res.json({ ok: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to reply' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to reply' });
     }
   }
 
@@ -711,7 +725,8 @@ export class MarketplaceController {
       const rows = await (prisma as any).shippingZone.findMany({ where: { sellerId }, orderBy: { governorate: 'asc' } });
       res.json({ zones: rows });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed' });
     }
   }
 
@@ -746,7 +761,8 @@ export class MarketplaceController {
       }
       res.json({ zone: row });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed' });
     }
   }
 
@@ -762,7 +778,8 @@ export class MarketplaceController {
       });
       res.json({ loyalty: row });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed' });
     }
   }
 
@@ -845,7 +862,8 @@ export class MarketplaceController {
       }
       res.json({ ok: true, updates: updates.length });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed' });
     }
   }
 
@@ -868,7 +886,8 @@ export class MarketplaceController {
       }
       res.json({ updated });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed' });
     }
   }
 
@@ -992,7 +1011,8 @@ export class MarketplaceController {
       );
       res.status(201).json({ application: row });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to submit application' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to submit application' });
     }
   }
 
@@ -1038,7 +1058,8 @@ export class MarketplaceController {
 
       return res.status(200).json({ ok: true });
     } catch (err: any) {
-      return res.status(500).json({ error: err.message || 'Failed to submit contact' });
+      console.error(err);
+      return res.status(500).json({ errorKey: 'err_generic', error: 'Failed to submit contact' });
     }
   }
 
@@ -1054,7 +1075,8 @@ export class MarketplaceController {
       });
       res.json({ applications: rows });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list applications' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list applications' });
     }
   }
 
@@ -1083,7 +1105,8 @@ export class MarketplaceController {
       if (String(err?.code) === 'P2025') {
         return res.status(404).json({ error: 'Application not found' });
       }
-      res.status(500).json({ error: err.message || 'Failed to update application' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to update application' });
     }
   }
 }

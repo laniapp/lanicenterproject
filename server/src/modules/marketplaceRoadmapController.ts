@@ -232,7 +232,8 @@ export class MarketplaceRoadmapController {
 
       res.json({ mode: 'products', facets: { brands, conditions, categories, priceRange }, items, total, page, limit });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Search failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Search failed' });
     }
   }
 
@@ -280,10 +281,12 @@ export class MarketplaceRoadmapController {
         items: rows.map(productMiniCard),
       });
     } catch (err: any) {
+      console.error(err);
       const status = Number(err?.status) || 500;
-      res.status(status).json({
-        error: err.message || 'Image search failed',
-        errorKey: err.errorKey || 'err_image_search_index',
+      const client = status >= 400 && status < 500;
+      res.status(client ? status : 500).json({
+        error: 'Image search failed',
+        errorKey: err?.errorKey || 'err_image_search_index',
       });
     }
   }
@@ -326,7 +329,8 @@ export class MarketplaceRoadmapController {
         offers
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load offers' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load offers' });
     }
   }
 
@@ -361,7 +365,8 @@ export class MarketplaceRoadmapController {
 
       res.json({ items });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load recent views' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load recent views' });
     }
   }
 
@@ -406,7 +411,8 @@ export class MarketplaceRoadmapController {
         }))
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load recommendations' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load recommendations' });
     }
   }
 
@@ -443,7 +449,8 @@ export class MarketplaceRoadmapController {
         topics: topics.length ? topics : [{ key: 'general', count: reviews.length, label: 'general' }]
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to aggregate review topics' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to aggregate review topics' });
     }
   }
 
@@ -474,7 +481,8 @@ export class MarketplaceRoadmapController {
         }))
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list RFQs' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list RFQs' });
     }
   }
 
@@ -501,7 +509,8 @@ export class MarketplaceRoadmapController {
       });
       res.status(201).json({ quote: row });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to submit quote' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to submit quote' });
     }
   }
 
@@ -533,7 +542,8 @@ export class MarketplaceRoadmapController {
         }
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to request sample' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to request sample' });
     }
   }
 
@@ -569,7 +579,8 @@ export class MarketplaceRoadmapController {
 
       res.json({ sessions });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load live sessions' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load live sessions' });
     }
   }
 
@@ -627,7 +638,8 @@ export class MarketplaceRoadmapController {
         zone: zone || null
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to quote shipping' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to quote shipping' });
     }
   }
 
@@ -671,7 +683,8 @@ export class MarketplaceRoadmapController {
         stub: true
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load tracking' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load tracking' });
     }
   }
 
@@ -689,7 +702,8 @@ export class MarketplaceRoadmapController {
       const points = Math.floor(cartTotal * rate);
       res.json({ cartTotal, tier, earnRate: rate, pointsPreview: points, stub: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to preview loyalty' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to preview loyalty' });
     }
   }
 
@@ -712,7 +726,8 @@ export class MarketplaceRoadmapController {
         stub: true
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Referral failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Referral failed' });
     }
   }
 
@@ -737,7 +752,8 @@ export class MarketplaceRoadmapController {
         }
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to create price alert' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to create price alert' });
     }
   }
 
@@ -767,7 +783,8 @@ export class MarketplaceRoadmapController {
         stub: true
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load analytics' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load analytics' });
     }
   }
 
@@ -830,7 +847,8 @@ export class MarketplaceRoadmapController {
         mode: 'keyword_stub'
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Sourcing failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Sourcing failed' });
     }
   }
 
@@ -892,7 +910,8 @@ export class MarketplaceRoadmapController {
         stub: true
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load creator storefront' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load creator storefront' });
     }
   }
 
@@ -909,7 +928,8 @@ export class MarketplaceRoadmapController {
         stub: true
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to share wishlist' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to share wishlist' });
     }
   }
 
@@ -929,7 +949,8 @@ export class MarketplaceRoadmapController {
       if (!row.count) return res.status(404).json({ error: 'Question not found' });
       res.json({ ok: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to answer question' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to answer question' });
     }
   }
 
@@ -948,7 +969,8 @@ export class MarketplaceRoadmapController {
       });
       res.json({ flag: row });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to upsert feature flag' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to upsert feature flag' });
     }
   }
 
@@ -960,7 +982,8 @@ export class MarketplaceRoadmapController {
       });
       res.json({ status: 'ok', flags: rows });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list feature flags' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list feature flags' });
     }
   }
 
@@ -1001,7 +1024,8 @@ export class MarketplaceRoadmapController {
         fields: ['price', 'condition', 'brand', 'warrantyText', 'fastShipHours']
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Compare failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Compare failed' });
     }
   }
 }

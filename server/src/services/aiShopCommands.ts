@@ -375,19 +375,19 @@ async function toggleWish(buyerId: string, productRef: string): Promise<boolean>
   const { findProductByPublicRef } = await import('../utils/productVariants.js');
   const product = await findProductByPublicRef(productRef, { where: { isAvailable: true } });
   if (!product) return false;
-  const existing = await (prisma as any).wishlistItem.findUnique({
+  const existing = await prisma.wishlistItem.findUnique({
     where: { buyerId_productId: { buyerId, productId: product.id } },
   });
   if (existing) {
-    await (prisma as any).wishlistItem.delete({ where: { id: existing.id } });
+    await prisma.wishlistItem.delete({ where: { id: existing.id } });
     return false;
   }
-  await (prisma as any).wishlistItem.create({ data: { buyerId, productId: product.id } });
+  await prisma.wishlistItem.create({ data: { buyerId, productId: product.id } });
   return true;
 }
 
 async function reorder(buyerId: string, orderId: string | null): Promise<boolean> {
-  const order = await (prisma as any).order.findFirst({
+  const order = await prisma.order.findFirst({
     where: { buyerId, ...(orderId ? { id: orderId } : {}) },
     orderBy: { createdAt: 'desc' },
     include: { lines: true },
@@ -440,17 +440,17 @@ function orderStateLine(locale: UiLocale, status: string): string {
 
 async function findBuyerOrder(buyerId: string, hint: string | null) {
   if (!hint) {
-    return (prisma as any).order.findFirst({
+    return prisma.order.findFirst({
       where: { buyerId },
       orderBy: { createdAt: 'desc' },
     });
   }
-  const direct = await (prisma as any).order.findFirst({
+  const direct = await prisma.order.findFirst({
     where: { buyerId, id: hint },
   });
   if (direct) return direct;
   const needle = hint.replace(/-/g, '').toUpperCase();
-  const rows = await (prisma as any).order.findMany({
+  const rows = await prisma.order.findMany({
     where: { buyerId },
     orderBy: { createdAt: 'desc' },
     take: 40,
@@ -493,7 +493,7 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
     };
   }
   const meta = appendTimeline(order.paymentMeta, 'CANCELLED', { by: 'buyer', note: 'Cancelled in assistant' });
-  await (prisma as any).order.update({
+  await prisma.order.update({
     where: { id: order.id },
     data: {
       status: 'CANCELLED',
@@ -524,7 +524,7 @@ async function returnOrder(
   orderId: string | null,
   reason: string
 ): Promise<ShopTurn> {
-  const order = await (prisma as any).order.findFirst({
+  const order = await prisma.order.findFirst({
     where: { buyerId, ...(orderId ? { id: orderId } : {}) },
     orderBy: { createdAt: 'desc' },
   });
@@ -553,7 +553,7 @@ async function returnOrder(
     };
   }
   const meta = appendTimeline(order.paymentMeta, 'RETURNED', { by: 'buyer', note: reason });
-  await (prisma as any).order.update({
+  await prisma.order.update({
     where: { id: order.id },
     data: {
       status: 'RETURNED',
@@ -618,7 +618,7 @@ async function preview(buyerId: string, locale: UiLocale, code: string): Promise
 }
 
 async function cartSellerId(buyerId: string): Promise<string | null> {
-  const items = await (prisma as any).cartItem.findMany({
+  const items = await prisma.cartItem.findMany({
     where: { buyerId },
     include: { product: { select: { sellerId: true } } },
   });
@@ -632,7 +632,7 @@ async function cartSellerId(buyerId: string): Promise<string | null> {
 }
 
 async function addressCards(buyerId: string): Promise<AssistantCard[]> {
-  const rows = await (prisma as any).buyerAddress.findMany({
+  const rows = await prisma.buyerAddress.findMany({
     where: { buyerId },
     orderBy: { isDefault: 'desc' },
     take: 4,
@@ -646,16 +646,16 @@ async function addressCards(buyerId: string): Promise<AssistantCard[]> {
 }
 
 async function chooseAddress(buyerId: string, addressId: string): Promise<void> {
-  const row = await (prisma as any).buyerAddress.findFirst({ where: { id: addressId, buyerId } });
+  const row = await prisma.buyerAddress.findFirst({ where: { id: addressId, buyerId } });
   if (!row) return;
-  await (prisma as any).buyerAddress.updateMany({ where: { buyerId }, data: { isDefault: false } });
-  await (prisma as any).buyerAddress.update({ where: { id: row.id }, data: { isDefault: true } });
+  await prisma.buyerAddress.updateMany({ where: { buyerId }, data: { isDefault: false } });
+  await prisma.buyerAddress.update({ where: { id: row.id }, data: { isDefault: true } });
 }
 
 async function attachRatings(rows: AssistantProductCard[]): Promise<AssistantProductCard[]> {
   const out: AssistantProductCard[] = [];
   for (const row of rows) {
-    const product = await (prisma as any).product.findFirst({
+    const product = await prisma.product.findFirst({
       where: { OR: [{ id: row.id }, { variants: { some: { sku: row.id } } }] },
       select: { id: true },
     });
@@ -663,7 +663,7 @@ async function attachRatings(rows: AssistantProductCard[]): Promise<AssistantPro
       out.push(row);
       continue;
     }
-    const agg = await (prisma as any).productReview.aggregate({
+    const agg = await prisma.productReview.aggregate({
       where: { productId: product.id },
       _avg: { rating: true },
       _count: { rating: true },
@@ -680,12 +680,12 @@ async function attachRatings(rows: AssistantProductCard[]): Promise<AssistantPro
 async function reviewCardsFor(rows: AssistantProductCard[]): Promise<AssistantCard[]> {
   const cards: AssistantCard[] = [];
   for (const row of rows.slice(0, 2)) {
-    const product = await (prisma as any).product.findFirst({
+    const product = await prisma.product.findFirst({
       where: { OR: [{ id: row.id }, { variants: { some: { sku: row.id } } }] },
       select: { id: true },
     });
     if (!product) continue;
-    const reviews = await (prisma as any).productReview.findMany({
+    const reviews = await prisma.productReview.findMany({
       where: { productId: product.id },
       orderBy: { createdAt: 'desc' },
       take: 5,
@@ -711,18 +711,23 @@ async function reviewCardsFor(rows: AssistantProductCard[]): Promise<AssistantCa
 }
 
 async function trackCard(buyerId: string, orderId: string | null) {
-  const order = await (prisma as any).order.findFirst({
+  const order = await prisma.order.findFirst({
     where: { buyerId, ...(orderId ? { id: orderId } : {}) },
     orderBy: { createdAt: 'desc' },
   });
   if (!order) return null;
-  const meta = order.paymentMeta && typeof order.paymentMeta === 'object' ? order.paymentMeta : {};
-  const timeline = Array.isArray(meta.timeline) ? meta.timeline : [];
+  const rawMeta = order.paymentMeta;
+  const meta =
+    rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? rawMeta : null;
+  const timeline = meta && Array.isArray(meta.timeline) ? meta.timeline : [];
   const steps = timeline.length
-    ? timeline.map((step: any) => ({
-        status: String(step.status || ''),
-        at: String(step.at || ''),
-      }))
+    ? timeline.map((step) => {
+        const row = step && typeof step === 'object' && !Array.isArray(step) ? step : null;
+        return {
+          status: String(row?.status ?? ''),
+          at: String(row?.at ?? ''),
+        };
+      })
     : [{ status: String(order.status || ''), at: order.createdAt.toISOString() }];
   return {
     type: 'track' as const,

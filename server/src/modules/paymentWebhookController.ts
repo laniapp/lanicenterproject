@@ -173,7 +173,8 @@ export class PaymentWebhookController {
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       await recordPaymentWebhookFail('fib', err);
-      res.status(500).json({ error: err.message || 'FIB webhook failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'FIB webhook failed' });
     }
   }
 
@@ -217,7 +218,8 @@ export class PaymentWebhookController {
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       await recordPaymentWebhookFail('fastpay', err);
-      res.status(500).json({ error: err.message || 'FastPay IPN failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'FastPay IPN failed' });
     }
   }
 
@@ -462,7 +464,8 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
           .send(`<!doctype html><html><body><h1>Returning to app</h1><p>Close this screen in Lani Center.</p>
 <script>try{document.title='lani-pay-return'}catch(e){}</script></body></html>`);
       }
-      res.status(500).json({ error: err.message || 'ZainCash callback failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'ZainCash callback failed' });
     }
   }
 
@@ -490,7 +493,8 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       await recordPaymentWebhookFail('qi', err);
-      res.status(500).json({ error: err.message || 'Qi webhook failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Qi webhook failed' });
     }
   }
 
@@ -534,7 +538,8 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       await recordPaymentWebhookFail('asiapay', err);
-      res.status(500).json({ error: err.message || 'AsiaPay webhook failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'AsiaPay webhook failed' });
     }
   }
 
