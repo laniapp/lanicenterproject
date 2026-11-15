@@ -28,7 +28,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
         '٣) ثبّت رقمك وعنوانك قبل أول طلب COD لتقليل الرفض والاحتيال.',
       ],
       ctaUnlock: 'أرسل الرمز لفتح الدليل الكامل',
-      nextDefault: '/shop',
+      nextDefault: '/',
       appDeepLink: 'lanicenter://app/',
     },
     ckb: {
@@ -41,7 +41,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
         '٣) پێش یەکەم COD ژمارە و ناونیشان پشتڕاست بکە.',
       ],
       ctaUnlock: 'کۆد بنێرە بۆ کردنەوەی ڕێنمایی تەواو',
-      nextDefault: '/shop',
+      nextDefault: '/',
       appDeepLink: 'lanicenter://app/',
     },
     en: {
@@ -54,7 +54,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
         '3) Verify phone + pin your address before your first COD order.',
       ],
       ctaUnlock: 'Send code to unlock the full guide',
-      nextDefault: '/shop',
+      nextDefault: '/',
       appDeepLink: 'lanicenter://app/',
     },
   },

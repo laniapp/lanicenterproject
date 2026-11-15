@@ -1,3 +1,4 @@
+- `/shop` is gone. The address sends people home, and the Shop link is off the public pages. `area/server`.
 - Intro, loading, and outro share one mark. The square becomes the L, the name arrives, loading redraws that L, and the leave plays it backward. Supplier and OPS splashes, the shared loader, and the public home. `area/server`.
 - Two sides. `work` is this Mac on Supabase. `public` is the homeserver and a copied env file cannot change that. Login codes stay on loopback work requests. Passwords are not written to a text file. `area/server`.
 - Supplier login for `+964 771 109 5000` finds the Lani Center store. WhatsApp sending has no credit, so the local debug app fills the code. The Mac keychain has no provisioning profile, so the session is kept in the app container when that write is refused. `area/server`.

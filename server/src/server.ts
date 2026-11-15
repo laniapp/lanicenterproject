@@ -432,7 +432,7 @@ const storeRobotsTxt = (origin: string) => {
 };
 
 const storeSitemapXml = (origin: string) => {
-  const locs = ['/', '/shop', '/privacy', '/terms', '/rules', '/returns', '/delete-account', '/support', '/sell']
+  const locs = ['/', '/privacy', '/terms', '/rules', '/returns', '/delete-account', '/support', '/sell']
     .map((path) => `  <url><loc>${origin}${path}</loc></url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`;
@@ -637,7 +637,7 @@ app.get('/', (req, res) => {
 <h1>Lani Center</h1>
 <p class="lead">Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. Prices are in IQD.</p>
 <p class="actions"><a class="btn btn-primary" href="${PLAY_APPS.buyer.storeUrl}">Get the buyer app</a></p>
-<p class="lead"><a href="/shop">Shop</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a></p>
+<p class="lead"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a></p>
 </body></html>`
     );
   }
@@ -3005,7 +3005,14 @@ const sendSitePage = (file: string, res: express.Response) => {
   res.type('html').sendFile(abs);
 };
 /** Buy-only storefront: no supplier directory / RFQ. Supplier profile pages are allowed. */
-const siteBuyerBlockedSlugs = new Set(['suppliers', 'rfq']);
+const siteBuyerBlockedSlugs = new Set([
+  'suppliers',
+  'rfq',
+  'shop',
+  'search',
+  'deals',
+  'marketplace',
+]);
 for (const [slug, file] of Object.entries(sitePageMap)) {
   // Include trailing-slash variants — Play / crawlers often request /privacy/ and
   // used to fall through to /not-found (blocking Play Console policy checks).
