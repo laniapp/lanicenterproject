@@ -610,6 +610,7 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       path.startsWith('/email/') ||
       path === '/email' ||
       path === '/favicon.png' ||
+      path === '/favicon.ico' ||
       path === '/logo.png' ||
       path === '/logo-wordmark.png' ||
       path === '/logo-wordmark.svg' ||
