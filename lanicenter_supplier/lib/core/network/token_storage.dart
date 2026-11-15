@@ -5,9 +5,12 @@ class TokenStorage {
       : _storage = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
-              // Legacy keychain. The data-protection keychain needs a
-              // development certificate, which this Mac build does not use.
-              mOptions: MacOsOptions(useDataProtectionKeyChain: false),
+              // Data-protection keychain. The login keychain asks for the
+              // Mac password on every new debug signature.
+              mOptions: MacOsOptions(
+                accountName: 'com.lanicenter.supplier.session',
+                useDataProtectionKeyChain: true,
+              ),
             );
 
   final FlutterSecureStorage _storage;

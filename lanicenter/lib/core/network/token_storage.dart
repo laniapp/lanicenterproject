@@ -7,6 +7,10 @@ class TokenStorage {
       : _storage = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              mOptions: MacOsOptions(
+                accountName: 'com.lanicenter.buyer.session',
+                useDataProtectionKeyChain: true,
+              ),
             );
 
   final FlutterSecureStorage _storage;
