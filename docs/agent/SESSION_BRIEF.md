@@ -1,4 +1,4 @@
-- Public shop, marketplace, and payment webhook errors no longer return exception text. POS barcode, inventory, and exchange-rate fields use the design pack. Passkey comments match the live ceremony. `area/server` @ `c19d7f7`.
+- Public shop, marketplace, and payment webhook errors no longer return exception text. POS barcode, inventory, and exchange-rate fields use the design pack. Passkey comments match the live ceremony. `main` @ `6d4770b`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
