@@ -85,11 +85,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             driveConnected
                 ? (AppLocalizations.of(context)?.translate('live_sync_drive_conflict_enable') ??
                     'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
-                        'Drive Bridge stays available for catalog/photo handoff and emergency backup — '
+                        'Drive Bridge stays available for catalog/photo handoff and emergency backup'
                         'do not use Drive merges as a second sales ledger while sync is ON.')
                 : (AppLocalizations.of(context)?.translate('live_sync_enable_confirm') ??
                     'Live cloud sync becomes the source of truth for sales and stock on every till.\n\n'
-                        'Drive Bridge (below) stays for catalog/photo handoff only — not a second sales ledger.'),
+                        'Drive Bridge (below) stays for catalog/photo handoff only. Not a second sales ledger.'),
           ),
           actions: [
             TextButton(
@@ -119,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SnackBar(
             content: Text(
               AppLocalizations.of(context)?.translate('cloud_login_ok') ??
-                  'Cloud connected — syncing…',
+                  'Cloud connected, syncing…',
             ),
           ),
         );
@@ -885,7 +885,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       title: const Text('Liquid Glass Lab'),
                       subtitle: const Text(
-                        'Kyant catalog — buttons, tabs, toggle, settings',
+                        'Kyant catalog. Buttons, tabs, toggle, settings',
                       ),
                       onTap: () async {
                         await LaniGlassLabLauncher.open();
@@ -1061,7 +1061,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                               child: Text(
                                 AppLocalizations.of(context)?.translate('cloud_full_sync_help') ??
-                                    'Full live sync for phone and Windows: products, sales, stock, customers, purchases, returns, banks, inventory, and photos. Keep this ON on every device that sells. Drive Bridge is for catalog/photo handoff and backup — not a second sales ledger.',
+                                    'Full live sync for phone and Windows: products, sales, stock, customers, purchases, returns, banks, inventory, and photos. Keep this ON on every device that sells. Drive Bridge is for catalog/photo handoff and backup. Not a second sales ledger.',
                                 style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                               ),
                             ),
@@ -1361,7 +1361,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SwitchListTile(
                       title: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode') ?? 'Large-tap layout'),
                       subtitle: Text(AppLocalizations.of(context)?.translate('phone_friendly_mode_sub') ??
-                          'Larger taps and product cards — useful on phone and touch PCs'),
+                          'Larger taps and product cards. Useful on phone and touch PCs'),
                       secondary: const Icon(Icons.touch_app_outlined),
                       value: settingsProvider.phoneFriendlyMode,
                       onChanged: settingsProvider.setPhoneFriendlyMode,

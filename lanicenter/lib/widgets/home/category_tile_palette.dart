@@ -150,7 +150,7 @@ abstract final class LaniCategoryTilePalette {
   }
 
   static IconData? _iconForKeyword(String key) {
-    if (key == 'general' || key.contains('general') || key.contains('هەموو')) {
+    if (key == 'general' || key.contains('general') || key.contains('ھەموو')) {
       return FLucideIcons.layoutGrid;
     }
     // Phones / tablets — check tablet before generic phone/electronics.
@@ -174,8 +174,8 @@ abstract final class LaniCategoryTilePalette {
     }
     if (key.contains('headphone') ||
         key.contains('headset') ||
-        key.contains('هێدفۆن') ||
-        key.contains('هێدسێت')) {
+        key.contains('ھێدفۆن') ||
+        key.contains('ھێدسێت')) {
       return FLucideIcons.headphones;
     }
     if (key.contains('console') ||

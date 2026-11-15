@@ -523,7 +523,7 @@ const MISSING_COPY: Record<Lang, { title: string; body: string }> = {
   en: { title: 'Order not received', body: 'We opened a case because this order was not received.' },
   ckb: { title: 'کاڵاکە نەگەیشت', body: 'دۆسیەیەکمان کردەوە چونکە ئەم داواکارییە نەگەیشت.' },
   ar: { title: 'لم يصل الطلب', body: 'فتحنا ملفاً لأن هذا الطلب لم يصل.' },
-  bad: { title: 'کاڵا نەگەهشت', body: 'دۆسیەیەک ڤەکر چونکە ئەڤ داواکارییە نەگەهشت.' }
+  bad: { title: 'کاڵا نەگەھشت', body: 'دۆسیەیەک ڤەکر چونکە ئەڤ داواکارییە نەگەھشت.' }
 };
 
 async function pushRows(

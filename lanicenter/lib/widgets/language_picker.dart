@@ -20,7 +20,7 @@ String languageShortCode(AppLang lang) => switch (lang) {
       AppLang.bad => 'باد',
       AppLang.ckb => 'کو',
       AppLang.kmr => 'KU',
-      AppLang.hac => 'هەو',
+      AppLang.hac => 'ھەو',
     };
 
 class LanguagePickerButton extends ConsumerWidget {

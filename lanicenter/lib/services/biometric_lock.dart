@@ -84,7 +84,7 @@ class BiometricLock {
 
   String methodsSummary(List<BiometricType> types, {required bool rtl}) {
     if (types.isEmpty) {
-      return rtl ? 'PIN / نەخشە / وشەی نهێنی' : 'PIN / pattern / password';
+      return rtl ? 'PIN / نەخشە / وشەی نھێنی' : 'PIN / pattern / password';
     }
     final labels = <String>{};
     for (final t in types) {

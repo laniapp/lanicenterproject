@@ -35,7 +35,7 @@ describe('shop follow-ups', () => {
   });
 
   it('reads a named order cancel instead of a product code', () => {
-    const text = 'داواکاری C355DBF هەڵبوەشێنەرەوە';
+    const text = 'داواکاری C355DBF ھەڵبوەشێنەرەوە';
     assert.equal(parseShopFollow(text)?.kind, 'cancel');
     assert.equal(extractOrderCode(text), 'C355DBF');
   });

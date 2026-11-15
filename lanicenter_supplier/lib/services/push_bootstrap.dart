@@ -44,7 +44,7 @@ class PushBootstrap {
       if (!hasGms) {
         _firebaseOk = false;
         if (kDebugMode) {
-          debugPrint('[push] No Google Play Services — FCM skipped (ntfy only)');
+          debugPrint('[push] No Google Play Services. FCM skipped (ntfy only)');
         }
         return;
       }

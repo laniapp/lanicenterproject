@@ -172,7 +172,7 @@ export async function sendOtpViaOtpiq(
       console.error('[OTP] OTPIQ_API_TOKEN is not set');
       return { code, delivered: false, providerUsed: null, attempts, mock: false };
     }
-    console.log('[OTP] No OTPIQ_API_TOKEN — local mock only');
+    console.log('[OTP] No OTPIQ_API_TOKEN. Local mock only');
     return { code, delivered: false, providerUsed: provider, attempts, mock: true };
   }
 

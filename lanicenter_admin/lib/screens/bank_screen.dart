@@ -147,7 +147,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     final df = DateFormat('y-MM-dd HH:mm');
     String money(dynamic raw) => '${nf.format((raw as num?)?.round() ?? 0)} IQD';
     return AdminPage(
-      title: s.softMin('bank_title', 'بانکی لانی'),
+      title: s.softMin('bank_title', 'بانکی Lani Center'),
       onRefresh: () async => ref.invalidate(bankProvider),
       actions: [
         AdminPillButton(
@@ -195,7 +195,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               Text(s.softMin('bank_buyers', 'کڕیاران'), style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (buyers.isEmpty)
-                Text(s.softMin('empty', 'هیچ نییە'))
+                Text(s.softMin('empty', 'ھیچ نییە'))
               else
                 LaniTgSection(
                   margin: EdgeInsets.zero,
@@ -213,7 +213,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               Text(s.softMin('bank_sellers', 'فرۆشیاران'), style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (sellers.isEmpty)
-                Text(s.softMin('empty', 'هیچ نییە'))
+                Text(s.softMin('empty', 'ھیچ نییە'))
               else
                 LaniTgSection(
                   margin: EdgeInsets.zero,
@@ -230,7 +230,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
               Text(s.softMin('bank_recent', 'دوا جوڵەکان'), style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (recent.isEmpty)
-                Text(s.softMin('empty', 'هیچ نییە'))
+                Text(s.softMin('empty', 'ھیچ نییە'))
               else
                 LaniTgSection(
                   margin: EdgeInsets.zero,

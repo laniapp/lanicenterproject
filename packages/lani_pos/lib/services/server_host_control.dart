@@ -99,7 +99,7 @@ class ServerHostControl {
         return '${args.join(' ')}: OK';
       }
       debugPrint('pkexec/sudo failed: ${pk.stderr} ${sn.stderr}');
-      return '${args.join(' ')} failed — approve the system password dialog, or run:\n  sudo systemctl ${args.join(' ')}';
+      return '${args.join(' ')} failed. Approve the system password dialog, or run:\n  sudo systemctl ${args.join(' ')}';
     }
     final r = await Process.run('systemctl', args);
     if (r.exitCode == 0) return '${args.join(' ')}: OK';

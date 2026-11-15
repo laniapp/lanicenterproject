@@ -21,7 +21,7 @@ describe('normalizeKurdishText', () => {
 
   it('keeps a native Badini marketplace sentence clean', () => {
     const good =
-      'فرۆشیاری داواکارییا تە فرێکرییە و ب زووترین دەم دێ گەهیتە دەستێ تە.';
+      'فرۆشیاری داواکارییا تە فرێکرییە و ب زووترین دەم دێ گەھیتە دەستێ تە.';
     const out = normalizeKurdishText(good);
     assert.equal(out.includes('\u0643'), false);
     assert.equal(out.includes('\u064A'), false);

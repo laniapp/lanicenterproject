@@ -5,7 +5,7 @@ import 'package:lanicenter_supplier/features/counter/money/counter_money.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lani_design/lani_design.dart';
 
-const counterDebtCustomers = <String>['ئارام', 'شنیا', 'هێمن'];
+const counterDebtCustomers = <String>['ئارام', 'شنیا', 'ھێمن'];
 
 Future<void> showCounterPaySheet(BuildContext context, WidgetRef ref) {
   return showLaniSheet<void>(

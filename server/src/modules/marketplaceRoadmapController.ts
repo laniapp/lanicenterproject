@@ -529,7 +529,7 @@ export class MarketplaceRoadmapController {
           city,
           buyerId: (req as any).buyer?.id || null,
           status: 'PENDING',
-          note: 'Sample order stub — fulfillment workflow TBD'
+          note: 'Sample order stub. Fulfillment workflow TBD'
         }
       });
     } catch (err: any) {

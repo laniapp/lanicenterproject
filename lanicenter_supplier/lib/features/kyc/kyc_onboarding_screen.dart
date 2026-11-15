@@ -146,7 +146,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       final label = ref.read(stringsProvider).tr(issue.l10nKey);
       final note = (issue.note ?? '').trim();
       _docRejectReasons[kind] =
-          note.isEmpty ? label : '$label — $note';
+          note.isEmpty ? label : '$label. $note';
       _uploadedKinds.remove(kind);
     }
     if (snap.fixIssues.any((i) => i.target == 'phoneE164')) {
@@ -787,7 +787,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
     for (final issue in s.fixIssues.where((i) => i.scope == 'profile')) {
       final label = ref.read(stringsProvider).tr(issue.l10nKey);
       final note = (issue.note ?? '').trim();
-      final text = note.isEmpty ? label : '$label — $note';
+      final text = note.isEmpty ? label : '$label. $note';
       map[issue.target] = text;
       // Address preset targets addressDetail — surface on sibling fields too.
       if (issue.target == 'addressDetail' || issue.code == 'profile_address') {

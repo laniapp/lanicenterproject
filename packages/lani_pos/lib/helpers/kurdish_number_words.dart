@@ -12,7 +12,7 @@ class KurdishNumberWords {
     'پێنج',
     'شەش',
     'حەوت',
-    'هەشت',
+    'ھەشت',
     'نۆ',
   ];
   static const _teens = <String>[
@@ -24,7 +24,7 @@ class KurdishNumberWords {
     'پازدە',
     'شازدە',
     'حەڤدە',
-    'هەژدە',
+    'ھەژدە',
     'نۆزدە',
   ];
   static const _tens = <String>[
@@ -36,7 +36,7 @@ class KurdishNumberWords {
     'پەنجا',
     'شەست',
     'حەفتا',
-    'هەشتا',
+    'ھەشتا',
     'نەوەد',
   ];
   static const _hundreds = <String>[
@@ -48,7 +48,7 @@ class KurdishNumberWords {
     'پێنج سەد',
     'شەش سەد',
     'حەوت سەد',
-    'هەشت سەد',
+    'ھەشت سەد',
     'نۆ سەد',
   ];
 
@@ -80,7 +80,7 @@ class KurdishNumberWords {
     }
     final thousands = n ~/ 1000;
     if (thousands > 0) {
-      parts.add(thousands == 1 ? 'یەک هەزار' : '${_underThousand(thousands)} هەزار');
+      parts.add(thousands == 1 ? 'یەک ھەزار' : '${_underThousand(thousands)} ھەزار');
       n %= 1000;
     }
     if (n > 0) parts.add(_underThousand(n));

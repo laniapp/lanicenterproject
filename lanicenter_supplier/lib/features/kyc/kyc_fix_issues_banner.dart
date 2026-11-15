@@ -57,7 +57,7 @@ class KycFixIssuesBanner extends StatelessWidget {
     final label = strings.tr(issue.l10nKey);
     final note = (issue.note ?? '').trim();
     if (note.isEmpty) return label;
-    return '$label — $note';
+    return '$label. $note';
   }
 }
 

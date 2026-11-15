@@ -125,11 +125,11 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
 
   String _kindLabel(String kind) {
     return switch (kind) {
-      'otp.send' => _svc('svc_kind_otp_send', 'ناردنی کۆد', 'هنارتنا کۆدی', 'إرسال الرمز', 'Code sent'),
-      'otp.fail' => _svc('svc_kind_otp_fail', 'نەناردنی کۆد', 'نەهنارتنا کۆدی', 'فشل الإرسال', 'Code failed'),
+      'otp.send' => _svc('svc_kind_otp_send', 'ناردنی کۆد', 'ھنارتنا کۆدی', 'إرسال الرمز', 'Code sent'),
+      'otp.fail' => _svc('svc_kind_otp_fail', 'نەناردنی کۆد', 'نەھنارتنا کۆدی', 'فشل الإرسال', 'Code failed'),
       'otp.abuse' => _svc('svc_kind_otp_abuse', 'سنووری ڕۆژانە', 'سنوورێ ڕۆژانە', 'حد اليوم', 'Daily limit'),
       'otp.verify_ok' => _svc('svc_kind_otp_verify_ok', 'کۆدەکە ڕاست بوو', 'کۆد ڕاست بوو', 'الرمز صحيح', 'Code matched'),
-      'otp.verify_fail' => _svc('svc_kind_otp_verify_fail', 'کۆدەکە هەڵە بوو', 'کۆد خەلەت بوو', 'الرمز خاطئ', 'Code was wrong'),
+      'otp.verify_fail' => _svc('svc_kind_otp_verify_fail', 'کۆدەکە ھەڵە بوو', 'کۆد خەلەت بوو', 'الرمز خاطئ', 'Code was wrong'),
       'ai.unavailable' => _svc('svc_kind_ai_unavailable', 'زیرەکی بەردەست نییە', 'زیرەکی بەردەست نینە', 'الذكاء غير متاح', 'Assistant unavailable'),
       'client.incident' => _svc('svc_kind_client_incident', 'کێشەی ئەپ', 'کێشەیا ئەپی', 'مشكلة في التطبيق', 'App problem'),
       'client.repair' => _svc('svc_kind_client_repair', 'چاککردنەوەی ئەپ', 'چاککرنا ئەپی', 'إصلاح التطبيق', 'App repair'),

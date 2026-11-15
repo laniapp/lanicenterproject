@@ -235,7 +235,7 @@ export class PaymentWebhookController {
         const title = ok ? 'Payment received' : 'Returning to app';
         const body = ok
           ? 'You can return to the Lani Center app.'
-          : 'Return to the Lani Center app — we will update your order status.';
+          : 'Return to the Lani Center app. We will update your order status.';
         return res
           .status(200)
           .type('html')
@@ -544,7 +544,7 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       const title = ok ? 'Payment received' : 'Returning to app';
       const body = ok
         ? 'You can return to the Lani Center app.'
-        : 'Return to the Lani Center app — we will update your order status.';
+        : 'Return to the Lani Center app. We will update your order status.';
       return res
         .status(200)
         .type('html')

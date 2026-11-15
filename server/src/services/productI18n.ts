@@ -449,7 +449,7 @@ const LOCAL_SYNONYMS: Record<string, string[]> = {
   living: ['living', 'ژووری دانیشتن', 'صالة', 'salon'],
   dining: ['dining', 'خواردن', 'طعام'],
   modern: ['modern', 'مۆدێرن', 'حديث'],
-  cheap: ['cheap', 'هەرزان', 'رخيص', 'ارزان'],
+  cheap: ['cheap', 'ھەرزان', 'رخيص', 'ارزان'],
   luxury: ['luxury', 'لوکس', 'فاخر', 'vip'],
   // Marketplace / Islamic goods (common buyer queries in IQ)
   tasbih: [

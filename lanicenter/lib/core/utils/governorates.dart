@@ -23,7 +23,7 @@ class IraqGovernorate {
 const iraqGovernorates = <IraqGovernorate>[
   IraqGovernorate(
     en: 'Erbil',
-    ckb: 'هەولێر',
+    ckb: 'ھەولێر',
     ar: 'أربيل',
     aliases: ['hawler', 'hewlêr', 'irbil', 'arbil'],
   ),
@@ -35,13 +35,13 @@ const iraqGovernorates = <IraqGovernorate>[
   ),
   IraqGovernorate(
     en: 'Duhok',
-    ckb: 'دهۆک',
+    ckb: 'دھۆک',
     ar: 'دهوك',
     aliases: ['dahuk', 'dihok'],
   ),
   IraqGovernorate(
     en: 'Halabja',
-    ckb: 'هەڵەبجە',
+    ckb: 'ھەڵەبجە',
     ar: 'حلبجة',
     aliases: ['halabjah'],
   ),

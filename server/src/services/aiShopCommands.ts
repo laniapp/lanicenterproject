@@ -174,7 +174,7 @@ export async function handleShopTurn(opts: {
       return {
         reply: say(opts.locale, {
           ckb: 'داواکارییەکم نەدۆزییەوە بۆ دووبارەکردنەوە.',
-          bad: 'داواکارییا تە نەهاتە دیتن.',
+          bad: 'داواکارییا تە نەھاتە دیتن.',
           en: 'I could not find an order to repeat.',
         }),
         cards: [],
@@ -184,8 +184,8 @@ export async function handleShopTurn(opts: {
     }
     return {
       reply: say(opts.locale, {
-        ckb: 'هەمان کاڵاکانم خستەوە سەبەتە. دەتوانیت بچیتە پارەدان.',
-        bad: 'هەمان کاڵا مە خستنە سەبەتێ. دشی بچیە پارەدانێ.',
+        ckb: 'ھەمان کاڵاکانم خستەوە سەبەتە. دەتوانیت بچیتە پارەدان.',
+        bad: 'ھەمان کاڵا مە خستنە سەبەتێ. دشی بچیە پارەدانێ.',
         en: 'Those items are back in the cart. You can go to checkout.',
       }),
       cards: await cartBundle(opts.buyerId),
@@ -215,8 +215,8 @@ export async function handleShopTurn(opts: {
     const cards = await addressCards(opts.buyerId);
     return {
       reply: say(opts.locale, {
-        ckb: addressId ? 'ئەم ناونیشانەم کردە سەرەکی. دەچیتە پارەدان.' : 'ناونیشانێک هەڵبژێرە.',
-        bad: addressId ? 'ئەڤ ناڤونیشانە بوو یا سەرەکی. دچیتە پارەدانێ.' : 'ناڤونیشانەکێ هەلبژێرە.',
+        ckb: addressId ? 'ئەم ناونیشانەم کردە سەرەکی. دەچیتە پارەدان.' : 'ناونیشانێک ھەڵبژێرە.',
+        bad: addressId ? 'ئەڤ ناڤونیشانە بوو یا سەرەکی. دچیتە پارەدانێ.' : 'ناڤونیشانەکێ ھەلبژێرە.',
         en: addressId ? 'That address is now the default. Opening checkout.' : 'Choose an address.',
       }),
       cards,
@@ -276,7 +276,7 @@ export async function handleShopTurn(opts: {
     if (!pick) {
       return {
         reply: say(opts.locale, {
-          ckb: 'کاڵایەکی هەرزانترم لەم لیستەدا نییە.',
+          ckb: 'کاڵایەکی ھەرزانترم لەم لیستەدا نییە.',
           bad: 'کاڵایەکا ئەرزانتر د ڤێ لیستێ دا نینە.',
           en: 'There is no cheaper item in this list.',
         }),
@@ -287,7 +287,7 @@ export async function handleShopTurn(opts: {
     }
     return {
       reply: say(opts.locale, {
-        ckb: `هەرزانترینیان ${pick.name} ـە.`,
+        ckb: `ھەرزانترینیان ${pick.name} ـە.`,
         bad: `یا ئەرزانتر ${pick.name} ـە.`,
         en: `The cheaper one is ${pick.name}.`,
       }),
@@ -305,8 +305,8 @@ export async function handleShopTurn(opts: {
     const priced = cap ? cards.filter((c) => c.price > 0 && c.price <= cap) : cards;
     return {
       reply: say(opts.locale, {
-        ckb: cap ? `لە ژێر ${cap} دینار ئەمانە هەن.` : 'نرخێک بنووسە.',
-        bad: cap ? `د بن ${cap} دینارا ئەڤانە هەنە.` : 'بهایەکێ بنڤیسە.',
+        ckb: cap ? `لە ژێر ${cap} دینار ئەمانە ھەن.` : 'نرخێک بنووسە.',
+        bad: cap ? `د بن ${cap} دینارا ئەڤانە ھەنە.` : 'بھایەکێ بنڤیسە.',
         en: cap ? `These are under ${cap} IQD.` : 'Tell me a price.',
       }),
       cards: priced,
@@ -327,8 +327,8 @@ export async function handleShopTurn(opts: {
       : reviewCards;
     return {
       reply: say(opts.locale, {
-        ckb: withReviews.length ? 'بەراوردەکە لەسەر نرخ و کۆگا و هەڵسەنگاندنی ڕاستەقینەیە.' : 'کاڵام نییە بۆ بەراورد.',
-        bad: withReviews.length ? 'بەراورد ل سەر بهایێ ڕاست و کۆگایێ ڕاستە.' : 'کاڵا بۆ بەراوردێ نینە.',
+        ckb: withReviews.length ? 'بەراوردەکە لەسەر نرخ و کۆگا و ھەڵسەنگاندنی ڕاستەقینەیە.' : 'کاڵام نییە بۆ بەراورد.',
+        bad: withReviews.length ? 'بەراورد ل سەر بھایێ ڕاست و کۆگایێ ڕاستە.' : 'کاڵا بۆ بەراوردێ نینە.',
         en: withReviews.length ? 'This compare uses the real price, stock, and ratings.' : 'I need products to compare.',
       }),
       cards: compare,
@@ -410,7 +410,7 @@ function orderStateLine(locale: UiLocale, status: string): string {
     PROCESSING: 'لە ئامادەکردندایە',
     DISPATCHED: 'نێردراوە',
     DELIVERED: 'گەیشتووە',
-    CANCELLED: 'پێشتر هەڵوەشاوەتەوە',
+    CANCELLED: 'پێشتر ھەڵوەشاوەتەوە',
     RETURNED: 'گەڕێندراوەتەوە',
     FAILED: 'سەرنەکەوت',
   };
@@ -418,10 +418,10 @@ function orderStateLine(locale: UiLocale, status: string): string {
     PENDING: 'ل چاوەڕوانیێ یە',
     AWAITING_PAYMENT: 'ل چاوەڕوانیا پارەدانێ یە',
     PROCESSING: 'د ئامادەکرنێ دا یە',
-    DISPATCHED: 'هاتیە هنارتن',
-    DELIVERED: 'گەهشتیە',
-    CANCELLED: 'بەری نوکە هاتیە هەلوەشاندن',
-    RETURNED: 'هاتیە زڤراندن',
+    DISPATCHED: 'ھاتیە ھنارتن',
+    DELIVERED: 'گەھشتیە',
+    CANCELLED: 'بەری نوکە ھاتیە ھەلوەشاندن',
+    RETURNED: 'ھاتیە زڤراندن',
     FAILED: 'سەرنەکەت',
   };
   const en: Record<string, string> = {
@@ -483,8 +483,8 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
   if (status !== 'PENDING' && status !== 'AWAITING_PAYMENT') {
     return {
       reply: say(locale, {
-        ckb: `ئەم داواکارییە ${state}. هەڵوەشاندنەوەی بۆ نەماوە.`,
-        bad: `ئەڤ داواکارییە ${state}. هەلوەشاندنا وێ نەما.`,
+        ckb: `ئەم داواکارییە ${state}. ھەڵوەشاندنەوەی بۆ نەماوە.`,
+        bad: `ئەڤ داواکارییە ${state}. ھەلوەشاندنا وێ نەما.`,
         en: `This order ${state}. It can no longer be cancelled.`,
       }),
       cards: [],
@@ -508,8 +508,8 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
   }
   return {
     reply: say(locale, {
-      ckb: 'داواکارییەکە هەڵوەشایەوە.',
-      bad: 'داواکاری هاتە هەلوەشاندن.',
+      ckb: 'داواکارییەکە ھەڵوەشایەوە.',
+      bad: 'داواکاری ھاتە ھەلوەشاندن.',
       en: 'The order is cancelled.',
     }),
     cards: [],
@@ -531,8 +531,8 @@ async function returnOrder(
   if (!order || String(order.status).toUpperCase() !== 'DELIVERED') {
     return {
       reply: say(locale, {
-        ckb: 'گەڕاندنەوە تەنها بۆ داواکاری گەیشتووە.',
-        bad: 'زڤراندن تەنها بۆ داواکارییا گەهشتی.',
+        ckb: 'گەڕاندنەوە تەنھا بۆ داواکاری گەیشتووە.',
+        bad: 'زڤراندن تەنھا بۆ داواکارییا گەھشتی.',
         en: 'Returns are only for delivered orders.',
       }),
       cards: [],
@@ -563,7 +563,7 @@ async function returnOrder(
   return {
     reply: say(locale, {
       ckb: 'داواکاری گەڕاندنەوە تۆمار کرا.',
-      bad: 'داخوازا زڤراندنێ هاتە تۆمارکرن.',
+      bad: 'داخوازا زڤراندنێ ھاتە تۆمارکرن.',
       en: 'The return request is recorded.',
     }),
     cards: [],
@@ -587,8 +587,8 @@ async function preview(buyerId: string, locale: UiLocale, code: string): Promise
   if (!sellerId) {
     return {
       reply: say(locale, {
-        ckb: 'کۆپۆن تەنها بۆ سەبەتەی یەک فرۆشیارە.',
-        bad: 'کۆپۆن تەنها بۆ سەبەتا ئێک فرۆشیارییە.',
+        ckb: 'کۆپۆن تەنھا بۆ سەبەتەی یەک فرۆشیارە.',
+        bad: 'کۆپۆن تەنھا بۆ سەبەتا ئێک فرۆشیارییە.',
         en: 'Coupons apply to a single-supplier cart.',
       }),
       cards: await cartBundle(buyerId),
@@ -608,7 +608,7 @@ async function preview(buyerId: string, locale: UiLocale, code: string): Promise
   return {
     reply: say(locale, {
       ckb: `داشکاندن ${quoted.quote.discountIqd} دینار. کۆی نوێ ${quoted.quote.totalIqd} دینار. لە پارەداندا جێبەجێ دەبێت.`,
-      bad: `داشکاندن ${quoted.quote.discountIqd} دینار. کۆ ${quoted.quote.totalIqd} دینار. د پارەدانێ دا دێ هێتە جێبەجێکرن.`,
+      bad: `داشکاندن ${quoted.quote.discountIqd} دینار. کۆ ${quoted.quote.totalIqd} دینار. د پارەدانێ دا دێ ھێتە جێبەجێکرن.`,
       en: `Discount ${quoted.quote.discountIqd} IQD. New total ${quoted.quote.totalIqd} IQD. It applies at checkout.`,
     }),
     cards: await cartBundle(buyerId),
@@ -755,7 +755,7 @@ async function photoSearch(buyerId: string, locale: UiLocale, imageBase64: strin
   return {
     reply: say(locale, {
       ckb: cards.length ? 'ئەم کاڵایانە لە وێنەکە نزیکن.' : 'کاڵایەکی وەک ئەم وێنەیەم نەدۆزییەوە.',
-      bad: cards.length ? 'ئەڤ کاڵایە نێزیکی وێنەیێ تەنە.' : 'کاڵایەک وەک ڤێ وێنەیێ نەهاتە دیتن.',
+      bad: cards.length ? 'ئەڤ کاڵایە نێزیکی وێنەیێ تەنە.' : 'کاڵایەک وەک ڤێ وێنەیێ نەھاتە دیتن.',
       en: cards.length ? 'These are the closest products.' : 'Nothing matched that photo.',
     }),
     cards,

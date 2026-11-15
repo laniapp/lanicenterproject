@@ -60,7 +60,7 @@ class KycSupplierDossierPdf {
     final storeName = '${seller['name'] ?? '—'}';
 
     final doc = pw.Document(
-      title: 'Lani Center — Supplier KYC Dossier',
+      title: 'Lani Center. Supplier KYC Dossier',
       author: 'Lani Center Platform',
       subject: 'KYC verification pack for $legalName',
       keywords: 'KYC, supplier, Lani Center, $ref',
@@ -86,7 +86,7 @@ class KycSupplierDossierPdf {
       '٥. ڕەزامەندی یاسایی',
       'ناوی یاسایی',
       'ناوی فرۆشگا',
-      'جۆری هەژمار',
+      'جۆری ھەژمار',
       'ژمارەی ناسنامە',
       'بەرواری لەدایکبوون',
       'ژمارەی مۆبایل',
@@ -275,7 +275,7 @@ class KycSupplierDossierPdf {
       kv('Legal full name', legalName, kuLabel: 'ناوی یاسایی'),
       kv('Store / seller name', storeName, kuLabel: 'ناوی فرۆشگا'),
       kv('Account type', '${profile['accountType'] ?? ''}',
-          kuLabel: 'جۆری هەژمار'),
+          kuLabel: 'جۆری ھەژمار'),
       kv('National ID', '${profile['nationalIdNumber'] ?? ''}',
           kuLabel: 'ژمارەی ناسنامە'),
       kv('Date of birth', _dateOnly(profile['dateOfBirth']),
@@ -433,7 +433,7 @@ class KycSupplierDossierPdf {
               ),
               color: _panel,
               child: pw.Text(
-                'CONFIDENTIAL — For banking / compliance review only. '
+                'CONFIDENTIAL. For banking / compliance review only. '
                 'Do not redistribute without Lani Center authorization.',
                 style: pw.TextStyle(font: t, fontSize: 7.5, color: _slate),
               ),
@@ -733,10 +733,10 @@ class KycSupplierDossierPdf {
 
   static String _docLabel(String kind) {
     return switch (kind) {
-      'NATIONAL_ID_FRONT' => 'National ID — front',
-      'NATIONAL_ID_BACK' => 'National ID — back',
-      'RESIDENCE_CARD_FRONT' => 'Residence card — front',
-      'RESIDENCE_CARD_BACK' => 'Residence card — back',
+      'NATIONAL_ID_FRONT' => 'National ID, front',
+      'NATIONAL_ID_BACK' => 'National ID, back',
+      'RESIDENCE_CARD_FRONT' => 'Residence card, front',
+      'RESIDENCE_CARD_BACK' => 'Residence card, back',
       'SELFIE_WITH_ID' => 'Selfie with ID',
       'COMPANY_INCORPORATION' => 'Company incorporation',
       'COMMERCIAL_LICENSE' => 'Commercial license',

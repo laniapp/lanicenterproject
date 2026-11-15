@@ -179,7 +179,7 @@ export class KycController {
       }
       if (seller.verificationStatus === 'PENDING_REVIEW') {
         return res.status(400).json({
-          error: 'KYC is pending review — wait for a decision or rejection before editing.',
+          error: 'KYC is pending review. Wait for a decision or rejection before editing.',
           errorKey: 'err_kyc_pending'
         });
       }
@@ -337,7 +337,7 @@ export class KycController {
           const head = buf.subarray(0, Math.min(buf.length, 65536)).toString('latin1');
           if (/photoshop|snapseed|picsart|lightroom|gallery/i.test(head + soft)) {
             return res.status(400).json({
-              error: 'Selfie looks edited — capture a fresh camera photo.',
+              error: 'Selfie looks edited. Capture a fresh camera photo.',
               errorKey: 'err_kyc_selfie_edited'
             });
           }

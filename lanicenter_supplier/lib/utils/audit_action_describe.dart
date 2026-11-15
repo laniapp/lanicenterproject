@@ -35,14 +35,14 @@ class AuditActionDescribe {
           'name': target.isNotEmpty ? target : '—',
         });
         final reason = '${body['reason'] ?? meta['reason'] ?? ''}'.trim();
-        if (reason.isNotEmpty) text += ' — $reason';
+        if (reason.isNotEmpty) text += '. $reason';
         return text + failSuffix;
       case 'staff.perm_banned':
         var text = tr('audit_act_staff_perm_ban', {
           'name': target.isNotEmpty ? target : '—',
         });
         final reason = '${body['reason'] ?? meta['reason'] ?? ''}'.trim();
-        if (reason.isNotEmpty) text += ' — $reason';
+        if (reason.isNotEmpty) text += '. $reason';
         return text + failSuffix;
       case 'staff.reinstated':
         return tr('audit_act_staff_reinstate', {

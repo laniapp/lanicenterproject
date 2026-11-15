@@ -13,7 +13,7 @@ export class AsiaPayDemoController {
     const title = ok ? 'Payment received' : 'Returning to app';
     const body = ok
       ? 'You can return to the Lani Center app.'
-      : 'Return to the Lani Center app — we will update your order status.';
+      : 'Return to the Lani Center app. We will update your order status.';
     res
       .status(200)
       .type('html')

@@ -54,12 +54,12 @@ const STATUS_COPY: Record<string, Record<PushLang, { title: string; body: string
   },
   CANCELLED: {
     en: { title: '🚫 Order cancelled', body: 'Your order was cancelled.' },
-    ckb: { title: '🚫 هەڵوەشاوە', body: 'داواکارییەکەت هەڵوەشایەوە.' },
+    ckb: { title: '🚫 ھەڵوەشاوە', body: 'داواکارییەکەت ھەڵوەشایەوە.' },
     ar: { title: '🚫 أُلغي الطلب', body: 'تم إلغاء طلبك.' }
   },
   FAILED: {
     en: { title: '⚠️ Order failed', body: 'Something went wrong with your order.' },
-    ckb: { title: '⚠️ سەرکەوتوو نەبوو', body: 'کێشەیەک لە داواکارییەکەت هەبوو.' },
+    ckb: { title: '⚠️ سەرکەوتوو نەبوو', body: 'کێشەیەک لە داواکارییەکەت ھەبوو.' },
     ar: { title: '⚠️ فشل الطلب', body: 'حدثت مشكلة في طلبك.' }
   },
   PAID: {

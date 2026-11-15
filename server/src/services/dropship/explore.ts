@@ -34,7 +34,7 @@ export async function exploreMarketplaceProducts(input: {
     return {
       items: [],
       engine: 'none',
-      note: 'Local Gemini proxy disabled (GEMINI_ENABLED=0) — explore unavailable'
+      note: 'Local Gemini proxy disabled (GEMINI_ENABLED=0). Explore unavailable'
     };
   }
   const q = String(input.query || '').trim();

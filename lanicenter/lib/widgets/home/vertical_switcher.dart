@@ -29,7 +29,7 @@ class VerticalSwitcher extends ConsumerWidget {
       // is the primary vertical and belongs there.
       (
         AppVertical.shop,
-        s.softMin('vertical_shop', 'لانی'),
+        s.softMin('vertical_shop', 'Lani Center'),
         LaniOcean.primary,
         LaniOcean.primarySoft,
       ),

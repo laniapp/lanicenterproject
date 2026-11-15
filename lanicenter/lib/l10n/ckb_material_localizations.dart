@@ -29,7 +29,7 @@ class LaniCkbMaterialLocalizations extends MaterialLocalizationAr {
   String get closeButtonLabel => 'داخستن';
 
   @override
-  String get cancelButtonLabel => 'هەڵوەشاندنەوە';
+  String get cancelButtonLabel => 'ھەڵوەشاندنەوە';
 
   @override
   String get okButtonLabel => 'باشە';

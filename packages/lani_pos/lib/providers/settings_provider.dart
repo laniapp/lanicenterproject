@@ -61,7 +61,7 @@ extension ExchangeRateCityX on ExchangeRateCity {
 
   String get displayNameKu => switch (this) {
         ExchangeRateCity.sulaymaniyah => 'سلێمانی',
-        ExchangeRateCity.erbil => 'هەولێر',
+        ExchangeRateCity.erbil => 'ھەولێر',
       };
 }
 
@@ -92,7 +92,7 @@ class SettingsProvider with ChangeNotifier {
 
   // Delivery company code for reports
   // Business name for receipts and reports
-  String _businessName = 'لانی پۆس';
+  String _businessName = 'Lani POS';
   // App Appearance
   String _logoPath = AppConstants.defaultLogoPath;
   Currency _currency = Currency.iqd; // Default to IQD for cashier display
@@ -522,7 +522,7 @@ class SettingsProvider with ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _businessName = prefs.getString('businessName') ?? _businessName;
     if (_businessName.trim().isEmpty) {
-      _businessName = 'لانی پۆس';
+      _businessName = 'Lani POS';
       await prefs.setString('businessName', _businessName);
     }
     _businessBio = prefs.getString('businessBio') ?? '';
@@ -1095,7 +1095,7 @@ class SettingsProvider with ChangeNotifier {
   /// Idempotent: calling again while a timer is already running does nothing.
   void _startAutoRateRefresh() {
     if (_rateAutoRefreshTimer != null && _rateAutoRefreshTimer!.isActive) {
-      debugPrint('NRX auto-refresh already running — skip re-arm');
+      debugPrint('NRX auto-refresh already running. Skip re-arm');
       return;
     }
     _rateAutoRefreshTimer?.cancel();

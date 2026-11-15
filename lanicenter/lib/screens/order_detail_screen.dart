@@ -140,7 +140,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         context,
         title: s?.t('payment_cancel_rechoose') ?? 'Choose another method',
         message: s?.t('payment_rechoose_hint') ??
-            'Order cancelled — pick another payment method',
+            'Order cancelled. Pick another payment method',
         confirmLabel: s?.t('payment_cancel_rechoose') ?? 'Choose another method',
         cancelLabel: s?.t('profile_cancel') ?? 'Cancel',
       );
@@ -184,7 +184,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       showLaniToast(
         context,
         title: s?.t('payment_rechoose_hint') ??
-            'Order cancelled — pick another payment method',
+            'Order cancelled. Pick another payment method',
       );
       context.go('/checkout');
     } catch (e) {

@@ -104,7 +104,7 @@ class _BuyerDetailScreenState extends ConsumerState<BuyerDetailScreen> {
       return [
         bit('orders', 'orders', 'داواکاری'),
         bit('addresses', 'buyer_count_addresses', 'ناونیشان'),
-        bit('reviews', 'buyer_count_reviews', 'هەڵسەنگاندن'),
+        bit('reviews', 'buyer_count_reviews', 'ھەڵسەنگاندن'),
       ].join(' · ');
     }
     if (value == null) return '—';

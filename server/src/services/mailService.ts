@@ -321,7 +321,7 @@ export function buildOtpEmail(opts: {
       IGNORE_EN: en.ignore,
       HELP_EN: en.help,
       EYEBROW_CKB: ckb.eyebrow,
-      GREETING_CKB: ckb.greeting(name === 'there' ? 'هاوڕێ' : name),
+      GREETING_CKB: ckb.greeting(name === 'there' ? 'ھاوڕێ' : name),
       BODY_CKB: ckb.body,
       EXPIRES_CKB: ckb.expires(expires),
       IGNORE_CKB: ckb.ignore,
@@ -371,7 +371,7 @@ export function buildContactAckEmail(opts: {
   const displayName =
     name === 'there'
       ? locale === 'ckb'
-        ? 'هاوڕێ'
+        ? 'ھاوڕێ'
         : locale === 'ar'
           ? 'صديقي'
           : name

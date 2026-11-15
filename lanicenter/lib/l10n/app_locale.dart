@@ -60,7 +60,7 @@ enum AppLang {
       case AppLang.bad:
         return 'بادینی';
       case AppLang.hac:
-        return 'هەورامی';
+        return 'ھەورامی';
       case AppLang.ar:
         return 'العربية';
     }

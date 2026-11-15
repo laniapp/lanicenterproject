@@ -37,7 +37,7 @@ class CounterMoney {
 
   static String _scale(String lang, {required bool million}) {
     if (lang == 'ar') return million ? 'مليون' : 'الف';
-    return million ? 'ملیۆن' : 'هەزار';
+    return million ? 'ملیۆن' : 'ھەزار';
   }
 
   static String _dinar(String lang) => lang == 'ar' ? 'دينار' : 'دینار';

@@ -157,7 +157,7 @@ export const BUILTIN_CONCEPT_LEXICON: ConceptLexicon = {
   },
   cheap: {
     en: ['cheap', 'deal', 'sale'],
-    ckb: ['هەرزان', 'داشکان', 'ارزان'],
+    ckb: ['ھەرزان', 'داشکان', 'ارزان'],
     ar: ['رخيص', 'عرض'],
     latin: []
   },
@@ -241,7 +241,7 @@ export const BUILTIN_CONCEPT_LEXICON: ConceptLexicon = {
   },
   ac: {
     en: ['ac', 'air conditioner', 'conditioner'],
-    ckb: ['سپلیت', 'هەوا ساردکەر'],
+    ckb: ['سپلیت', 'ھەوا ساردکەر'],
     ar: ['مكيف'],
     latin: ['split', 'mukayef', 'hawasard', 'conditioner']
   },

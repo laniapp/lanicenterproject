@@ -42,7 +42,7 @@ const DAILY: Copy[] = [
     },
     bad: {
       title: 'کاڵایێت نوێ',
-      body: 'ئەڤرۆ بچۆ فرۆشگەها Lani Center.'
+      body: 'ئەڤرۆ بچۆ فرۆشگەھا Lani Center.'
     }
   },
   {
@@ -52,15 +52,15 @@ const DAILY: Copy[] = [
     },
     ckb: {
       title: 'نرخی کۆ و تاک',
-      body: 'هەردوو نرخ لە فرۆشگای Lani Center بە دینار ئامادەن.'
+      body: 'ھەردوو نرخ لە فرۆشگای Lani Center بە دینار ئامادەن.'
     },
     ar: {
       title: 'جملة ومفرد',
       body: 'السعران موجودان في المتجر بالدينار.'
     },
     bad: {
-      title: 'بهایێ کۆم و تاک',
-      body: 'هەر دوو بها د فرۆشگەها Lani Center دا ب دینارێ ئامادەنە.'
+      title: 'بھایێ کۆم و تاک',
+      body: 'ھەر دوو بھا د فرۆشگەھا Lani Center دا ب دینارێ ئامادەنە.'
     }
   },
   {
@@ -88,7 +88,7 @@ const DAILY: Copy[] = [
     },
     ckb: {
       title: 'ئۆفەرەکان',
-      body: 'بەشی ئۆفەرەکان بکەرەوە و کاڵا هەڵبژێرە.'
+      body: 'بەشی ئۆفەرەکان بکەرەوە و کاڵا ھەڵبژێرە.'
     },
     ar: {
       title: 'العروض',
@@ -96,7 +96,7 @@ const DAILY: Copy[] = [
     },
     bad: {
       title: 'ئۆفەر',
-      body: 'تابا ئۆفەران ڤەکە و کاڵایەکێ هەلبژێرە.'
+      body: 'تابا ئۆفەران ڤەکە و کاڵایەکێ ھەلبژێرە.'
     }
   },
   {
@@ -124,7 +124,7 @@ const DAILY: Copy[] = [
     },
     ckb: {
       title: 'فرۆشگا کراوەیە',
-      body: 'کاتێکت هەبوو سەیری Lani Center بکە.'
+      body: 'کاتێکت ھەبوو سەیری Lani Center بکە.'
     },
     ar: {
       title: 'المتجر مفتوح',
@@ -132,7 +132,7 @@ const DAILY: Copy[] = [
     },
     bad: {
       title: 'فرۆشگە ڤەکرییە',
-      body: 'دەمێ تە هەبوو، سەحکە Lani Center.'
+      body: 'دەمێ تە ھەبوو، سەحکە Lani Center.'
     }
   }
 ];
@@ -143,16 +143,16 @@ const WEEKLY: Copy = {
     body: 'Open deals and see what is new this week.'
   },
   ckb: {
-    title: 'ئەم هەفتەیە',
-    body: 'ئۆفەر و کاڵا نوێیەکانی ئەم هەفتەیە ببینە.'
+    title: 'ئەم ھەفتەیە',
+    body: 'ئۆفەر و کاڵا نوێیەکانی ئەم ھەفتەیە ببینە.'
   },
   ar: {
     title: 'هذا الأسبوع',
     body: 'افتح العروض وشاهد جديد هذا الأسبوع.'
   },
   bad: {
-    title: 'ئەڤ هەفتەیە',
-    body: 'ئۆفەر و کاڵایێت نوێ یێت ئەڤ هەفتەیێ ببینە.'
+    title: 'ئەڤ ھەفتەیە',
+    body: 'ئۆفەر و کاڵایێت نوێ یێت ئەڤ ھەفتەیێ ببینە.'
   }
 };
 
@@ -162,7 +162,7 @@ const INACTIVE: Copy = {
     body: 'Lani Center is still open. Come back and look around.'
   },
   ckb: {
-    title: 'ماوەیەکە نەتهاتوویت',
+    title: 'ماوەیەکە نەتھاتوویت',
     body: 'فرۆشگای Lani Center چاوەڕێتە. سەیرێکی بکە.'
   },
   ar: {
@@ -170,8 +170,8 @@ const INACTIVE: Copy = {
     body: 'Lani Center ما زال مفتوحاً. ارجع وألق نظرة.'
   },
   bad: {
-    title: 'دەمەکە تۆ نەهاتی',
-    body: 'فرۆشگەها Lani Center چاڤەڕێیا تەیە. سەحکە.'
+    title: 'دەمەکە تۆ نەھاتی',
+    body: 'فرۆشگەھا Lani Center چاڤەڕێیا تەیە. سەحکە.'
   }
 };
 

@@ -1572,8 +1572,8 @@ class _CashierScreenState extends State<CashierScreen> {
     String oneUsdText;
     String hundredUsdText;
     if (perUsdIqd == null) {
-      oneUsdText = rtl ? '— $iqdLabel = 1 $usdLabel' : '1 $usdLabel = — $iqdLabel';
-      hundredUsdText = rtl ? '— $iqdLabel = 100 $usdLabel' : '100 $usdLabel = — $iqdLabel';
+      oneUsdText = rtl ? '— $iqdLabel = 1 $usdLabel' : '1 $usdLabel =. $iqdLabel';
+      hundredUsdText = rtl ? '— $iqdLabel = 100 $usdLabel' : '100 $usdLabel =. $iqdLabel';
     } else {
       final perUsdIqdStr = fmtNum(perUsdIqd, decimals: 2);
       final perHundredIqd = perUsdIqd * 100;
