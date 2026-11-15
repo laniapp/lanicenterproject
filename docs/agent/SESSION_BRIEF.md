@@ -1,4 +1,4 @@
-- The not-found button says ماڵەوە in Kurdish and Go home in English. `area/server`.
+- The not-found button says ماڵەوە in Kurdish and Go home in English. `area/server` @ `703e3aa`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
