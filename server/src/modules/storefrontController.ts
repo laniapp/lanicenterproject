@@ -1153,7 +1153,8 @@ export class StorefrontController {
         totalPages: Math.max(1, Math.ceil(total / pageSize))
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list products.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list products.' });
     }
   }
 
@@ -1204,7 +1205,8 @@ export class StorefrontController {
         reviewCount: Number(agg._count?._all || 0)
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load product.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load product.' });
     }
   }
 
@@ -1258,7 +1260,8 @@ export class StorefrontController {
       });
     } catch (err: any) {
       console.error('[storefront.listReviews]', err?.message || err);
-      res.status(500).json({ error: err.message || 'Failed to list reviews.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list reviews.' });
     }
   }
 
@@ -1320,7 +1323,8 @@ export class StorefrontController {
       });
     } catch (err: any) {
       console.error('[storefront.upsertReview]', err?.message || err);
-      res.status(500).json({ error: err.message || 'Failed to save review.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to save review.' });
     }
   }
 
@@ -1405,7 +1409,8 @@ export class StorefrontController {
           })
       );
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list categories.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list categories.' });
     }
   }
 
@@ -1428,7 +1433,8 @@ export class StorefrontController {
       });
       res.json(attrs.map(mapAttributePublic));
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list attributes.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list attributes.' });
     }
   }
 
@@ -1648,7 +1654,8 @@ export class StorefrontController {
         })()
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load discovery.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load discovery.' });
     }
   }
 
@@ -1715,7 +1722,8 @@ export class StorefrontController {
       if ('deletionPending' in tokens) return res.json(tokens);
       res.status(201).json({ status: 'ok', ...tokens });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Registration failed.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Registration failed.' });
     }
   }
 
@@ -1761,7 +1769,7 @@ export class StorefrontController {
     } catch (err: any) {
       const status = Number(err?.status) || 500;
       res.status(status).json({
-        error: err.message || 'Failed to send code.',
+        error: 'Failed to send code.',
         errorKey: err.errorKey || 'err_generic'
       });
     }
@@ -1813,7 +1821,7 @@ export class StorefrontController {
     } catch (err: any) {
       const status = Number(err?.status) || 500;
       res.status(status).json({
-        error: err.message || 'Failed to start login verify.',
+        error: 'Failed to start login verify.',
         errorKey: err.errorKey || 'err_generic'
       });
     }
@@ -1866,7 +1874,7 @@ export class StorefrontController {
     } catch (err: any) {
       const status = Number(err?.status) || 500;
       res.status(status).json({
-        error: err.message || 'Login failed',
+        error: 'Login failed',
         errorKey: err.errorKey || 'err_generic'
       });
     }
@@ -1919,7 +1927,7 @@ export class StorefrontController {
     } catch (err: any) {
       const status = Number(err?.status) || 500;
       res.status(status).json({
-        error: err.message || '2FA failed',
+        error: '2FA failed',
         errorKey: err.errorKey || 'err_generic'
       });
     }
@@ -1944,7 +1952,8 @@ export class StorefrontController {
         otpauthUrl: totpUri(secret, label)
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'TOTP setup failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'TOTP setup failed' });
     }
   }
 
@@ -1968,7 +1977,8 @@ export class StorefrontController {
       });
       res.json({ status: 'ok', mfaEnabled: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'TOTP confirm failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'TOTP confirm failed' });
     }
   }
 
@@ -2004,7 +2014,8 @@ export class StorefrontController {
       });
       res.json({ status: 'ok', mfaEnabled: false });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'TOTP disable failed' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'TOTP disable failed' });
     }
   }
 
@@ -2044,7 +2055,8 @@ export class StorefrontController {
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Login failed.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Login failed.' });
     }
   }
 
@@ -2141,7 +2153,8 @@ export class StorefrontController {
         requiresPhoneVerify: !(tokens as any).buyer?.phoneVerified,
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Google login failed.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Google login failed.' });
     }
   }
 
@@ -2183,7 +2196,7 @@ export class StorefrontController {
     } catch (err: any) {
       const status = Number(err?.status) || 500;
       res.status(status).json({
-        error: err.message || 'Failed to send code.',
+        error: 'Failed to send code.',
         errorKey: err.errorKey || 'err_generic',
       });
     }
@@ -2228,7 +2241,7 @@ export class StorefrontController {
       res.json({ status: 'ok', buyer: publicBuyer(buyer) });
     } catch (err: any) {
       res.status(500).json({
-        error: err.message || 'Failed to verify phone.',
+        error: 'Failed to verify phone.',
         errorKey: 'err_generic',
       });
     }
@@ -2282,7 +2295,8 @@ export class StorefrontController {
       if ('deletionPending' in tokens) return res.json(tokens);
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Refresh failed.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Refresh failed.' });
     }
   }
 
@@ -2297,7 +2311,8 @@ export class StorefrontController {
       }
       res.json({ status: 'ok' });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Logout failed.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Logout failed.' });
     }
   }
 
@@ -2309,7 +2324,8 @@ export class StorefrontController {
       }
       res.json({ status: 'ok', buyer: publicBuyer(buyer) });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load profile.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load profile.' });
     }
   }
 
@@ -2441,7 +2457,8 @@ export class StorefrontController {
       });
       res.json({ status: 'ok', buyer: publicBuyer(buyer) });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to update profile.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to update profile.' });
     }
   }
 
@@ -2488,7 +2505,8 @@ export class StorefrontController {
         deletionEffectiveAt: effectiveAt.toISOString(),
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to delete account.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to delete account.' });
     }
   }
 
@@ -2524,7 +2542,8 @@ export class StorefrontController {
       }
       res.json({ status: 'ok', ...tokens });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Could not cancel deletion.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Could not cancel deletion.' });
     }
   }
 
@@ -2555,7 +2574,7 @@ export class StorefrontController {
         ...debugCodeField(code, Boolean(send.mock) && isDirectLoopback(req))
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to send code.', errorKey: 'err_generic' });
+      res.status(500).json({ error: 'Failed to send code.', errorKey: 'err_generic' });
     }
   }
 
@@ -2594,7 +2613,7 @@ export class StorefrontController {
       });
       res.json({ status: 'ok' });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Reset failed.', errorKey: 'err_generic' });
+      res.status(500).json({ error: 'Reset failed.', errorKey: 'err_generic' });
     }
   }
 
@@ -2704,7 +2723,8 @@ export class StorefrontController {
         pricingNote: 'Unit price follows retail → wholesale → divider MOQ tiers'
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load cart.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load cart.' });
     }
   }
 
@@ -2789,7 +2809,8 @@ export class StorefrontController {
 
       return StorefrontController.getCart(req, res);
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to update cart.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to update cart.' });
     }
   }
 
@@ -2826,7 +2847,8 @@ export class StorefrontController {
           .filter(Boolean)
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load wishlist.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load wishlist.' });
     }
   }
 
@@ -2857,7 +2879,8 @@ export class StorefrontController {
       });
       return res.json({ status: 'ok', wished: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to update wishlist.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to update wishlist.' });
     }
   }
 
@@ -3410,7 +3433,8 @@ export class StorefrontController {
           /* ignore */
         }
       }
-      res.status(500).json({ error: err.message || 'Checkout failed.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Checkout failed.' });
     }
   }
 
@@ -3437,7 +3461,8 @@ export class StorefrontController {
 
       res.json({ methods, currency: 'IQD' });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list payment methods.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list payment methods.' });
     }
   }
 
@@ -3480,7 +3505,8 @@ export class StorefrontController {
         sandbox
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load Qi config.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load Qi config.' });
     }
   }
 
@@ -3696,7 +3722,8 @@ export class StorefrontController {
       }
       res.json({ ok: true, ...quoted.quote });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to preview coupon.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to preview coupon.' });
     }
   }
 
@@ -3754,7 +3781,8 @@ export class StorefrontController {
         payment: publicPaymentFromMeta(order)
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to check payment status.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to check payment status.' });
     }
   }
 
@@ -3801,7 +3829,8 @@ export class StorefrontController {
         total: orders.length
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to list orders.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list orders.' });
     }
   }
 
@@ -3839,7 +3868,8 @@ export class StorefrontController {
         updatedAt: order.updatedAt
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load order.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load order.' });
     }
   }
 
@@ -3928,7 +3958,8 @@ export class StorefrontController {
         paymentStatus: updated.paymentStatus
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to cancel order.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to cancel order.' });
     }
   }
 
@@ -4014,7 +4045,8 @@ export class StorefrontController {
         status: updated.status
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to request return.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to request return.' });
     }
   }
 
@@ -4094,7 +4126,7 @@ export class StorefrontController {
       } catch (err: any) {
         const status = Number(err?.status) || 429;
         return res.status(status).json({
-          error: err.message || 'AI chat quota exceeded',
+          error: 'AI chat quota exceeded',
           errorKey: err.errorKey || 'err_ai_quota',
           plusActive: Boolean(err.plusActive),
           remaining: 0,
@@ -4128,7 +4160,7 @@ export class StorefrontController {
         } catch (err: any) {
           const status = Number(err?.status) || 429;
           return res.status(status).json({
-            error: err.message || 'AI chat quota exceeded',
+            error: 'AI chat quota exceeded',
             errorKey: err.errorKey || 'err_ai_quota',
             plusActive: Boolean(err.plusActive),
             remaining: 0,
@@ -4156,7 +4188,7 @@ export class StorefrontController {
     } catch (err: any) {
       const status = Number(err?.status) || 500;
       res.status(status).json({
-        error: err.message || 'AI chat failed',
+        error: 'AI chat failed',
         errorKey: err.errorKey || 'err_ai_chat'
       });
     }
@@ -4245,7 +4277,7 @@ export class StorefrontController {
       return res.json(body);
     } catch (err: any) {
       res.status(500).json({
-        error: err.message || 'Search failed',
+        error: 'Search failed',
         errorKey: 'err_ai_search'
       });
     }
@@ -4271,7 +4303,8 @@ export class StorefrontController {
       });
     } catch (err: any) {
       console.error('[storefront.listAddresses]', err?.message || err);
-      res.status(500).json({ error: err.message || 'Failed to list addresses.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list addresses.' });
     }
   }
 
@@ -4334,7 +4367,8 @@ export class StorefrontController {
       });
     } catch (err: any) {
       console.error('[storefront.upsertAddress]', err?.message || err);
-      res.status(500).json({ error: err.message || 'Failed to save address.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to save address.' });
     }
   }
 
@@ -4347,7 +4381,8 @@ export class StorefrontController {
       if (!r.count) return res.status(404).json({ error: 'Address not found.', errorKey: 'err_address_not_found' });
       res.json({ ok: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to delete address.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to delete address.' });
     }
   }
 
@@ -4370,7 +4405,8 @@ export class StorefrontController {
         ntfy
       });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to load push config.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to load push config.' });
     }
   }
 
@@ -4400,7 +4436,8 @@ export class StorefrontController {
       res.json({ ok: true });
     } catch (err: any) {
       console.error('[storefront.registerPushToken]', err?.message || err);
-      res.status(500).json({ error: err.message || 'Failed to register push token.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to register push token.' });
     }
   }
 
@@ -4412,7 +4449,8 @@ export class StorefrontController {
       await removeBuyerDeviceToken(req.buyer!.id, token);
       res.json({ ok: true });
     } catch (err: any) {
-      res.status(500).json({ error: err.message || 'Failed to unregister push token.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to unregister push token.' });
     }
   }
 
@@ -4464,7 +4502,8 @@ export class StorefrontController {
       });
     } catch (err: any) {
       console.error('[storefront.listSellerReviews]', err?.message || err);
-      res.status(500).json({ error: err.message || 'Failed to list seller reviews.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to list seller reviews.' });
     }
   }
 
@@ -4505,7 +4544,8 @@ export class StorefrontController {
       res.json({ ok: true, review: { id: review.id, rating: review.rating, comment: review.comment } });
     } catch (err: any) {
       console.error('[storefront.upsertSellerReview]', err?.message || err);
-      res.status(500).json({ error: err.message || 'Failed to save seller review.' });
+      console.error(err);
+      res.status(500).json({ errorKey: 'err_generic', error: 'Failed to save seller review.' });
     }
   }
 }

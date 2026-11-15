@@ -372,20 +372,17 @@ class _StockByLocationViewState extends State<_StockByLocationView> {
             ),
             SizedBox(
               width: 200,
-              child: TextField(
-                decoration: const InputDecoration(
-                  isDense: true,
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Search',
-                ),
+              child: LaniTextField(
+                hint: 'Search',
+                prefix: const Icon(Icons.search),
                 onChanged: (v) {
                   _search = v;
                   _load();
                 },
               ),
             ),
-            FilterChip(
-              label: const Text('Low only'),
+            LaniFilterChip(
+              label: 'Low only',
               selected: _lowOnly,
               onSelected: (v) {
                 _lowOnly = v;
@@ -468,8 +465,8 @@ class _LocationsView extends StatelessWidget {
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
-                      TextField(controller: codeCtrl, decoration: const InputDecoration(labelText: 'Code')),
+                      LaniTextField(controller: nameCtrl, label: 'Name'),
+                      LaniTextField(controller: codeCtrl, label: 'Code'),
                       DropdownButtonFormField<LocationType>(
                         initialValue: type,
                         items: LocationType.values
@@ -529,18 +526,14 @@ class _LocationsView extends StatelessWidget {
                                 content: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    TextField(
+                                    LaniTextField(
                                       controller: nameCtrl,
-                                      autofocus: true,
-                                      decoration: InputDecoration(
-                                        labelText:
-                                            AppLocalizations.of(context)?.translate('place') ??
-                                                'Place name',
-                                      ),
+                                      label: AppLocalizations.of(context)?.translate('place') ??
+                                          'Place name',
                                     ),
-                                    TextField(
+                                    LaniTextField(
                                       controller: codeCtrl,
-                                      decoration: const InputDecoration(labelText: 'Code'),
+                                      label: 'Code',
                                     ),
                                   ],
                                 ),
@@ -899,13 +892,12 @@ class _CountsViewState extends State<_CountsView> {
         LinearProgressIndicator(value: total == 0 ? 0 : counted / total),
         Text('$counted / $total'),
         if (count.status == StockDocStatus.inProgress) ...[
-          TextField(
+          LaniTextField(
             controller: _scanCtrl,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(context)?.translate('scan_or_search') ??
-                  'Barcode or press Search by name',
-              prefixIcon: const Icon(Icons.qr_code_scanner),
-              suffixIcon: IconButton(
+            label: AppLocalizations.of(context)?.translate('scan_or_search') ??
+                'Barcode or press Search by name',
+            prefix: const Icon(Icons.qr_code_scanner),
+            suffix: IconButton(
                 tooltip: AppLocalizations.of(context)?.translate('search_product_by_name') ??
                     'Search by name',
                 icon: const Icon(Icons.search),
@@ -915,7 +907,6 @@ class _CountsViewState extends State<_CountsView> {
                   await _promptAddQty(count: count, product: p, ops: ops, user: user);
                 },
               ),
-            ),
             onSubmitted: (v) async {
               final q = v.trim();
               if (q.isEmpty) return;
@@ -1282,35 +1273,25 @@ class _CountQtySheetState extends State<_CountQtySheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: TextField(
+                  child: LaniTextField(
                     controller: _pcsCtrl,
-                    autofocus: true,
                     enabled: !_saving,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: loc?.translate('pcs') ?? 'Pcs',
-                      hintText: '0',
-                      border: const OutlineInputBorder(),
-                    ),
+                    label: loc?.translate('pcs') ?? 'Pcs',
+                    hint: '0',
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextField(
+                  child: LaniTextField(
                     controller: _dozenCtrl,
                     enabled: !_saving,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      labelText: loc?.translate('dozen') ?? 'Dozen',
-                      hintText: '0',
-                      helperText: loc?.translate('dozen_times_12') ?? '×12',
-                      border: const OutlineInputBorder(),
-                    ),
+                    label: loc?.translate('dozen') ?? 'Dozen',
+                    hint: loc?.translate('dozen_times_12') ?? '×12',
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _commitAdd(closeAfter: false),
                   ),
@@ -1429,16 +1410,16 @@ class _TransfersView extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: TextField(
+                                child: LaniTextField(
                                   controller: barcodeCtrl,
-                                  decoration: const InputDecoration(labelText: 'Barcode'),
+                                  label: 'Barcode',
                                 ),
                               ),
                               SizedBox(
                                 width: 80,
-                                child: TextField(
+                                child: LaniTextField(
                                   controller: qtyCtrl,
-                                  decoration: const InputDecoration(labelText: 'Qty'),
+                                  label: 'Qty',
                                   keyboardType: TextInputType.number,
                                 ),
                               ),
@@ -1572,11 +1553,9 @@ class _AdjustView extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: TextField(
+                              child: LaniTextField(
                                 controller: barcodeCtrl,
-                                decoration: InputDecoration(
-                                  labelText: selected?.name ?? 'Barcode or name',
-                                ),
+                                label: selected?.name ?? 'Barcode or name',
                               ),
                             ),
                             IconButton(
@@ -1591,12 +1570,12 @@ class _AdjustView extends StatelessWidget {
                             ),
                           ],
                         ),
-                        TextField(
+                        LaniTextField(
                           controller: qtyCtrl,
-                          decoration: const InputDecoration(labelText: 'Qty change (+/-)'),
+                          label: 'Qty change (+/-)',
                           keyboardType: TextInputType.number,
                         ),
-                        TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Note')),
+                        LaniTextField(controller: noteCtrl, label: 'Note'),
                       ],
                     ),
                     actions: [
@@ -1679,9 +1658,9 @@ class _SuppliersView extends StatelessWidget {
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-                      TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone')),
-                      TextField(controller: notes, decoration: const InputDecoration(labelText: 'Notes')),
+                      LaniTextField(controller: name, label: 'Name'),
+                      LaniTextField(controller: phone, label: 'Phone'),
+                      LaniTextField(controller: notes, label: 'Notes'),
                     ],
                   ),
                   actions: [
@@ -1764,23 +1743,23 @@ class _PurchaseView extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: TextField(
+                                child: LaniTextField(
                                   controller: barcodeCtrl,
-                                  decoration: const InputDecoration(labelText: 'Barcode'),
+                                  label: 'Barcode',
                                 ),
                               ),
                               SizedBox(
                                 width: 70,
-                                child: TextField(
+                                child: LaniTextField(
                                   controller: qtyCtrl,
-                                  decoration: const InputDecoration(labelText: 'Qty'),
+                                  label: 'Qty',
                                 ),
                               ),
                               SizedBox(
                                 width: 100,
-                                child: TextField(
+                                child: LaniTextField(
                                   controller: priceCtrl,
-                                  decoration: const InputDecoration(labelText: 'Cost'),
+                                  label: 'Cost',
                                 ),
                               ),
                               IconButton(
@@ -1818,12 +1797,12 @@ class _PurchaseView extends StatelessWidget {
                               ),
                             ],
                           ),
-                          TextField(
-                            decoration: const InputDecoration(labelText: 'Lot code (optional)'),
+                          LaniTextField(
+                            label: 'Lot code (optional)',
                             onChanged: (v) => lotCode = v,
                           ),
-                          TextField(
-                            decoration: const InputDecoration(labelText: 'Expiry YYYY-MM-DD (optional)'),
+                          LaniTextField(
+                            label: 'Expiry YYYY-MM-DD (optional)',
                             onChanged: (v) => expiry = v,
                           ),
                           ...items.map((i) => ListTile(
@@ -1923,9 +1902,9 @@ class _ReserveView extends StatelessWidget {
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode')),
-                      TextField(controller: qtyCtrl, decoration: const InputDecoration(labelText: 'Qty')),
-                      TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Note')),
+                      LaniTextField(controller: barcodeCtrl, label: 'Barcode'),
+                      LaniTextField(controller: qtyCtrl, label: 'Qty'),
+                      LaniTextField(controller: noteCtrl, label: 'Note'),
                     ],
                   ),
                   actions: [
@@ -2094,8 +2073,8 @@ class _RmaView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('Supplier: ${supplier.name}'),
-                      TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode')),
-                      TextField(controller: qtyCtrl, decoration: const InputDecoration(labelText: 'Qty')),
+                      LaniTextField(controller: barcodeCtrl, label: 'Barcode'),
+                      LaniTextField(controller: qtyCtrl, label: 'Qty'),
                     ],
                   ),
                   actions: [
@@ -2194,8 +2173,8 @@ class _PackView extends StatelessWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: barcodeCtrl, decoration: const InputDecoration(labelText: 'Barcode')),
-            TextField(controller: packsCtrl, decoration: const InputDecoration(labelText: 'Packs')),
+            LaniTextField(controller: barcodeCtrl, label: 'Barcode'),
+            LaniTextField(controller: packsCtrl, label: 'Packs'),
           ],
         ),
         actions: [
