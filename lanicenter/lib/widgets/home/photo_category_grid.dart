@@ -143,20 +143,7 @@ class _PhotoCatTile extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color.alphaBlend(
-                color.withValues(alpha: 0.22),
-                Theme.of(context).colorScheme.surfaceContainerLowest,
-              ),
-              Color.alphaBlend(
-                color.withValues(alpha: 0.08),
-                Theme.of(context).colorScheme.surfaceContainerLowest,
-              ),
-            ],
-          ),
+          color: LaniOcean.surface,
           boxShadow: LaniSurfaces.elevationSoft,
         ),
         child: Stack(

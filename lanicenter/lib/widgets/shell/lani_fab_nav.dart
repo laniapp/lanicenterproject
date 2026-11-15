@@ -124,13 +124,17 @@ class LaniFabNav extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final gap = bottom > 0 ? 8.0 : 12.0;
 
+    final overlay = LaniColors.overlayOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: LaniColors.overlayOf(context),
+      value: overlay.copyWith(
+        systemNavigationBarColor: LaniOcean.surface,
+        systemNavigationBarDividerColor: LaniOcean.surface,
+      ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(14, 0, 14, bottom + gap),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: scheme.surface,
+            color: LaniOcean.surface,
             borderRadius: BorderRadius.circular(34),
             boxShadow: LaniSurfaces.elevationSoft,
           ),
