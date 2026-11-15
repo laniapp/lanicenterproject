@@ -1,4 +1,4 @@
-- Kurdish legal pages say 15ی تشرینی دووەم 2026. English still says 15 November 2026. `area/server`.
+- Kurdish legal pages say 15ی تشرینی دووەم 2026. English still says 15 November 2026. `area/server` @ `9ef58e1`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
