@@ -9,6 +9,7 @@ import {
   storePhoneOtp,
   normalizeUserOtpProvider,
   debugCodeField,
+  isProductionEnv,
   type OtpProvider
 } from './otpService.js';
 import { assertDailyAbuse } from './dailyAbuseService.js';
@@ -146,10 +147,22 @@ export async function startPhoneVerification(opts: {
       channel: send.providerUsed || preferred || rawChannel,
       meta: { attempts: send.attempts || [] }
     });
-    throw Object.assign(
-      new Error('The code could not be sent. Try again.'),
-      { status: 502, errorKey: 'err_otp_delivery_failed', attempts: send.attempts }
-    );
+    if (isProductionEnv()) {
+      throw Object.assign(
+        new Error('The code could not be sent. Try again.'),
+        { status: 502, errorKey: 'err_otp_delivery_failed', attempts: send.attempts }
+      );
+    }
+    console.warn('[OTP] provider did not deliver. Local API returns the code to this debug app only.');
+    return {
+      mode: 'otp',
+      phone,
+      delivered: false,
+      mock: true,
+      provider: send.providerUsed,
+      attempts: send.attempts,
+      ...debugCodeField(code, true)
+    };
   }
 
   await recordOpsServiceEvent({

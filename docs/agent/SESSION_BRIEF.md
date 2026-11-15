@@ -1,3 +1,4 @@
+- Supplier login for `+964 771 109 5000` finds the Lani Center store. WhatsApp sending has no credit, so the local API (not production) puts the code in the debug app. `area/server` @ `6fad800` plus the local OTP fallback.
 - Operators can point every app at one API, a list that rotates, or one section such as payments. The hidden API host is `a7875de002df4a7161739b705ef433ec6.lanicenter.com`. It uses the same tunnel as `api.lanicenter.com` and answers when the homeserver is on.
 - Operators can change the app API, website, and download addresses from Lani OPS settings. The values live on Supabase `lani-demo`, and a daily GitHub check keeps that project from pausing.
 - Local API uses Supabase project `lani-demo` while the homeserver is off. Marketplace tables are empty there. Localhost serves the public site.
