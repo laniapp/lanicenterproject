@@ -1592,6 +1592,15 @@ html[lang="ckb"] .feature b { letter-spacing: 0; }
   max-width: 148px;
   height: 88px;
 }
+@media (max-width: 400px) {
+  .pay-row > .partner {
+    flex: 1 1 calc(50% - 6px);
+    width: calc(50% - 6px);
+    max-width: calc(50% - 6px);
+    min-width: 0;
+    height: 76px;
+  }
+}
 .pay-row > .partner img {
   width: 72%;
   height: 72%;
