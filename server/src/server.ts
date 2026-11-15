@@ -490,6 +490,34 @@ app.use(
 
 /** Landing page ships as a deployed asset under `public/site`, not via the
  *  repo — a missing file degrades to `/downloads` rather than 500ing the apex. */
+const chosenPublicLang = (req: express.Request): '' | 'ckb' | 'en' => {
+  const queryLang = typeof req.query?.lang === 'string' ? req.query.lang : '';
+  if (queryLang === 'ckb' || queryLang === 'en') return queryLang;
+  const cookieLang = /(?:^|;\s*)lani_lang=(ckb|en)(?:;|$)/.exec(req.headers.cookie || '');
+  if (cookieLang?.[1] === 'en' || cookieLang?.[1] === 'ckb') return cookieLang[1];
+  return '';
+};
+
+/** The public HTML defaults to Kurdish. The header matches that, unless the visitor chose English. */
+const applyPublicPageLanguage = (req: express.Request, res: express.Response, html: string): string => {
+  const chosen = chosenPublicLang(req);
+  const lang = chosen || 'ckb';
+  res.setHeader('Content-Language', lang);
+  res.setHeader('X-Layout-Direction', lang === 'en' ? 'ltr' : 'rtl');
+  if (!chosen) return html;
+  const secure = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
+  res.append(
+    'Set-Cookie',
+    `lani_lang=${chosen}; Path=/; Max-Age=31536000; SameSite=Lax${secure ? '; Secure' : ''}`,
+  );
+  res.setHeader('Vary', 'Cookie');
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  return html.replace(
+    /<html\b[^>]*>/i,
+    `<html lang="${chosen}" dir="${chosen === 'en' ? 'ltr' : 'rtl'}">`,
+  );
+};
+
 const renderSiteIndex = (): string | null => {
   const candidates = [
     path.join(__dirname, '../site-pages/index.html'),
@@ -602,7 +630,9 @@ const sendHostNotFound = (req: express.Request, res: express.Response) => {
     res.removeHeader('X-Lani-Surface');
     return res.type('text/plain').send('');
   }
-  return res.type('html').send(renderLani404(lani404ForHostRole(role)));
+  const html = renderLani404(lani404ForHostRole(role));
+  if (role === 'app') return res.type('html').send(applyPublicPageLanguage(req, res, html));
+  return res.type('html').send(html);
 };
 
 // Org panel at site root; legacy /admin/* redirects below.
@@ -618,7 +648,7 @@ app.get('/', (req, res) => {
   }
   if (isStoreLandingHost(role)) {
     const siteIndex = renderSiteIndex();
-    if (siteIndex !== null) return res.type('html').send(siteIndex);
+    if (siteIndex !== null) return res.type('html').send(applyPublicPageLanguage(req, res, siteIndex));
     // Missing landing asset — still serve a usable store page.
     const origin = buyerPublicOrigin() || 'https://lanicenter.com';
     res.setHeader('Content-Language', 'en');
@@ -668,7 +698,7 @@ ${PLAY_APP_LIST.map(
   }
   if (role === 'any' && isLocalDevHost(req)) {
     const siteIndex = renderSiteIndex();
-    if (siteIndex !== null) return res.type('html').send(siteIndex);
+    if (siteIndex !== null) return res.type('html').send(applyPublicPageLanguage(req, res, siteIndex));
   }
   // Legacy staff / sellers hosts → buyer store APK download (download.* still CF-404).
   if (role === 'staff') return redirectRetiredOpsHost(req, res, 'staff');
@@ -2955,8 +2985,6 @@ const sendSitePage = (file: string, res: express.Response) => {
   // Play has soft-rejected /privacy as "page not found" when framed checks fail under
   // SAMEORIGIN / COOP same-origin even though GET returns 200 with valid HTML.
   if (file === 'shop.html' || file === 'privacy.html' || file === 'terms.html' || file === 'rules.html' || file === 'returns.html' || file === 'support.html' || file === 'sell.html' || file === 'delete-account.html') {
-    res.setHeader('Content-Language', 'en');
-    res.setHeader('X-Layout-Direction', 'ltr');
     res.setHeader('Cache-Control', 'public, max-age=300');
   }
   if (file === 'privacy.html' || file === 'terms.html' || file === 'rules.html' || file === 'returns.html' || file === 'delete-account.html') {
@@ -2969,17 +2997,17 @@ const sendSitePage = (file: string, res: express.Response) => {
       "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors *; object-src 'none'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self'; connect-src 'self'",
     );
   }
-  const queryLang = typeof res.req?.query?.lang === 'string' ? res.req.query.lang : '';
-  const cookieLang = /(?:^|;\s*)lani_lang=(ckb|en)(?:;|$)/.exec(res.req?.headers.cookie || '');
-  const chosenLang = queryLang === 'ckb' || queryLang === 'en' ? queryLang : cookieLang?.[1] ?? '';
-  if (chosenLang === 'ckb' || chosenLang === 'en') {
-    const secure = Boolean(res.req?.secure || res.req?.headers['x-forwarded-proto'] === 'https');
+  const pageReq = res.req;
+  const chosenLang = pageReq ? chosenPublicLang(pageReq) : '';
+  const pageLang = chosenLang || 'ckb';
+  res.setHeader('Content-Language', pageLang);
+  res.setHeader('X-Layout-Direction', pageLang === 'en' ? 'ltr' : 'rtl');
+  if (chosenLang && pageReq) {
+    const secure = Boolean(pageReq.secure || pageReq.headers['x-forwarded-proto'] === 'https');
     res.append(
       'Set-Cookie',
       `lani_lang=${chosenLang}; Path=/; Max-Age=31536000; SameSite=Lax${secure ? '; Secure' : ''}`,
     );
-    res.setHeader('Content-Language', chosenLang);
-    res.setHeader('X-Layout-Direction', chosenLang === 'en' ? 'ltr' : 'rtl');
     res.setHeader('Vary', 'Cookie');
     res.setHeader('Cache-Control', 'private, max-age=300');
   }
