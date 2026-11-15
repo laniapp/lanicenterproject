@@ -1468,6 +1468,12 @@ html[lang="ar"] .ring i { direction: rtl; }
     padding: 6px 6px;
     font-size: 12px;
   }
+  .read-main .cta {
+    max-width: 100%;
+    min-width: 0;
+    padding-inline: 16px;
+    box-sizing: border-box;
+  }
 }
 body.home { background: #07101f; color: #fff; }
 .home-hero {
