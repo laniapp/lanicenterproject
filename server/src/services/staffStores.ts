@@ -8,9 +8,14 @@ import { defaultStoreLogoUrl } from '../utils/storeLogo.js';
 export type StoreRole = 'OWNER' | 'CO_OWNER' | 'STAFF';
 
 const HOUSE_NAME = 'Lani Center';
-const HOUSE_PEOPLE: { email: string; name: string; storeRole: StoreRole }[] = [
+const HOUSE_PEOPLE: { email: string; name: string; storeRole: StoreRole; phone?: string }[] = [
   { email: 'shankarmardan2@gmail.com', name: 'Shankar Mardan', storeRole: 'OWNER' },
-  { email: 'rand.bahadinpsn@gmail.com', name: 'Rand Bahadin', storeRole: 'CO_OWNER' },
+  {
+    email: 'rand.bahadinpsn@gmail.com',
+    name: 'Rand Bahadin',
+    storeRole: 'CO_OWNER',
+    phone: '9647711095000',
+  },
 ];
 
 export function parseStoreRole(raw: unknown): StoreRole {
@@ -199,7 +204,9 @@ export async function ensureLaniCenterStore() {
     seller = named;
   }
   const phone =
-    lookedUp.map((row) => row.staff?.phoneNumber || row.buyer?.phone || row.operator?.phone).find((value) => value) ||
+    lookedUp
+      .map((row) => row.staff?.phoneNumber || row.phone || row.buyer?.phone || row.operator?.phone)
+      .find((value) => value) ||
     seller?.phone ||
     '';
   if (!seller && !phone) {
@@ -251,7 +258,11 @@ export async function ensureLaniCenterStore() {
         passwordHash = await bcrypt.hash(password, 10);
         wrotePassword = rememberLogin(row.email, password) || wrotePassword;
       }
-      const phoneNumber = await firstFreePhone([row.operator?.phone, row.buyer?.phone]);
+      const phoneNumber = await firstFreePhone([
+        row.phone,
+        row.operator?.phone,
+        row.buyer?.phone,
+      ]);
       staff = await prisma.sellerStaff.create({
         data: {
           email: row.email,
@@ -268,7 +279,7 @@ export async function ensureLaniCenterStore() {
     } else if (!staff.phoneNumber || !staff.phoneVerified) {
       const phoneNumber =
         staff.phoneNumber ||
-        (await firstFreePhone([row.operator?.phone, row.buyer?.phone], staff.id));
+        (await firstFreePhone([row.phone, row.operator?.phone, row.buyer?.phone], staff.id));
       if (phoneNumber) {
         staff = await prisma.sellerStaff.update({
           where: { id: staff.id },
