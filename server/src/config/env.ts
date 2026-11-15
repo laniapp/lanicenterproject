@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { applyLaniSide } from './side.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -8,6 +9,7 @@ const __dirname = path.dirname(__filename);
 // Always load server/.env only (single env for the whole backend).
 // override: true so stale shell/systemd HOST_* values cannot shadow .env aliases.
 dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
+applyLaniSide();
 
 process.env.TZ = 'Asia/Baghdad';
 
@@ -32,6 +34,8 @@ if (process.env.NODE_ENV === 'production') {
 const mediaSecret = mediaRaw || jwtSecret;
 
 export const ENV = {
+  /** public = homeserver. work = Supabase. */
+  LANI_SIDE: process.env.LANI_SIDE === 'public' ? 'public' : 'work',
   PORT: process.env.PORT || '3000',
   DATABASE_URL: process.env.DATABASE_URL || '',
   JWT_SECRET: jwtSecret,

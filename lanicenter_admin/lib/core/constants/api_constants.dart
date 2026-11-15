@@ -41,7 +41,20 @@ class ApiConstants {
     return _sections.containsKey(parts[1]) ? parts[1] : null;
   }
 
+  /// Public builds stay on the homeserver API. Work builds follow Supabase.
+  static bool get isWorkSide {
+    const raw = String.fromEnvironment('LANI_SIDE');
+    final value = raw.trim().toLowerCase();
+    return value == 'work' || value == 'test';
+  }
+
+  static bool get hasLaunchOverride {
+    const fromDefine = String.fromEnvironment('API_BASE');
+    return fromDefine.trim().isNotEmpty;
+  }
+
   static String originFor(String path) {
+    if (!isWorkSide) return '';
     final pinned = _sections[_sectionName(path) ?? ''];
     if (pinned != null) return pinned;
     final pool = _pool.isNotEmpty
@@ -54,6 +67,7 @@ class ApiConstants {
   }
 
   static Future<void> loadRemoteConfig() async {
+    if (!isWorkSide) return;
     try {
       final dio = Dio(
         BaseOptions(

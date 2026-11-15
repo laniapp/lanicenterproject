@@ -37,7 +37,21 @@ class ApiConstants {
 
   /// One address for this call. A section pin wins. Otherwise the pool
   /// rotates on the operator's timer so sessions stay on one host for a while.
+  /// Public builds stay on the homeserver API. Work builds (`LANI_SIDE=work`)
+  /// follow the Supabase operator list.
+  static bool get isWorkSide {
+    const raw = String.fromEnvironment('LANI_SIDE');
+    final value = raw.trim().toLowerCase();
+    return value == 'work' || value == 'test';
+  }
+
+  static bool get hasLaunchOverride {
+    const fromDefine = String.fromEnvironment('API_BASE');
+    return fromDefine.trim().isNotEmpty;
+  }
+
   static String originFor(String path) {
+    if (!isWorkSide) return '';
     final pinned = _sections[_sectionName(path) ?? ''];
     if (pinned != null) return pinned;
     final pool = _pool.isNotEmpty
@@ -95,6 +109,7 @@ class ApiConstants {
 
   /// Reads the operator addresses. A failure leaves the built-in hosts in place.
   static Future<void> loadRemoteConfig() async {
+    if (!isWorkSide) return;
     try {
       final dio = Dio(
         BaseOptions(

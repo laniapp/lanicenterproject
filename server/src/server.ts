@@ -1406,6 +1406,7 @@ app.get('/api/health', apiLimiter, (req, res) => {
 
   res.status(200).json({
     status: 'online',
+    side: ENV.LANI_SIDE,
     timezoneLocked: process.env.TZ || 'Asia/Baghdad',
     timestamp: new Date().toISOString(),
     // Buyer (storefront) — also on /api/storefront/health
@@ -3228,6 +3229,7 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
     void refreshOperatorApiHosts();
   }, 60_000).unref();
   console.log(`[Lani Center Core Backend Engine System Operational]`);
+  console.log(`Side: ${ENV.LANI_SIDE}`);
   console.log(`Port binding: ${bindHost}:${ENV.PORT}`);
   console.log(`Timezone lock verified: ${process.env.TZ || 'Asia/Baghdad'}`);
   const instance = String(process.env.NODE_APP_INSTANCE ?? '0');

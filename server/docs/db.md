@@ -5,6 +5,17 @@ Living reference for PostgreSQL + Prisma (`server/prisma/schema/`).
 
 Config: `package.json` → `"prisma": { "schema": "prisma/schema" }` with `prismaSchemaFolder`.
 
+## Sides
+
+The same code runs on two databases. They do not share rows.
+
+| Side | Where | Database | How it starts |
+|------|--------|----------|----------------|
+| `public` | Homeserver | That machine's Postgres (`DATABASE_URL_PUBLIC`, or `DATABASE_URL` when it is not Supabase) | `NODE_ENV=production` forces this side |
+| `work` | Mac, day-to-day and tests | Supabase (`DATABASE_URL_WORK`) | `npm run dev` |
+
+A public process refuses a Supabase URL. A work process refuses anything else. `/api/health` reports `side`.
+
 ---
 
 ## 1. Actors and tenancy
