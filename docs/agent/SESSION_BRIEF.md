@@ -1,3 +1,4 @@
+- Buyer product prices read 1 ملیۆن دینار and 100 هەزار دینار. Installed on the BKQ N49. `area/buyer` @ `ba3e474`.
 - Kurdish UI no longer uses the Arabic letters in search and passkey, and the platform-category lines are active voice. `area/server` @ `4f9ccdf`.
 - Public pages: the paragraph lines up with the heading, the footer spans the page, and the phone menu no longer covers the title. `area/server`. Live HTML is on the homeserver.
 - `/shop` is gone. The address sends people home, and the Shop link is off the public pages. `area/server`.
