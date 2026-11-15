@@ -1463,7 +1463,11 @@ html[lang="ar"] .ring i { direction: rtl; }
 }
 @media (max-width: 400px) {
   .nav-links { gap: 4px; padding-inline: 2px 4px; }
-  .nav-links a { padding: 6px 6px; font-size: 12px; }
+  .nav-links a,
+  .nav.is-compact .nav-links a {
+    padding: 6px 6px;
+    font-size: 12px;
+  }
 }
 body.home { background: #07101f; color: #fff; }
 .home-hero {
