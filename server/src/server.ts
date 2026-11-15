@@ -512,9 +512,18 @@ const applyPublicPageLanguage = (req: express.Request, res: express.Response, ht
   );
   res.setHeader('Vary', 'Cookie');
   res.setHeader('Cache-Control', 'private, max-age=300');
-  return html.replace(
+  return publicPageHtml(html, chosen);
+};
+
+const publicPageHtml = (html: string, lang: 'ckb' | 'en'): string => {
+  const withLang = html.replace(
     /<html\b[^>]*>/i,
-    `<html lang="${chosen}" dir="${chosen === 'en' ? 'ltr' : 'rtl'}">`,
+    `<html lang="${lang}" dir="${lang === 'en' ? 'ltr' : 'rtl'}">`,
+  );
+  if (lang !== 'en') return withLang;
+  return withLang.replace(
+    '/store-assets/fonts/vazirmatn.woff2',
+    '/store-assets/fonts/nunito-sans.woff2',
   );
 };
 
@@ -3025,10 +3034,7 @@ const sendSitePage = (file: string, res: express.Response) => {
     }
   }
   if (chosenLang === 'ckb' || chosenLang === 'en') {
-    const html = fs.readFileSync(abs, 'utf8').replace(
-      /<html\b[^>]*>/i,
-      `<html lang="${chosenLang}" dir="${chosenLang === 'en' ? 'ltr' : 'rtl'}">`,
-    );
+    const html = publicPageHtml(fs.readFileSync(abs, 'utf8'), chosenLang);
     return res.type('html').send(html);
   }
   res.type('html').sendFile(abs);
