@@ -1586,7 +1586,7 @@ html[lang="ckb"] .feature b { letter-spacing: 0; }
   font-variant-numeric: tabular-nums;
 }
 .offer.is-accent { background: var(--ocean); color: #fff; }
-.offer.is-accent span { color: #dbeafe; }
+.offer.is-accent span { color: #eff6ff; }
 .pay-row {
   display: flex;
   flex-flow: row wrap;
