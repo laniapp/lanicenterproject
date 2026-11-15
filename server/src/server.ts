@@ -506,6 +506,15 @@ const renderSiteIndex = (): string | null => {
 
 const isStoreLandingHost = (role: unknown) => role === 'app';
 
+const isLocalDevHost = (req: express.Request) => {
+  const host = String(req.headers.host || req.hostname || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '');
+  return host === '127.0.0.1' || host === 'localhost' || host === '::1';
+};
+
 /** Legacy admin./supplier. hosts — SSO + version JSON only; binaries live on download.*. */
 const redirectRetiredOpsHost = (
   req: express.Request,
@@ -578,7 +587,9 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   const role = (req as any).hostRole;
   if (role === 'docs') return docsStatic(req, res, next);
-  if (isStoreLandingHost(role)) return siteStatic(req, res, next);
+  if (isStoreLandingHost(role) || (role === 'any' && isLocalDevHost(req))) {
+    return siteStatic(req, res, next);
+  }
   return next();
 });
 
@@ -652,6 +663,10 @@ ${PLAY_APP_LIST.map(
 </ul>
 </body></html>`
     );
+  }
+  if (role === 'any' && isLocalDevHost(req)) {
+    const siteIndex = renderSiteIndex();
+    if (siteIndex !== null) return res.type('html').send(siteIndex);
   }
   // Legacy staff / sellers hosts → buyer store APK download (download.* still CF-404).
   if (role === 'staff') return redirectRetiredOpsHost(req, res, 'staff');

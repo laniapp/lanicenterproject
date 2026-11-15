@@ -1,3 +1,4 @@
+- Local API uses Supabase project `lani-demo` while the homeserver is off. Marketplace tables are empty there. Localhost serves the public site.
 - Phone home is the scroll film again. One scene at a time, video behind it, payment logos stay on the ring, and the title sits under the picture. `area/server` @ `7d55d3e`.
 - Phone pages on lanicenter.com and m.lanicenter.com keep a one-row pill. The page links scroll sideways under it, and the title starts below that row. `area/server` @ `d12ab68`. Live HTML and CSS are on the homeserver. Not merged to main.
 - lanicenter.com top bar links every public page. support.lanicenter.com keeps only the wordmark and language. `area/server` @ `742d094`.
