@@ -1,3 +1,4 @@
+- Badini and Hacari sentences are no longer copies of the Sorani text. `area/server`.
 - Kurdish copy uses the Kurdish letter for h, English dashes are sentences, and the brand in those strings is Lani Center. `area/server`.
 - A merge is not done until `main` matches on Forgejo, GitHub backup, and every area branch. `main` @ `bc70503`.
 - Forgejo starts after the Tailscale address exists, and every area is on main. `main` @ `0c3520a`.
