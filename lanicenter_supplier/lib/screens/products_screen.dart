@@ -2445,7 +2445,7 @@ class _ProductEditorSheetState extends ConsumerState<ProductEditorSheet> {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       strings.tr('sku_locked_hint') == 'sku_locked_hint'
-                          ? 'Auto ID (LC-********) — not editable'
+                          ? 'Auto ID (LC-********). Not editable'
                           : strings.tr('sku_locked_hint'),
                       style: TextStyle(
                         color: LaniColors.textSecondary,

@@ -436,18 +436,18 @@ const TYPING_INJECT = `
   var ku = {
     'My Inbox': 'نامەکانی من',
     'Conversations': 'گفتوگۆکان',
-    'All Conversations': 'هەموو گفتوگۆکان',
+    'All Conversations': 'ھەموو گفتوگۆکان',
     'Channels': 'کەناڵەکان',
     'Labels': 'نیشانەکان',
     'Contacts': 'پەیوەندییەکان',
-    'Mine': 'هی من',
+    'Mine': 'ھی من',
     'Unassigned': 'بێ خاوەن',
-    'All': 'هەموو',
+    'All': 'ھەموو',
     'Open': 'کراوە',
     'Search': 'گەڕان',
     'Search...': 'گەڕان',
-    'There are no active conversations in this group.': 'هیچ گفتوگۆیەکی چالاک لەم گرووپەدا نییە.',
-    'No customer messages yet.': 'هیچ نامەیەکی کڕیار نییە.'
+    'There are no active conversations in this group.': 'ھیچ گفتوگۆیەکی چالاک لەم گرووپەدا نییە.',
+    'No customer messages yet.': 'ھیچ نامەیەکی کڕیار نییە.'
   };
 
   function kurdish() {
@@ -510,7 +510,7 @@ const TYPING_INJECT = `
     if (!shown) {
       var empty = document.createElement('p');
       empty.className = 'lani-quick-empty';
-      empty.textContent = 'هیچ وەڵامێکی خێرا نییە.';
+      empty.textContent = 'ھیچ وەڵامێکی خێرا نییە.';
       list.appendChild(empty);
     }
   }

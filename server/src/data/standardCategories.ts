@@ -114,7 +114,7 @@ export const STANDARD_CATEGORY_TREE: StandardCategoryNode[] = [
         nameAr: 'تلفزيون وصوت',
         children: [
           { slug: 'televisions', nameEn: 'Televisions', nameCkb: 'تیڤی', nameAr: 'تلفزيونات' },
-          { slug: 'speakers-headphones', nameEn: 'Speakers & Headphones', nameCkb: 'سپیکەر و هێدفۆن', nameAr: 'سماعات' }
+          { slug: 'speakers-headphones', nameEn: 'Speakers & Headphones', nameCkb: 'سپیکەر و ھێدفۆن', nameAr: 'سماعات' }
         ]
       }
     ]
@@ -189,7 +189,7 @@ export const STANDARD_CATEGORY_TREE: StandardCategoryNode[] = [
     nameAr: 'سيارات وأدوات',
     children: [
       { slug: 'car-accessories', nameEn: 'Car Accessories', nameCkb: 'پێداویستی ئۆتۆ', nameAr: 'إكسسوارات سيارات' },
-      { slug: 'tools-hardware', nameEn: 'Tools & Hardware', nameCkb: 'ئامراز و هاردوێر', nameAr: 'عدد وأدوات' },
+      { slug: 'tools-hardware', nameEn: 'Tools & Hardware', nameCkb: 'ئامراز و ھاردوێر', nameAr: 'عدد وأدوات' },
       { slug: 'safety-security', nameEn: 'Safety & Security', nameCkb: 'سەلامەتی', nameAr: 'سلامة وأمان' }
     ]
   },

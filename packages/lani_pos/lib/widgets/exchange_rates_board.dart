@@ -767,7 +767,7 @@ class _ExchangeRatesBoardDialogState extends State<_ExchangeRatesBoardDialog>
                       ? const CircularProgressIndicator()
                       : Text(
                           loc?.translate('no_rates_yet') ??
-                              'No rates yet — tap refresh',
+                              'No rates yet. Tap refresh',
                         ),
                 )
               : ListView.separated(

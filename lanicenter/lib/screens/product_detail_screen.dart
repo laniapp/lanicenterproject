@@ -522,7 +522,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                           brandLower != 'n/a' &&
                                           brandLower != 'na' &&
                                           brandLower != 'گشتی' &&
-                                          brandLower != 'هیتر' &&
+                                          brandLower != 'ھیتر' &&
                                           brandLower != 'أخرى' &&
                                           brandLower != 'اخرى' &&
                                           brandLower != 'عام';

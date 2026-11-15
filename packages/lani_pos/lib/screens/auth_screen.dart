@@ -68,7 +68,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (settings.isPosEntitlementExpired) {
       setState(() {
         _fieldError =
-            'POS access expired — reconnect with supplier owner account';
+            'POS access expired. Reconnect with supplier owner account';
         users.entitlementBlocked = true;
       });
       return;
@@ -89,7 +89,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              loc?.invalidCredentials ?? 'ناوی بەکارهێنەر یان وشەی نهێنی هەڵەیە',
+              loc?.invalidCredentials ?? 'ناوی بەکارھێنەر یان وشەی نھێنی ھەڵەیە',
             ),
           ),
         );
@@ -332,7 +332,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           controller: _usernameController,
                           label: _mode == _AuthMode.supplier
                               ? 'Email / phone / username'
-                              : (loc?.username ?? 'ناوی بەکارهێنەر'),
+                              : (loc?.username ?? 'ناوی بەکارھێنەر'),
                           textInputAction: TextInputAction.next,
                           autofillHints: const [AutofillHints.username],
                           prefix: Icon(
@@ -344,7 +344,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         const SizedBox(height: 10),
                         LaniTextField(
                           controller: _passwordController,
-                          label: loc?.password ?? 'وشەی نهێنی',
+                          label: loc?.password ?? 'وشەی نھێنی',
                           obscure: true,
                           textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.password],

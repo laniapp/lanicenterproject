@@ -653,7 +653,7 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
     if (_isQiInAppCard) {
       return s.softMin(
         'payment_waiting_qi_card',
-        'Securely enter your card details below. Payment is handled in the app — we never store your card.',
+        'Securely enter your card details below. Payment is handled in the app. We never store your card.',
       );
     }
     if (_isFib) {

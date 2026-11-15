@@ -27,7 +27,7 @@ class UserManagementScreen extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           return AlertDialog(
-            title: Text(user == null ? (AppLocalizations.of(context)?.translate('add_user') ?? 'Addی بەکارهێنەر') : (AppLocalizations.of(context)?.translate('edit_user') ?? 'گۆڕینی بەکارهێنەر')),
+            title: Text(user == null ? (AppLocalizations.of(context)?.translate('add_user') ?? 'Addی بەکارھێنەر') : (AppLocalizations.of(context)?.translate('edit_user') ?? 'گۆڕینی بەکارھێنەر')),
             content: Form(
               key: formKey,
               child: SingleChildScrollView(
@@ -51,15 +51,15 @@ class UserManagementScreen extends StatelessWidget {
                     ),
                     TextFormField(
                       controller: usernameController,
-                      decoration: InputDecoration(labelText: AppLocalizations.of(context)?.translate('username') ?? 'Nameی بەکارهێنەر'),
+                      decoration: InputDecoration(labelText: AppLocalizations.of(context)?.translate('username') ?? 'Nameی بەکارھێنەر'),
                       enabled: user == null, // Can't change username
                       validator: (v) => v!.isEmpty ? (AppLocalizations.of(context)?.translate('username_required') ?? 'Name نابێت بەتاڵ بێت') : null,
                     ),
                     TextFormField(
                       controller: passwordController,
-                      decoration: InputDecoration(labelText: user == null ? (AppLocalizations.of(context)?.translate('password') ?? 'وشەی نهێنی') : (AppLocalizations.of(context)?.translate('new_password_optional') ?? 'وشەی نهێنی نوێ (ئەگەر دەتەوێ بیگۆڕی)')),
+                      decoration: InputDecoration(labelText: user == null ? (AppLocalizations.of(context)?.translate('password') ?? 'وشەی نھێنی') : (AppLocalizations.of(context)?.translate('new_password_optional') ?? 'وشەی نھێنی نوێ (ئەگەر دەتەوێ بیگۆڕی)')),
                       obscureText: true,
-                      validator: (v) => user == null && v!.isEmpty ? (AppLocalizations.of(context)?.translate('password_required') ?? 'وشەی نهێنی نابێت بەتاڵ بێت') : null,
+                      validator: (v) => user == null && v!.isEmpty ? (AppLocalizations.of(context)?.translate('password_required') ?? 'وشەی نھێنی نابێت بەتاڵ بێت') : null,
                     ),
                     DropdownButtonFormField<UserRole>(
                       value: selectedRole,
@@ -329,8 +329,8 @@ class UserManagementScreen extends StatelessWidget {
                                           showDialog(
                                             context: dCtx,
                                             builder: (ctx2) => AlertDialog(
-                                              title: Text(AppLocalizations.of(ctx2)?.translate('cannot_delete_user') ?? 'ناتوانرێت بەکارهێنەر بسڕدرێت'),
-                                              content: Text(AppLocalizations.of(ctx2)?.translate('user_has_activity') ?? 'ئەم بەکارهێنەرە چالاکی هەیە و ناتوانرێت بسڕدرێت'),
+                                              title: Text(AppLocalizations.of(ctx2)?.translate('cannot_delete_user') ?? 'ناتوانرێت بەکارھێنەر بسڕدرێت'),
+                                              content: Text(AppLocalizations.of(ctx2)?.translate('user_has_activity') ?? 'ئەم بەکارھێنەرە چالاکی ھەیە و ناتوانرێت بسڕدرێت'),
                                               actions: [
                                                 TextButton(
                                                   onPressed: () => Navigator.of(ctx2).pop(),
@@ -399,8 +399,8 @@ class UserManagementScreen extends StatelessWidget {
                                       showDialog(
                                         context: context,
                                         builder: (ctx2) => AlertDialog(
-                                          title: Text(AppLocalizations.of(context)?.translate('cannot_delete_user') ?? 'ناتوانرێت بەکارهێنەر بسڕدرێتەوە'),
-                                          content: Text(AppLocalizations.of(context)?.translate('user_has_activity') ?? 'ئەم بەکارهێنەرە چالاکی هەیە و ناتوانرێت بسڕدرێتەوە'),
+                                          title: Text(AppLocalizations.of(context)?.translate('cannot_delete_user') ?? 'ناتوانرێت بەکارھێنەر بسڕدرێتەوە'),
+                                          content: Text(AppLocalizations.of(context)?.translate('user_has_activity') ?? 'ئەم بەکارھێنەرە چالاکی ھەیە و ناتوانرێت بسڕدرێتەوە'),
                                           actions: [
                                             TextButton(
                                               onPressed: () => Navigator.of(ctx2).pop(),

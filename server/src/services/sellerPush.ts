@@ -37,7 +37,7 @@ const COPY: Record<string, Record<PushLang, { title: string; body: string }>> = 
   },
   order_cancel: {
     en: { title: '🚫 Order cancelled', body: 'A buyer cancelled an order.' },
-    ckb: { title: '🚫 داواکاری هەڵوەشا', body: 'کڕیار داواکارییەک هەڵوەشاند.' },
+    ckb: { title: '🚫 داواکاری ھەڵوەشا', body: 'کڕیار داواکارییەک ھەڵوەشاند.' },
     ar: { title: '🚫 طلب ملغى', body: 'ألغى المشتري طلباً.' }
   },
   order_return: {
@@ -57,12 +57,12 @@ const COPY: Record<string, Record<PushLang, { title: string; body: string }>> = 
   },
   chat: {
     en: { title: '💬 New message', body: 'You have a new order message.' },
-    ckb: { title: '💬 نامەی نوێ', body: 'نامەیەکی نوێت لەسەر داواکاری هەیە.' },
+    ckb: { title: '💬 نامەی نوێ', body: 'نامەیەکی نوێت لەسەر داواکاری ھەیە.' },
     ar: { title: '💬 رسالة جديدة', body: 'لديك رسالة جديدة على الطلب.' }
   },
   low_stock: {
     en: { title: '📉 Low stock', body: 'A product is running low.' },
-    ckb: { title: '📉 کەمی کۆگا', body: 'بەرهەمێک کۆگای کەمە.' },
+    ckb: { title: '📉 کەمی کۆگا', body: 'بەرھەمێک کۆگای کەمە.' },
     ar: { title: '📉 مخزون منخفض', body: 'منتج أوشك على النفاد.' }
   },
   not_received: {

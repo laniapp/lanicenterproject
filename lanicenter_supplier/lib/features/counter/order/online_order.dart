@@ -89,7 +89,7 @@ class OnlineOrder {
         id: '1043',
         customerName: 'ئارام',
         phone: '+9647704445566',
-        address: 'هەولێر، ئیتاڵی شاری ١',
+        address: 'ھەولێر، ئیتاڵی شاری ١',
         paid: false,
         status: 'packing',
         lines: const [
@@ -106,7 +106,7 @@ class OnlineOrder {
         id: '1048',
         customerName: 'شنیا',
         phone: '+9647509998877',
-        address: 'دهۆک، نۆهەدرا',
+        address: 'دھۆک، نۆھەدرا',
         paid: false,
         status: 'ready',
         lines: [

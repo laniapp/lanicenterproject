@@ -441,7 +441,7 @@ export class PlatformOpsController {
       const existing = await prisma.seller.findUnique({ where: { name } });
       if (existing) {
         return res.status(400).json({
-          error: 'Seller name already exists — rename business or link manually',
+          error: 'Seller name already exists. Rename business or link manually',
           errorKey: 'err_seller_name_exists',
           sellerId: existing.id
         });
@@ -1188,7 +1188,7 @@ export class PlatformOpsController {
         ) || Math.max(1000, Math.round((ai.sourceCostIqd || 0) * 1.25));
       if (retailPrice <= 0) {
         return res.status(400).json({
-          error: 'Could not infer a sell price — set retailPriceIqd',
+          error: 'Could not infer a sell price. Set retailPriceIqd',
           errorKey: 'err_validation',
           draft: ai
         });

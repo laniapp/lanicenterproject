@@ -32,7 +32,7 @@ class ApiErrors {
     'err_cannot_deactivate_self': 'Cannot deactivate your own account.',
     'err_ops_owner_only': 'This operator account cannot sign in.',
     'err_ops_reactivate_pending':
-        'Waiting for the other owner to approve reactivation. One approval is pending — this is not a successful sign-in.',
+        'Waiting for the other owner to approve reactivation. One approval is pending. This is not a successful sign-in.',
     'err_ops_cannot_delete_owner': 'Owners cannot delete each other.',
     'err_ops_cannot_demote_owner':
         'Ops owners cannot be demoted; deactivate instead.',

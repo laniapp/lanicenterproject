@@ -12,10 +12,10 @@ import { publicProductId, findProductByPublicRef, resolveProductId } from '../ut
 import { productLaneAnd, requestDataLane, sellerLaneWhere } from '../services/dataLane.js';
 
 const IRAQ_GOVERNORATES: Array<{ en: string; ckb: string; ar: string }> = [
-  { en: 'Erbil', ckb: 'هەولێر', ar: 'أربيل' },
+  { en: 'Erbil', ckb: 'ھەولێر', ar: 'أربيل' },
   { en: 'Sulaymaniyah', ckb: 'سلێمانی', ar: 'السليمانية' },
-  { en: 'Duhok', ckb: 'دهۆک', ar: 'دهوك' },
-  { en: 'Halabja', ckb: 'هەڵەبجە', ar: 'حلبجة' },
+  { en: 'Duhok', ckb: 'دھۆک', ar: 'دهوك' },
+  { en: 'Halabja', ckb: 'ھەڵەبجە', ar: 'حلبجة' },
   { en: 'Baghdad', ckb: 'بەغدا', ar: 'بغداد' },
   { en: 'Basra', ckb: 'بەسرە', ar: 'البصرة' },
   { en: 'Najaf', ckb: 'نەجەف', ar: 'النجف' },
@@ -35,7 +35,7 @@ function publicMediaUrl(raw: string | null | undefined): string | null {
   return signMediaAbsoluteUrl(u, mediaOrigin());
 }
 
-/** Strip seed artifacts like " — Brown #4" / leading color + trailing "#4". */
+/** Strip seed artifacts like ". Brown #4" / leading color + trailing "#4". */
 function cleanSeedDisplayName(raw: unknown): string {
   let s = String(raw || '').trim();
   if (!s) return '';
@@ -523,10 +523,10 @@ export class MarketplaceController {
       );
 
       const trustStrip = [
-        { key: 'trust_ship', en: 'Local delivery across Iraq', ckb: 'گەیاندنی ناوخۆیی لە عێراق', ar: 'توصيل محلي في العراق' },
-        { key: 'trust_pay', en: 'COD + local wallets', ckb: 'پارەدان لە کاتی گەیاندن + جزدانەکان', ar: 'الدفع عند الاستلام والمحافظ' },
-        { key: 'trust_return', en: 'Clear return rules', ckb: 'ڕێسای گەڕاندنەوەی ڕوون', ar: 'قواعد إرجاع واضحة' },
-        { key: 'trust_protect', en: 'Lani order protection', ckb: 'پاراستنی داواکاری لانی', ar: 'حماية طلبات لاني' }
+        { key: 'trust_ship', en: 'Local delivery across Iraq', ckb: 'گەیاندنی ناوخۆیی لە عێراق', bad: 'گەھاندنا نافخۆیی ل عێراقێ', hac: 'گەھاندنا نافخۆیی ل عێراقێ', ar: 'توصيل محلي في العراق' },
+        { key: 'trust_pay', en: 'Cash on delivery and local wallets', ckb: 'پارەدان لە کاتی گەیاندن و جزدانە ناوخۆییەکان', bad: 'پارەدان د کاتێ گەھاندنێ و جزدانێن نافخۆیی', hac: 'پارەدان د کاتێ گەھاندنێ و جزدانێن نافخۆیی', ar: 'الدفع عند الاستلام والمحافظ المحلية' },
+        { key: 'trust_return', en: 'Clear return rules', ckb: 'ڕێسای گەڕاندنەوەی ڕوون', bad: 'ڕێسایێن زڤڕاندنێ یێن ڕوون', hac: 'ڕێسایێن زڤڕاندنێ یێن ڕوون', ar: 'قواعد إرجاع واضحة' },
+        { key: 'trust_protect', en: 'Lani Center order protection', ckb: 'پاراستنی داواکاری Lani Center', bad: 'پاراستنا داخوازیا Lani Center', hac: 'پاراستنا داخوازیا Lani Center', ar: 'حماية طلبات Lani Center' }
       ];
 
       res.json({
@@ -769,31 +769,39 @@ export class MarketplaceController {
   /** Order protection content (static trust center) */
   static async orderProtection(_req: Request, res: Response) {
     res.json({
-      title: { en: 'Lani order protection', ckb: 'پاراستنی داواکاری لانی', ar: 'حماية طلبات لاني' },
+      title: { en: 'Lani Center order protection', ckb: 'پاراستنی داواکاری Lani Center', bad: 'پاراستنا داخوازیا Lani Center', hac: 'پاراستنا داخوازیا Lani Center', ar: 'حماية طلبات Lani Center' },
       sections: [
         {
           id: 'payments',
-          en: 'Secure payments via COD and connected local wallets (FIB, FastPay, ZainCash, Qi).',
-          ckb: 'پارەدانی سەلامەت بە COD و جزدانە ناوخۆییەکان.',
-          ar: 'مدفوعات آمنة عبر الدفع عند الاستلام والمحافظ المحلية.'
+          en: 'Secure payments by cash on delivery and connected local wallets (FIB, FastPay, ZainCash, Qi).',
+          ckb: 'پارەدانی سەلامەت بە پارەدان لە کاتی گەیاندن و جزدانە ناوخۆییەکان (FIB، FastPay، ZainCash، Qi).',
+          bad: 'پارەدانا پارێزایی ب پارەدانا کاتی گەھاندنێ و جزدانێن نافخۆیی (FIB، FastPay، ZainCash، Qi).',
+          hac: 'پارەدانا پارێزایی ب پارەدانا کاتی گەھاندنێ و جزدانێن نافخۆیی (FIB، FastPay، ZainCash، Qi).',
+          ar: 'مدفوعات آمنة عبر الدفع عند الاستلام والمحافظ المحلية (FIB وFastPay وZainCash وQi).'
         },
         {
           id: 'refunds',
-          en: 'Refunds when items are missing, damaged, or not as described — per seller return rules.',
-          ckb: 'گەڕاندنەوەی پارە بۆ کاڵای ونبوو یان زیانلێکراو.',
-          ar: 'استرداد عند النقص أو التلف أو عدم المطابقة.'
+          en: 'Refunds when items are missing, damaged, or not as described, under the seller return rules.',
+          ckb: 'گەڕاندنەوەی پارە بۆ کاڵای ونبوو، زیانلێکەوتوو، یان جیاواز لە وەسف، بەپێی ڕێسای گەڕاندنەوەی فرۆشیار.',
+          bad: 'زڤڕاندنا پارەی بو کاڵایێن ون، زیانلێکەفتی، یان جیا ژ وەسفێ، ب گۆرەیا ڕێسایێن زڤڕاندنێ یێن فرۆشیاری.',
+          hac: 'زڤڕاندنا پارەی بو کاڵایێن ون، زیانلێکەفتی، یان جیا ژ وەسفێ، ب گۆرەیا ڕێسایێن زڤڕاندنێ یێن فرۆشیاری.',
+          ar: 'يُرد المبلغ عند النقص أو التلف أو اختلاف الوصف، وفق قواعد الإرجاع لدى البائع.'
         },
         {
           id: 'support',
-          en: 'Help Center tickets only — no supplier chat. Open a support case from your order.',
-          ckb: 'تەنها تیکەتی یارمەتی — بدون چاتی فرۆشیار.',
-          ar: 'تذاكر الدعم فقط — بدون محادثة مع المورد.'
+          en: 'Help is a ticket, not a chat with the supplier. Open it from your order.',
+          ckb: 'یارمەتی تیکەتە، چاتی فرۆشیار نییە. لە داواکارییەکەتەوە بیکەرەوە.',
+          bad: 'ھاریکاری تیکەتە، چاتا فرۆشیاری نینە. ژ داخوازیا خۆ ڤەکە.',
+          hac: 'ھاریکاری تیکەتە، چاتا فرۆشیاری نینە. ژ داخوازیا خۆ ڤەکە.',
+          ar: 'المساعدة تذكرة، وليست محادثة مع المورد. افتحها من طلبك.'
         },
         {
           id: 'privacy',
-          en: 'We do not share your phone with sellers for spam. Delivery details go to fulfilling sellers only.',
-          ckb: 'ژمارەت بۆ سپام نادرەت بە فرۆشیاران.',
-          ar: 'لا نشارك هاتفك لإرسال رسائل مزعجة.'
+          en: 'We do not give your phone number to sellers for spam. Delivery details go only to the seller who fulfills the order.',
+          ckb: 'ژمارەی مۆبایلەکەت بۆ نامەی نەخوازراو نادرێت بە فرۆشیاران. وردەکاریی گەیاندن تەنھا دەچێتە لای ئەو فرۆشیارەی داواکارییەکە جێبەجێ دەکات.',
+          bad: 'ژمارا مۆبایلا تە بو نامێن نەڤێت ناھێتە دان بۆ فرۆشیاران. وردەکارییا گەھاندنێ تەنھا دچیتە لایێ ئەوێ فرۆشیاری کو داخوازیێ جێبەجێ دکەت.',
+          hac: 'ژمارا مۆبایلا تە بو نامێن نەڤێت ناھێتە دان بۆ فرۆشیاران. وردەکارییا گەھاندنێ تەنھا دچیتە لایێ ئەوێ فرۆشیاری کو داخوازیێ جێبەجێ دکەت.',
+          ar: 'لا نعطي رقم هاتفك للبائعين من أجل الرسائل المزعجة. تفاصيل التوصيل تذهب فقط إلى البائع الذي ينفّذ الطلب.'
         }
       ]
     });

@@ -845,7 +845,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
       final target = '${row['target'] ?? ''}';
       final note = '${row['note'] ?? ''}'.trim();
       final label = strings.tr('kyc_issue_$code');
-      final line = note.isEmpty ? '$label · $target' : '$label · $target — $note';
+      final line = note.isEmpty ? '$label · $target' : '$label · $target. $note';
       out.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 4),

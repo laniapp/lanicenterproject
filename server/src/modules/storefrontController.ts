@@ -2262,7 +2262,7 @@ export class StorefrontController {
           return res.json({ status: 'ok', ...tokens });
         }
         await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: row.buyerId } });
-        console.warn('[auth] refresh token reuse — sessions revoked', row.buyerId);
+        console.warn('[auth] refresh token reuse. Sessions revoked', row.buyerId);
         return res.status(401).json({ error: 'Refresh token reuse detected.', errorKey: 'err_refresh_reuse' });
       }
 

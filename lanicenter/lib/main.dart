@@ -275,7 +275,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
                   const BrandMark(size: 80, asAppIcon: true),
                   const SizedBox(height: 16),
                   Text(
-                    'هەڵە لە بارکردنی زمان\nتعذر تحميل اللغة\nFailed to load language\n\n$err',
+                    'ھەڵە لە بارکردنی زمان\nتعذر تحميل اللغة\nFailed to load language\n\n$err',
                     textAlign: TextAlign.center,
                   ),
                 ],

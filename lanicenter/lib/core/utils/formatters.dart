@@ -93,7 +93,7 @@ class Money {
       case 'ckb':
       case 'bad':
       case 'hac':
-        word = million ? 'ملیۆن' : 'هەزار';
+        word = million ? 'ملیۆن' : 'ھەزار';
         dinar = 'دینار';
         break;
       case 'kmr':

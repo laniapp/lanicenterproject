@@ -99,7 +99,7 @@ class _DeviceSecurityScreenState extends State<DeviceSecurityScreen> {
     try {
       await action();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title — sent')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title, sent')));
       await _refresh();
     } catch (e) {
       if (!mounted) return;
@@ -145,7 +145,7 @@ class _DeviceSecurityScreenState extends State<DeviceSecurityScreen> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Update published — notified ${res['notified'] ?? 0} device(s)')),
+        SnackBar(content: Text('Update published. Notified ${res['notified'] ?? 0} device(s)')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -407,7 +407,7 @@ class _DeviceSecurityScreenState extends State<DeviceSecurityScreen> {
                     onPressed: () => _confirmAndRun(
                       title: 'Restore wiped device',
                       body:
-                          'Allow this device to sync again. On the phone/PC: turn Live Sync back on — shop data will re-download from the cloud.',
+                          'Allow this device to sync again. On the phone/PC: turn Live Sync back on. Shop data will re-download from the cloud.',
                       action: () => sync.adminRestoreDevice(id),
                     ),
                   )

@@ -201,7 +201,7 @@ class _InventoryHubScreenState extends State<InventoryHubScreen> {
               const SizedBox(height: 8),
               Text(
                 loc?.translate('stock_counter_hint') ??
-                    'Phone counting mode — find products by name and enter quantities.',
+                    'Phone counting mode. Find products by name and enter quantities.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: LaniOcean.muted),
               ),
             ],
@@ -1023,7 +1023,7 @@ class _CountsViewState extends State<_CountsView> {
             padding: const EdgeInsets.all(8),
             child: Text(
               AppLocalizations.of(context)?.translate('waiting_supervisor_approve') ??
-                  'Submitted — waiting for supervisor/admin to approve.',
+                  'Submitted. Waiting for supervisor/admin to approve.',
               textAlign: TextAlign.center,
             ),
           ),

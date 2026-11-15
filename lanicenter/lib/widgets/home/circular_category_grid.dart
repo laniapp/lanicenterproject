@@ -153,7 +153,7 @@ class PopularCategoryScroller extends ConsumerWidget {
         Padding(
           padding: EdgeInsets.fromLTRB(pad, 8, pad, 10),
           child: Text(
-            s.softMin('section_popular_products', 'بەرهەمە بەناوبانگەکان'),
+            s.softMin('section_popular_products', 'بەرھەمە بەناوبانگەکان'),
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 14,

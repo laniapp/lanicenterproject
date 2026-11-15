@@ -86,7 +86,7 @@ class PushBootstrap {
       if (!hasGms) {
         _firebaseOk = false;
         if (kDebugMode) {
-          print('[Lani] No Google Play Services — FCM skipped (ntfy only)');
+          print('[Lani] No Google Play Services. FCM skipped (ntfy only)');
         }
         return;
       }

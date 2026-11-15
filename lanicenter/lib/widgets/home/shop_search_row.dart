@@ -33,7 +33,7 @@ class ShopSearchRow extends ConsumerWidget {
 
     final prefix = s.softMin('search_type_prefix', 'بگەڕێ بۆ ');
     final suggestions = <String>[
-      s.softMin('search_type_products', 'بەرهەم، براند…'),
+      s.softMin('search_type_products', 'بەرھەم، براند…'),
       s.softMin('search_type_phone', 'مۆبایل و تابلێت'),
       s.softMin('search_type_laptop', 'لابتۆپ'),
       s.softMin('search_type_fashion', 'جل و بەرگ'),

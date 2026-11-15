@@ -16,7 +16,7 @@ const COPY: Record<string, Record<Lang, { title: string; body: string }>> = {
     en: { title: '🛒 New order', body: 'A new order arrived.' },
     ckb: { title: '🛒 داواکاری نوێ', body: 'داواکارییەکی نوێ گەیشت.' },
     ar: { title: '🛒 طلب جديد', body: 'وصل طلب جديد.' },
-    bad: { title: '🛒 داواکارییا نوێ', body: 'داواکارییەکا نوێ هات.' }
+    bad: { title: '🛒 داواکارییا نوێ', body: 'داواکارییەکا نوێ ھات.' }
   },
   application: {
     en: { title: '🏪 Seller application', body: 'A new seller asked to open a shop.' },
@@ -32,9 +32,9 @@ const COPY: Record<string, Record<Lang, { title: string; body: string }>> = {
   },
   inquiry: {
     en: { title: '💬 New question', body: 'A shop received a new question.' },
-    ckb: { title: '💬 پرسیاری نوێ', body: 'پرسیارێکی نوێ لە فرۆشگا هات.' },
+    ckb: { title: '💬 پرسیاری نوێ', body: 'پرسیارێکی نوێ لە فرۆشگا ھات.' },
     ar: { title: '💬 سؤال جديد', body: 'وصل سؤال جديد إلى متجر.' },
-    bad: { title: '💬 پرسیارەکا نوێ', body: 'پرسیارەکا نوێ ژ فرۆشگەهێ هات.' }
+    bad: { title: '💬 پرسیارەکا نوێ', body: 'پرسیارەکا نوێ ژ فرۆشگەھێ ھات.' }
   }
 };
 

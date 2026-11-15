@@ -342,7 +342,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                         decoration: InputDecoration(
                             labelText: AppLocalizations.of(context)?.translate('barcode_label') ?? 'Barcode',
                             helperText: AppLocalizations.of(context)?.translate('barcode_optional_hint') ??
-                                'Optional — leave empty if product has no barcode (auto code NB-xxxxxx)'),
+                                'Optional. Leave empty if product has no barcode (auto code NB-xxxxxx)'),
                         // Barcode is optional for products without a shop barcode.
                         ),
                     const SizedBox(height: 8),
@@ -534,7 +534,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                   await productProvider.fetchAndSetProducts();
                   if (!mounted) return;
                   messenger.showSnackBar(
-                    SnackBar(content: Text('$successLabel — Added: ${summary['added']}, Skipped: ${summary['skipped']}')),
+                    SnackBar(content: Text('$successLabel. Added: ${summary['added']}, Skipped: ${summary['skipped']}')),
                   );
                 },
               ),

@@ -753,7 +753,7 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
         } else {
           final copiesLabel = loc?.translate('copies') ?? 'Copies';
           final printerLabel = loc?.translate('selected_printer') ?? 'Printer';
-          messenger.showSnackBar(SnackBar(content: Text('${loc?.translate('printed') ?? 'Printed'} — $copiesLabel: $copies — $printerLabel: $printer')));
+          messenger.showSnackBar(SnackBar(content: Text('${loc?.translate('printed') ?? 'Printed'}. $copiesLabel: $copies. $printerLabel: $printer')));
       }
       // clear barcode for next scan
       setState(() {
