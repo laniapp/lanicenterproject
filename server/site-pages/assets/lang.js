@@ -36,7 +36,7 @@
   } catch (err) {
     saved = null;
   }
-  apply(fromQuery || saved || root.getAttribute("lang") || "ckb");
+  apply(fromQuery || root.getAttribute("lang") || saved || "ckb");
 
   if (fromQuery) {
     params.delete("lang");
