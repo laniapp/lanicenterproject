@@ -1,4 +1,4 @@
-- The public stylesheet no longer carries the old story layout. `area/server` @ `37b14c2`. Live CSS is `site.css?v=45`.
+- The phone stylesheet no longer carries the old story rules. `area/server` @ `b44279b`. Live CSS is `site.css?v=46`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
