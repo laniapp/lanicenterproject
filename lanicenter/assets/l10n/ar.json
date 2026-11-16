@@ -360,7 +360,7 @@
   "material": "المادة",
   "menu_open": "القائمة",
   "models": "الموديلات",
-  "moq_from": "من {qty}+ · {tier}",
+  "moq_from": "من ‎{qty}+‎ · {tier}",
   "moq_pricing": "خصومات حسب الكمية",
   "nav_cart": "السلة",
   "nav_categories": "التصنيفات",
@@ -587,6 +587,7 @@
   "rate_prompt_title": "هل يعجبك Lani Center؟",
   "rate_seller": "تقييم البائع",
   "read_more": "قراءة المزيد",
+  "read_less": "عرض أقل",
   "recent_searches": "عمليات البحث الأخيرة",
   "reco_rail_title": "قد يعجبك أيضاً",
   "refurbished_info": "منتج مجدَّد، مفحوص وبضمان محدود حسب البائع.",
@@ -1008,5 +1009,7 @@
   "report_bug_cat_other": "أخرى",
   "err_google_signin_config": "تسجيل الدخول عبر Google غير مضبوط لهذا التثبيت. استخدم نسخة المتجر.",
   "err_google_signin_sha": "تعذر على Google التحقق من توقيع هذا التطبيق. ثبّت نسخة المتجر.",
-  "section_price_under": "أقل من {amount}"
+  "section_price_under": "أقل من {amount}",
+  "error_loading_suppliers": "تعذر تحميل الموردين.",
+  "home_page_load_failed": "تعذر تحميل الصفحة الرئيسية."
 }

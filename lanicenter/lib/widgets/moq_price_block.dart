@@ -41,6 +41,7 @@ class MoqPriceBlock extends StatelessWidget {
     final tiers = Pricing.tiersFor(product);
     final resolved = Pricing.resolve(product, quantity);
     final savings = Pricing.savingsVsRetail(product, quantity);
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,7 +56,7 @@ class MoqPriceBlock extends StatelessWidget {
                 style: TextStyle(
                   fontSize: compact ? 14 : 26,
                   fontWeight: FontWeight.w900,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: scheme.primary,
                 ),
               ),
             ),
@@ -70,11 +71,9 @@ class MoqPriceBlock extends StatelessWidget {
                   style: TextStyle(
                     fontSize: compact ? 12 : 15,
                     fontWeight: FontWeight.w600,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant,
                     decoration: TextDecoration.lineThrough,
-                    decorationColor: Theme.of(
-                      context,
-                    ).colorScheme.onSurfaceVariant,
+                    decorationColor: scheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -85,7 +84,7 @@ class MoqPriceBlock extends StatelessWidget {
               child: Text(
                 s.t('per_unit'),
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),
@@ -96,16 +95,16 @@ class MoqPriceBlock extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: LaniSurfaces.elevationSoft,
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: LaniColors.sheetLift,
           ),
           child: Text(
             s.t('active_tier', {'tier': _tierLabel(resolved.tier)}),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: scheme.primary,
             ),
           ),
         ),
@@ -131,12 +130,8 @@ class MoqPriceBlock extends StatelessWidget {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: active
-                        ? Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.16)
-                        : Theme.of(context).colorScheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                    color: scheme.surface,
+                    borderRadius: BorderRadius.circular(999),
                     boxShadow: LaniColors.sheetLift,
                   ),
                   child: Row(
@@ -148,11 +143,9 @@ class MoqPriceBlock extends StatelessWidget {
                             'tier': _tierLabel(t.tier),
                           }),
                           style: TextStyle(
-                            fontWeight: active
-                                ? FontWeight.w800
-                                : FontWeight.w600,
+                            fontWeight: FontWeight.w800,
                             fontSize: 13,
-                            color: Theme.of(context).colorScheme.onSurface,
+                            color: active ? scheme.primary : scheme.onSurface,
                           ),
                         ),
                       ),
@@ -162,9 +155,7 @@ class MoqPriceBlock extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14,
-                          color: active
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.onSurface,
+                          color: active ? scheme.primary : scheme.onSurface,
                         ),
                       ),
                     ],

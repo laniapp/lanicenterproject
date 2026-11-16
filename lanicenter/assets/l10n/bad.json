@@ -360,7 +360,7 @@
   "material": "کەرەستە",
   "menu_open": "مێنۆ",
   "models": "مۆدێلێن",
-  "moq_from": "ژ {qty}+ · {tier}",
+  "moq_from": "ژ ‎{qty}+‎ · {tier}",
   "moq_pricing": "داشکاندندنی بەپێی بڕ",
   "nav_cart": "سەبەت",
   "nav_categories": "پۆل",
@@ -587,6 +587,7 @@
   "rate_prompt_title": "Lani Center بەدڵتە؟",
   "rate_seller": "ھەڵسەنگاندنی فرۆشیار",
   "read_more": "زیاتر بخوێنەوە",
+  "read_less": "کێمتر بخوێنە",
   "recent_searches": "گەڕیانێن دوایی",
   "reco_rail_title": "ڕەنگە خۆشت بێت",
   "refurbished_info": "بەرھەمی نوێکریەوە، پشکنراو و گەرەنتی سنووردار بەپێی فرۆشیار.",
@@ -784,9 +785,9 @@
   "support_whatsapp": "پشتگیری WhatsApp",
   "support_whatsapp_sub": "پەیوەندی ڕاستەوخۆ دگەل پشتگیری Lani Center",
   "terms_of_use": "مەرجێن بکارئینان",
-  "tier_divider": "نرخی دابەشکەری گەورە",
-  "tier_retail": "تاکفرۆشی",
-  "tier_wholesale": "کۆفرۆشی",
+  "tier_divider": "بهایێ کۆمێ مەزن",
+  "tier_retail": "بهایێ تاک",
+  "tier_wholesale": "بهایێ کۆم",
   "toast_open_messenger_verify": "واتساپێ ڤێ بو تەواوکرنا پشتڕاستکرنێ. ئەگەر واتساپ نەگەھیت، کورتەنامە دێ.",
   "toast_phone_verified": "ژمارەی مۆبایل پشتڕاستکرایەوە",
   "total": "کۆی گشتی",
@@ -1008,5 +1009,7 @@
   "report_bug_cat_other": "یێن دی",
   "err_google_signin_config": "چوونا ژوورێ یا گووگڵ بو ڤێ دامەزراندنێ ڕێکخراو نینە. وەشانا فرۆشگەھێ بکاربینە.",
   "err_google_signin_sha": "گووگڵ واژۆیا ڤێ ئەپێ پشتڕاست ناکەت. وەشانا فرۆشگەھێ یان بڵاڤکری دابمەزرینە.",
-  "section_price_under": "کاڵا ژێر {amount}"
+  "section_price_under": "کاڵا ژێر {amount}",
+  "error_loading_suppliers": "فرۆشیار نەھاتن.",
+  "home_page_load_failed": "پەڕا سەرەکی نەھات."
 }

@@ -587,6 +587,7 @@
   "rate_prompt_title": "Enjoying Lani Center?",
   "rate_seller": "Rate seller",
   "read_more": "Read more",
+  "read_less": "Read less",
   "recent_searches": "Recent searches",
   "reco_rail_title": "You may also like",
   "refurbished_info": "Lani Center Refurbished",
@@ -1008,5 +1009,7 @@
   "report_bug_cat_other": "Other",
   "err_google_signin_config": "Google Sign-In is misconfigured for this install. Use the Play Store build, or ask support to refresh Firebase SHA keys.",
   "err_google_signin_sha": "Google Sign-In cannot verify this app signature. Install the Play Store or release APK.",
-  "section_price_under": "Under {amount}"
+  "section_price_under": "Under {amount}",
+  "error_loading_suppliers": "Could not load suppliers.",
+  "home_page_load_failed": "The home page did not load."
 }
