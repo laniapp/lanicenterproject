@@ -236,80 +236,15 @@ class _AddressStep extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              // Same Ocean field fill as LaniTextField — not white Tg cells.
-              _CheckoutFieldGroup(
-                children: [
-                  for (var i = 0; i < saved.take(3).length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .outlineVariant
-                            .withValues(alpha: 0.55),
-                      ),
-                    Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        onTap: () => onPickSaved(saved[i]),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                FLucideIcons.mapPinned,
-                                size: 20,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      saved[i].fullName,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${localizeGovernorate(saved[i].governorate, s.valueOrNull?.lang ?? AppLang.ckb)} · ${saved[i].district}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right,
-                                size: 22,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+              for (var i = 0; i < saved.take(3).length; i++) ...[
+                if (i > 0) const LaniFieldGap(),
+                _SavedAddressTile(
+                  name: saved[i].fullName,
+                  place:
+                      '${localizeGovernorate(saved[i].governorate, s.valueOrNull?.lang ?? AppLang.ckb)} · ${saved[i].district}',
+                  onTap: () => onPickSaved(saved[i]),
+                ),
+              ],
               const SizedBox(height: 12),
             ],
           ),
@@ -865,30 +800,70 @@ class _PaymentStep extends StatelessWidget {
   }
 }
 
-/// Matches [LaniTextField] Ocean field chrome (grey fill, soft radius).
-class _CheckoutFieldGroup extends StatelessWidget {
-  const _CheckoutFieldGroup({required this.children});
+/// Saved address, same capsule and press as [LaniTextField].
+class _SavedAddressTile extends StatelessWidget {
+  const _SavedAddressTile({
+    required this.name,
+    required this.place,
+    required this.onTap,
+  });
 
-  final List<Widget> children;
+  final String name;
+  final String place;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final fill =
-        dark ? LaniOcean.darkFieldFill : LaniOcean.fieldFill;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: LaniSurfaces.elevationSoft,
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+    final fill = dark ? LaniOcean.darkFieldFill : LaniOcean.fieldFill;
+    return LaniTapScale(
+      onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: LaniSurfaces.elevationSoft,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              const Icon(FLucideIcons.mapPin, size: 20, color: LaniOcean.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      place,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: LaniOcean.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              LaniDirectionalIcons.chevronForward(
+                size: 18,
+                color: LaniOcean.muted,
+              ),
+            ],
+          ),
         ),
       ),
     );
