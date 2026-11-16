@@ -470,78 +470,6 @@ html[lang="bad"] .read-main h1 {
     background: #fff;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
   }
-  .boot { display: none; }
-  .dots, .flow-canvas, .flow-glow, .scroll-line { display: none; }
-  .story-page .nav {
-    position: fixed;
-    top: calc(12px + env(safe-area-inset-top));
-    left: 8px;
-    right: 8px;
-    width: auto;
-    margin: 0;
-  }
-  .flow-live-clip,
-  .flow-live-clip.is-on {
-    transform: none;
-    filter: none;
-    transition: opacity 420ms var(--ease);
-  }
-  .flow-scene {
-    padding: calc(var(--nav-h) + 8px + env(safe-area-inset-top)) 16px 34vh;
-  }
-  .flow-scene-hero { padding-bottom: 30vh; }
-  .flow-hero { margin-top: 0; gap: 12px; }
-  .flow-mark, .flow-phone, .flow-end-mark img { filter: none; }
-  .flow-mark.flow-wordmark,
-  .flow-end-mark .flow-wordmark { width: min(52vw, 180px); }
-  .flow-cities span {
-    padding: 7px 12px;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: rgba(7, 16, 31, 0.45);
-  }
-  .flow-phone { width: min(42vw, 168px); }
-  .flow-app-steps { display: none; }
-  .flow-cards {
-    padding: 0;
-    gap: 8px;
-    width: min(100%, 360px);
-  }
-  .flow-card {
-    min-width: 0;
-    flex: 1 1 0;
-    max-width: none;
-    padding: 14px 8px;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: rgba(7, 16, 31, 0.55);
-  }
-  .flow-card b { font-size: 16px; margin-bottom: 4px; }
-  .flow-orbit {
-    --orbit: 68px;
-    width: 196px;
-    height: 196px;
-  }
-  .flow-orbit > i {
-    width: 40px;
-    height: 40px;
-    transform: translate(-50%, -50%) rotate(calc(var(--a) * 1deg)) translateY(-68px) rotate(calc(var(--a) * -1deg));
-  }
-  .story-stage {
-    padding-bottom: calc(18px + env(safe-area-inset-bottom));
-  }
-  .story-beat { padding-bottom: 0; }
-  html[lang] .story-beat h1,
-  html[lang] .story-beat h2 {
-    font-size: 26px;
-    line-height: 1.2;
-    letter-spacing: 0;
-  }
-  .story-beat .lede { font-size: 15px; line-height: 1.45; margin-top: 8px; }
-  .story-beat[data-step="4"] .reach,
-  .story-beat[data-step="4"] .cta { display: none; }
-  .marquee-track,
-  .partner-track { animation: drift 32s linear infinite; }
   .store-row { gap: 10px; flex-wrap: wrap; justify-content: center; }
   .store { min-height: 58px; padding: 8px 14px 8px 10px; }
   .store-mark { width: 38px; height: 38px; }
@@ -556,17 +484,6 @@ html[lang="bad"] .read-main h1 {
     justify-content: center;
     padding-inline: 16px;
   }
-  .frame-sticky.soon-grid { grid-template-columns: 1fr; justify-items: center; }
-  .soon-grid .opener-copy { text-align: center; }
-  .soon-grid .lede { margin-inline: auto; }
-  .soon-phone { width: min(72vw, 280px); }
-  .soon-grid .reach { justify-content: center; }
-  .stage { height: 230px; }
-  .bubble { width: min(68vw, 240px); height: min(68vw, 240px); padding: 20px; }
-  .bubble strong { font-size: 22px; }
-  .bubble strong.rate { font-size: 16px; }
-  .ring { --orbit: 32vw; width: min(92vw, 420px); height: min(92vw, 420px); }
-  .ring i { width: 52px; height: 52px; padding: 6px; }
   .read-main { padding: 28px 20px 36px; border-radius: 28px; }
 }
 @media (max-width: 480px) {
@@ -575,7 +492,6 @@ html[lang="bad"] .read-main h1 {
   .nav { width: calc(100% - 16px); gap: 8px; }
   .brand-wordmark { height: 30px; }
   .nav-links a, .lang a { padding: 7px 10px; font-size: 13px; }
-  .flow-phone { width: min(44vw, 160px); }
   .partner { height: 68px; min-width: 112px; border-radius: 18px; }
 }
 @media (max-width: 400px) {
@@ -790,26 +706,5 @@ body.home .foot { background: var(--canvas); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track, .partner-track, .pointer-orb, .stage-rig,
-  .boot-plate, .boot-stem, .boot-foot, .boot-dot, .boot-name { animation: none; }
-  .boot { display: none; }
-  .nav-links a, .lang a, .lang button, .cta, .foot a, .dots a { transition: none; }
-  .wash-b, .pointer-orb, .flow-canvas, .flow-glow, .flow-live { display: none; }
-  .flow-scene { position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important; min-height: 240px; margin-bottom: 24px; }
-  .story-flow { position: relative; background: #0b1220; padding: 24px 0; }
-  .story-beat { opacity: 1 !important; transform: none !important; position: relative; margin-bottom: 48px; }
-  .story-stage { display: block; position: relative; padding-block: 40px 64px; place-items: start; }
-  .story-pin { height: auto; overflow: visible; display: flex; flex-direction: column; }
-  .story-wash { display: none; }
-  .stage { height: auto; }
-  .stage-rig { transform: none; }
-  .scene-card {
-    position: relative;
-    inset: auto;
-    width: auto;
-    margin: 0 0 12px;
-    opacity: 1;
-    animation: none;
-    transform: none;
-  }
+  .nav-links a, .lang a, .lang button, .cta, .foot a { transition: none; }
 }
