@@ -31,7 +31,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     }
     await LocalPushService.instance.init();
     final kind = message.data['type']?.toString() ?? '';
-    final title = message.data['title']?.toString() ?? 'Lani Center';
+    final title = message.data['title']?.toString() ?? 'Lani';
     final body = message.data['body']?.toString() ?? '';
     if (kind == 'campaign') {
       await LocalPushService.instance.showCampaign(
@@ -179,7 +179,7 @@ class PushBootstrap {
     if (!_isForThisApp(message)) return;
     final title = message.notification?.title ??
         message.data['title']?.toString() ??
-        'Lani Center';
+        'Lani';
     final body = message.notification?.body ?? message.data['body']?.toString() ?? '';
     if (message.data['type']?.toString() == 'campaign') {
       unawaited(

@@ -45,7 +45,7 @@
         android:anyDensity="true"
         android:resizeable="true"/>
     <application
-        android:label="Lani Center"
+        android:label="Lani"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

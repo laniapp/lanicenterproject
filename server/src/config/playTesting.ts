@@ -24,7 +24,7 @@ export const PLAY_APPS: Record<LaniPlayApp, PlayAppLinks> = {
   buyer: {
     id: 'buyer',
     packageName: 'com.lanicenter.app',
-    label: 'Lani Center',
+    label: 'Lani',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.lanicenter.app',
     testingUrl: 'https://play.google.com/apps/testing/com.lanicenter.app',
     groupEmail: 'lanicenter-testers@googlegroups.com',
@@ -34,7 +34,7 @@ export const PLAY_APPS: Record<LaniPlayApp, PlayAppLinks> = {
   supplier: {
     id: 'supplier',
     packageName: 'com.lanicenter.supplier',
-    label: 'Lani Center Supplier',
+    label: 'Lani Supplier',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.lanicenter.supplier',
     testingUrl: 'https://play.google.com/apps/testing/com.lanicenter.supplier',
     groupEmail: 'lanicenter-supplier-testers@googlegroups.com',
@@ -44,7 +44,7 @@ export const PLAY_APPS: Record<LaniPlayApp, PlayAppLinks> = {
   admin: {
     id: 'admin',
     packageName: 'com.lanicenter.admin',
-    label: 'Lani Center Admin',
+    label: 'Lani Admin',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.lanicenter.admin',
     testingUrl: 'https://play.google.com/apps/testing/com.lanicenter.admin',
     groupEmail: 'lanicenter-admin-testers@googlegroups.com',

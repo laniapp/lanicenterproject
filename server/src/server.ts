@@ -166,7 +166,7 @@ app.use((req, _res, next) => {
   next();
 });
 
-/** Lani Center Support desk (Chatwoot CE on :3020) via support.* host or widget paths. */
+/** Lani Support desk (Chatwoot CE on :3020) via support.* host or widget paths. */
 app.use(supportAccessGate);
 app.use(supportHostProxy);
 app.use(supportPathProxy);
@@ -626,16 +626,16 @@ app.get('/', (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=300');
     return res.type('html').send(
       `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Lani Center</title>
+<title>Lani</title>
 <meta name="description" content="Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. Prices are in IQD."/>
 <link rel="canonical" href="${origin}/"/>
 <meta property="og:type" content="website"/>
-<meta property="og:title" content="Lani Center"/>
+<meta property="og:title" content="Lani"/>
 <meta property="og:description" content="Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers."/>
 <meta property="og:url" content="${origin}/"/>
 <link rel="stylesheet" href="/store-assets/css/landing.css"/></head>
 <body class="lani-landing">
-<h1>Lani Center</h1>
+<h1>Lani</h1>
 <p class="lead">Online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. Prices are in IQD.</p>
 <p class="actions"><a class="btn btn-primary" href="${PLAY_APPS.buyer.storeUrl}">Get the buyer app</a></p>
 <p class="lead"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:contact@lanicenter.com">contact@lanicenter.com</a></p>
@@ -646,11 +646,11 @@ app.get('/', (req, res) => {
   if (role === 'download') {
     return res.type('html').send(
       `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Lani Center | Get the apps</title>
-<meta name="description" content="Get the Lani Center apps from Google Play."/>
+<title>Lani | Get the apps</title>
+<meta name="description" content="Get the Lani apps from Google Play."/>
 <link rel="stylesheet" href="/store-assets/css/landing.css"/></head>
 <body class="lani-landing">
-<h1>Lani Center</h1>
+<h1>Lani</h1>
 <p class="lead">No APK downloads on the website. Use Google Play, a deeplink, or ask to join a tester group. The owner approves testers.</p>
 <p class="actions">
 <a class="btn btn-primary" href="/join">Join all tester groups</a>
@@ -2276,7 +2276,7 @@ app.get('/api/integration/logs', authorizeApiKey, AdminController.listLogs);
 app.get('/api/integration/settings', authorizeApiKey, AdminController.getSettings);
 app.get('/api/integration/exchange-rate', authorizeApiKey, AdminController.getLiveExchangeRate);
 
-// ── Lani Center customer storefront (public browse + buyer JWT) ──────────────
+// ── Lani customer storefront (public browse + buyer JWT) ──────────────
 // Secure mobile path: no secrets in the app binary; guests browse freely;
 // buyer Bearer tokens only for cart / wishlist / checkout / profile.
 app.get('/api/storefront/health', storefrontLimiter, StorefrontController.health);
@@ -3242,7 +3242,7 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
   setInterval(() => {
     void refreshOperatorApiHosts();
   }, 60_000).unref();
-  console.log(`[Lani Center Core Backend Engine System Operational]`);
+  console.log(`[Lani Core Backend Engine System Operational]`);
   console.log(`Side: ${ENV.LANI_SIDE}`);
   console.log(`Port binding: ${bindHost}:${ENV.PORT}`);
   console.log(`Timezone lock verified: ${process.env.TZ || 'Asia/Baghdad'}`);

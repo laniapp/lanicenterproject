@@ -57,7 +57,7 @@ export const webauthnConfigFromRequest = (req: Request) => {
   for (const o of ENV.WEBAUTHN_ANDROID_ORIGINS) origins.add(o);
 
   return {
-    rpName: ENV.OTP_BRAND_NAME || 'Lani Center',
+    rpName: ENV.OTP_BRAND_NAME || 'Lani',
     rpID,
     origin: requestOrigin,
     expectedOrigins: [...origins]

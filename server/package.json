@@ -1,7 +1,7 @@
 {
   "name": "lanicenter-backend",
   "version": "1.0.0",
-  "description": "Production ERP Backend Server for Lani Center",
+  "description": "Production ERP Backend Server for Lani",
   "main": "dist/server.js",
   "type": "module",
   "scripts": {

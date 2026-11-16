@@ -587,12 +587,12 @@ class Product {
         return v.isEmpty ? null : v;
       }(),
       brand: () {
-        final b = json['brand']?.toString() ?? 'Lani Center';
+        final b = json['brand']?.toString() ?? 'Lani';
         if (b.isEmpty ||
             b.toLowerCase() == 'null' ||
             (b.toUpperCase().contains('BRAND') &&
                 (b.contains('⟦') || b.contains('⟧') || b.contains('?')))) {
-          return 'Lani Center';
+          return 'Lani';
         }
         return b;
       }(),

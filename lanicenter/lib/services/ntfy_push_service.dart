@@ -159,7 +159,7 @@ class NtfyPushService {
         if (age > _maxAgeSec) return;
       }
 
-      final title = map['title']?.toString() ?? 'Lani Center';
+      final title = map['title']?.toString() ?? 'Lani';
       var body = map['message']?.toString() ?? map['body']?.toString() ?? '';
       String orderId = '';
       String type = '';

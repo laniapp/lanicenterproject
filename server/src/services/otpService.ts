@@ -53,7 +53,7 @@ function generateOtpCode(digits = 6): string {
 /**
  * One message, three languages (ckb → en → ar) + autofill hints (SMS custom only).
  */
-export function buildTrilingualOtpMessage(code: string, brand = 'Lani Center'): string {
+export function buildTrilingualOtpMessage(code: string, brand = 'Lani'): string {
   const host = String(process.env.OTP_AUTOFILL_HOST || 'localhost').replace(/^https?:\/\//, '').split('/')[0];
   return [
     `کۆدی ${brand}: ${code}`,

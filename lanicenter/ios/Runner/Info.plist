@@ -10,7 +10,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Lanicenter</string>
+	<string>Lani</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -18,7 +18,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>lanicenter</string>
+	<string>Lani</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -75,13 +75,13 @@
 		</dict>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Unlock Lani Center with Face ID</string>
+	<string>Unlock Lani with Face ID</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Lani Center uses your location to place a delivery pin on the map.</string>
+	<string>Lani uses your location to place a delivery pin on the map.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Lani Center uses the microphone so you can talk to the shopping assistant.</string>
+	<string>Lani uses the microphone so you can talk to the shopping assistant.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Lani Center turns your speech into a message for the shopping assistant.</string>
+	<string>Lani turns your speech into a message for the shopping assistant.</string>
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UISupportedInterfaceOrientations</key>

@@ -65,8 +65,8 @@ function demoPageHtml(opts: {
 function returnHtml(ok: boolean) {
   const title = ok ? 'Payment received' : 'Returning to app';
   const body = ok
-    ? 'You can return to the Lani Center app.'
-    : 'Return to the Lani Center app. We will update your order status.';
+    ? 'You can return to the Lani app.'
+    : 'Return to the Lani app. We will update your order status.';
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>html,body{margin:0;background:#f8fafc;font-family:system-ui,sans-serif;color:#0f172a}
 main{max-width:28rem;margin:0 auto;padding:2.5rem 1.25rem;text-align:center}

@@ -189,7 +189,7 @@ class DiscoveryData {
     }
 
     return DiscoveryData(
-      brand: json['brand']?.toString() ?? 'Lani Center',
+      brand: json['brand']?.toString() ?? 'Lani',
       materials: mapList(json['materials'], MaterialCard.fromJson),
       suppliers: mapList(json['suppliers'], SupplierCard.fromJson),
       vip: mapList(json['vip'], Product.fromJson),
@@ -201,7 +201,7 @@ class DiscoveryData {
   }
 
   static const empty = DiscoveryData(
-    brand: 'Lani Center',
+    brand: 'Lani',
     materials: [],
     suppliers: [],
     vip: [],

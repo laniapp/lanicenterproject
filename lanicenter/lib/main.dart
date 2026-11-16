@@ -57,7 +57,7 @@ Future<void> main() async {
       // Public hosts only. `.env` is gitignored and is not an asset.
       await dotenv.load(fileName: '.env.example');
       await ApiConstants.loadRemoteConfig();
-      await DesktopWindow.init(title: 'Lani Center');
+      await DesktopWindow.init(title: 'Lani');
       await Telemetry.instance.install();
       // Phone-portrait only on mobile; desktop stays free to resize.
       if (!isDesktopOs) {
@@ -224,7 +224,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           value: LaniColors.overlayOf(context),
           child: DesktopWindowScope(
             child: BuyerDesktopChrome(
-              title: 'Lani Center',
+              title: 'Lani',
               child: LaniAppShell(
                 brightness: Theme.of(context).brightness,
                 fontFamily: uiFont.packageFamily,
@@ -255,7 +255,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
           value: LaniColors.overlayOf(context),
           child: DesktopWindowScope(
             child: BuyerDesktopChrome(
-              title: 'Lani Center',
+              title: 'Lani',
               child: LaniAppShell(
                 brightness: Theme.of(context).brightness,
                 fontFamily: uiFont.packageFamily,
@@ -338,7 +338,7 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
             value: LaniColors.overlayOf(host),
             child: DesktopWindowScope(
               child: BuyerDesktopChrome(
-                title: appTitle == 'app_name' ? 'Lani Center' : appTitle,
+                title: appTitle == 'app_name' ? 'Lani' : appTitle,
                 subtitle: 'Buyer',
                 child: body,
               ),

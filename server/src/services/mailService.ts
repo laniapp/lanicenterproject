@@ -35,7 +35,7 @@ export function mailFromAddress() {
 }
 
 export function mailFromName() {
-  return String(process.env.MAIL_FROM_NAME || ENV.OTP_BRAND_NAME || 'Lani Center').trim();
+  return String(process.env.MAIL_FROM_NAME || ENV.OTP_BRAND_NAME || 'Lani').trim();
 }
 
 export function supportEmail() {

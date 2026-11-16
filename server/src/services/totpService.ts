@@ -5,7 +5,7 @@ export const generateTotpSecret = () => new Secret({ size: 20 }).base32;
 
 export const buildTotp = (secretBase32: string, label: string) =>
   new TOTP({
-    issuer: ENV.OTP_BRAND_NAME || 'Lani Center',
+    issuer: ENV.OTP_BRAND_NAME || 'Lani',
     label: label || 'staff',
     algorithm: 'SHA1',
     digits: 6,

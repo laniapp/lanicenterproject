@@ -240,7 +240,7 @@ export class PromotionsController {
         const created = await provider.createPayment({
           orderId: purchase.id,
           amountIqd: plan.priceIqd,
-          description: `Lani Center Plus #${purchase.id.slice(0, 8)}`,
+          description: `Lani Plus #${purchase.id.slice(0, 8)}`,
           callbackUrl: paymentCallbackUrl(paymentMethod),
           credentials: creds
         });

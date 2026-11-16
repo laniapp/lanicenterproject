@@ -1,6 +1,6 @@
-# Lani Center live support (self-hosted Chatwoot CE, white-labeled)
+# Lani live support (self-hosted Chatwoot CE, white-labeled)
 
-This folder runs **[Chatwoot](https://github.com/chatwoot/chatwoot)** Community Edition under Docker, but every **user-facing** name, logo, and “powered by” string is **Lani Center** — not Chatwoot.
+This folder runs **[Chatwoot](https://github.com/chatwoot/chatwoot)** Community Edition under Docker, but every **user-facing** name, logo, and “powered by” string is **Lani** — not Chatwoot.
 
 | Role | URL |
 |------|-----|
@@ -49,8 +49,8 @@ See [`server/docs/live-support.md`](../server/docs/live-support.md) for the live
 
 Set in `.env` (already filled for Lani):
 
-- `INSTALLATION_NAME=Lani Center`
-- `BRAND_NAME=Lani Center`
+- `INSTALLATION_NAME=Lani`
+- `BRAND_NAME=Lani`
 - `BRAND_URL` / `WIDGET_BRAND_URL=https://lanicenter.com`
 - `LOGO` / `LOGO_DARK` / `LOGO_THUMBNAIL` → served from API ` /site/brand/… `
 
@@ -65,4 +65,4 @@ After changing logo URLs (production HTTPS), update `.env` and run `apply-brandi
 
 ## License note
 
-We use the **`latest-ce`** image (Community / MIT). Do not redistribute a rebranded SaaS clone of Chatwoot Cloud; this is an internal Lani Center support desk.
+We use the **`latest-ce`** image (Community / MIT). Do not redistribute a rebranded SaaS clone of Chatwoot Cloud; this is an internal Lani support desk.

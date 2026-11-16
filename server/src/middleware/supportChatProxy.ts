@@ -1,5 +1,5 @@
 /**
- * Reverse-proxy Lani Center Support (Chatwoot CE on :3020).
+ * Reverse-proxy Lani Support (Chatwoot CE on :3020).
  *
  * - support.lanicenter.com → desk + portal (Access-gated for /app)
  * - lanicenter.com → buyer widget APIs only (NO agent /app login)

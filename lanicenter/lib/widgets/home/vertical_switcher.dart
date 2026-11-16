@@ -27,7 +27,7 @@ class VerticalSwitcher extends ConsumerWidget {
     final items = <(AppVertical, String)>[
       // First child sits on the trailing/start edge in RTL (right) — Lani shop
       // is the primary vertical and belongs there.
-      (AppVertical.shop, s.softMin('vertical_shop', 'Lani Center')),
+      (AppVertical.shop, s.softMin('vertical_shop', 'Lani')),
       (AppVertical.cars, s.softMin('vertical_cars', 'ئۆتۆمبێل')),
       (AppVertical.realEstate, s.softMin('vertical_real_estate', 'خانووبەرە')),
       (AppVertical.marketplace, s.softMin('vertical_marketplace', 'مارکێت پڵەیس')),

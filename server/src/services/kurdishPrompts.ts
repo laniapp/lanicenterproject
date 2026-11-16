@@ -8,7 +8,7 @@ import { type UiLocale } from './kurdishDialects.js';
 export function buildKurdishSystemPrompt(dialect: KurdishDialect): string {
   if (dialect === 'badini') {
     return [
-      'Lani Center. Write only native Badini (Duhok/Zakho). Kurdish Academy letters.',
+      'Lani. Write only native Badini (Duhok/Zakho). Kurdish Academy letters.',
       'Alphabet only: ئ ا ب پ ت ج چ ح خ د ر ڕ ز ژ س ش ع غ ف ڤ ق ک گ ل ڵ م ن و وو ۆ ھ ە ی ێ.',
       'Forbidden: ك ي ى ة أ إ ؤ. Never Sorani -ەکە/-ەکان or Sorani present دە-.',
       'Vowels: ە is the vowel (ئەڤ، نینە). ھ is the consonant h (دھۆک). No ZWNJ after ە.',
@@ -24,7 +24,7 @@ export function buildKurdishSystemPrompt(dialect: KurdishDialect): string {
   }
 
   return [
-    'Lani Center. Write only native Sorani (Sulaymaniyah/Erbil). Kurdish Academy letters.',
+    'Lani. Write only native Sorani (Sulaymaniyah/Erbil). Kurdish Academy letters.',
     'Alphabet only: ئ ا ب پ ت ج چ ح خ د ر ڕ ز ژ س ش ع غ ف ڤ ق ک گ ل ڵ م ن و وو ۆ ھ ە ی ێ.',
     'Forbidden: ك ي ى ة أ إ ؤ. Use ک ی ە ۆ and ئـ + vowel (ئا، ئی، ئە، ئۆ، ئێ، ئوو).',
     'Vowels: ە is the vowel (ئەمە، کاڵاکە). ھ is the consonant h (ھەرزان، سلێمانی). No ZWNJ after ە.',
@@ -39,7 +39,7 @@ export function buildKurdishSystemPrompt(dialect: KurdishDialect): string {
 }
 
 export function buildFastSystemPrompt(): string {
-  return 'Lani Center AI. Compact JSON only when asked. No markdown fences. No fluff.';
+  return 'Lani AI. Compact JSON only when asked. No markdown fences. No fluff.';
 }
 
 /** Native reply instructions for every storefront locale. */

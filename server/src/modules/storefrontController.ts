@@ -202,7 +202,7 @@ const toPublicProduct = (p: any, origin: string, qtyHint?: number, lang: AppLoca
     (/brand/i.test(brandRaw) && /[⟦⟧\[\]??]/.test(brandRaw)) ||
     brandRaw.toLowerCase() === 'null' ||
     brandRaw.toLowerCase() === 'undefined';
-  const brand = brandBroken ? (ENV.OTP_BRAND_NAME || 'Lani Center') : brandRaw;
+  const brand = brandBroken ? (ENV.OTP_BRAND_NAME || 'Lani') : brandRaw;
 
   const qty = Number.isFinite(Number(qtyHint)) && Number(qtyHint) > 0 ? Number(qtyHint) : 1;
   const productCtx = { ...p, variants, priceTiers: moqTiers.length ? moqTiers : p.priceTiers };
@@ -546,7 +546,7 @@ export class StorefrontController {
       : null;
     res.json({
       status: 'ok',
-      brand: ENV.OTP_BRAND_NAME || 'Lani Center',
+      brand: ENV.OTP_BRAND_NAME || 'Lani',
       storefrontReady: Boolean(orgId),
       timestamp: new Date().toISOString(),
       minAppVersion,
@@ -1446,7 +1446,7 @@ export class StorefrontController {
       }
       const origin = mediaOrigin();
       const settings = await loadOrgSettingsMap(orgId);
-      const brand = settings.get('companyName') || ENV.OTP_BRAND_NAME || 'Lani Center';
+      const brand = settings.get('companyName') || ENV.OTP_BRAND_NAME || 'Lani';
 
       // Marketplace-wide catalog for merchandising rails (diversify ASIN clone buckets).
       const lane = requestDataLane(req as any);
@@ -3252,7 +3252,7 @@ export class StorefrontController {
               const created = await provider.createPayment({
                 orderId: order.id,
                 amountIqd: payableIqd,
-                description: `Lani Center #${order.id.slice(0, 8)}`,
+                description: `Lani #${order.id.slice(0, 8)}`,
                 callbackUrl: paymentCallbackUrl(paymentMethod),
                 credentials: creds,
                 appChannel,
@@ -3579,7 +3579,7 @@ export class StorefrontController {
       const created = await provider.createPayment({
         orderId: order.id,
         amountIqd,
-        description: `Lani Center #${order.id.slice(0, 8)}`,
+        description: `Lani #${order.id.slice(0, 8)}`,
         callbackUrl: paymentCallbackUrl('QI'),
         credentials: creds,
         appChannel: false,

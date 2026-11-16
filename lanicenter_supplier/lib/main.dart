@@ -26,7 +26,7 @@ Future<void> main() async {
     DeviceLog.install();
     await dotenv.load(fileName: '.env');
     await ApiConstants.loadRemoteConfig();
-    await DesktopWindow.init(title: 'Lani Center Supplier');
+    await DesktopWindow.init(title: 'Lani Supplier');
     unawaited(
       PushBootstrap.instance.init().timeout(
         const Duration(seconds: 8),
@@ -89,7 +89,7 @@ class SupplierApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
-        final appTitle = title == 'app_name' ? 'Lani Center Supplier' : title;
+        final appTitle = title == 'app_name' ? 'Lani Supplier' : title;
         return DesktopWindowScope(
           child: LaniAppShell(
             brightness: Brightness.light,

@@ -60,10 +60,10 @@ class KycSupplierDossierPdf {
     final storeName = '${seller['name'] ?? '—'}';
 
     final doc = pw.Document(
-      title: 'Lani Center. Supplier KYC Dossier',
-      author: 'Lani Center Platform',
+      title: 'Lani. Supplier KYC Dossier',
+      author: 'Lani Platform',
       subject: 'KYC verification pack for $legalName',
-      keywords: 'KYC, supplier, Lani Center, $ref',
+      keywords: 'KYC, supplier, Lani, $ref',
     );
 
     final t = fonts.regular;
@@ -434,7 +434,7 @@ class KycSupplierDossierPdf {
               color: _panel,
               child: pw.Text(
                 'CONFIDENTIAL. For banking / compliance review only. '
-                'Do not redistribute without Lani Center authorization.',
+                'Do not redistribute without Lani authorization.',
                 style: pw.TextStyle(font: t, fontSize: 7.5, color: _slate),
               ),
             ),
@@ -449,7 +449,7 @@ class KycSupplierDossierPdf {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  'Lani Center · lanicenter.com · Ref $ref',
+                  'Lani · lanicenter.com · Ref $ref',
                   style: pw.TextStyle(font: t, fontSize: 7.5, color: _muted),
                 ),
                 pw.Text(
@@ -638,7 +638,7 @@ class KycSupplierDossierPdf {
                 ),
                 pw.SizedBox(height: 6),
                 pw.Text(
-                  'This dossier summarizes seller KYC data held by Lani Center '
+                  'This dossier summarizes seller KYC data held by Lani '
                   'at the time of printing. Document images are copies of '
                   'files submitted by the seller. Banks and partners must '
                   'perform their own independent verification before opening '

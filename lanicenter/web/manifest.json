@@ -1,11 +1,11 @@
 {
-    "name": "Lani Center",
-    "short_name": "Lani Center",
+    "name": "Lani",
+    "short_name": "Lani",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#F5F7FB",
     "theme_color": "#2563EB",
-    "description": "Lani Center customer marketplace",
+    "description": "Lani customer marketplace",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

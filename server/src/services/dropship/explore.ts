@@ -52,7 +52,7 @@ export async function exploreMarketplaceProducts(input: {
     : 'Prefer Amazon, eBay, AliExpress, or Alibaba product pages.';
 
   const prompt = `
-You help a marketplace admin find real products to list for dropshipping into Iraq (Lani Center).
+You help a marketplace admin find real products to list for dropshipping into Iraq (Lani).
 Find up to ${limit} CURRENT buyable product listings for: "${q}"
 ${storeLine}
 
@@ -183,7 +183,7 @@ export async function importDropshipWithAi(
 
   const rate = Math.max(1000, Number(opts?.usdIqdRate) || 1475);
   const prompt = `
-Convert this marketplace product into a clean Lani Center catalog listing for Iraq shoppers.
+Convert this marketplace product into a clean Lani catalog listing for Iraq shoppers.
 Write natural English, Sorani Kurdish (ckb), and Arabic (ar). Do not transliterate poorly — use real Kurdish/Arabic retail wording.
 
 Source:

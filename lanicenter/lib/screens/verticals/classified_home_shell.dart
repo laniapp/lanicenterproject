@@ -30,7 +30,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
         'vertical_marketplace',
         'مارکێت پڵەیس',
       ),
-      AppVertical.shop => s.softMin('vertical_shop', 'Lani Center'),
+      AppVertical.shop => s.softMin('vertical_shop', 'Lani'),
     };
     final banner = switch (vertical) {
       AppVertical.cars => s.softMin(
@@ -174,7 +174,7 @@ class ClassifiedHomeShell extends ConsumerWidget {
               child: Text(
                 s.softMin(
                   'vertical_shell_soon',
-                  'ئەم بەشە بەم زووانە بە تەواوی چالاک دەبێت. ئێستا دەتوانیت کاتالۆگی Lani Center بگەڕێیت.',
+                  'ئەم بەشە بەم زووانە بە تەواوی چالاک دەبێت. ئێستا دەتوانیت کاتالۆگی Lani بگەڕێیت.',
                 ),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,

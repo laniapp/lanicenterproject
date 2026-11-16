@@ -1,5 +1,5 @@
 /**
- * Reverse-proxy to local Lani Center POS Nest API (:3000).
+ * Reverse-proxy to local Lani POS Nest API (:3000).
  * Public path only: https://api.lanicenter.com/api/pos/* → http://127.0.0.1:3000/*
  */
 import type { IncomingMessage, ServerResponse } from 'http';

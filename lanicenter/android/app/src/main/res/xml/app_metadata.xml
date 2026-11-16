@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
-    appfn:description="Lani Center is a marketplace buyer app for searching products, managing a cart, and placing orders.
+    appfn:description="Lani is a marketplace buyer app for searching products, managing a cart, and placing orders.
     Operational Patterns:
     - Use searchProducts to find product ids, then getProduct for details.
     - Use getCart before mutating the cart or placing an order.
     - For addToCart and placeOrder, always call first with confirm=false, show the returned message to the user, then call again with confirm=true only after explicit approval.
     Constraints:
-    - Cart and order functions require the buyer to be signed in inside the Lani Center app.
+    - Cart and order functions require the buyer to be signed in inside the Lani app.
     - placeOrder requires delivery fields (governorate, district, landmark) and a non-empty cart.
     - Never place an order or change the cart without confirmation."
     appfn:displayDescription="@string/app_functions_description" />

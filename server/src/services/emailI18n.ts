@@ -1,4 +1,4 @@
-/** Transactional email copy — EN / CKB / AR (Lani Center). */
+/** Transactional email copy — EN / CKB / AR (Lani). */
 
 export type EmailLocale = 'en' | 'ckb' | 'ar';
 
@@ -65,7 +65,7 @@ export const contactCopy: Record<EmailLocale, ContactCopy> = {
     subject: 'We received your message',
     eyebrow: 'Customer support',
     greeting: (n) => `Hi ${n},`,
-    body: 'Thanks for writing to Lani Center. Our team will get back to you as soon as possible.',
+    body: 'Thanks for writing to Lani. Our team will get back to you as soon as possible.',
     thanks: 'We usually reply within one business day.',
     help: 'You can also reach us at',
   },
@@ -73,7 +73,7 @@ export const contactCopy: Record<EmailLocale, ContactCopy> = {
     subject: 'پەیامەکەتمان وەرگرت',
     eyebrow: 'پشتگیری کڕیار',
     greeting: (n) => `سڵاو ${n}،`,
-    body: 'سوپاس بۆ پەیوەندیکردن بە Lani Center. تیمەکەمان لە زووترین کاتدا وەڵامت دەداتەوە.',
+    body: 'سوپاس بۆ پەیوەندیکردن بە Lani. تیمەکەمان لە زووترین کاتدا وەڵامت دەداتەوە.',
     thanks: 'زۆرجار لە ماوەی یەک ڕۆژی کاردا وەڵام دەدەینەوە.',
     help: 'ھەروەھا دەتوانیت پەیوەندی بکەیت لە',
   },
@@ -81,7 +81,7 @@ export const contactCopy: Record<EmailLocale, ContactCopy> = {
     subject: 'لقد استلمنا رسالتك',
     eyebrow: 'دعم العملاء',
     greeting: (n) => `مرحباً ${n}،`,
-    body: 'شكراً لتواصلك مع Lani Center. سيرد فريقنا عليك في أقرب وقت ممكن.',
+    body: 'شكراً لتواصلك مع Lani. سيرد فريقنا عليك في أقرب وقت ممكن.',
     thanks: 'نرد عادةً خلال يوم عمل واحد.',
     help: 'يمكنك أيضاً التواصل عبر',
   },

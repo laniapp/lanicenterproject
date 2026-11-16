@@ -29,20 +29,20 @@ type Copy = Record<Lang, { title: string; body: string }>;
 const DAILY: Copy[] = [
   {
     en: {
-      title: 'New on Lani Center',
+      title: 'New on Lani',
       body: 'Open the shop and see what sellers added today.'
     },
     ckb: {
       title: 'کاڵای نوێ',
-      body: 'ئەمڕۆ سەیری فرۆشگای Lani Center بکە.'
+      body: 'ئەمڕۆ سەیری فرۆشگای Lani بکە.'
     },
     ar: {
-      title: 'جديد في Lani Center',
+      title: 'جديد في Lani',
       body: 'افتح المتجر وشاهد ما أضافه البائعون اليوم.'
     },
     bad: {
       title: 'کاڵایێت نوێ',
-      body: 'ئەڤرۆ بچۆ فرۆشگەھا Lani Center.'
+      body: 'ئەڤرۆ بچۆ فرۆشگەھا Lani.'
     }
   },
   {
@@ -52,7 +52,7 @@ const DAILY: Copy[] = [
     },
     ckb: {
       title: 'نرخی کۆ و تاک',
-      body: 'ھەردوو نرخ لە فرۆشگای Lani Center بە دینار ئامادەن.'
+      body: 'ھەردوو نرخ لە فرۆشگای Lani بە دینار ئامادەن.'
     },
     ar: {
       title: 'جملة ومفرد',
@@ -60,7 +60,7 @@ const DAILY: Copy[] = [
     },
     bad: {
       title: 'بھایێ کۆم و تاک',
-      body: 'ھەر دوو بھا د فرۆشگەھا Lani Center دا ب دینارێ ئامادەنە.'
+      body: 'ھەر دوو بھا د فرۆشگەھا Lani دا ب دینارێ ئامادەنە.'
     }
   },
   {
@@ -70,7 +70,7 @@ const DAILY: Copy[] = [
     },
     ckb: {
       title: 'دڵخوازەکانت',
-      body: 'کاڵا دڵخوازەکانت لە Lani Center بەردەستن.'
+      body: 'کاڵا دڵخوازەکانت لە Lani بەردەستن.'
     },
     ar: {
       title: 'مفضلاتك',
@@ -78,7 +78,7 @@ const DAILY: Copy[] = [
     },
     bad: {
       title: 'دڵخوازێت تە',
-      body: 'کاڵایێت دڵخوازێت تە د Lani Center دا بەردەستە.'
+      body: 'کاڵایێت دڵخوازێت تە د Lani دا بەردەستە.'
     }
   },
   {
@@ -102,19 +102,19 @@ const DAILY: Copy[] = [
   {
     en: {
       title: 'Local sellers',
-      body: 'Shops from Iraq and Kurdistan are open on Lani Center.'
+      body: 'Shops from Iraq and Kurdistan are open on Lani.'
     },
     ckb: {
       title: 'فرۆشیارە خۆماڵییەکان',
-      body: 'فرۆشیارەکانی عێراق و کوردستان لە Lani Center ئامادەن.'
+      body: 'فرۆشیارەکانی عێراق و کوردستان لە Lani ئامادەن.'
     },
     ar: {
       title: 'بائعون محليون',
-      body: 'متاجر العراق وكردستان مفتوحة في Lani Center.'
+      body: 'متاجر العراق وكردستان مفتوحة في Lani.'
     },
     bad: {
       title: 'فرۆشیارێت خۆماڵی',
-      body: 'فرۆشیارێت عێراق و کوردستانێ د Lani Center دا ئامادەنە.'
+      body: 'فرۆشیارێت عێراق و کوردستانێ د Lani دا ئامادەنە.'
     }
   },
   {
@@ -124,7 +124,7 @@ const DAILY: Copy[] = [
     },
     ckb: {
       title: 'فرۆشگا کراوەیە',
-      body: 'کاتێکت ھەبوو سەیری Lani Center بکە.'
+      body: 'کاتێکت ھەبوو سەیری Lani بکە.'
     },
     ar: {
       title: 'المتجر مفتوح',
@@ -132,14 +132,14 @@ const DAILY: Copy[] = [
     },
     bad: {
       title: 'فرۆشگە ڤەکرییە',
-      body: 'دەمێ تە ھەبوو، سەحکە Lani Center.'
+      body: 'دەمێ تە ھەبوو، سەحکە Lani.'
     }
   }
 ];
 
 const WEEKLY: Copy = {
   en: {
-    title: 'This week on Lani Center',
+    title: 'This week on Lani',
     body: 'Open deals and see what is new this week.'
   },
   ckb: {
@@ -159,19 +159,19 @@ const WEEKLY: Copy = {
 const INACTIVE: Copy = {
   en: {
     title: 'We have not seen you',
-    body: 'Lani Center is still open. Come back and look around.'
+    body: 'Lani is still open. Come back and look around.'
   },
   ckb: {
     title: 'ماوەیەکە نەتھاتوویت',
-    body: 'فرۆشگای Lani Center چاوەڕێتە. سەیرێکی بکە.'
+    body: 'فرۆشگای Lani چاوەڕێتە. سەیرێکی بکە.'
   },
   ar: {
     title: 'اشتقنا لك',
-    body: 'Lani Center ما زال مفتوحاً. ارجع وألق نظرة.'
+    body: 'Lani ما زال مفتوحاً. ارجع وألق نظرة.'
   },
   bad: {
     title: 'دەمەکە تۆ نەھاتی',
-    body: 'فرۆشگەھا Lani Center چاڤەڕێیا تەیە. سەحکە.'
+    body: 'فرۆشگەھا Lani چاڤەڕێیا تەیە. سەحکە.'
   }
 };
 

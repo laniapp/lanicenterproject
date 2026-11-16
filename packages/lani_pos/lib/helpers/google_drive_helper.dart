@@ -62,7 +62,7 @@ class GoogleDriveHelper {
 
   /// Alternate Lani Drive folder names still accepted when restoring.
   static const _legacyFolderNames = <String>[
-    'Lani Center POS',
+    'Lani POS',
   ];
   /// No alternate backup filenames — Lani POS names only.
   static const _legacyBackupNames = <String>[];

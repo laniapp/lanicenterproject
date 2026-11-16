@@ -157,7 +157,7 @@ class _LaniBrandIntroState extends State<LaniBrandIntro>
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Lani Center',
+                            'Lani',
                             textDirection: TextDirection.ltr,
                             maxLines: 1,
                             softWrap: false,

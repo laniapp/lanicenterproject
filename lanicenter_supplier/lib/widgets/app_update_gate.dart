@@ -180,7 +180,7 @@ class AppUpdateGate {
       title: s.softMin('update_uninstall_title', 'Uninstall this app'),
       message: s.softMin(
         'update_uninstall_body',
-        'Remove {app} from this computer. Your account stays on Lani Center.',
+        'Remove {app} from this computer. Your account stays on Lani.',
         {'app': appName},
       ),
       confirmLabel: s.softMin('update_uninstall', 'Uninstall'),

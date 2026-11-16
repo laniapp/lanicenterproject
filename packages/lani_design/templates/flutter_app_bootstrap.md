@@ -1,6 +1,6 @@
 # Flutter app bootstrap — Lani Design Pack
 
-Use this when creating any new Lani Center Flutter app (or resetting theme wiring). Matches the **buyer** app pattern.
+Use this when creating any new Lani Flutter app (or resetting theme wiring). Matches the **buyer** app pattern.
 
 ## 1. `pubspec.yaml`
 

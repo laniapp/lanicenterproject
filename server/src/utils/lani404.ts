@@ -54,7 +54,7 @@ export function lani404ForHostRole(role: string | undefined): Lani404Opts {
       };
     case 'app':
       return {
-        blurb: 'This page isn’t on Lani Center.',
+        blurb: 'This page isn’t on Lani.',
         ctaHref: '/',
         ctaLabel: 'Go to store',
       };

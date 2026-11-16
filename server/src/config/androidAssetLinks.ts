@@ -11,7 +11,7 @@
 const UPLOAD =
   'd2031dc084ef69a21aa2798ec625f0306d46d4f98774e9f7b1baed675cd8fd23';
 
-/** Play App Signing certs observed for Lani Center buyer (classical / deployment / PQC). */
+/** Play App Signing certs observed for Lani buyer (classical / deployment / PQC). */
 const PLAY_BUYER = [
   'be71f125d303d3d21d8be64bbf1c1ea712932d13096b9cf6e64d236dbfe07630',
   '6fafe801bc0fe80e66b67a977b8f32f347f9d22f3e52faec89bbb16354458eb1',

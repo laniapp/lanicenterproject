@@ -1,5 +1,5 @@
 // File: server/src/services/storefrontOrg.ts
-/** Resolve the single-tenant storefront organization (Lani Center) Seller.id. */
+/** Resolve the single-tenant storefront organization (Lani) Seller.id. */
 import { prisma } from '../db.js';
 import { cacheService } from '../middleware/cache.js';
 
@@ -27,7 +27,7 @@ export const resolveStorefrontOrgId = async (): Promise<string | null> => {
       where: {
         isActive: true,
         OR: [
-          { name: { equals: 'Lani Center', mode: 'insensitive' } },
+          { name: { equals: 'Lani', mode: 'insensitive' } },
           { name: { contains: 'Lani', mode: 'insensitive' } },
         ],
       },
@@ -87,7 +87,7 @@ export const resolveStorefrontOrgId = async (): Promise<string | null> => {
         const created = await prisma.seller.create({
           data: {
             id: sellerId,
-            name: 'Lani Center',
+            name: 'Lani',
             phone: '+9647500000000',
             isActive: true,
           },
@@ -105,7 +105,7 @@ export const resolveStorefrontOrgId = async (): Promise<string | null> => {
       const created = await prisma.seller.create({
         data: {
           id: preferred,
-          name: 'Lani Center',
+          name: 'Lani',
           phone: '+9647500000000',
           isActive: true,
         },

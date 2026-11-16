@@ -81,7 +81,7 @@ export async function sendNtfy(opts: {
   const message = `${String(opts.body || '').slice(0, 2000)}${extras}`;
   const payload: Record<string, unknown> = {
     topic,
-    title: String(opts.title || 'Lani Center').slice(0, 250),
+    title: String(opts.title || 'Lani').slice(0, 250),
     message,
     priority: opts.priority ?? 4,
     tags: ['bell']
