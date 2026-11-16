@@ -1,3 +1,4 @@
+- The visible name is Lani on the public site, the apps, and the messages people receive. `area/buyer` @ `e88f8af`.
 - The buyer product page no longer shows the raw key `read_less`, and the price rows share one style. `area/buyer` @ `5fc34e8`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
