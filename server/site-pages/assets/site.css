@@ -30,78 +30,6 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
-.boot {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(60% 50% at 50% 40%, rgba(37, 99, 235, 0.35), transparent 62%),
-    #07101f;
-  transition: opacity 520ms var(--ease), visibility 520ms;
-}
-.boot-lockup {
-  width: min(78vw, 280px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 18px 40px rgba(37, 99, 235, 0.45));
-}
-.boot-plate {
-  transform-box: fill-box;
-  transform-origin: left center;
-  transform: scaleX(0.258);
-  animation: boot-plate 980ms var(--ease) forwards;
-}
-.boot-stem,
-.boot-foot,
-.boot-dot {
-  transform-box: fill-box;
-}
-.boot-stem {
-  transform-origin: top left;
-  transform: scaleY(0);
-  animation: boot-draw-y 380ms var(--ease) 140ms forwards;
-}
-.boot-foot {
-  transform-origin: left center;
-  transform: scaleX(0);
-  animation: boot-draw-x 320ms var(--ease) 420ms forwards;
-}
-.boot-dot {
-  transform-origin: center;
-  transform: scale(0);
-  animation: boot-pop 260ms var(--ease) 640ms forwards;
-}
-.boot-name {
-  font-family: var(--font-en);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.7px;
-  fill: #fff;
-  opacity: 0;
-  animation: boot-name 280ms var(--ease) 820ms forwards;
-}
-@keyframes boot-plate {
-  0%, 46% { transform: scaleX(0.258); }
-  100% { transform: scaleX(1); }
-}
-@keyframes boot-draw-y { to { transform: scaleY(1); } }
-@keyframes boot-draw-x { to { transform: scaleX(1); } }
-@keyframes boot-pop { to { transform: scale(1); } }
-@keyframes boot-name { to { opacity: 1; } }
-body:not(.is-booting) .boot {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-body:not(.is-booting) .boot-lockup {
-  transform: scale(0.94);
-  transition: transform 520ms var(--ease);
-}
-body.is-booting {
-  overflow: hidden;
-}
 /* Page direction only — never rebind every font when the language toggles. */
 html[lang="ckb"] body,
 html[lang="bad"] body { font-family: var(--font-ku); }
@@ -167,48 +95,6 @@ img { max-width: 100%; }
   z-index: 80;
 }
 .skip:focus { top: 12px; }
-
-.wash, .pointer-orb { position: fixed; inset: 0; pointer-events: none; }
-.wash-a {
-  background:
-    radial-gradient(closest-side at 80% 10%, rgba(37, 99, 235, 0.16), transparent 70%),
-    radial-gradient(closest-side at 10% 80%, rgba(219, 234, 254, 0.45), transparent 62%);
-  z-index: -2;
-}
-.wash-b {
-  background:
-    radial-gradient(closest-side at 20% 20%, rgba(37, 99, 235, 0.28), transparent 55%),
-    radial-gradient(closest-side at 80% 80%, rgba(30, 58, 138, 0.18), transparent 50%),
-    #e8f0ff;
-  opacity: 0;
-  z-index: -1;
-}
-.pointer-orb {
-  width: 280px;
-  height: 280px;
-  inset: auto;
-  margin: -140px 0 0 -140px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.28), transparent 68%);
-  z-index: 0;
-  opacity: 0;
-}
-.scroll-line {
-  position: fixed;
-  inset-inline: 0;
-  top: 0;
-  height: 3px;
-  z-index: 30;
-  background: transparent;
-}
-.scroll-line span {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: var(--ocean);
-  transform: scaleX(0);
-  transform-origin: inline-start;
-}
 
 .nav {
   position: fixed;
