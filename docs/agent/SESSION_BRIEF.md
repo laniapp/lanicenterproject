@@ -1,4 +1,4 @@
-- The homepage hero uses the same width as the sections under it. `area/server` @ `d376609`. Live CSS is `site.css?v=47`.
+- The public language script keeps the language the server rendered. `area/server` @ `82078c5`. Live script is `lang.js?v=8`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.
