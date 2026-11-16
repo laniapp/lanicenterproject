@@ -24,33 +24,13 @@ class VerticalSwitcher extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
-    final items = <(AppVertical, String, Color, Color)>[
+    final items = <(AppVertical, String)>[
       // First child sits on the trailing/start edge in RTL (right) — Lani shop
       // is the primary vertical and belongs there.
-      (
-        AppVertical.shop,
-        s.softMin('vertical_shop', 'Lani Center'),
-        LaniOcean.primary,
-        LaniOcean.primarySoft,
-      ),
-      (
-        AppVertical.cars,
-        s.softMin('vertical_cars', 'ئۆتۆمبێل'),
-        LaniStorefront.cars,
-        LaniStorefront.carsSoft,
-      ),
-      (
-        AppVertical.realEstate,
-        s.softMin('vertical_real_estate', 'خانووبەرە'),
-        LaniStorefront.realEstate,
-        LaniStorefront.realEstateSoft,
-      ),
-      (
-        AppVertical.marketplace,
-        s.softMin('vertical_marketplace', 'مارکێت پڵەیس'),
-        LaniStorefront.marketplace,
-        LaniStorefront.marketplaceSoft,
-      ),
+      (AppVertical.shop, s.softMin('vertical_shop', 'Lani Center')),
+      (AppVertical.cars, s.softMin('vertical_cars', 'ئۆتۆمبێل')),
+      (AppVertical.realEstate, s.softMin('vertical_real_estate', 'خانووبەرە')),
+      (AppVertical.marketplace, s.softMin('vertical_marketplace', 'مارکێت پڵەیس')),
     ];
 
     return Padding(
@@ -62,8 +42,6 @@ class VerticalSwitcher extends ConsumerWidget {
             Expanded(
               child: _VerticalChip(
                 label: items[i].$2,
-                accent: items[i].$3,
-                soft: items[i].$4,
                 selected: value == items[i].$1,
                 onTap: () {
                   if (value == items[i].$1) return;
@@ -82,38 +60,22 @@ class VerticalSwitcher extends ConsumerWidget {
 class _VerticalChip extends StatelessWidget {
   const _VerticalChip({
     required this.label,
-    required this.accent,
-    required this.soft,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final Color accent;
-  final Color soft;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    // Soft-fill chips only — never solid accent slabs (old rainbow iBazzar look).
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final isOcean = accent == LaniOcean.primary;
-    final resting = dark ? scheme.surfaceContainerHigh : LaniOcean.surface;
     final fill = selected
-        ? (isOcean
-              ? scheme.secondaryContainer
-              : Color.alphaBlend(
-                  accent.withValues(alpha: dark ? 0.28 : 0.20),
-                  resting,
-                ))
-        : resting;
-    final ink = selected
-        ? (isOcean
-              ? scheme.onSecondaryContainer
-              : (dark ? scheme.onSurface : accent))
-        : (dark ? scheme.onSurface : accent);
+        ? scheme.primary
+        : (dark ? scheme.surfaceContainerHigh : LaniOcean.surface);
+    final ink = selected ? scheme.onPrimary : scheme.onSurface;
     final labelText = Text(
       label,
       maxLines: 1,
@@ -138,7 +100,7 @@ class _VerticalChip extends StatelessWidget {
           ? NativeGlassPane(
               shape: NativeGlassPaneShape.capsule,
               interactive: true,
-              tint: selected ? accent : null,
+              tint: selected ? scheme.primary : null,
               height: 40,
               child: content,
             )

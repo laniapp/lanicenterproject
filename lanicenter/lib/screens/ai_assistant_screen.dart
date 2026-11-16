@@ -722,16 +722,14 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     bool enabled = true,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(999),
-        child: Container(
+    return LaniTapScale(
+      enabled: enabled,
+      onTap: enabled ? onTap : null,
+      child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            color: scheme.surfaceContainerLowest,
+            color: LaniOcean.surface,
             boxShadow: LaniSurfaces.elevationSoft,
           ),
           child: Text(
@@ -745,7 +743,6 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                 ),
           ),
         ),
-      ),
     );
   }
 
@@ -1569,7 +1566,7 @@ class _OrderRow extends ConsumerWidget {
     final items = _nativeItemLine(card.items, kurdish);
     return LaniBuyerPanel(
       padding: const EdgeInsets.all(10),
-      child: InkWell(
+      child: LaniTapScale(
         onTap: onOpen,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
