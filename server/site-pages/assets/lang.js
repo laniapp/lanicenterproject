@@ -1,7 +1,7 @@
 (function () {
   var key = "lani-lang";
   var root = document.documentElement;
-  var allowed = { en: "ltr", ckb: "rtl", ar: "rtl", bad: "rtl" };
+  var allowed = { en: "ltr", ckb: "rtl" };
 
   function apply(lang) {
     if (!allowed[lang]) lang = "ckb";
