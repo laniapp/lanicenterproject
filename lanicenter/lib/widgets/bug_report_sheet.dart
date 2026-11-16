@@ -168,15 +168,9 @@ class _BugReportFormState extends ConsumerState<BugReportForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const BrandMark(size: 44, asAppIcon: true),
-              const SizedBox(width: 12),
-              Text(
-                widget.automatic ? '⚠️' : '🐞',
-                style: const TextStyle(fontSize: 32, height: 1),
-              ),
-            ],
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: BrandMark(size: 44, asAppIcon: true),
           ),
           const SizedBox(height: 12),
           Text(

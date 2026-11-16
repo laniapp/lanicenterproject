@@ -105,13 +105,11 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
 
     final Widget body = switch (_step) {
       _RepairStep.diagnosing => _Status(
-          emoji: '🔍',
           title: s.tr('report_bug_diagnosing'),
           body: s.tr('report_bug_diagnosing_body'),
           busy: true,
         ),
       _RepairStep.fixing => _Status(
-          emoji: '🔧',
           title: s.tr('report_bug_fixing'),
           body: where,
           busy: true,
@@ -119,7 +117,10 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
       _RepairStep.found => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const _LogoEmoji('📍'),
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: BrandMark(size: 48, asAppIcon: true),
+            ),
             const SizedBox(height: 12),
             Text(
               s.tr('report_bug_found'),
@@ -157,7 +158,6 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
           ],
         ),
       _RepairStep.restart => _Status(
-          emoji: '✅',
           title: s.tr('report_bug_fixed_restart'),
           body: where,
           busy: false,
@@ -167,7 +167,6 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
           ),
         ),
       _RepairStep.failed => _Status(
-          emoji: '⚠️',
           title: s.tr('report_bug_repair_failed'),
           body: where,
           busy: false,
@@ -196,33 +195,14 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
   }
 }
 
-class _LogoEmoji extends StatelessWidget {
-  const _LogoEmoji(this.emoji);
-
-  final String emoji;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const BrandMark(size: 48, asAppIcon: true),
-        const SizedBox(width: 12),
-        Text(emoji, style: const TextStyle(fontSize: 36, height: 1)),
-      ],
-    );
-  }
-}
-
 class _Status extends StatelessWidget {
   const _Status({
-    required this.emoji,
     required this.title,
     required this.body,
     required this.busy,
     this.action,
   });
 
-  final String emoji;
   final String title;
   final String body;
   final bool busy;
@@ -235,7 +215,10 @@ class _Status extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _LogoEmoji(emoji),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: BrandMark(size: 48, asAppIcon: true),
+        ),
         const SizedBox(height: 16),
         if (busy) ...[
           const Align(
