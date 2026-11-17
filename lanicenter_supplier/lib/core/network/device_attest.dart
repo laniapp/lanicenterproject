@@ -9,16 +9,28 @@ const _deviceCheck = MethodChannel('lanicenter/device_check');
 const _integrity = MethodChannel('lanicenter/play_integrity');
 
 bool _started = false;
+Future<void>? _inflight;
 
-/// Asks Apple or Google whether this phone is banned, once per launch.
+/// Short-lived proof that this Android build is Play or the SSO installer.
+String? distributionTicket;
+
+/// True after the server refuses this build.
+bool distributionBlocked = false;
+
+/// Asks Apple or Google whether this phone is banned, and on Android asks
+/// the server for a distribution ticket.
 Future<void> ensureDeviceAttest(Dio dio, {required String projectNumber}) {
-  if (_started || kIsWeb) return Future<void>.value();
+  if (kIsWeb) return Future<void>.value();
   if (defaultTargetPlatform != TargetPlatform.iOS &&
       defaultTargetPlatform != TargetPlatform.android) {
     return Future<void>.value();
   }
-  _started = true;
-  return _send(dio, projectNumber);
+  if (distributionBlocked || distributionTicket != null) return Future<void>.value();
+  if (_started && defaultTargetPlatform != TargetPlatform.android) {
+    return Future<void>.value();
+  }
+  _inflight ??= _send(dio, projectNumber).whenComplete(() => _inflight = null);
+  return _inflight!;
 }
 
 String _nonce() {
@@ -43,10 +55,23 @@ Future<void> _send(Dio dio, String projectNumber) async {
     final hasCheck = deviceCheck != null && deviceCheck.isNotEmpty;
     final hasIntegrity = integrity != null && integrity.isNotEmpty;
     if (!hasCheck && !hasIntegrity) return;
+    _started = true;
     await dio.post<void>('/api/device/attest', data: {
       'deviceCheckToken': ? (hasCheck ? deviceCheck : null),
       'integrityToken': ? (hasIntegrity ? integrity : null),
       'nonce': ? (nonce != null && nonce.isNotEmpty ? nonce : null),
     });
+    if (defaultTargetPlatform != TargetPlatform.android || nonce == null) return;
+    if (integrity == null || integrity.isEmpty) return;
+    final response = await dio.post<Object>('/api/device/distribution', data: {
+      'integrityToken': integrity,
+      'nonce': nonce,
+    });
+    final body = response.data;
+    if (body is Map && body['ticket'] is String && (body['ticket'] as String).isNotEmpty) {
+      distributionTicket = body['ticket'] as String;
+    }
+  } on DioException catch (error) {
+    if (error.response?.statusCode == 403) distributionBlocked = true;
   } catch (_) {}
 }

@@ -148,6 +148,73 @@ function bitFirstOf(payload: Record<string, unknown> | null) {
   };
 }
 
+export type PlayIntegrityReport = {
+  packageName: string;
+  verdict: string;
+  certs: string[];
+  device: string[];
+  nonce: string;
+  timestampMs: number;
+};
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string' && item.length > 0);
+}
+
+function certHex(value: string): string {
+  const trimmed = value.trim();
+  if (/^[0-9a-fA-F]{64}$/.test(trimmed)) return trimmed.toLowerCase();
+  try {
+    const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+    const buf = Buffer.from(normalized, 'base64');
+    if (buf.length === 32) return buf.toString('hex');
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+/** Google-signed verdict for one Android package. Null when the token does not match. */
+export async function inspectPlayIntegrity(
+  integrityToken: string,
+  nonce: string,
+  expectedPackage: string,
+): Promise<PlayIntegrityReport | null> {
+  for (const sa of loadFcmServiceAccounts()) {
+    const json = await playJson(
+      sa,
+      `https://playintegrity.googleapis.com/v1/${expectedPackage}:decodeIntegrityToken`,
+      { integrity_token: integrityToken },
+    );
+    const external = recordOf(json?.tokenPayloadExternal);
+    if (!external) continue;
+    const details = recordOf(external.requestDetails);
+    const app = recordOf(external.appIntegrity);
+    const device = recordOf(external.deviceIntegrity);
+    const gotNonce = String(details?.nonce || '');
+    const pkg = String(details?.requestPackageName || app?.packageName || '');
+    if (!gotNonce || gotNonce !== nonce || pkg !== expectedPackage) continue;
+    const certs = stringList(app?.certificateSha256Digest)
+      .map(certHex)
+      .filter((item) => item.length === 64);
+    return {
+      packageName: pkg,
+      verdict: String(app?.appRecognitionVerdict || ''),
+      certs,
+      device: stringList(device?.deviceRecognitionVerdict),
+      nonce: gotNonce,
+      timestampMs: Number(details?.timestampMillis || 0),
+    };
+  }
+  return null;
+}
+
 async function readIntegrity(req: Request, integrityToken: string, nonce: string) {
   const name = packageName(req);
   for (const sa of loadFcmServiceAccounts()) {

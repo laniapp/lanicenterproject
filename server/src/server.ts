@@ -29,6 +29,7 @@ import {
 import { banPersonDevices, flagNotReceived, lookupPerson, sendPersonNote } from './services/peopleDesk.js';
 import { rejectBannedDevice, rememberDevice } from './services/deviceBan.js';
 import { attestDevice } from './services/deviceAttest.js';
+import { issueDistribution, rejectUnofficialBuild } from './services/distributionGuard.js';
 import { opsSessionAllowed } from './modules/opsPrincipals.js';
 import { PlatformCategoriesController } from './modules/platformCategoriesController.js';
 import { PlatformFinanceController } from './modules/platformFinanceController.js';
@@ -280,6 +281,7 @@ app.use(requireSellerCsrf);
 app.use('/api', async (req, res, next) => {
   try {
     if (await rejectBannedDevice(req, res)) return;
+    if (await rejectUnofficialBuild(req, res)) return;
     await rememberDevice(req);
     return next();
   } catch (err) {
@@ -858,11 +860,9 @@ const sendSellerReleaseFile = async (
   let downloadName = spec.downloadName;
 
   if (platform === 'android') {
-    const resolved = resolveSellerAndroidRelease();
-    if (!resolved) return sendSellerReleasePending(res, spec.uploadHint);
-    found = resolved.abs;
-    downloadName = resolved.downloadName;
-  } else {
+    return res.redirect(302, PLAY_APPS.supplier.storeUrl);
+  }
+  {
     for (const name of spec.files) {
       const abs = path.join(sellerReleasesDir, name);
       try {
@@ -1054,11 +1054,9 @@ const sendStaffReleaseFile = async (
   let downloadName = spec.downloadName;
 
   if (platform === 'android') {
-    const resolved = resolveStaffAndroidRelease();
-    if (!resolved) return sendSellerReleasePending(res, spec.uploadHint);
-    found = resolved.abs;
-    downloadName = resolved.downloadName;
-  } else {
+    return res.status(404).type('text/plain').send('Lani OPS is the desktop app. It is not installed on a phone.');
+  }
+  {
     for (const name of spec.files) {
       const abs = path.join(staffReleasesDir, name);
       try {
@@ -1342,6 +1340,14 @@ app.get(['/platform', '/platform/', '/platform/login'], (req, res) => {
 
 // Locked media: /uploads requires HMAC signature (no open direct links)
 app.use('/uploads', mediaFailLimiter, signedUploadsMiddleware);
+
+// Direct APK URLs are not a download channel. Play and the SSO link /dl/:sig are.
+app.use((req, res, next) => {
+  if (/\.apk$/i.test(req.path)) {
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  return next();
+});
 
 // Serve tenant admin static files from site root (/uploads handled above)
 app.use(express.static(path.join(__dirname, '../public'), { index: false }));
@@ -1808,6 +1814,7 @@ app.post('/api/platform/people/notify', platformAuthorize, sendPersonNote);
 app.post('/api/platform/people/device-ban', platformAuthorize, banPersonDevices);
 app.post('/api/platform/people/profile', platformAuthorize, PlatformOpsController.updatePersonProfile);
 app.post('/api/device/attest', authLimiter, attestDevice);
+app.post('/api/device/distribution', authLimiter, issueDistribution);
 app.post('/api/platform/orders/:id/not-received', platformAuthorize, flagNotReceived);
 app.post('/api/platform/change-password', platformAuthorize, PlatformController.changePassword);
 app.get('/api/platform/dashboard', platformAuthorize, PlatformController.dashboard);
