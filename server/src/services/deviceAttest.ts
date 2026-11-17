@@ -151,6 +151,7 @@ function bitFirstOf(payload: Record<string, unknown> | null) {
 export type PlayIntegrityReport = {
   packageName: string;
   verdict: string;
+  licensing: string;
   certs: string[];
   device: string[];
   nonce: string;
@@ -197,6 +198,7 @@ export async function inspectPlayIntegrity(
     const details = recordOf(external.requestDetails);
     const app = recordOf(external.appIntegrity);
     const device = recordOf(external.deviceIntegrity);
+    const account = recordOf(external.accountDetails);
     const gotNonce = String(details?.nonce || '');
     const pkg = String(details?.requestPackageName || app?.packageName || '');
     if (!gotNonce || gotNonce !== nonce || pkg !== expectedPackage) continue;
@@ -206,6 +208,7 @@ export async function inspectPlayIntegrity(
     return {
       packageName: pkg,
       verdict: String(app?.appRecognitionVerdict || ''),
+      licensing: String(account?.appLicensingVerdict || ''),
       certs,
       device: stringList(device?.deviceRecognitionVerdict),
       nonce: gotNonce,

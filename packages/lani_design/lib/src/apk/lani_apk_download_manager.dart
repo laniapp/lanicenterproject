@@ -194,7 +194,19 @@ class LaniApkDownloadManager {
       }
     }
     final rangesOk = accept || status == 206 || (cr != null && cr.isNotEmpty);
+    final grant = headers.value('x-lani-install-grant');
+    if (grant != null && grant.isNotEmpty) {
+      unawaited(_saveInstallGrant(grant));
+    }
     return _Probe(length: length, acceptRanges: rangesOk, etag: etag);
+  }
+
+  Future<void> _saveInstallGrant(String grant) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final file = File('${dir.path}/lani-install-grant.txt');
+      await file.writeAsString(grant, flush: true);
+    } catch (_) {}
   }
 
   /// Downloads [url] into app support storage (parallel chunks when possible).
@@ -563,6 +575,20 @@ class LaniApkDownloadManager {
     );
     await install(file);
     return file;
+  }
+}
+
+/// Grant written when an SSO `/dl` download returns `X-Lani-Install-Grant`.
+Future<String?> readLaniInstallGrant() async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    final file = File('${dir.path}/lani-install-grant.txt');
+    if (!await file.exists()) return null;
+    final text = (await file.readAsString()).trim();
+    if (text.isEmpty) return null;
+    return text;
+  } catch (_) {
+    return null;
   }
 }
 

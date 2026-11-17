@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:lani_design/lani_design.dart';
 
 const _deviceCheck = MethodChannel('lanicenter/device_check');
 const _integrity = MethodChannel('lanicenter/play_integrity');
@@ -63,9 +64,11 @@ Future<void> _send(Dio dio, String projectNumber) async {
     });
     if (defaultTargetPlatform != TargetPlatform.android || nonce == null) return;
     if (integrity == null || integrity.isEmpty) return;
+    final grant = await readLaniInstallGrant();
     final response = await dio.post<Object>('/api/device/distribution', data: {
       'integrityToken': integrity,
       'nonce': nonce,
+      'installGrant': ? (grant != null && grant.isNotEmpty ? grant : null),
     });
     final body = response.data;
     if (body is Map && body['ticket'] is String && (body['ticket'] as String).isNotEmpty) {

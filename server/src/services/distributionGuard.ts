@@ -1,8 +1,9 @@
 /**
- * Phone apps may connect only when Google Play recognizes the install,
- * or when the running app is signed with the official upload certificate
- * (the binary served by the SSO installer link /dl/:sig).
- * Any other signature is a different build and is refused.
+ * Phone apps may connect only in two cases:
+ * - Google Play installed this exact build and the account is licensed.
+ * - The SSO link /dl/:sig just issued a short grant, and the app certificate
+ *   is the official upload key.
+ * A store such as APKPure, a re-signed APK, or an edited build fails both.
  *
  * LANI_DISTRIBUTION_GUARD:
  *   strict (default) — every Android buyer and supplier request needs a ticket
@@ -42,20 +43,52 @@ function uploadCerts(): Set<string> {
   return new Set([UPLOAD_CERT, ...extra]);
 }
 
-export function officialAndroidBuild(report: PlayIntegrityReport): boolean {
+function deviceOk(report: PlayIntegrityReport): boolean {
   const skew = Math.abs(Date.now() - report.timestampMs);
   if (!report.timestampMs || skew > 15 * 60 * 1000) return false;
-  const deviceOk = report.device.some(
+  return report.device.some(
     (item) =>
       item === 'MEETS_BASIC_INTEGRITY' ||
       item === 'MEETS_DEVICE_INTEGRITY' ||
       item === 'MEETS_STRONG_INTEGRITY',
   );
-  if (!deviceOk) return false;
-  if (report.verdict === 'PLAY_RECOGNIZED') return true;
-  if (report.verdict !== 'UNRECOGNIZED_VERSION') return false;
+}
+
+function uploadSigned(report: PlayIntegrityReport): boolean {
   const allowed = uploadCerts();
   return report.certs.some((cert) => allowed.has(cert));
+}
+
+export function mintInstallGrant(pkg: string): string {
+  const exp = Math.floor(Date.now() / 1000) + 20 * 60;
+  const mac = crypto
+    .createHmac('sha256', ENV.JWT_SECRET)
+    .update(`sso|${pkg}|${exp}`)
+    .digest('base64url');
+  return `sso.${exp}.${mac}`;
+}
+
+export function validInstallGrant(grant: string, pkg: string): boolean {
+  const parts = grant.split('.');
+  if (parts.length !== 3 || parts[0] !== 'sso') return false;
+  const exp = Number(parts[1]);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+  const mac = crypto
+    .createHmac('sha256', ENV.JWT_SECRET)
+    .update(`sso|${pkg}|${exp}`)
+    .digest('base64url');
+  const given = Buffer.from(parts[2]);
+  const expected = Buffer.from(mac);
+  if (given.length !== expected.length) return false;
+  return crypto.timingSafeEqual(given, expected);
+}
+
+/** Play license, or an SSO grant bound to the official upload certificate. */
+export function officialAndroidBuild(report: PlayIntegrityReport, ssoGrant: boolean): boolean {
+  if (!deviceOk(report)) return false;
+  if (report.verdict === 'PLAY_RECOGNIZED' && report.licensing === 'LICENSED') return true;
+  if (!ssoGrant || !uploadSigned(report)) return false;
+  return report.verdict === 'UNRECOGNIZED_VERSION' || report.verdict === 'UNEVALUATED';
 }
 
 function androidPhone(req: Request): PhoneClient | null {
@@ -125,9 +158,12 @@ export async function issueDistribution(req: Request, res: Response) {
   }
   const integrity = cleanToken(req.body?.integrityToken, 20000);
   const nonce = cleanToken(req.body?.nonce, 200);
+  const grantRaw = String(req.body?.installGrant || '').trim();
+  const grant = grantRaw.length <= 400 ? grantRaw : '';
   if (!integrity || !nonce) return blocked(res);
   const report = await inspectPlayIntegrity(integrity, nonce, phone.pkg);
-  if (!report || !officialAndroidBuild(report)) return blocked(res);
+  const ssoGrant = grant.length > 0 && validInstallGrant(grant, phone.pkg);
+  if (!report || !officialAndroidBuild(report, ssoGrant)) return blocked(res);
   const exp = Math.floor(Date.now() / 1000) + TICKET_SECONDS;
   const ticket = `v1.${exp}.${ticketMac(phone.client, phone.pkg, exp)}`;
   res.setHeader('Cache-Control', 'no-store');

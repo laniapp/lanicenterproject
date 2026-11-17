@@ -135,6 +135,12 @@ class ApiClient {
         },
         onError: (error, handler) async {
           final status = error.response?.statusCode;
+          final body = error.response?.data;
+          if (status == 403 &&
+              body is Map &&
+              body['errorKey'] == 'distribution_blocked') {
+            distributionBlocked = true;
+          }
           final path = error.requestOptions.path;
           final method = error.requestOptions.method;
           final isAuthEndpoint = path.contains('/api/auth/login-pass') ||
