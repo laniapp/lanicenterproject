@@ -13,12 +13,132 @@
 import crypto from 'crypto';
 import type { Request, Response } from 'express';
 import { ENV } from '../config/env.js';
-import { inspectPlayIntegrity, type PlayIntegrityReport } from './deviceAttest.js';
+import { loadFcmServiceAccounts } from './fcmSend.js';
+
+export type PlayIntegrityReport = {
+  packageName: string;
+  verdict: string;
+  licensing: string;
+  certs: string[];
+  device: string[];
+  nonce: string;
+  timestampMs: number;
+};
+
+type ServiceAccount = { project_id?: string; client_email?: string; private_key?: string };
+
+const playTokens = new Map<string, { token: string; exp: number }>();
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string' && item.length > 0);
+}
+
+function certHex(value: string): string {
+  const trimmed = value.trim();
+  if (/^[0-9a-fA-F]{64}$/.test(trimmed)) return trimmed.toLowerCase();
+  try {
+    const normalized = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+    const buf = Buffer.from(normalized, 'base64');
+    if (buf.length === 32) return buf.toString('hex');
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+async function playAccess(sa: ServiceAccount): Promise<string | null> {
+  const projectId = String(sa.project_id || '');
+  const now = Math.floor(Date.now() / 1000);
+  const cached = playTokens.get(projectId);
+  if (cached && cached.exp > now + 60) return cached.token;
+  const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
+  const claim = Buffer.from(JSON.stringify({
+    iss: sa.client_email,
+    scope: 'https://www.googleapis.com/auth/playintegrity',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600,
+  })).toString('base64url');
+  const unsigned = `${header}.${claim}`;
+  const key = String(sa.private_key || '').replace(/\\n/g, '\n');
+  const sign = crypto.createSign('RSA-SHA256');
+  sign.update(unsigned);
+  sign.end();
+  const assertion = `${unsigned}.${sign.sign(key).toString('base64url')}`;
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+  const json = (await res.json().catch(() => null)) as { access_token?: string; expires_in?: number } | null;
+  if (!res.ok || !json?.access_token) return null;
+  playTokens.set(projectId, { token: json.access_token, exp: now + Number(json.expires_in || 3600) });
+  return json.access_token;
+}
+
+export async function inspectPlayIntegrity(
+  integrityToken: string,
+  nonce: string,
+  expectedPackage: string,
+): Promise<PlayIntegrityReport | null> {
+  for (const sa of loadFcmServiceAccounts()) {
+    const access = await playAccess(sa);
+    if (!access) continue;
+    const res = await fetch(
+      `https://playintegrity.googleapis.com/v1/${expectedPackage}:decodeIntegrityToken`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${access}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ integrity_token: integrityToken }),
+      },
+    );
+    if (!res.ok) continue;
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const external = recordOf(json?.tokenPayloadExternal);
+    if (!external) continue;
+    const details = recordOf(external.requestDetails);
+    const app = recordOf(external.appIntegrity);
+    const device = recordOf(external.deviceIntegrity);
+    const account = recordOf(external.accountDetails);
+    const gotNonce = String(details?.nonce || '');
+    const pkg = String(details?.requestPackageName || app?.packageName || '');
+    if (!gotNonce || gotNonce !== nonce || pkg !== expectedPackage) continue;
+    const certs = stringList(app?.certificateSha256Digest)
+      .map(certHex)
+      .filter((item) => item.length === 64);
+    return {
+      packageName: pkg,
+      verdict: String(app?.appRecognitionVerdict || ''),
+      licensing: String(account?.appLicensingVerdict || ''),
+      certs,
+      device: stringList(device?.deviceRecognitionVerdict),
+      nonce: gotNonce,
+      timestampMs: Number(details?.timestampMillis || 0),
+    };
+  }
+  return null;
+}
 
 const PHONE_CLIENTS: Record<string, string> = {
   'lanicenter-flutter': 'com.lanicenter.app',
   'lanicenter-supplier-flutter': 'com.lanicenter.supplier',
+  'LaniCenter-POS': 'com.lanicenter.pos',
+  'lani-pos': 'com.lanicenter.pos',
 };
+
+const ADMIN_CLIENT = 'lanicenter-admin-flutter';
 
 /** Upload key that signs the SSO installer. Not the Play app-signing key. */
 const UPLOAD_CERT = 'd2031dc084ef69a21aa2798ec625f0306d46d4f98774e9f7b1baed675cd8fd23';
@@ -93,12 +213,18 @@ export function officialAndroidBuild(report: PlayIntegrityReport, ssoGrant: bool
 
 function androidPhone(req: Request): PhoneClient | null {
   const client = String(req.headers['x-client'] || '').trim();
-  const pkg = PHONE_CLIENTS[client];
-  if (!pkg) return null;
   const platform = String(req.headers['x-platform'] || '').toLowerCase();
   const ua = String(req.headers['user-agent'] || '');
-  if (platform === 'ios' || /iPhone|iPad/.test(ua)) return null;
-  if (platform === 'android' || /Android/i.test(ua)) return { client, pkg };
+  const ios = platform === 'ios' || /iPhone|iPad/.test(ua);
+  const android = platform === 'android' || /Android/i.test(ua);
+  if (ios) return null;
+  if (client === ADMIN_CLIENT && android) {
+    return { client, pkg: 'com.lanicenter.admin' };
+  }
+  const pkg = PHONE_CLIENTS[client];
+  if (!pkg) return null;
+  if (pkg === 'com.lanicenter.pos') return { client, pkg };
+  if (android) return { client, pkg };
   return null;
 }
 
@@ -150,6 +276,7 @@ function cleanToken(raw: unknown, max: number): string {
 
 export async function issueDistribution(req: Request, res: Response) {
   const phone = androidPhone(req);
+  if (phone?.pkg === 'com.lanicenter.admin') return blocked(res);
   if (!phone) {
     return res.status(400).json({
       error: 'Android app required.',
@@ -173,6 +300,10 @@ export async function issueDistribution(req: Request, res: Response) {
 export async function rejectUnofficialBuild(req: Request, res: Response): Promise<boolean> {
   const phone = phoneToCheck(req);
   if (!phone) return false;
+  if (phone.pkg === 'com.lanicenter.admin') {
+    blocked(res);
+    return true;
+  }
   const path = req.path || '';
   if (path === '/api/device/distribution' || path === '/api/device/attest') return false;
   if (validTicket(req, phone)) return false;

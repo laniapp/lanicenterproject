@@ -1,4 +1,4 @@
-- A re-signed or APKPure-style Android build is refused. Play must be licensed. The SSO `/dl` link adds a short grant the copied file does not keep. Lani OPS is not a phone download. The live API does not run this yet. `area/server`.
+- Buyer, supplier, and POS on Android must be a licensed Play install or hold the SSO `/dl` grant. Lani OPS on Android is refused. The live API enforces this. iPhone is outside that Play check. `area/server`.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
 - Unslop and the copy ladder are applied on the missing-page lines in the buyer app, the server locales, the HTML fallback, and the supplier design 404. POS settings no longer use emoji as status icons. `area/buyer`.

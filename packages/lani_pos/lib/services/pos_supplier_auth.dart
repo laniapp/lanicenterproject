@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
+
+import '../sync/pos_distribution.dart';
 
 /// Marketplace → POS owner login against main API (`/api/auth/pos-login`).
 class PosSupplierAuth {
@@ -14,9 +17,15 @@ class PosSupplierAuth {
     required String identifier,
     required String password,
   }) async {
+    final ticket = await posDistributionTicket(mainApiBase);
     final res = await http.post(
       _u('/api/auth/pos-login'),
-      headers: {'Content-Type': 'application/json', 'X-Client': 'lani-pos'},
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client': 'lani-pos',
+        if (Platform.isAndroid) 'X-Platform': 'android',
+        if (ticket != null && ticket.isNotEmpty) 'X-Distribution': ticket,
+      },
       body: jsonEncode({'identifier': identifier, 'password': password}),
     );
     return _decode(res);
@@ -27,9 +36,15 @@ class PosSupplierAuth {
     required String code,
     String method = 'totp',
   }) async {
+    final ticket = await posDistributionTicket(mainApiBase);
     final res = await http.post(
       _u('/api/auth/2fa/verify'),
-      headers: {'Content-Type': 'application/json', 'X-Client': 'lani-pos'},
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client': 'lani-pos',
+        if (Platform.isAndroid) 'X-Platform': 'android',
+        if (ticket != null && ticket.isNotEmpty) 'X-Distribution': ticket,
+      },
       body: jsonEncode({
         'challengeId': challengeId,
         'code': code,
