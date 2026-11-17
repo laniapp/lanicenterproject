@@ -3,19 +3,27 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#f3f6fb"/>
+  <link rel="icon" href="/favicon.png" type="image/png"/>
+  <link rel="apple-touch-icon" href="/icon-512.png"/>
+  <link rel="manifest" href="/store-assets/manifest.webmanifest"/>
   <title data-ckb="فرۆشتن لە Lani" data-en="Sell on Lani">فرۆشتن لە Lani</title>
-  <meta name="description" content="Suppliers apply in the Lani Supplier app and pass verification before they sell."/>
+  <meta name="description" content="لە ئەپی فرۆشیار داواکاری بنێرە. فرۆشگا پێش فرۆشتن پشکنین دەکرێت. نرخەکان بە IQD دەمێننەوە." data-en="Suppliers apply in the Lani Supplier app and pass verification before they sell."/>
   <link rel="canonical" href="https://lanicenter.com/sell"/>
   <meta property="og:type" content="website"/>
-  <meta property="og:title" content="Sell on Lani"/>
-  <meta property="og:description" content="Suppliers apply in the Lani Supplier app and pass verification before they sell."/>
+  <meta property="og:title" content="فرۆشتن لە Lani" data-en="Sell on Lani"/>
+  <meta property="og:description" content="لە ئەپی فرۆشیار داواکاری بنێرە. فرۆشگا پێش فرۆشتن پشکنین دەکرێت. نرخەکان بە IQD دەمێننەوە." data-en="Suppliers apply in the Lani Supplier app and pass verification before they sell."/>
   <meta property="og:url" content="https://lanicenter.com/sell"/>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/store-assets/site.css?v=26"/>
+  <meta property="og:image" content="https://lanicenter.com/icon-512.png"/>
+  <meta property="og:image:alt" content="Lani"/>
+  <meta name="twitter:card" content="summary"/>
+  <meta name="twitter:image" content="https://lanicenter.com/icon-512.png"/>
+  <link rel="preload" href="/store-assets/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="stylesheet" href="/store-assets/fonts.css?v=1"/>
+  <link rel="stylesheet" href="/store-assets/site.css?v=47"/>
 </head>
 <body>
+  <a class="skip" href="#content"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
   <header class="nav" id="top" dir="ltr">
     <a class="brand" href="/" aria-label="Lani"><img class="brand-wordmark" src="/store-assets/brand/lani-wordmark.svg" alt="Lani" width="168" height="44"/></a>
     <nav class="nav-links" aria-label="Site">
@@ -24,15 +32,15 @@
       <a href="/#app"><span class="t-ckb">ئەپ</span><span class="t-en">App</span></a>
       <a href="/sell" aria-current="page"><span class="t-ckb">فرۆشتن</span><span class="t-en">Sell</span></a>
       <a href="/rules"><span class="t-ckb">یاسا</span><span class="t-en">Rules</span></a>
-      <a href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
+      <a href="/chat"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
     </nav>
     <div class="lang">
       <a href="?lang=ckb" data-lang="ckb">کوردی</a>
       <a href="?lang=en" data-lang="en">EN</a>
     </div>
   </header>
-  <main class="read-main">
-    <h1><span class="t-ckb">لە Lani بفرۆشە</span><span class="t-en">Sell on Lani</span></h1>
+  <main class="read-main" id="content" tabindex="-1">
+    <h1><span class="t-ckb">لە <span class="brand-lock">Lani</span> بفرۆشە</span><span class="t-en">Sell on <span class="brand-lock">Lani</span></span></h1>
     <p><span class="t-ckb">لە ئەپی فرۆشیار داواکاری بنێرە. فرۆشگا پێش فرۆشتن پشکنین دەکرێت. نرخەکان بە IQD دەمێننەوە.</span><span class="t-en">Apply in the supplier app. A store is checked before it can sell. Prices stay in IQD.</span></p>
     <h2><span class="t-ckb">مەرجی فرۆشیار</span><span class="t-en">Supplier conditions</span></h2>
     <ol class="plain">
@@ -43,7 +51,7 @@
       <li><span class="t-ckb">گەڕاندنەوەی پارە، کاتێک ڕێککەوتن لەسەر کرا، لە ھەمان ڕێگای پارەدان دەگەڕێتەوە.</span><span class="t-en">A refund, when one is agreed, goes back through the same payment method.</span></li>
     </ol>
     <p><span class="t-ckb">یاسای تەواو لە </span><span class="t-en">The full rules are on the </span><a href="/rules"><span class="t-ckb">پەڕەی یاساکان</span><span class="t-en">rules page</span></a><span class="t-ckb"> دان.</span><span class="t-en">.</span></p>
-    <p><a class="cta" href="mailto:contact@lanicenter.com">contact@lanicenter.com</a></p>
+    <p><!--email_off--><a class="cta" href="mailto:contact@lanicenter.com">contact@lanicenter.com</a><!--/email_off--></p>
   </main>
   <footer class="foot foot-cols">
     <div>
@@ -63,12 +71,12 @@
     </div>
     <div>
       <p class="foot-label"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></p>
-      <a href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
+      <a href="/chat"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
       <a href="tel:+9647759055000" dir="ltr">+964 775 905 5000</a>
-      <a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a>
+      <!--email_off--><a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a><!--/email_off-->
       <a href="#top"><span class="t-ckb">سەرەوە</span><span class="t-en">Back to top</span></a>
     </div>
   </footer>
-  <script src="/store-assets/lang.js?v=7"></script>
+  <script src="/store-assets/lang.js?v=9"></script>
 </body>
 </html>

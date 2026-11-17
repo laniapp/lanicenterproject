@@ -1,7 +1,7 @@
 (function () {
   var key = "lani-lang";
   var root = document.documentElement;
-  var allowed = { en: "ltr", ckb: "rtl", ar: "rtl", bad: "rtl" };
+  var allowed = { en: "ltr", ckb: "rtl" };
 
   function apply(lang) {
     if (!allowed[lang]) lang = "ckb";
@@ -36,7 +36,7 @@
   } catch (err) {
     saved = null;
   }
-  apply(fromQuery || saved || root.getAttribute("lang") || "ckb");
+  apply(fromQuery || root.getAttribute("lang") || saved || "ckb");
 
   if (fromQuery) {
     params.delete("lang");

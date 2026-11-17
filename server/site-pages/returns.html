@@ -3,19 +3,27 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="theme-color" content="#f3f6fb"/>
+  <link rel="icon" href="/favicon.png" type="image/png"/>
+  <link rel="apple-touch-icon" href="/icon-512.png"/>
+  <link rel="manifest" href="/store-assets/manifest.webmanifest"/>
   <title data-ckb="گەڕاندنەوە | Lani" data-en="Returns | Lani">گەڕاندنەوە | Lani</title>
-  <meta name="description" content="How a return or a missing delivery is handled on Lani."/>
+  <meta name="description" content="گەڕاندنەوەی پارە خۆکار نییە. داواکاریی ونبوو لە ئەپەکەدا بۆ پێداچوونەوە نیشانە دەکرێت." data-en="How a return or a missing delivery is handled on Lani."/>
   <link rel="canonical" href="https://lanicenter.com/returns"/>
   <meta property="og:type" content="website"/>
-  <meta property="og:title" content="Returns | Lani"/>
-  <meta property="og:description" content="How a return or a missing delivery is handled on Lani."/>
+  <meta property="og:title" content="گەڕاندنەوە | Lani" data-en="Returns | Lani"/>
+  <meta property="og:description" content="گەڕاندنەوەی پارە خۆکار نییە. داواکاریی ونبوو لە ئەپەکەدا بۆ پێداچوونەوە نیشانە دەکرێت." data-en="How a return or a missing delivery is handled on Lani."/>
   <meta property="og:url" content="https://lanicenter.com/returns"/>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Vazirmatn:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="/store-assets/site.css?v=26"/>
+  <meta property="og:image" content="https://lanicenter.com/icon-512.png"/>
+  <meta property="og:image:alt" content="Lani"/>
+  <meta name="twitter:card" content="summary"/>
+  <meta name="twitter:image" content="https://lanicenter.com/icon-512.png"/>
+  <link rel="preload" href="/store-assets/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="stylesheet" href="/store-assets/fonts.css?v=1"/>
+  <link rel="stylesheet" href="/store-assets/site.css?v=47"/>
 </head>
 <body>
+  <a class="skip" href="#content"><span class="t-ckb">ناوەڕۆک</span><span class="t-en">Content</span></a>
   <header class="nav" id="top" dir="ltr">
     <a class="brand" href="/" aria-label="Lani"><img class="brand-wordmark" src="/store-assets/brand/lani-wordmark.svg" alt="Lani" width="168" height="44"/></a>
     <nav class="nav-links" aria-label="Site">
@@ -24,17 +32,17 @@
       <a href="/#app"><span class="t-ckb">ئەپ</span><span class="t-en">App</span></a>
       <a href="/sell"><span class="t-ckb">فرۆشتن</span><span class="t-en">Sell</span></a>
       <a href="/rules"><span class="t-ckb">یاسا</span><span class="t-en">Rules</span></a>
-      <a href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
+      <a href="/chat"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
     </nav>
     <div class="lang">
       <a href="?lang=ckb" data-lang="ckb">کوردی</a>
       <a href="?lang=en" data-lang="en">EN</a>
     </div>
   </header>
-  <main class="read-main">
+  <main class="read-main" id="content" tabindex="-1">
     <h1><span class="t-ckb">گەڕاندنەوە</span><span class="t-en">Returns</span></h1>
-    <p class="meta"><span class="t-ckb">نوێکرایەوە لە </span><span class="t-en">Last updated </span><span class="rate">15 November 2026</span></p>
-    <p><span class="t-ckb">Lani بازاڕی ئۆنلاینە بۆ عێراق و کوردستان. ئەو فرۆشیارەی کاڵاکەی فرۆشتووە داواکارییەکە ئامادە دەکات. گەڕاندنەوەی پارە خۆکار نییە.</span><span class="t-en">Lani is the online marketplace for Iraq and Kurdistan. The supplier who sold the goods prepares the order. A refund is not automatic.</span></p>
+    <p class="meta"><span class="t-ckb">نوێکرایەوە لە 15ی تشرینی دووەم 2026</span><span class="t-en">Last updated <span class="rate">15 November 2026</span></span></p>
+    <p><span class="t-ckb"><span class="brand-lock">Lani</span> بازاڕی ئۆنلاینە بۆ عێراق و کوردستان. ئەو فرۆشیارەی کاڵاکەی فرۆشتووە داواکارییەکە ئامادە دەکات. گەڕاندنەوەی پارە خۆکار نییە.</span><span class="t-en"><span class="brand-lock">Lani</span> is the online marketplace for Iraq and Kurdistan. The supplier who sold the goods prepares the order. A refund is not automatic.</span></p>
 
     <h2><span class="t-ckb">گەیاندنی ونبوو</span><span class="t-en">A missing delivery</span></h2>
     <p><span class="t-ckb">ئەگەر داواکارییەک نەگەیشت، لە ئەپەکەدا نیشانی بکە. ئەمە داواکارییەکە بۆ پێداچوونەوە نیشانە دەکات. خۆی پارە ناگەڕێنێتەوە.</span><span class="t-en">If an order does not arrive, mark it in the app. That flags the order for review. It does not refund the money by itself.</span></p>
@@ -46,17 +54,17 @@
     <ol class="plain">
       <li><span class="t-ckb">داواکارییەکە لە ئەپی کڕیار بکەرەوە.</span><span class="t-en">Open the order in the buyer app.</span></li>
       <li><span class="t-ckb">نیشانی بکە کە نەگەیشتووە، زیانلێکەوتووە، یان جیاوازە.</span><span class="t-en">Mark it as missing, damaged, or different.</span></li>
-      <li><span class="t-ckb">ئەگەر لە ئەپەکەدا نەتوانیت، ئیمەیل بنێرە بۆ </span><span class="t-en">If you cannot do that in the app, email </span><a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a><span class="t-ckb"> لە مۆبایلی ھەژمارەکە.</span><span class="t-en"> from the phone on the account.</span></li>
+      <li><span class="t-ckb">ئەگەر لە ئەپەکەدا نەتوانیت، ئیمەیل بنێرە بۆ </span><span class="t-en">If you cannot do that in the app, email </span><!--email_off--><a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a><!--/email_off--><span class="t-ckb"> لە مۆبایلی ھەژمارەکە.</span><span class="t-en"> from the phone on the account.</span></li>
     </ol>
 
     <h2><span class="t-ckb">چی خۆکار نییە</span><span class="t-en">What is not automatic</span></h2>
-    <p><span class="t-ckb">نیشانکردن تەنھا پێداچوونەوە دەست پێ دەکات. فرۆشیار و Lani داواکە دەخوێننەوە. ڕازبوون پێویستە پێش ئەوەی پارە بگەڕێتەوە. گۆڕینی بیر، بەبێ کێشەیەک لە کاڵاکەدا، گەڕاندنەوەی خۆکار نییە.</span><span class="t-en">Marking an order only starts a review. The supplier and Lani read the request. Agreement is required before money goes back. Changing your mind, with nothing wrong in the goods, is not an automatic return.</span></p>
+    <p><span class="t-ckb">نیشانکردن تەنھا پێداچوونەوە دەست پێ دەکات. فرۆشیار و <span class="brand-lock">Lani</span> داواکە دەخوێننەوە. ڕازبوون پێویستە پێش ئەوەی پارە بگەڕێتەوە. گۆڕینی بیر، بەبێ کێشەیەک لە کاڵاکەدا، گەڕاندنەوەی خۆکار نییە.</span><span class="t-en">Marking an order only starts a review. The supplier and <span class="brand-lock">Lani</span> read the request. Agreement is required before money goes back. Changing your mind, with nothing wrong in the goods, is not an automatic return.</span></p>
 
     <h2><span class="t-ckb">پارە</span><span class="t-en">Money</span></h2>
     <p><span class="t-ckb">نرخەکان بە IQD دەمێننەوە. گەڕاندنەوەی پارە، کاتێک ڕێککەوتن لەسەر کرا، لە ھەمان ڕێگای پارەدانی داواکارییەکە دەگەڕێتەوە. پارەی کاتی گەیاندن، ئەگەر ھێشتا نەدرابێت، ناسڕدرێتەوە چونکە ھەر نەدراوە.</span><span class="t-en">Prices stay in IQD. A refund, when one is agreed, goes back through the same payment method the order used. Cash on delivery, if you have not paid it yet, is not refunded because it was not paid.</span></p>
 
     <h2><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></h2>
-    <p><a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a><span class="t-ckb"> یان </span><span class="t-en"> or </span><a href="tel:+9647759055000" dir="ltr">+964 775 905 5000</a>.</p>
+    <p><!--email_off--><a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a><!--/email_off--><span class="t-ckb"> یان </span><span class="t-en"> or </span><a href="tel:+9647759055000" dir="ltr">+964 775 905 5000</a>.</p>
   </main>
   <footer class="foot foot-cols">
     <div>
@@ -76,12 +84,12 @@
     </div>
     <div>
       <p class="foot-label"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></p>
-      <a href="/support"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
+      <a href="/chat"><span class="t-ckb">پەیوەندی</span><span class="t-en">Contact</span></a>
       <a href="tel:+9647759055000" dir="ltr">+964 775 905 5000</a>
-      <a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a>
+      <!--email_off--><a href="mailto:contact@lanicenter.com" dir="ltr">contact@lanicenter.com</a><!--/email_off-->
       <a href="#top"><span class="t-ckb">سەرەوە</span><span class="t-en">Back to top</span></a>
     </div>
   </footer>
-  <script src="/store-assets/lang.js?v=7"></script>
+  <script src="/store-assets/lang.js?v=9"></script>
 </body>
 </html>
