@@ -34,9 +34,9 @@ export function renderLani404(opts: Lani404Opts): string {
     const blurb = opts.blurb.replace(/</g, '&lt;');
     const href = opts.ctaHref.replace(/"/g, '');
     const label = opts.ctaLabel.replace(/</g, '&lt;');
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Not found</title></head>
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>That link looks broken</title></head>
 <body style="font-family:system-ui;padding:2rem;max-width:28rem;margin:auto;line-height:1.5">
-<h1>Page not found</h1>
+<h1>That link looks broken</h1>
 <p>${blurb}</p>
 <p><a href="${href}">${label}</a></p>
 </body></html>`;
