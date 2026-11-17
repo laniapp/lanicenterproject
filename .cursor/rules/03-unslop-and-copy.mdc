@@ -1,0 +1,14 @@
+---
+description: Unslop UI and the Bad Good Great copy ladder on every screen edit
+alwaysApply: true
+---
+
+# Unslop and copy
+
+UI edits follow [`.cursor/skills/unslop/SKILL.md`](../skills/unslop/SKILL.md) (Damir Sokolovsky, CC BY 4.0, [heydamir/unslop](https://github.com/heydamir/unslop)). The Lani design pack is the direction. Do not ask for a new character, and do not replace Ocean, the type, or the components.
+
+On top of the pack: spacing stays on the 4px scale, there is no purple glow, emoji are not icons, and a trend names what it is compared with.
+
+User-facing states follow [`.cursor/skills/ux-copy-ladder/SKILL.md`](../skills/ux-copy-ladder/SKILL.md). A dead link says the link is broken and names the next action. A headline names the work, who it is for, and a real number when one exists.
+
+One screen in the current area. Do not restyle every app in one chat.
