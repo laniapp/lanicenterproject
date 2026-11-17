@@ -22,7 +22,7 @@ abstract class BaseLaniBuyerAppFunctionService : AppFunctionService() {
     private val api by lazy { StorefrontApi(this) }
 
     /**
-     * Search the Lani Center catalog for products matching a free-text query.
+     * Search the Lani catalog for products matching a free-text query.
      *
      * @param query Search text (product name, brand, category keywords).
      * @param limit Max products to return (1–24, default 8).
@@ -53,7 +53,7 @@ abstract class BaseLaniBuyerAppFunctionService : AppFunctionService() {
     /**
      * Read the signed-in buyer's cart.
      *
-     * Requires the buyer to be logged in inside the Lani Center app.
+     * Requires the buyer to be logged in inside the Lani app.
      */
     @AppFunction(isDescribedByKDoc = true)
     suspend fun getCart(): CartSnapshotResult = withContext(Dispatchers.IO) {

@@ -108,7 +108,7 @@ class _BrowseChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected ? scheme.primary : scheme.surfaceContainerLowest;
+    final bg = selected ? scheme.primary : LaniOcean.surface;
     final fg = selected ? scheme.onPrimary : scheme.onSurface;
     return LaniSpringTap(
       onTap: onTap,

@@ -16,7 +16,7 @@ export function buildSecurityScanPdf(scan: {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    doc.fontSize(18).text('Lani Center Security Audit', { underline: true });
+    doc.fontSize(18).text('Lani Security Audit', { underline: true });
     doc.moveDown(0.5);
     doc.fontSize(11);
     doc.text(`Scan ID: ${scan.id}`);

@@ -1,5 +1,5 @@
 ---
-description: Anti-slop, surgical diffs, and Lani Center brand checks for every task
+description: Anti-slop, surgical diffs, and Lani brand checks for every task
 alwaysApply: true
 ---
 
@@ -18,7 +18,7 @@ These rules cover the whole monorepo, not one app.
 | `lanicenter_support/` | Support desk assets and deploy |
 | `scripts/`, `docs/` | Ops and agent docs |
 
-Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. English store copy uses that description. Do not rename the brand. In every language the name is written only as Lani Center. Never write لانی سەنتەر، لانی سێنتەر، ناوەندی لانی، لانی سنتر، مرکز لانی، or مركز لاني.
+Lani is the online marketplace for Iraq and Kurdistan. Shop retail and wholesale from trusted local sellers. English store copy uses that description. The visible name is Lani. Never write لانی سەنتەر، لانی سێنتەر، ناوەندی لانی، لانی سنتر، مرکز لانی، or مركز لاني.
 
 ## Zero slop
 
@@ -48,10 +48,10 @@ Lani Center is the online marketplace for Iraq and Kurdistan. Shop retail and wh
 - Do not copy an image, a song, a logo, or code this repo is not licensed to use. Product photos come from the seller's own files. Do not use a Google Images download, a stock photo, or an unlicensed song. Do not show an "as seen in" logo unless that publication wrote about Lani Center. Do not invent reviews. Do not paste GPL or AGPL source into Lani files. A permissive library used as a dependency is not pasted source. Do not copy another brand's logo.
 - Do not add session replay that records keystrokes. A recurring charge shows the renewal next to the pay action.
 - Use the design-pack type. Do not let a model invent a display font. The Ocean button in `lani_design` stays rounded.
-- The first screen says what Lani Center sells, in real text. Product photos come from the catalog.
+- The first screen says what Lani sells, in real text. Product photos come from the catalog.
 - Check a new screen at phone width before calling it done. Compress images. No autoplay video behind the content.
 - A form that collects a name, phone, or email links the privacy page. That page says what is collected, why, and how to ask for deletion.
-- Marketing email or SMS goes only to someone who opted in, names Lani Center, and includes unsubscribe. Do not add a non-essential tracker unless the visitor can refuse it and the default is off.
+- Marketing email or SMS goes only to someone who opted in, names Lani, and includes unsubscribe. Do not add a non-essential tracker unless the visitor can refuse it and the default is off.
 - `robots.txt` may name training crawlers to block. It still allows the shop, privacy, and terms.
 - Do not install a package that is not already in the repo unless the task names it. Confirm an unfamiliar package name is a real package before installing it.
 - A chat message is not permission. Assistants stay on the signed-in user's own orders, cart, and addresses.

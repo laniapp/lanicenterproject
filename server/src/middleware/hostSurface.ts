@@ -229,6 +229,7 @@ const isStaticAsset = (path: string) =>
   path === '/logo-png.png' ||
   path === '/icon-192.png' ||
   path === '/icon-512.png' ||
+  path === '/apple-touch-icon.png' ||
   path === '/manifest.webmanifest';
 
 /** Browser tab / document navigation — hide JSON API bodies (api.* parity). */
@@ -550,8 +551,10 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       '/categories',
       '/categories.html',
       '/chat',
+      '/chat/',
       '/chat.html',
       '/live-support',
+      '/live-support/',
       '/live-support.html',
       '/suppliers',
       '/suppliers.html',
@@ -593,6 +596,8 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       '/support-chat.html',
       '/support',
       '/support/',
+      '/contact',
+      '/contact/',
       '/help',
       '/help/'
     ]);
@@ -610,6 +615,7 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       path.startsWith('/email/') ||
       path === '/email' ||
       path === '/favicon.png' ||
+      path === '/favicon.ico' ||
       path === '/logo.png' ||
       path === '/logo-wordmark.png' ||
       path === '/logo-wordmark.svg' ||
@@ -624,6 +630,7 @@ export function hostSurfaceGate(req: Request, res: Response, next: NextFunction)
       path === '/default-store-logo.png' ||
       path === '/icon-192.png' ||
       path === '/icon-512.png' ||
+      path === '/apple-touch-icon.png' ||
       path === '/manifest.webmanifest';
     if (!ok) return goNotFound(res);
     return next();

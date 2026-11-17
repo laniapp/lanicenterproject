@@ -22,7 +22,7 @@ class StorefrontApi(private val context: Context) {
     fun requireToken(): String =
         AppFunctionsSession.accessToken(context)
             ?: throw AppFunctionDeniedException(
-                "Buyer is not signed in. Open Lani Center and sign in, then retry.",
+                "Buyer is not signed in. Open Lani and sign in, then retry.",
             )
 
     fun searchProducts(query: String, limit: Int): ProductSearchResult {
@@ -157,7 +157,7 @@ class StorefrontApi(private val context: Context) {
             }.orEmpty()
             if (code == 401 || code == 403) {
                 throw AppFunctionDeniedException(
-                    "Buyer session expired or denied ($code). Sign in again in Lani Center.",
+                    "Buyer session expired or denied ($code). Sign in again in Lani.",
                 )
             }
             if (code !in 200..299) {

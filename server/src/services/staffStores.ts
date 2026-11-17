@@ -5,7 +5,7 @@ import { defaultStoreLogoUrl } from '../utils/storeLogo.js';
 
 export type StoreRole = 'OWNER' | 'CO_OWNER' | 'STAFF';
 
-const HOUSE_NAME = 'Lani Center';
+const HOUSE_NAME = 'Lani';
 const HOUSE_PEOPLE: { email: string; name: string; storeRole: StoreRole; phone?: string }[] = [
   { email: 'shankarmardan2@gmail.com', name: 'Shankar Mardan', storeRole: 'OWNER' },
   {
@@ -157,7 +157,7 @@ function freshPassword() {
   return out;
 }
 
-/** Verified Lani Center supplier store. Owner and co-owner keep their own passwords when one already exists. */
+/** Verified Lani supplier store. Owner and co-owner keep their own passwords when one already exists. */
 export async function ensureLaniCenterStore() {
   await backfillStaffStores();
   const lookedUp = await Promise.all(
@@ -228,8 +228,8 @@ export async function ensureLaniCenterStore() {
 
   const logo = defaultStoreLogoUrl();
   await putSetting(seller.id, 'companyName', HOUSE_NAME);
-  await putSetting(seller.id, 'companyNameCkb', 'Lani Center');
-  await putSetting(seller.id, 'companyNameAr', 'Lani Center');
+  await putSetting(seller.id, 'companyNameCkb', 'Lani');
+  await putSetting(seller.id, 'companyNameAr', 'Lani');
   await putSetting(seller.id, 'companyLogo', logo);
   await putSetting(seller.id, 'publicVerified', 'true');
   await putSetting(seller.id, 'publicTopRated', 'true');

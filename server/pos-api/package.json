@@ -1,7 +1,7 @@
 {
   "name": "lanicenter-pos-api",
   "version": "1.0.0",
-  "description": "Lani Center POS sync API (NestJS + PostgreSQL)",
+  "description": "Lani POS sync API (NestJS + PostgreSQL)",
   "private": true,
   "scripts": {
     "build": "nest build",

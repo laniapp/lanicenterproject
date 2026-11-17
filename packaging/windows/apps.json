@@ -2,8 +2,8 @@
   "buyer": {
     "id": "buyer",
     "package": "lanicenter",
-    "displayName": "Lani Center",
-    "description": "Lani Center marketplace \u2014 shop products, track orders, and pay securely.",
+    "displayName": "Lani",
+    "description": "Lani marketplace \u2014 shop products, track orders, and pay securely.",
     "binary": "lanicenter",
     "appId": "com.lanicenter.buyer",
     "innoAppId": "E8F3A2B1-4C5D-4E6F-8A9B-0C1D2E3F4A5B",
@@ -22,8 +22,8 @@
   "supplier": {
     "id": "supplier",
     "package": "lanicenter-supplier",
-    "displayName": "Lani Center Supplier",
-    "description": "Lani Center supplier console \u2014 catalog, orders, POS, and earnings.",
+    "displayName": "Lani Supplier",
+    "description": "Lani supplier console \u2014 catalog, orders, POS, and earnings.",
     "binary": "lanicenter_supplier",
     "appId": "com.lanicenter.supplier",
     "innoAppId": "E8F3A2B1-4C5D-4E6F-8A9B-0C1D2E3F4A5C",
@@ -42,8 +42,8 @@
   "admin": {
     "id": "admin",
     "package": "lanicenter-admin",
-    "displayName": "Lani Center Admin",
-    "description": "Lani Center platform operations console.",
+    "displayName": "Lani Admin",
+    "description": "Lani platform operations console.",
     "binary": "lanicenter_admin",
     "appId": "com.lanicenter.admin",
     "innoAppId": "E8F3A2B1-4C5D-4E6F-8A9B-0C1D2E3F4A5D",

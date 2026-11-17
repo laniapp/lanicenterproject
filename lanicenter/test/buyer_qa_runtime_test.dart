@@ -17,14 +17,14 @@ void main() {
       expect(LaniBrandWordmark.ocean, const Color(0xFF2563EB));
     });
 
-    testWidgets('BrandWordmark paints full Lani Center lockup text', (tester) async {
+    testWidgets('BrandWordmark paints full Lani lockup text', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(body: BrandWordmark(height: 40)),
         ),
       );
       await tester.pump();
-      expect(find.text('Lani Center'), findsOneWidget);
+      expect(find.text('Lani'), findsOneWidget);
     });
   });
 

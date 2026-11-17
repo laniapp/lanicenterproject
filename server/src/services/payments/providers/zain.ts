@@ -122,7 +122,7 @@ async function createPaymentV2(
     language: 'en',
     externalReferenceId: randomUUID(),
     orderId: input.orderId,
-    serviceType: 'Lani Center',
+    serviceType: 'Lani',
     amount: { value: String(amount), currency: 'IQD' },
     redirectUrls: {
       successUrl: callback,
@@ -225,7 +225,7 @@ async function createPaymentLegacy(
   const token = jwt.sign(
     {
       amount,
-      serviceType: 'Lani Center',
+      serviceType: 'Lani',
       msisdn: input.credentials.accountId.includes('@')
         ? undefined
         : input.credentials.accountId,

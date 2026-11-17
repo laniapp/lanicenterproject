@@ -1,6 +1,6 @@
 # lani_design — Lani Design Pack
 
-**Buyer-app Ocean design system** for every Lani Center product (Flutter + web).
+**Buyer-app Ocean design system** for every Lani product (Flutter + web).
 
 Full pack: **[DESIGN_PACK.md](DESIGN_PACK.md)**
 

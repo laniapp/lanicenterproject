@@ -34,7 +34,7 @@ Product _tasbihLike() {
     nameEn: 'tasbih',
     nameCkb: 'تەزبیح',
     category: 'General',
-    brand: 'Lani Center',
+    brand: 'Lani',
     price: 1000,
     discountPercent: 0,
     wholesaleMoq: 1,

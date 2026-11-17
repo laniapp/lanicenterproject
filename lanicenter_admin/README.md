@@ -1,4 +1,4 @@
-# Lani Center Ops (Admin)
+# Lani Ops (Admin)
 
 Platform marketplace ops app for **Android / Windows / macOS / Linux**.
 

@@ -593,7 +593,7 @@ const normalizeProductInput = (item: any) => {
     nameCkb: name,
     nameAr: null,
     category,
-    brand: String(item.brand || 'Lani Center').trim() || 'Lani Center',
+    brand: String(item.brand || 'Lani').trim() || 'Lani',
     colors: String(item.colors || '').trim() || null,
     productType: null,
     productModel: null,
@@ -1533,7 +1533,7 @@ export class AdminController {
             nameAr: names.nameAr,
             category: resolvedCategoryName,
             categoryId: resolvedCategoryId,
-            brand: brand || 'Lani Center',
+            brand: brand || 'Lani',
             colors: derived.colors || colors || legacyColorsFromOptions(colorOptions),
             colorOptions: colorOptions.length ? colorOptions : null,
             productType: null,
@@ -1817,7 +1817,7 @@ export class AdminController {
         nameCkb: localized.nameCkb,
         nameAr: localized.nameAr,
         category: category || undefined,
-        brand: brand || 'Lani Center',
+        brand: brand || 'Lani',
         productType: null,
         productModel: localized.searchAliases || existing.productModel || null,
         summary: localized.summary || null,
@@ -2336,7 +2336,7 @@ export class AdminController {
               summary: localized.summary,
               productModel: localized.searchAliases || p.productModel || null,
               category: String(p.category || 'General').trim() || 'General',
-              brand: String(p.brand || 'Lani Center').trim() || 'Lani Center',
+              brand: String(p.brand || 'Lani').trim() || 'Lani',
               colors: p.colors || null,
               size: p.size || null,
               sellerId,
@@ -3827,21 +3827,21 @@ export class AdminController {
 
   static async createCategory(_req: Request, res: Response) {
     return res.status(403).json({
-      error: 'Categories are managed by the platform. Contact Lani Center to add or edit categories.',
+      error: 'Categories are managed by the platform. Contact Lani to add or edit categories.',
       errorKey: 'err_categories_platform_only'
     });
   }
 
   static async updateCategory(_req: Request, res: Response) {
     return res.status(403).json({
-      error: 'Categories are managed by the platform. Contact Lani Center to add or edit categories.',
+      error: 'Categories are managed by the platform. Contact Lani to add or edit categories.',
       errorKey: 'err_categories_platform_only'
     });
   }
 
   static async deleteCategory(_req: Request, res: Response) {
     return res.status(403).json({
-      error: 'Categories are managed by the platform. Contact Lani Center to add or edit categories.',
+      error: 'Categories are managed by the platform. Contact Lani to add or edit categories.',
       errorKey: 'err_categories_platform_only'
     });
   }

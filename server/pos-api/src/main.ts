@@ -21,7 +21,7 @@ async function bootstrap() {
   const port = Number(process.env.PORT || 3000);
   await app.listen(port, '127.0.0.1');
   // eslint-disable-next-line no-console
-  console.log(`Lani Center POS API listening on :${port}`);
+  console.log(`Lani POS API listening on :${port}`);
 }
 
 bootstrap();

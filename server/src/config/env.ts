@@ -67,7 +67,7 @@ export const ENV = {
   /** @deprecated VerifySpeed removed. */
   VERIFYSPEED_CLIENT_KEY: process.env.VERIFYSPEED_CLIENT_KEY || '',
   OTP_AUTOFILL_HOST: process.env.OTP_AUTOFILL_HOST || '',
-  OTP_BRAND_NAME: process.env.OTP_BRAND_NAME || 'Lani Center',
+  OTP_BRAND_NAME: process.env.OTP_BRAND_NAME || 'Lani',
   /** Paid SMS/Telegram OTP on new-device seller login. Off by default (costs money).
    *  Security comes from the free factors: password + authenticator/passkey. */
   SELLER_DEVICE_OTP: String(process.env.SELLER_DEVICE_OTP || '').trim() === '1',
@@ -283,7 +283,7 @@ export const ENV = {
     if (nodeEnv === 'production' || nodeEnv === 'prod') return '';
     return String(process.env.JWT_SECRET || '').trim();
   })(),
-  /** Chatwoot CE white-labeled as Lani Center Support (:3020). */
+  /** Chatwoot CE white-labeled as Lani Support (:3020). */
   SUPPORT_CHAT_UPSTREAM: String(
     process.env.SUPPORT_CHAT_UPSTREAM || 'http://127.0.0.1:3020'
   ).trim(),

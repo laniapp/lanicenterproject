@@ -801,7 +801,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 8),
                 _buildInfoRow(AppLocalizations.of(context)?.translate('exchange_rate_label') ?? 'Exchange Rate:', '1 USD = ${settingsProvider.getCurrentExchangeRate().toStringAsFixed(2)} IQD'),
                 const SizedBox(height: 8),
-                _buildInfoRow(AppLocalizations.of(context)?.translate('status_label') ?? 'Status:', settingsProvider.isExchangeRateCurrent() ? (AppLocalizations.of(context)?.translate('status_current') ?? '✅ Current') : (AppLocalizations.of(context)?.translate('status_updating') ?? '⚠️ Updating')),
+                _buildInfoRow(AppLocalizations.of(context)?.translate('status_label') ?? 'Status:', settingsProvider.isExchangeRateCurrent() ? (AppLocalizations.of(context)?.translate('status_current') ?? 'Current') : (AppLocalizations.of(context)?.translate('status_updating') ?? 'Updating')),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(8),
@@ -810,7 +810,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    AppLocalizations.of(context)?.translate('cashiers_iqd_only_hint') ?? '💡 Cashiers can only view and use IQD currency. All prices are stored in IQD and converted to USD for display when needed.',
+                    AppLocalizations.of(context)?.translate('cashiers_iqd_only_hint') ?? 'Cashiers can only view and use IQD currency. All prices are stored in IQD and converted to USD for display when needed.',
                     style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
                   ),
                 ),
@@ -929,7 +929,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               Expanded(
                                 child: Text(
                                   (_googleDriveHelper.isSignedIn && _googleDriveHelper.userEmailNotifier.value != null)
-                                      ? '${AppLocalizations.of(context)?.translate('google_drive') ?? 'Google Drive'} - ✅ Connected'
+                                      ? '${AppLocalizations.of(context)?.translate('google_drive') ?? 'Google Drive'} - Connected'
                                       : (AppLocalizations.of(context)?.translate('google_drive') ?? 'Google Drive'),
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,

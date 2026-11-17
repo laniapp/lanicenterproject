@@ -147,7 +147,7 @@ class _BankScreenState extends ConsumerState<BankScreen> {
     final df = DateFormat('y-MM-dd HH:mm');
     String money(dynamic raw) => '${nf.format((raw as num?)?.round() ?? 0)} IQD';
     return AdminPage(
-      title: s.softMin('bank_title', 'بانکی Lani Center'),
+      title: s.softMin('bank_title', 'بانکی Lani'),
       onRefresh: () async => ref.invalidate(bankProvider),
       actions: [
         AdminPillButton(

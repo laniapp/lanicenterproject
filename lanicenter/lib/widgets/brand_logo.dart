@@ -103,7 +103,7 @@ class BrandWordmark extends StatelessWidget {
       maxWidth: maxWidth,
       brand: LaniAppBrand.buyer,
       color: LaniOcean.primary,
-      label: 'Lani Center',
+      label: 'Lani',
     );
   }
 }

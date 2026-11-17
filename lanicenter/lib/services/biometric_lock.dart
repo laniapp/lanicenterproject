@@ -130,7 +130,7 @@ class BiometricLock {
         localizedReason: reason,
         authMessages: <AuthMessages>[
           AndroidAuthMessages(
-            signInTitle: title ?? 'Lani Center',
+            signInTitle: title ?? 'Lani',
             signInHint: hint ?? 'Fingerprint, face, or device PIN',
             cancelButton: cancel ?? 'Cancel',
           ),

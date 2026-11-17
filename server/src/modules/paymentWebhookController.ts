@@ -236,8 +236,8 @@ export class PaymentWebhookController {
         // Keep this page minimal — the app WebView closes itself on this URL.
         const title = ok ? 'Payment received' : 'Returning to app';
         const body = ok
-          ? 'You can return to the Lani Center app.'
-          : 'Return to the Lani Center app. We will update your order status.';
+          ? 'You can return to the Lani app.'
+          : 'Return to the Lani app. We will update your order status.';
         return res
           .status(200)
           .type('html')
@@ -461,7 +461,7 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         return res
           .status(200)
           .type('html')
-          .send(`<!doctype html><html><body><h1>Returning to app</h1><p>Close this screen in Lani Center.</p>
+          .send(`<!doctype html><html><body><h1>Returning to app</h1><p>Close this screen in Lani.</p>
 <script>try{document.title='lani-pay-return'}catch(e){}</script></body></html>`);
       }
       console.error(err);
@@ -548,8 +548,8 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
     const finish = (ok: boolean) => {
       const title = ok ? 'Payment received' : 'Returning to app';
       const body = ok
-        ? 'You can return to the Lani Center app.'
-        : 'Return to the Lani Center app. We will update your order status.';
+        ? 'You can return to the Lani app.'
+        : 'Return to the Lani app. We will update your order status.';
       return res
         .status(200)
         .type('html')
@@ -588,7 +588,7 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
 <style>html,body{margin:0;background:#f8fafc;font-family:system-ui,sans-serif;color:#0f172a}
 main{max-width:28rem;margin:0 auto;padding:2.5rem 1.25rem;text-align:center}
 h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0;font-size:14px}</style></head>
-<body><main><h1>Payment not completed</h1><p>Card payment was not confirmed. Return to Lani Center and try again with the sandbox test card (5213720304238582, CVV 642, exp 01/32).</p></main>
+<body><main><h1>Payment not completed</h1><p>Card payment was not confirmed. Return to Lani and try again with the sandbox test card (5213720304238582, CVV 642, exp 01/32).</p></main>
 <script>try{document.title='lani-pay-return'}catch(e){}</script></body></html>`);
       }
       return finish(paid);

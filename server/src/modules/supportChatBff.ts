@@ -128,13 +128,13 @@ export async function chatSession(req: Request, res: Response) {
       authToken,
       pubsubToken: contact.pubsub_token || null,
       contactId: contact.id || null,
-      welcomeTitle: cfg.welcome_title || 'Lani Center Support',
+      welcomeTitle: cfg.welcome_title || 'Lani Support',
       welcomeTagline: cfg.welcome_tagline || '',
       widgetColor: cfg.widget_color || '#2563EB',
       csatEnabled: Boolean(cfg.csat_survey_enabled),
       workingHoursEnabled: Boolean(cfg.working_hours_enabled),
       outOfOfficeMessage: cfg.out_of_office_message || '',
-      websiteName: cfg.website_name || 'Lani Center',
+      websiteName: cfg.website_name || 'Lani',
       cableUrl: cableUrl()
     });
   } catch (err: any) {

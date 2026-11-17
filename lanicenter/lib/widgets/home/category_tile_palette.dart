@@ -4,14 +4,7 @@ import 'package:lanicenter/core/theme/app_theme.dart';
 
 /// Shared Ocean-tinted tile colors for home category rail + categories grid.
 abstract final class LaniCategoryTilePalette {
-  static const colors = <Color>[
-    LaniOcean.primary,
-    LaniOcean.primaryDeep,
-    LaniOcean.sky,
-    LaniOcean.primaryPressed,
-    LaniOcean.railActive,
-    LaniOcean.info,
-  ];
+  static const colors = <Color>[LaniOcean.primary];
 
   /// Icon for a category tile — slug/keyword match first; never rotate shirt/armchair/paw.
   static IconData iconFor({

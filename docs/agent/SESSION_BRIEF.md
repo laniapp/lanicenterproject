@@ -1,4 +1,8 @@
-- Public shop, marketplace, and payment webhook errors no longer return exception text. POS barcode, inventory, and exchange-rate fields use the design pack. Passkey comments match the live ceremony. `main` @ `6d4770b`.
+- Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
+- An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
+- Unslop and the copy ladder are applied on the missing-page lines in the buyer app, the server locales, the HTML fallback, and the supplier design 404. POS settings no longer use emoji as status icons. `area/buyer`.
+- The visible name is Lani on the public site, the apps, and the messages people receive. `area/buyer` @ `e88f8af`.
+- The buyer product page no longer shows the raw key `read_less`, and the price rows share one style. `area/buyer` @ `5fc34e8`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
 - The public site lists the real features, the marketplace rules, and the terms and return conditions. `area/server`. Live CSS is `site.css?v=26`.
 - Website pages, app screens, and the assistant replies use the same corrected Kurdish, Arabic, and English. `area/server`.

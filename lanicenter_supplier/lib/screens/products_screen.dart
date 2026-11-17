@@ -1069,7 +1069,7 @@ class _InlineProductEditorState extends ConsumerState<_InlineProductEditor> {
       'nameCkb': name,
       'nameAr': name,
       'category': p.category,
-      'brand': p.brand.isNotEmpty ? p.brand : 'Lani Center',
+      'brand': p.brand.isNotEmpty ? p.brand : 'Lani',
       'colors': _colors.text.trim(),
       'size': _size.text.trim(),
       'description': p.summary,

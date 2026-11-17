@@ -24,7 +24,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
       subtitle: '٣ أشياء قبل ما تشتري جملة على إنستغرام. افتح الباقي برمز الهاتف.',
       tip1: '١) لا تشترِ من مورد واحد فقط دون مقارنة سعر الوحدة والحد الأدنى (MOQ).',
       tipsLocked: [
-        '٢) سلّة Lani Center تقسّم الطلب على عدة موردين. اعرف عدد التوصيلات قبل الدفع.',
+        '٢) سلّة Lani تقسّم الطلب على عدة موردين. اعرف عدد التوصيلات قبل الدفع.',
         '٣) ثبّت رقمك وعنوانك قبل أول طلب COD لتقليل الرفض والاحتيال.',
       ],
       ctaUnlock: 'أرسل الرمز لفتح الدليل الكامل',
@@ -37,7 +37,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
       subtitle: '٣ شت پێش کڕینی جوملە لە ئینستاگرام. باقی بە کۆدی مۆبایل بکەرەوە.',
       tip1: '١) تەنھا لە یەک دابینکەر مەکڕە بەبێ بەراوردکردنی نرخ و MOQ.',
       tipsLocked: [
-        '٢) سەبەتەی Lani Center داواکاری دابەش دەکات. پێش پارەدان ژمارەی گەیاندن بزانە.',
+        '٢) سەبەتەی Lani داواکاری دابەش دەکات. پێش پارەدان ژمارەی گەیاندن بزانە.',
         '٣) پێش یەکەم COD ژمارە و ناونیشان پشتڕاست بکە.',
       ],
       ctaUnlock: 'کۆد بنێرە بۆ کردنەوەی ڕێنمایی تەواو',
@@ -50,7 +50,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
       subtitle: '3 things before buying wholesale on Instagram. Unlock the rest with a phone code.',
       tip1: '1) Don’t buy from one supplier without comparing unit price and MOQ.',
       tipsLocked: [
-        '2) The Lani Center cart splits an order across suppliers. See how many deliveries you will get before you pay.',
+        '2) The Lani cart splits an order across suppliers. See how many deliveries you will get before you pay.',
         '3) Verify phone + pin your address before your first COD order.',
       ],
       ctaUnlock: 'Send code to unlock the full guide',
@@ -65,7 +65,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
       subtitle: 'متى تستخدم COD ومتى FIB / FastPay / ZainCash / SuperQi / AsiaPay.',
       tip1: '١) للطلبات الصغيرة جرّب COD؛ للمبالغ الكبيرة فضّل محفظة داخل الموقع.',
       tipsLocked: [
-        '٢) ادفع داخل Lani Center من غير تحويل خارجي يقطع السلة، وتأكد من مبلغ الدينار.',
+        '٢) ادفع داخل Lani من غير تحويل خارجي يقطع السلة، وتأكد من مبلغ الدينار.',
         '٣) إذا فشلت المحفظة: أعد المحاولة أو بدّل الطريقة من نفس الشاشة.',
       ],
       ctaUnlock: 'أرسل الرمز لفتح مقارنة الدفع',
@@ -78,7 +78,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
       subtitle: 'کەی COD و کەی FIB / FastPay / ZainCash / SuperQi / AsiaPay.',
       tip1: '١) بۆ داواکاری بچووک COD؛ بۆ بڕی گەورە جزدان لەناو ماڵپەڕ.',
       tipsLocked: [
-        '٢) لەناو Lani Center پارە بدە. بڕی دینار پشتڕاست بکە.',
+        '٢) لەناو Lani پارە بدە. بڕی دینار پشتڕاست بکە.',
         '٣) ئەگەر جزدان سەرنەکەوێت: دووبارە ھەوڵ بدە یان شێواز بگۆڕە.',
       ],
       ctaUnlock: 'کۆد بنێرە بۆ کردنەوەی بەراورد',
@@ -129,7 +129,7 @@ const CONTENT: Record<LeadMagnetSlug, Record<MagnetLocale, MagnetCopy>> = {
     en: {
       keyword: 'seller',
       title: 'List-in-24h seller checklist',
-      subtitle: '3 steps to get your store live on Lani Center before the first order.',
+      subtitle: '3 steps to get your store live on Lani before the first order.',
       tip1: '1) Prepare ≥3 clear photos per SKU + IQD price + return policy.',
       tipsLocked: [
         '2) Verify phone + delivery zones before publish (trust gate).',

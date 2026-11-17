@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lani_design/src/tokens.dart';
 import 'package:lani_design/src/ui_font.dart';
 
-/// Canonical “Lani Center” lockup — matches `server/public/logo-wordmark.svg`.
+/// Canonical “Lani” lockup — matches `server/public/logo-wordmark.svg`.
 ///
 /// Flutter's SVG renderer does not paint `<text>`, so apps render the lockup
 /// natively while the server keeps using the SVG for photo watermarks.
@@ -33,7 +33,7 @@ class LaniBrandWordmark extends StatelessWidget {
   final LaniAppBrand? brand;
   final Color? color;
 
-  /// Optional label override (defaults to “Lani Center”).
+  /// Optional label override (defaults to “Lani”).
   final String? label;
 
   Color get _chip {
@@ -90,7 +90,7 @@ class LaniBrandWordmark extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  label ?? 'Lani Center',
+                  label ?? 'Lani',
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
                     fontFamily: family,

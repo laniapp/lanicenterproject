@@ -1,4 +1,4 @@
-# Lani Center Supplier
+# Lani Supplier
 
 Flutter app for **seller staff** (suppliers). Uses the same Node API and database as the customer app and seller web — no separate server.
 

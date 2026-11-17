@@ -16,7 +16,7 @@ class BrandAssets {
   /// Exact v1 app tile — launcher / splash / intro.
   static const String appIcon = 'assets/brand/logo-app-icon.png';
 
-  /// Full “Lani Center” lockup — headers / auth (canonical SVG).
+  /// Full “Lani” lockup — headers / auth (canonical SVG).
   static const String wordmark = 'assets/brand/logo-wordmark.svg';
 
   /// Light lockup for dark UI.

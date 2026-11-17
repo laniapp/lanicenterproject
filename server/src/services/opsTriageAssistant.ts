@@ -62,7 +62,7 @@ export async function draftEnglishOpsTicket(opts: {
     }>({
       taskType: 'fast',
       system:
-        'You write English support tickets for Lani Center marketplace OPS. ' +
+        'You write English support tickets for Lani marketplace OPS. ' +
         'Output JSON only: {title, summary, steps}. title ≤100 chars. ' +
         'summary is factual (what failed, context). steps are numbered operator actions. ' +
         'Never invent wallet/order mutations. Never include OTP codes.',

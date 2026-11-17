@@ -360,7 +360,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           msg.contains('install');
       setState(() {
         _error = needsPermission
-            ? 'Allow “Install unknown apps” for Lani Center, then tap Install again.'
+            ? 'Allow “Install unknown apps” for Lani, then tap Install again.'
             : widget.failedLabel;
       });
       // Last-resort: browser download (Chrome/Files can install without our perm).

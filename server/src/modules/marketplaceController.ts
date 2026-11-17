@@ -534,7 +534,7 @@ export class MarketplaceController {
         { key: 'trust_ship', en: 'Local delivery across Iraq', ckb: 'گەیاندنی ناوخۆیی لە عێراق', bad: 'گەھاندنا نافخۆیی ل عێراقێ', hac: 'گەھاندنا نافخۆیی ل عێراقێ', ar: 'توصيل محلي في العراق' },
         { key: 'trust_pay', en: 'Cash on delivery and local wallets', ckb: 'پارەدان لە کاتی گەیاندن و جزدانە ناوخۆییەکان', bad: 'پارەدان د کاتێ گەھاندنێ و جزدانێن نافخۆیی', hac: 'پارەدان د کاتێ گەھاندنێ و جزدانێن نافخۆیی', ar: 'الدفع عند الاستلام والمحافظ المحلية' },
         { key: 'trust_return', en: 'Clear return rules', ckb: 'ڕێسای گەڕاندنەوەی ڕوون', bad: 'ڕێسایێن زڤڕاندنێ یێن ڕوون', hac: 'ڕێسایێن زڤڕاندنێ یێن ڕوون', ar: 'قواعد إرجاع واضحة' },
-        { key: 'trust_protect', en: 'Lani Center order protection', ckb: 'پاراستنی داواکاری Lani Center', bad: 'پاراستنا داخوازیا Lani Center', hac: 'پاراستنا داخوازیا Lani Center', ar: 'حماية طلبات Lani Center' }
+        { key: 'trust_protect', en: 'Lani order protection', ckb: 'پاراستنی داواکاری Lani', bad: 'پاراستنا داخوازیا Lani', hac: 'پاراستنا داخوازیا Lani', ar: 'حماية طلبات Lani' }
       ];
 
       res.json({
@@ -582,10 +582,10 @@ export class MarketplaceController {
           playStoreUrl: PLAY_APPS.buyer.storeUrl,
           joinTestersUrl: '/join',
           deepLink: PLAY_APPS.buyer.deepLink,
-          qrHint: 'Scan to install Lani Center'
+          qrHint: 'Scan to install Lani'
         },
         featureFlags: Object.fromEntries((flags || []).map((f: any) => [f.key, f.enabled])),
-        brand: ENV.OTP_BRAND_NAME || 'Lani Center',
+        brand: ENV.OTP_BRAND_NAME || 'Lani',
         freeShippingThresholdIqd: monetization.freeShippingThresholdIqd,
         marketPlus: monetization.marketPlus,
         bnpl: monetization.bnpl,
@@ -786,7 +786,7 @@ export class MarketplaceController {
   /** Order protection content (static trust center) */
   static async orderProtection(_req: Request, res: Response) {
     res.json({
-      title: { en: 'Lani Center order protection', ckb: 'پاراستنی داواکاری Lani Center', bad: 'پاراستنا داخوازیا Lani Center', hac: 'پاراستنا داخوازیا Lani Center', ar: 'حماية طلبات Lani Center' },
+      title: { en: 'Lani order protection', ckb: 'پاراستنی داواکاری Lani', bad: 'پاراستنا داخوازیا Lani', hac: 'پاراستنا داخوازیا Lani', ar: 'حماية طلبات Lani' },
       sections: [
         {
           id: 'payments',
@@ -1038,7 +1038,7 @@ export class MarketplaceController {
       try {
         await sendTransactionalEmail({
           to: support,
-          subject: `[Lani Center] Contact from ${name.slice(0, 80)}`,
+          subject: `[Lani] Contact from ${name.slice(0, 80)}`,
           text: `From: ${name} <${email}>\n\n${message.slice(0, 4000)}`,
           html: `<p><b>From:</b> ${name} &lt;${email}&gt;</p><pre style="white-space:pre-wrap;font-family:inherit">${message
             .slice(0, 4000)
