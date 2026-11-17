@@ -1,3 +1,4 @@
+- Unslop and the Bad, Good, Great copy ladder are on for every screen edit. The buyer missing page says the link is broken and still sends people home. `area/buyer` @ `2d553676`. Forgejo push timed out. GitHub backup has the commit.
 - The visible name is Lani on the public site, the apps, and the messages people receive. `area/buyer` @ `e88f8af`.
 - The buyer product page no longer shows the raw key `read_less`, and the price rows share one style. `area/buyer` @ `5fc34e8`.
 - Hawrami falls back to Sorani and Kurmanji falls back to English. Fake live deals, installments, and device insurance are no longer returned. `area/server`.
