@@ -20,6 +20,10 @@ Canonical: [`docs/DEV_HOSTS_WORKFLOW.md`](../../docs/DEV_HOSTS_WORKFLOW.md), [`d
 - Do **not** treat Linux as the Flutter day-to-day laptop.
 - Do **not** recreate large app `build/` trees unless the user explicitly asks.
 
+## Phones
+
+Buyer, supplier, and POS can be installed on a phone. **Lani OPS (`lanicenter_admin`) is desktop only.** Never `adb install` it, never `flutter run` it on a phone, and never include it when the user says to update the apps on a phone.
+
 ## Retired
 
 - Windows PC / **Raman** (`raman@…`, `D:\lanicenterproject`) — do not sync, require, or document as active. Archive only: `docs/PC_MIGRATION.md`.
