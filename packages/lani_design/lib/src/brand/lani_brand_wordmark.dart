@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:lani_design/src/tokens.dart';
 import 'package:lani_design/src/ui_font.dart';
 
-/// Canonical “Lani” lockup — matches `server/public/logo-wordmark.svg`.
+/// Canonical “Lani” lockup.
 ///
 /// Flutter's SVG renderer does not paint `<text>`, so apps render the lockup
-/// natively while the server keeps using the SVG for photo watermarks.
+/// natively. The chip hugs the word. The old 248×64 box was drawn for
+/// “Lani Center” and left an empty stretch after the name became “Lani”.
 ///
 /// Color follows [brand] when set, else [color], else [LaniBrandTokens.primary]
 /// for the active app (buyer Ocean / supplier green / staff rose).
@@ -26,7 +27,61 @@ class LaniBrandWordmark extends StatelessWidget {
 
   /// Buyer Ocean — kept for call sites that still reference the constant.
   static const Color ocean = Color(0xFF2563EB);
-  static const double _aspect = 248 / 64;
+
+  /// Geometry in a 64-tall lockup. The gap is the space after the L, not the
+  /// leftover from the longer name.
+  static const double _padL = 13.333;
+  static const double _padR = 14;
+  static const double _glyphW = 37.333;
+  static const double _gap = 12;
+  static const double _font = 30;
+  static const double _track = -0.7;
+
+  static double textLeft(double scale) => (_padL + _glyphW + _gap) * scale;
+
+  static TextStyle lockupStyle({
+    required String? family,
+    required List<String> fallback,
+    required double scale,
+    required Color color,
+  }) {
+    return TextStyle(
+      fontFamily: family,
+      fontFamilyFallback: fallback,
+      fontSize: _font * scale,
+      fontWeight: FontWeight.w800,
+      color: color,
+      height: 1,
+      letterSpacing: _track * scale,
+    );
+  }
+
+  /// Width of the chip for [label] at [height], including the mark and pads.
+  static double lockupWidth({
+    required double height,
+    required String label,
+    required String? family,
+    required List<String> fallback,
+  }) {
+    final scale = height / 64;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: lockupStyle(
+          family: family,
+          fallback: fallback,
+          scale: scale,
+          color: const Color(0xFFFFFFFF),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+    )..layout();
+    final width = textLeft(scale) + painter.width + (_padR * scale);
+    painter.dispose();
+    return width;
+  }
 
   final double height;
   final double maxWidth;
@@ -52,17 +107,28 @@ class LaniBrandWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = math.min(maxWidth, height * _aspect);
     final scale = height / 64;
     final chipRx = 14 * scale;
     final family = LaniUiFont.nunito.packageFamily;
     final fallback = LaniUiFont.fallbacksForFamily(family);
-
-    final padL = 13.333 * scale;
-    final padR = 10 * scale;
-    final glyphW = 37.33 * scale;
-    final gap = 21.33 * scale;
-    final textLeft = padL + glyphW + gap;
+    final word = label ?? 'Lani';
+    final style = lockupStyle(
+      family: family,
+      fallback: fallback,
+      scale: scale,
+      color: LaniOcean.onPrimary,
+    );
+    final natural = lockupWidth(
+      height: height,
+      label: word,
+      family: family,
+      fallback: fallback,
+    );
+    final width = math.min(maxWidth, natural);
+    final padL = _padL * scale;
+    final padR = _padR * scale;
+    final glyphW = _glyphW * scale;
+    final wordLeft = textLeft(scale);
 
     return SizedBox(
       height: height,
@@ -83,24 +149,17 @@ class LaniBrandWordmark extends StatelessWidget {
               child: _LockupLGlyph(scale: scale),
             ),
             Positioned(
-              left: textLeft,
+              left: wordLeft,
               right: padR,
               top: 0,
               bottom: 0,
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  label ?? 'Lani',
+                  word,
                   textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                    fontFamily: family,
-                    fontFamilyFallback: fallback,
-                    fontSize: 30 * scale,
-                    fontWeight: FontWeight.w800,
-                    color: LaniOcean.onPrimary,
-                    height: 1.0,
-                    letterSpacing: -0.7 * scale,
-                  ),
+                  textScaler: TextScaler.noScaling,
+                  style: style,
                   maxLines: 1,
                   overflow: TextOverflow.fade,
                   softWrap: false,

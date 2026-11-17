@@ -8,6 +8,7 @@ import 'package:lani_design/lani_design.dart';
 
 const _deviceCheck = MethodChannel('lanicenter/device_check');
 const _integrity = MethodChannel('lanicenter/play_integrity');
+const _installGrant = MethodChannel('lanicenter/install_grant');
 
 bool _started = false;
 Future<void>? _inflight;
@@ -64,7 +65,11 @@ Future<void> _send(Dio dio, String projectNumber) async {
     });
     if (defaultTargetPlatform != TargetPlatform.android || nonce == null) return;
     if (integrity == null || integrity.isEmpty) return;
-    final grant = await readLaniInstallGrant();
+    var grant = await readLaniInstallGrant();
+    try {
+      final fromIntent = await _installGrant.invokeMethod<String>('consume');
+      if (fromIntent != null && fromIntent.isNotEmpty) grant = fromIntent;
+    } catch (_) {}
     final response = await dio.post<Object>('/api/device/distribution', data: {
       'integrityToken': integrity,
       'nonce': nonce,

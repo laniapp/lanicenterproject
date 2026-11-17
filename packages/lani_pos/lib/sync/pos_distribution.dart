@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 const _integrity = MethodChannel('lanicenter/play_integrity');
+const _installGrant = MethodChannel('lanicenter/install_grant');
 
 /// Same Play Cloud project as the buyer app. Play Console must link POS to it.
 const posPlayProjectNumber = '1044838992864';
@@ -42,7 +43,11 @@ Future<String?> posDistributionTicket(String baseUrl) async {
       'X-Platform': 'android',
       'User-Agent': 'LaniCenter-POS',
     },
-    body: jsonEncode({'integrityToken': integrity, 'nonce': nonce}),
+    body: jsonEncode({
+      'integrityToken': integrity,
+      'nonce': nonce,
+      if (await _grant() case final grant?) 'installGrant': grant,
+    }),
   );
   if (res.statusCode == 403) return null;
   try {
@@ -54,6 +59,16 @@ Future<String?> posDistributionTicket(String baseUrl) async {
     }
   } catch (_) {}
   return null;
+}
+
+Future<String?> _grant() async {
+  try {
+    final grant = await _installGrant.invokeMethod<String>('consume');
+    if (grant == null || grant.isEmpty) return null;
+    return grant;
+  } catch (_) {
+    return null;
+  }
 }
 
 String _nonce() {
