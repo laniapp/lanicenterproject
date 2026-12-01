@@ -283,6 +283,14 @@ export async function issueDistribution(req: Request, res: Response) {
       errorKey: 'distribution_blocked',
     });
   }
+  // Work/demo (`LANI_DISTRIBUTION_GUARD=off`): mint a ticket without Play
+  // Integrity so a debug phone build is not stuck on distribution_blocked.
+  if (guardMode() === 'off') {
+    const exp = Math.floor(Date.now() / 1000) + TICKET_SECONDS;
+    const ticket = `v1.${exp}.${ticketMac(phone.client, phone.pkg, exp)}`;
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ ticket, expiresAt: exp });
+  }
   const integrity = cleanToken(req.body?.integrityToken, 20000);
   const nonce = cleanToken(req.body?.nonce, 200);
   const grantRaw = String(req.body?.installGrant || '').trim();
