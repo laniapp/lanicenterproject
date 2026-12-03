@@ -180,6 +180,7 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
     return LaniPage(
       nested: true,
       title: Text(s.tr('report_bug_diagnosing')),
+      onBack: () => Navigator.of(context).pop(),
       child: AnimatedSwitcher(
         duration: LaniMotion.normal,
         switchInCurve: LaniMotion.easeOut,

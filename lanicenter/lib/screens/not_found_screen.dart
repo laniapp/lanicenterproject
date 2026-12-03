@@ -15,6 +15,13 @@ class NotFoundScreen extends ConsumerWidget {
     return LaniPage(
       nested: true,
       title: Text(s.tr('page_not_found_title')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/');
+        }
+      },
       child: LaniFadeRise(
         child: EmptyState(
           message: '${s.tr('page_not_found_title')}\n${s.tr('page_not_found_body')}',

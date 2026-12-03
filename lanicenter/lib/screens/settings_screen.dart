@@ -34,6 +34,13 @@ class SettingsScreen extends ConsumerWidget {
       nested: true,
       childPad: false,
       title: Text(s.tr('settings_title')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [

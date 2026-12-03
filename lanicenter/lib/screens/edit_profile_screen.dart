@@ -352,6 +352,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       nested: true,
       childPad: false,
       title: Text(s.tr('edit_profile')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
       child: Column(
         children: [
           Expanded(

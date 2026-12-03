@@ -25,6 +25,13 @@ class FollowingScreen extends ConsumerWidget {
           nested: true,
           childPad: false,
           title: Text(s.tr('following_title')),
+          onBack: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/profile');
+            }
+          },
           child: child,
         );
 

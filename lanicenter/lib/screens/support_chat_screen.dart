@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
@@ -578,6 +579,13 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       nested: true,
       childPad: false,
       title: Text(s.tr('support_live_chat')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
       actions: [
         if (_session?.contactId != null)
           LaniBarIcon(
