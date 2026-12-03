@@ -73,6 +73,7 @@ export function paymentCallbackUrl(method: Exclude<PaymentMethodId, 'COD'>): str
 
 export * from './types.js';
 export * from './methods.js';
+export * from './checkoutSplit.js';
 export * from './iqd.js';
 export * from './stock.js';
 export * from './markPaid.js';
