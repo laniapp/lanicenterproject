@@ -24,7 +24,7 @@ class AppRating {
     final market = Uri.parse('market://details?id=$packageId');
     try {
       if (await canLaunchUrl(market)) {
-        return launchUrl(market, mode: LaunchMode.externalApplication);
+        return await launchUrl(market, mode: LaunchMode.externalApplication);
       }
     } catch (e) {
       debugPrint('[rating] market launch failed: $e');

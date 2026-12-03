@@ -1,3 +1,4 @@
+- Buyer analyze is clean of the four warnings: unused installment strip, unawaited store launch, and two dead null checks on the pay sheet. `area/buyer`.
 - Nested buyer pages now leave with go_router: settings, edit profile, addresses, notifications, following, legal, support chat, report bug, repair, and not found. `area/buyer`.
 - Loyalty back button was stuck: header used Navigator.pop behind PopScope(canPop:false). Fixed with go_router pop + /profile fallback. `area/buyer` @ `2bd00e4b`. Forgejo push timed out; on github-backup.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
