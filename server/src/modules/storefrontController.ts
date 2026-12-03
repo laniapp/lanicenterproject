@@ -32,6 +32,7 @@ import {
   credentialsFor,
   getProvider,
   isOnlineMethod,
+  requiresSingleSellerCheckout,
   listPublicPaymentMethods,
   loadOrgSettingsMap as loadWalletSettingsMap,
   markOrderPaid,
@@ -3040,7 +3041,7 @@ export class StorefrontController {
       }
       const sellerIdsInCart = [...bySeller.keys()];
 
-      if (isOnlineMethod(paymentMethod) && sellerIdsInCart.length > 1) {
+      if (requiresSingleSellerCheckout(paymentMethod) && sellerIdsInCart.length > 1) {
         return res.status(400).json({
           error: 'Mixed-supplier carts require Cash on Delivery. Or checkout one supplier at a time for wallet pay.',
           errorKey: 'err_checkout_multi_use_cod'

@@ -7,7 +7,7 @@
 import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
 import { toIntegerIqd } from './payments/iqd.js';
-import { finalizeStock, releaseStock, type ReserveLine } from './payments/stock.js';
+import { finalizeStock, type ReserveLine } from './payments/stock.js';
 
 const RAILS = ['FIB', 'FASTPAY', 'ZAIN', 'QI', 'ASIAPAY', 'BANK', 'CASH', 'OPS', 'WALLET', 'lani_wallet'] as const;
 
@@ -216,7 +216,8 @@ export async function settleWalletCheckout(opts: {
     idempotencyKey: `order:${opts.orderId}`
   });
   if (!posted.ok) {
-    await releaseStock(opts.lines).catch(() => null);
+    // Caller releases the reservation once. Releasing here as well dropped
+    // stockReserved for other pending orders of the same SKU.
     return posted;
   }
   if (!posted.inserted) return { ok: true };
