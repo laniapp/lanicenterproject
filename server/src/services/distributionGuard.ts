@@ -223,7 +223,8 @@ function androidPhone(req: Request): PhoneClient | null {
   }
   const pkg = PHONE_CLIENTS[client];
   if (!pkg) return null;
-  if (pkg === 'com.lanicenter.pos') return { client, pkg };
+  // POS uses one X-Client on desktop and Android. Only Android sends
+  // X-Platform, and only that build can present a Play ticket.
   if (android) return { client, pkg };
   return null;
 }
@@ -257,6 +258,16 @@ function validTicket(req: Request, phone: PhoneClient): boolean {
   const expected = Buffer.from(mac);
   if (given.length !== expected.length) return false;
   return crypto.timingSafeEqual(given, expected);
+}
+
+function isDistributionProofPath(req: Request): boolean {
+  const candidates = [
+    String(req.originalUrl || '').split('?')[0],
+    `${req.baseUrl || ''}${req.path || ''}`,
+  ];
+  return candidates.some(
+    (path) => path === '/api/device/distribution' || path === '/api/device/attest',
+  );
 }
 
 function blocked(res: Response) {
@@ -312,8 +323,11 @@ export async function rejectUnofficialBuild(req: Request, res: Response): Promis
     blocked(res);
     return true;
   }
-  const path = req.path || '';
-  if (path === '/api/device/distribution' || path === '/api/device/attest') return false;
+  // Mounted at app.use('/api'), so req.path is /device/distribution and
+  // the /api prefix lives on originalUrl / baseUrl. The old equality on
+  // req.path never matched, so a phone could not obtain the ticket that
+  // every later call requires.
+  if (isDistributionProofPath(req)) return false;
   if (validTicket(req, phone)) return false;
   blocked(res);
   return true;
