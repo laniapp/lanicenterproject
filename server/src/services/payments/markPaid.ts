@@ -4,6 +4,7 @@ import { amountsMatchIqd, toIntegerIqd } from './iqd.js';
 import { finalizeStock, releaseStock, type ReserveLine } from './stock.js';
 import type { PaymentMethodId } from './types.js';
 import { appendTimeline } from '../orderTracking.js';
+import { resolvePaidClaim } from './paymentClaim.js';
 
 const balanceSettingKey: Record<Exclude<PaymentMethodId, 'COD'>, string> = {
   FIB: 'walletFibBalance',
@@ -87,8 +88,14 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
   const meta = (order.paymentMeta as any) || {};
   const lines = linesFromMeta(meta);
 
-  await (prisma as any).order.update({
-    where: { id: orderId },
+  // Conditional write: a concurrent poll and webhook both see PENDING, then
+  // both hear PAID from the provider. Only one update matches.
+  const claimed = await (prisma as any).order.updateMany({
+    where: {
+      id: orderId,
+      paymentMethod: { not: 'COD' },
+      paymentStatus: { in: ['PENDING', 'FAILED'] }
+    },
     data: {
       paymentStatus: 'PAID',
       status: 'PROCESSING',
@@ -102,6 +109,19 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
       )
     }
   });
+  const claim = resolvePaidClaim(
+    claimed?.count,
+    Number(claimed?.count) === 1
+      ? 'PAID'
+      : (
+          await (prisma as any).order.findUnique({
+            where: { id: orderId },
+            select: { paymentStatus: true }
+          })
+        )?.paymentStatus
+  );
+  if (!claim.ok) return { ok: false as const, reason: claim.reason };
+  if (claim.already) return { ok: true as const, already: true };
 
   if (lines.length) {
     await finalizeStock(lines);
@@ -164,10 +184,8 @@ export async function markOrderFailedOrExpired(
 
   const meta = (order.paymentMeta as any) || {};
   const lines = linesFromMeta(meta);
-  if (lines.length) await releaseStock(lines);
-
-  await (prisma as any).order.update({
-    where: { id: orderId },
+  const claimed = await (prisma as any).order.updateMany({
+    where: { id: orderId, paymentStatus: 'PENDING' },
     data: {
       paymentStatus: next,
       status: 'FAILED',
@@ -178,4 +196,8 @@ export async function markOrderFailedOrExpired(
       )
     }
   });
+  // Release only after this call owns the row, so a paid confirm cannot
+  // have its stock put back or its PAID status overwritten.
+  if (!claimed?.count) return;
+  if (lines.length) await releaseStock(lines);
 }
