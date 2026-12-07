@@ -1,3 +1,4 @@
+- A payment hold no longer expires before the provider is asked, so a captured FIB, Zain, Qi, FastPay, or AsiaPay charge is still applied after the 15-minute window. `cursor/bc-d3f97c02-1d5e-49e1-b1ab-76ff823ba2f8-06f8`.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
 - Unslop and the copy ladder are applied on the missing-page lines in the buyer app, the server locales, the HTML fallback, and the supplier design 404. POS settings no longer use emoji as status icons. `area/buyer`.
