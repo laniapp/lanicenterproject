@@ -15,6 +15,7 @@ import { verifyZainRedirectToken } from '../services/payments/providers/zain.js'
 import { markMembershipFailedOrExpired, markMembershipPaid, markSellerMonetizationFailedOrExpired, markSellerMonetizationPaid } from '../services/promotions.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
 import { recordPaymentWebhookFail } from '../services/opsEventService.js';
+import { finishHeldPayment, holdWindowClosed } from '../services/payments/heldPayment.js';
 
 function assertOptionalWebhookSecret(req: Request, res: Response): boolean {
   const expected = String(process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
@@ -603,31 +604,34 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0;f
     opts?: { persistFailure?: boolean }
   ) {
     if (order.paymentStatus === 'PAID') return { ok: true as const, already: true };
-    if (order.reservedUntil && new Date(order.reservedUntil).getTime() < Date.now()) {
-      await markOrderFailedOrExpired(order.id, 'EXPIRED');
-      return { ok: false as const, reason: 'expired' };
-    }
-    return confirmViaProvider(order, opts);
+    return finishHeldPayment({
+      windowClosed: holdWindowClosed(order.reservedUntil),
+      persistFailure: opts?.persistFailure !== false,
+      inquire: () => confirmViaProvider(order, opts),
+      expire: (next) => markOrderFailedOrExpired(order.id, next)
+    });
   }
 
   /** Shared confirm helper used by the Market Plus purchase-status poll. */
   static async confirmMembershipPayment(purchase: any) {
     if (purchase.paymentStatus === 'PAID') return { ok: true as const, already: true };
-    if (purchase.reservedUntil && new Date(purchase.reservedUntil).getTime() < Date.now()) {
-      await markMembershipFailedOrExpired(purchase.id, 'EXPIRED');
-      return { ok: false as const, reason: 'expired' };
-    }
-    return confirmMembershipViaProvider(purchase);
+    return finishHeldPayment({
+      windowClosed: holdWindowClosed(purchase.reservedUntil),
+      persistFailure: true,
+      inquire: () => confirmMembershipViaProvider(purchase),
+      expire: (next) => markMembershipFailedOrExpired(purchase.id, next)
+    });
   }
 
   /** Shared confirm helper used by the seller promo/badge purchase-status poll. */
   static async confirmSellerMonetizationPayment(purchase: any) {
     if (purchase.paymentStatus === 'PAID') return { ok: true as const, already: true };
-    if (purchase.reservedUntil && new Date(purchase.reservedUntil).getTime() < Date.now()) {
-      await markSellerMonetizationFailedOrExpired(purchase.id, 'EXPIRED');
-      return { ok: false as const, reason: 'expired' };
-    }
-    return confirmSellerMonetizationViaProvider(purchase);
+    return finishHeldPayment({
+      windowClosed: holdWindowClosed(purchase.reservedUntil),
+      persistFailure: true,
+      inquire: () => confirmSellerMonetizationViaProvider(purchase),
+      expire: (next) => markSellerMonetizationFailedOrExpired(purchase.id, next)
+    });
   }
 }
 
