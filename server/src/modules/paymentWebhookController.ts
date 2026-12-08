@@ -9,9 +9,12 @@ import {
   loadOrgSettingsMap,
   markOrderFailedOrExpired,
   markOrderPaid,
-  toIntegerIqd
+  toIntegerIqd,
+  type ProviderCredentials,
+  type ProviderStatus
 } from '../services/payments/index.js';
 import { verifyZainRedirectToken } from '../services/payments/providers/zain.js';
+import { resolveZainCallback, storedZainPaymentId, zainInquiryId } from '../services/payments/zainConfirm.js';
 import { markMembershipFailedOrExpired, markMembershipPaid, markSellerMonetizationFailedOrExpired, markSellerMonetizationPaid } from '../services/promotions.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
 import { recordPaymentWebhookFail } from '../services/opsEventService.js';
@@ -45,6 +48,41 @@ async function findMembershipPurchaseByExternalId(externalPaymentId: string) {
 async function findSellerMonetizationByExternalId(externalPaymentId: string) {
   return (prisma as any).sellerMonetizationPurchase.findFirst({
     where: { externalPaymentId: String(externalPaymentId) }
+  });
+}
+
+async function zainCallbackOutcome(
+  row: { externalPaymentId?: string | null; paymentMeta?: unknown },
+  verified: ReturnType<typeof verifyZainRedirectToken>,
+  creds: ProviderCredentials | null
+): Promise<{ status: ProviderStatus; amountIqd?: number }> {
+  const storedPaymentId = storedZainPaymentId(row);
+  const claimedPaymentId = String(verified.transactionId || '');
+  const inquiryId = zainInquiryId({
+    tokenVerified: verified.verified,
+    storedPaymentId,
+    claimedPaymentId
+  });
+  let inquired: ProviderStatus | null = null;
+  let inquiredAmountIqd: number | undefined;
+  if (creds && inquiryId) {
+    try {
+      const result = await getProvider('ZAIN').getStatus(inquiryId, creds);
+      inquired = result.status;
+      inquiredAmountIqd = result.amountIqd;
+    } catch {
+      /* provider unreachable — only a signed token may decide */
+    }
+  }
+  return resolveZainCallback({
+    tokenVerified: verified.verified,
+    tokenStatus: verified.status,
+    tokenAmountIqd: verified.amountIqd,
+    storedPaymentId,
+    claimedPaymentId,
+    inquiredPaymentId: inquiryId,
+    inquired,
+    inquiredAmountIqd
   });
 }
 
@@ -303,26 +341,14 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
           credentialsFor('ZAIN', settings) ||
           credentialsFor('ZAIN', new Map());
 
-        let status = verified.status;
-        const txId = verified.transactionId || order.externalPaymentId;
-        // Always inquire for v2 — redirect JWT status fields vary.
-        if (creds && txId) {
-          try {
-            const inquired = await getProvider('ZAIN').getStatus(txId, creds);
-            if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
-              status = inquired.status;
-            }
-          } catch {
-            /* keep JWT status */
-          }
-        }
+        const outcome = await zainCallbackOutcome(order, verified, creds);
 
-        if (status === 'PAID') {
-          await markOrderPaid(order.id, verified.amountIqd);
-          return finish(true);
+        if (outcome.status === 'PAID') {
+          const paid = await markOrderPaid(order.id, outcome.amountIqd);
+          return finish(paid.ok);
         }
-        if (status === 'FAILED' || status === 'EXPIRED') {
-          await markOrderFailedOrExpired(order.id, status === 'EXPIRED' ? 'EXPIRED' : 'FAILED');
+        if (outcome.status === 'FAILED' || outcome.status === 'EXPIRED') {
+          await markOrderFailedOrExpired(order.id, outcome.status === 'EXPIRED' ? 'EXPIRED' : 'FAILED');
           // Must not HTML-success — in-app WebView treats lani-pay-ok as paid.
           return finish(false, 'failed');
         }
@@ -356,26 +382,15 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         }
         if (purchase) {
           if (purchase.paymentStatus === 'PAID') return finish(true, 'already_paid');
-          let status = verified.status;
-          const txId = verified.transactionId || purchase.externalPaymentId;
-          if (txId) {
-            try {
-              const inquired = await getProvider('ZAIN').getStatus(txId, creds);
-              if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
-                status = inquired.status;
-              }
-            } catch {
-              /* keep */
-            }
+          const outcome = await zainCallbackOutcome(purchase, verified, creds);
+          if (outcome.status === 'PAID') {
+            const paid = await markMembershipPaid(purchase.id, outcome.amountIqd);
+            return finish(paid.ok);
           }
-          if (status === 'PAID') {
-            await markMembershipPaid(purchase.id, verified.amountIqd);
-            return finish(true);
-          }
-          if (status === 'FAILED' || status === 'EXPIRED') {
+          if (outcome.status === 'FAILED' || outcome.status === 'EXPIRED') {
             await markMembershipFailedOrExpired(
               purchase.id,
-              status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
+              outcome.status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
             );
             return finish(false, 'failed');
           }
@@ -403,26 +418,15 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         }
         if (sellerPurchase) {
           if (sellerPurchase.paymentStatus === 'PAID') return finish(true, 'already_paid');
-          let status = verified.status;
-          const txId = verified.transactionId || sellerPurchase.externalPaymentId;
-          if (txId) {
-            try {
-              const inquired = await getProvider('ZAIN').getStatus(txId, creds);
-              if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
-                status = inquired.status;
-              }
-            } catch {
-              /* keep */
-            }
+          const outcome = await zainCallbackOutcome(sellerPurchase, verified, creds);
+          if (outcome.status === 'PAID') {
+            const paid = await markSellerMonetizationPaid(sellerPurchase.id, outcome.amountIqd);
+            return finish(paid.ok);
           }
-          if (status === 'PAID') {
-            await markSellerMonetizationPaid(sellerPurchase.id, verified.amountIqd);
-            return finish(true);
-          }
-          if (status === 'FAILED' || status === 'EXPIRED') {
+          if (outcome.status === 'FAILED' || outcome.status === 'EXPIRED') {
             await markSellerMonetizationFailedOrExpired(
               sellerPurchase.id,
-              status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
+              outcome.status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
             );
             return finish(false, 'failed');
           }
@@ -443,8 +447,11 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
             try {
               const inquired = await getProvider('ZAIN').getStatus(tx, creds);
               if (inquired.status === 'PAID') {
-                await markOrderPaid(o.id, verified.amountIqd ?? inquired.amountIqd);
-                return finish(true);
+                const amount =
+                  inquired.amountIqd ??
+                  (verified.verified ? verified.amountIqd : undefined);
+                const paid = await markOrderPaid(o.id, amount);
+                if (paid.ok) return finish(true);
               }
             } catch {
               /* next */
