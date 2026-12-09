@@ -8,12 +8,9 @@ import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
 import { toIntegerIqd } from './payments/iqd.js';
 import { finalizeStock, releaseStock, type ReserveLine } from './payments/stock.js';
+import { creditPendingTopup, insertBuyer, insertSeller, isBankRail } from './topupCredit.js';
 
-const RAILS = ['FIB', 'FASTPAY', 'ZAIN', 'QI', 'ASIAPAY', 'BANK', 'CASH', 'OPS', 'WALLET', 'lani_wallet'] as const;
-
-export function isBankRail(raw: string): boolean {
-  return (RAILS as readonly string[]).includes(raw);
-}
+export { isBankRail };
 
 function num(raw: unknown): number {
   return Math.round(Number(raw) || 0);
@@ -80,62 +77,6 @@ function shapeEntry(row: any) {
     note: row.note || '',
     createdAt: row.createdAt
   };
-}
-
-async function insertBuyer(
-  tx: any,
-  opts: {
-    buyerId: string;
-    direction: 'credit' | 'debit';
-    amountIqd: number;
-    provider: string;
-    orderId?: string | null;
-    note?: string | null;
-    idempotencyKey?: string | null;
-  }
-) {
-  const id = randomUUID();
-  const rows = await tx.$queryRawUnsafe(
-    `INSERT INTO buyer_wallet_ledger_entries
-       (id, "buyerId", provider, direction, "amountIqd", "orderId", note, "idempotencyKey")
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-     ON CONFLICT ("idempotencyKey") DO NOTHING
-     RETURNING id`,
-    id,
-    opts.buyerId,
-    opts.provider,
-    opts.direction,
-    opts.amountIqd,
-    opts.orderId || null,
-    opts.note || null,
-    opts.idempotencyKey || null
-  );
-  return Array.isArray(rows) && rows.length > 0;
-}
-
-async function insertSeller(
-  tx: any,
-  opts: {
-    sellerId: string;
-    direction: 'credit' | 'debit';
-    amountIqd: number;
-    provider: string;
-    orderId?: string | null;
-    note?: string | null;
-  }
-) {
-  await tx.$executeRawUnsafe(
-    `INSERT INTO wallet_ledger_entries
-       (id, "sellerId", provider, direction, "amountIqd", "orderId", note)
-     VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    randomUUID(),
-    opts.sellerId,
-    opts.provider,
-    opts.direction,
-    opts.amountIqd,
-    opts.orderId || null,
-    opts.note || null
-  );
 }
 
 export async function postLedger(opts: {
@@ -295,32 +236,15 @@ export async function failTopup(id: string, status: 'FAILED' | 'EXPIRED' | 'CANC
 }
 
 export async function markTopupPaid(id: string, confirmedAmountIqd?: number) {
-  const topup = await findWalletTopup(id);
-  if (!topup) return { ok: false as const, reason: 'not_found' };
-  if (topup.paymentStatus === 'PAID') return { ok: true as const, already: true };
-  if (topup.paymentStatus !== 'PENDING') return { ok: false as const, reason: `status_${topup.paymentStatus}` };
-  const expected = num(topup.amountIqd);
-  if (confirmedAmountIqd != null && Math.abs(toIntegerIqd(confirmedAmountIqd) - expected) > 1) {
-    return { ok: false as const, reason: 'amount_mismatch' };
-  }
-  const kind = String(topup.accountKind) === 'SELLER' ? 'seller' : 'buyer';
-  const accountId = kind === 'seller' ? String(topup.sellerId || '') : String(topup.buyerId || '');
-  if (!accountId) return { ok: false as const, reason: 'no_account' };
-  const posted = await postLedger({
-    kind,
-    accountId,
-    direction: 'credit',
-    amountIqd: expected,
-    provider: String(topup.paymentMethod || 'OPS'),
-    note: `topup ${String(topup.paymentMethod || '')}`,
-    idempotencyKey: `topup:${id}`
-  });
-  if (!posted.ok) return { ok: false as const, reason: posted.errorKey };
-  await prisma.$executeRawUnsafe(
-    `UPDATE wallet_topups SET "paymentStatus" = 'PAID', "updatedAt" = NOW() WHERE id = $1`,
-    id
+  const outcome = await withLock(`topup:${id}`, (tx) =>
+    creditPendingTopup(tx, id, confirmedAmountIqd)
   );
-  return { ok: true as const, already: false, balanceIqd: posted.balanceIqd };
+  if (!outcome.ok || outcome.already) return outcome;
+  const balanceIqd =
+    outcome.kind === 'seller'
+      ? await sellerBalanceIqd(outcome.accountId)
+      : await buyerBalanceIqd(outcome.accountId);
+  return { ok: true as const, already: false as const, balanceIqd };
 }
 
 export function publicTopup(row: any) {
