@@ -41,6 +41,7 @@ import {
   resolveQiInAppCard,
   reserveStock,
   releaseStock,
+  reserveLinesFromPaymentMeta,
   toIntegerIqd
 } from '../services/payments/index.js';
 import { providerDemoEnabled } from '../services/payments/demoMode.js';
@@ -3888,7 +3889,7 @@ export class StorefrontController {
       }
 
       const meta = (order.paymentMeta as any) || {};
-      const lines = reserveLinesFromMeta(meta);
+      const lines = reserveLinesFromPaymentMeta(meta);
       if (lines.length && isOnlineMethod(order.paymentMethod) && order.paymentStatus === 'PENDING') {
         await releaseStock(lines);
       }
@@ -4636,15 +4637,6 @@ function orderLinesFromMeta(meta: any): any[] {
   if (Array.isArray(meta?.items) && meta.items.length) return meta.items;
   if (Array.isArray(meta?.lines) && meta.lines.length) return meta.lines;
   return [];
-}
-
-function reserveLinesFromMeta(meta: any): Array<{ productId: string; quantity: number }> {
-  return orderLinesFromMeta(meta)
-    .map((l: any) => ({
-      productId: String(l.productId || ''),
-      quantity: Math.max(1, Number(l.quantity) || 1)
-    }))
-    .filter((l) => l.productId);
 }
 
 function canBuyerCancel(order: any): boolean {

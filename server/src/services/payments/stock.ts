@@ -1,12 +1,9 @@
 // File: server/src/services/payments/stock.ts
 import { prisma } from '../../db.js';
+import type { ReserveLine } from './reserveLines.js';
 
-/** Soft-reserve / finalize lines keyed by SKU when possible. */
-export type ReserveLine = {
-  productId: string;
-  quantity: number;
-  variantId?: string | null;
-};
+export type { ReserveLine } from './reserveLines.js';
+export { reserveLinesFromPaymentMeta } from './reserveLines.js';
 
 const availableOnVariant = (v: { stock?: number; stockReserved?: number; isAvailable?: boolean }) => {
   if (v?.isAvailable === false) return 0;
