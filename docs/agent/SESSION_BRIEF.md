@@ -1,3 +1,4 @@
+- Supplier is running on the Lani iPhone 18 Pro simulator. iOS target is 15.5 so ML Kit can install, and the arm64 simulator slice is retagged at build time. `area/supplier`.
 - Supplier order detail leaves with go_router and still tells the list when the order changed. Analyzer on `lanicenter_supplier/lib` is clean. `area/supplier`.
 - Supplier Play link now awaits the store launch inside the try. `area/supplier`.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
