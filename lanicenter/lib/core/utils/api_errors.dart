@@ -185,6 +185,15 @@ class ApiErrors {
       final inferred = _qiKeyFromText(serverMsg ?? error.message ?? '');
       if (inferred != null) return _t(s, inferred);
 
+      if (status == 502 ||
+          status == 503 ||
+          status == 504 ||
+          status == 520 ||
+          status == 522 ||
+          status == 523 ||
+          status == 530) {
+        return _t(s, 'err_network');
+      }
       if (status == 401) return _t(s, 'err_unauthorized');
       if (status == 403) return _t(s, 'err_unauthorized');
       if (status == 402) return _t(s, 'err_qi_card_declined');
