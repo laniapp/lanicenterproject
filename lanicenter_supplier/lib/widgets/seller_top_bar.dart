@@ -6,6 +6,7 @@ import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/providers/shell_fab_provider.dart';
 import 'package:lanicenter_supplier/screens/notifications_screen.dart';
+import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/brand_logo.dart';
 import 'package:lanicenter_supplier/widgets/seller_notification_ui.dart';
 
@@ -262,7 +263,7 @@ class _NotificationsPreviewSheetState
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.42,
       child: async.when(
-        loading: () => const Center(child: FCircularProgress()),
+        loading: () => const LaniRowSkeleton(rows: 4, padding: EdgeInsets.zero),
         error: (_, _) => Center(
           child: LaniOutlineButton(
             label: strings.tr('retry'),

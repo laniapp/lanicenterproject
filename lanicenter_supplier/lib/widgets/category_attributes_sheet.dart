@@ -5,6 +5,7 @@ import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/category_models.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
+import 'package:lanicenter_supplier/widgets/async_body.dart';
 
 /// View platform leaf attributes (read-only for suppliers).
 Future<void> showCategoryAttributesSheet({
@@ -85,7 +86,9 @@ class _CategoryAttributesSheetState
             ),
             const SizedBox(height: 12),
             if (_loading)
-              const Expanded(child: Center(child: CircularProgressIndicator()))
+              const Expanded(
+                child: LaniRowSkeleton(rows: 4, padding: EdgeInsets.zero),
+              )
             else
               Expanded(
                 child: _attrs.isEmpty

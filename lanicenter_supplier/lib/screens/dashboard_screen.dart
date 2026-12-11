@@ -237,7 +237,11 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   loading: () => const SizedBox(
                     height: 52,
-                    child: Center(child: FCircularProgress()),
+                    child: LaniRowSkeleton(
+                      rows: 1,
+                      rowHeight: 52,
+                      padding: EdgeInsets.zero,
+                    ),
                   ),
                   error: (e, _) => _DashSectionError(
                     error: e,
@@ -294,7 +298,11 @@ class DashboardScreen extends ConsumerWidget {
                   loading: () => LaniPanel(
                     child: SizedBox(
                       height: 160,
-                      child: Center(child: FCircularProgress()),
+                      child: LaniRowSkeleton(
+                      rows: 1,
+                      rowHeight: 52,
+                      padding: EdgeInsets.zero,
+                    ),
                     ),
                   ),
                   error: (e, _) => LaniPanel(
@@ -369,7 +377,11 @@ class DashboardScreen extends ConsumerWidget {
                           },
                           loading: () => const SizedBox(
                             height: 48,
-                            child: Center(child: FCircularProgress()),
+                            child: LaniRowSkeleton(
+                      rows: 1,
+                      rowHeight: 52,
+                      padding: EdgeInsets.zero,
+                    ),
                           ),
                           error: (e, _) => _DashSectionError(
                             error: e,
@@ -439,7 +451,11 @@ class DashboardScreen extends ConsumerWidget {
                           },
                           loading: () => const SizedBox(
                             height: 48,
-                            child: Center(child: FCircularProgress()),
+                            child: LaniRowSkeleton(
+                      rows: 1,
+                      rowHeight: 52,
+                      padding: EdgeInsets.zero,
+                    ),
                           ),
                           error: (e, _) => _DashSectionError(
                             error: e,
@@ -506,7 +522,11 @@ class DashboardScreen extends ConsumerWidget {
                           },
                           loading: () => const SizedBox(
                             height: 48,
-                            child: Center(child: FCircularProgress()),
+                            child: LaniRowSkeleton(
+                      rows: 1,
+                      rowHeight: 52,
+                      padding: EdgeInsets.zero,
+                    ),
                           ),
                           error: (e, _) => _DashSectionError(
                             error: e,

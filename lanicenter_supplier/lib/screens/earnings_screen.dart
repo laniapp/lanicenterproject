@@ -559,7 +559,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
             if (_loadingSettlements)
               const Padding(
                 padding: EdgeInsets.all(28),
-                child: Center(child: FCircularProgress()),
+                child: LaniRowSkeleton(rows: 3, padding: EdgeInsets.zero),
               )
             else if (_settlementError != null)
               LaniTgSection(
@@ -674,7 +674,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
             if (_loadingLedger)
               const Padding(
                 padding: EdgeInsets.all(28),
-                child: Center(child: FCircularProgress()),
+                child: LaniRowSkeleton(rows: 3, padding: EdgeInsets.zero),
               )
             else if (_ledgerError != null)
               LaniTgSection(

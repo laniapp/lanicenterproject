@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/utils/audit_action_describe.dart';
@@ -189,7 +190,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = ApiErrors.message(e, ref.read(stringsProvider).valueOrNull);
         _loading = false;
       });
     }

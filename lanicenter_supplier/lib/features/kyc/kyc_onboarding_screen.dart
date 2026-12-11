@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
+import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/core/utils/api_errors.dart';
 import 'package:lanicenter_supplier/features/id_scan/id_card_scanner_screen.dart';
 import 'package:lanicenter_supplier/features/id_scan/supplier_verification_scanner.dart';
@@ -689,7 +690,7 @@ class _KycOnboardingScreenState extends ConsumerState<KycOnboardingScreen> {
       ),
       childPad: true,
       child: async.when(
-        loading: () => const Center(child: FCircularProgress()),
+        loading: () => const LaniRowSkeleton(padding: EdgeInsets.zero),
         error: (e, _) => Center(
           child: LaniErrorBody(
             message: ApiErrors.message(e, strings.valueOrNull),

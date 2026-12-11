@@ -9,6 +9,7 @@ import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/order_item.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/screens/orders_screen.dart';
+import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/order_chat_section.dart';
 import 'package:lanicenter_supplier/widgets/phone_verify_gate.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
@@ -76,7 +77,7 @@ class _OrderDetailLoaderState extends ConsumerState<OrderDetailLoader> {
           title: strings.tr('order_detail'),
         ),
         childPad: false,
-        child: Center(child: FCircularProgress()),
+        child: const LaniRowSkeleton(),
       );
     }
 

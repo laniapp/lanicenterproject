@@ -908,7 +908,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   loading: () => LaniPanel(
                     child: SizedBox(
                       height: 48,
-                      child: Center(child: FCircularProgress()),
+                      child: LaniRowSkeleton(
+                        rows: 1,
+                        rowHeight: 48,
+                        padding: EdgeInsets.zero,
+                      ),
                     ),
                   ),
                   error: (_, _) => LaniPanel(
@@ -1111,7 +1115,7 @@ class _NotifPrefsPanelState extends ConsumerState<_NotifPrefsPanel> {
     if (!_loaded) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
-        child: Center(child: FCircularProgress()),
+        child: LaniRowSkeleton(rows: 4, padding: EdgeInsets.zero),
       );
     }
     Widget tile(String key, String labelKey) {

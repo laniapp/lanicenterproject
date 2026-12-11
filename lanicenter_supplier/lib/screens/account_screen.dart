@@ -13,6 +13,7 @@ import 'package:lanicenter_supplier/models/catalog_extra.dart';
 import 'package:lanicenter_supplier/models/staff_user.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/services/passkey_ceremony.dart';
+import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/intl_phone_field.dart';
 import 'package:lanicenter_supplier/widgets/otp_channel_picker.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
@@ -922,9 +923,9 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
                 ],
               );
             },
-            loading: () => const Padding(
+            loading: () => const LaniRowSkeleton(
+              rows: 2,
               padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(child: FCircularProgress()),
             ),
             error: (e, _) => Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
@@ -1051,9 +1052,9 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
                 ],
               );
             },
-            loading: () => const Padding(
+            loading: () => const LaniRowSkeleton(
+              rows: 2,
               padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(child: FCircularProgress()),
             ),
             error: (e, _) => Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
