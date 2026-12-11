@@ -389,12 +389,7 @@ class SupplierSideRail extends ConsumerWidget {
     final roleLabel = _storeRoleLabel(strings, user?.storeRole);
     final railWidth = desktop ? 248.0 : 72.0;
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: BorderDirectional(
-          end: BorderSide(color: LaniOcean.line),
-        ),
-      ),
+      decoration: const BoxDecoration(color: Colors.white),
       child: SizedBox(
         width: railWidth,
         child: Column(
@@ -402,7 +397,12 @@ class SupplierSideRail extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(16, desktop ? 20 : 16, 16, 8),
               child: desktop
-                  ? const _SupplierBrandChip()
+                  ? const LaniBrandWordmark(
+                      height: 32,
+                      maxWidth: 168,
+                      brand: LaniAppBrand.supplier,
+                      color: LaniSupplier.primary,
+                    )
                   : const LaniBrandMark(
                       size: 36,
                       brand: LaniAppBrand.supplier,
@@ -554,83 +554,6 @@ class _RailNavTile extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SupplierBrandChip extends StatelessWidget {
-  const _SupplierBrandChip();
-
-  @override
-  Widget build(BuildContext context) {
-    const h = 32.0;
-    final scale = h / 64;
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: LaniSupplier.primary,
-          borderRadius: BorderRadius.circular(14 * scale),
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(11 * scale, 0, 12 * scale, 0),
-          child: SizedBox(
-            height: h,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: 18,
-                  height: 22,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      _glyphPill(0, 1.5, 4.5, 19, 2.4),
-                      _glyphPill(7, 14.5, 11, 4.5, 2.4),
-                      _glyphPill(7.2, 8.2, 4.3, 4.3, 1.2),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Lani Supplier',
-                  style: TextStyle(
-                    fontFamily: LaniUiFont.ubuntu.packageFamily,
-                    fontFamilyFallback: LaniUiFont.ubuntu.fallbackFamilies(),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: LaniOcean.onPrimary,
-                    height: 1.0,
-                    letterSpacing: -0.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static Widget _glyphPill(
-    double x,
-    double y,
-    double w,
-    double h,
-    double rx,
-  ) {
-    return Positioned(
-      left: x,
-      top: y,
-      child: Container(
-        width: w,
-        height: h,
-        decoration: BoxDecoration(
-          color: LaniOcean.onPrimary,
-          borderRadius: BorderRadius.circular(rx),
         ),
       ),
     );

@@ -105,6 +105,15 @@ class ApiErrors {
         return _t(s, 'err_forbidden');
       }
       if (status == 404) return _t(s, 'err_not_found');
+      if (status == 502 ||
+          status == 503 ||
+          status == 504 ||
+          status == 520 ||
+          status == 522 ||
+          status == 523 ||
+          status == 530) {
+        return _t(s, 'err_network');
+      }
 
       if (error.type == DioExceptionType.cancel) {
         return _t(s, 'err_generic');
