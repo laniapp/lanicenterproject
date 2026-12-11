@@ -1,3 +1,4 @@
+- List loads in the buyer wallet, the supplier lists, and the admin lists use row skeletons instead of a blank spinner. `area/buyer`, `area/supplier`, `area/admin`.
 - Supplier order status paints before the server answers, the category tree stays cached, and product photos decode at display size. `area/supplier`.
 - Supplier is running on the Lani iPhone 18 Pro simulator. iOS target is 15.5 so ML Kit can install, and the arm64 simulator slice is retagged at build time. `area/supplier`.
 - Supplier order detail leaves with go_router and still tells the list when the order changed. Analyzer on `lanicenter_supplier/lib` is clean. `area/supplier`.
