@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import '../../../helpers/app_localizations.dart';
+import '../../../widgets/row_skeleton.dart';
 import '../../../helpers/database_helper.dart';
 import '../../../providers/bank_provider.dart';
 import '../../../providers/customer_provider.dart';
@@ -82,7 +83,7 @@ class _AccountantOverviewTabState extends State<AccountantOverviewTab> {
     final symbol = settings.currencySymbol;
 
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const PosRowSkeleton();
     }
 
     final available = _cashSales + _debtPayments - _expenditure;

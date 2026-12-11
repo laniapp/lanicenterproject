@@ -3,6 +3,7 @@ import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import '../providers/expenditure_provider.dart';
 import '../helpers/app_localizations.dart';
+import '../widgets/row_skeleton.dart';
 import '../helpers/safe_date_format.dart';
 import 'add_expenditure_screen.dart';
 
@@ -34,7 +35,7 @@ class _ExpenditureListScreenState extends State<ExpenditureListScreen> {
     final provider = Provider.of<ExpenditureProvider>(context);
     final scheme = Theme.of(context).colorScheme;
     final body = _loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const PosRowSkeleton()
         : LaniFadeRise(
             child: Column(
               children: [
