@@ -533,7 +533,7 @@ class _KycSellerDetailScreenState extends ConsumerState<KycSellerDetailScreen> {
         ],
       ),
       body: _busy && data == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const LaniRowSkeleton()
           : _error != null
               ? LaniErrorBody(
                   message: _error!,

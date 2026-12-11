@@ -8,6 +8,7 @@ import 'package:lanicenter_admin/models/organization.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/screens/sellers_screen.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
+import 'package:lanicenter_admin/widgets/async_body.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -114,7 +115,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               ],
       ),
       child: _busy
-                ? const Center(child: FCircularProgress())
+                ? const LaniRowSkeleton()
                 : _results == null
                     ? Center(
                         child: Text(

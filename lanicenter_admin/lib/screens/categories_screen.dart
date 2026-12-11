@@ -593,10 +593,12 @@ class _AttributesSheetState extends ConsumerState<_AttributesSheet> {
                 future: _future,
                 builder: (context, snap) {
                   if (snap.connectionState != ConnectionState.done) {
-                    return const Center(child: FCircularProgress());
+                    return const LaniRowSkeleton(rows: 4);
                   }
                   if (snap.hasError) {
-                    return Text('${snap.error}');
+                    return Text(
+                      ApiErrors.message(snap.error!, strings.valueOrNull),
+                    );
                   }
                   final list = snap.data ?? const <PlatformCategoryAttribute>[];
                   if (list.isEmpty) {
