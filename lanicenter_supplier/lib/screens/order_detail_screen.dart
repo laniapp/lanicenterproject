@@ -162,27 +162,43 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   Future<void> _pickStatus() async {
-    final next = await showOrderStatusSheet(context, ref, _order);
-    if (next != null && mounted) {
+    final draft = await showOrderStatusSheet(context, ref, _order);
+    if (draft == null || !mounted) return;
+    final previous = _order;
+    final wasChanged = _changed;
+    setState(() {
+      _changed = true;
+      _order = OrderItem(
+        id: _order.id,
+        customerName: _order.customerName,
+        phone: _order.phone,
+        status: draft.status,
+        governorate: _order.governorate,
+        district: _order.district,
+        landmark: _order.landmark,
+        totalUsd: _order.totalUsd,
+        codAmountIqd: _order.codAmountIqd,
+        createdAt: _order.createdAt,
+        trackingCode: draft.trackingCode,
+        lines: _order.lines,
+        timeline: _order.timeline,
+        raw: _order.raw,
+      );
+    });
+    try {
+      await ref.read(sellerApiProvider).updateOrderStatus(
+            previous.id,
+            draft.status,
+            note: draft.note,
+            trackingCode: draft.trackingCode,
+          );
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _changed = true;
-        _order = OrderItem(
-          id: _order.id,
-          customerName: _order.customerName,
-          phone: _order.phone,
-          status: next,
-          governorate: _order.governorate,
-          district: _order.district,
-          landmark: _order.landmark,
-          totalUsd: _order.totalUsd,
-          codAmountIqd: _order.codAmountIqd,
-          createdAt: _order.createdAt,
-          trackingCode: _order.trackingCode,
-          lines: _order.lines,
-          timeline: _order.timeline,
-          raw: _order.raw,
-        );
+        _order = previous;
+        _changed = wasChanged;
       });
+      ApiErrors.showSnack(context, ref, e);
     }
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
@@ -9,6 +11,10 @@ import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 
 final categoriesProvider = FutureProvider.autoDispose<List<CategoryItem>>((ref) {
+  // The platform tree rarely changes. Keep the last load for this session.
+  final link = ref.keepAlive();
+  final timer = Timer(const Duration(minutes: 30), link.close);
+  ref.onDispose(timer.cancel);
   watchActiveSeller(ref);
   return ref.watch(sellerApiProvider).listCategories();
 });

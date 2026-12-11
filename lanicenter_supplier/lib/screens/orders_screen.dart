@@ -24,6 +24,10 @@ const _governorates = [
   ('Baghdad', 'gov_baghdad'),
 ];
 
+/// Status shown before the server answers. Removed if the save fails.
+final orderStatusOverrideProvider =
+    StateProvider<Map<String, String>>((ref) => const {});
+
 final orderStatusFilterProvider = StateProvider.autoDispose<String>((_) => 'ALL');
 final orderSearchProvider = StateProvider.autoDispose<String>((_) => '');
 final orderPageProvider = StateProvider.autoDispose<int>((_) => 1);
@@ -97,8 +101,20 @@ String statusLabel(AppStrings? s, String status) {
   return status;
 }
 
-/// Returns the new status string on success, otherwise null.
-Future<String?> showOrderStatusSheet(
+class OrderStatusDraft {
+  const OrderStatusDraft({
+    required this.status,
+    required this.note,
+    required this.trackingCode,
+  });
+
+  final String status;
+  final String note;
+  final String trackingCode;
+}
+
+/// Returns the seller's choice. The caller paints it before the save request.
+Future<OrderStatusDraft?> showOrderStatusSheet(
   BuildContext context,
   WidgetRef ref,
   OrderItem order,
@@ -161,18 +177,11 @@ Future<String?> showOrderStatusSheet(
       note.isEmpty) {
     return null;
   }
-  try {
-    await ref.read(sellerApiProvider).updateOrderStatus(
-          order.id,
-          selected,
-          note: note,
-          trackingCode: tracking,
-        );
-    return selected;
-  } catch (e) {
-    if (context.mounted) ApiErrors.showSnack(context, ref, e);
-    return null;
-  }
+  return OrderStatusDraft(
+    status: selected,
+    note: note,
+    trackingCode: tracking,
+  );
 }
 
 Widget buildSellerOrderListCell({
@@ -194,7 +203,8 @@ Widget buildSellerOrderListCell({
     if (order.governorate.isNotEmpty) order.governorate,
     if (order.district.isNotEmpty) order.district,
   ].join(' / ');
-  final statusTone = orderStatusTone(order.status);
+  final status = ref.watch(orderStatusOverrideProvider)[order.id] ?? order.status;
+  final statusTone = orderStatusTone(status);
   final initial = order.customerName.trim().isNotEmpty
       ? order.customerName.trim().characters.first.toUpperCase()
       : '?';
@@ -230,16 +240,30 @@ Widget buildSellerOrderListCell({
         mainAxisSize: MainAxisSize.min,
         children: [
           LaniStatusBadge(
-            label: statusLabel(strings, order.status),
+            label: statusLabel(strings, status),
             tone: statusTone,
           ),
           if (canWrite)
             LaniSpringTap(
               onTap: () async {
                 LaniMotion.lightHaptic();
-                final changed = await showOrderStatusSheet(context, ref, order);
-                if (changed != null) {
-                  ref.invalidate(ordersProvider);
+                final draft = await showOrderStatusSheet(context, ref, order);
+                if (draft == null || !context.mounted) return;
+                final overrides = ref.read(orderStatusOverrideProvider.notifier);
+                overrides.update((m) => {...m, order.id: draft.status});
+                try {
+                  await ref.read(sellerApiProvider).updateOrderStatus(
+                        order.id,
+                        draft.status,
+                        note: draft.note,
+                        trackingCode: draft.trackingCode,
+                      );
+                } catch (e) {
+                  overrides.update((m) {
+                    final next = Map<String, String>.of(m)..remove(order.id);
+                    return next;
+                  });
+                  if (context.mounted) ApiErrors.showSnack(context, ref, e);
                 }
               },
               child: Tooltip(

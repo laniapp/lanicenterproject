@@ -584,6 +584,8 @@ class ProductsScreen extends ConsumerWidget {
         httpHeaders: networkImageHeadersFor(resolved),
         width: 32,
         height: 32,
+        memCacheWidth: 96,
+        memCacheHeight: 96,
         fit: BoxFit.cover,
         errorWidget: (_, _, _) => Container(
           width: 32,
@@ -2680,6 +2682,7 @@ class _GallerySlot {
       return CachedNetworkImage(
         imageUrl: resolved,
         httpHeaders: networkImageHeadersFor(resolved),
+        memCacheWidth: 800,
         fit: BoxFit.cover,
         errorWidget: (_, _, _) => const Icon(FLucideIcons.imageOff),
       );

@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lanicenter_supplier/core/money/lani_money.dart';
+import 'package:lanicenter_supplier/core/utils/network_image_headers.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/product_item.dart';
@@ -338,10 +340,13 @@ class _ProductPricesAndItemsEditorState
                                   errorBuilder: (_, _, _) =>
                                       const Icon(FLucideIcons.image),
                                 )
-                              : Image.network(
-                                  v.imageUrl!,
+                              : CachedNetworkImage(
+                                  imageUrl: v.imageUrl!,
+                                  httpHeaders: networkImageHeadersFor(v.imageUrl),
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) =>
+                                  memCacheWidth: 144,
+                                  memCacheHeight: 144,
+                                  errorWidget: (_, _, _) =>
                                       const Icon(FLucideIcons.image),
                                 ))
                           : ColoredBox(
@@ -660,7 +665,14 @@ class _ItemEditorSheetState extends ConsumerState<_ItemEditorSheet> {
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(_imageUrl!, height: 100, fit: BoxFit.cover),
+                child: CachedNetworkImage(
+                  imageUrl: _imageUrl!,
+                  httpHeaders: networkImageHeadersFor(_imageUrl),
+                  height: 100,
+                  fit: BoxFit.cover,
+                  memCacheHeight: 200,
+                  errorWidget: (_, _, _) => const Icon(FLucideIcons.image),
+                ),
               ),
             ],
             const SizedBox(height: 16),
