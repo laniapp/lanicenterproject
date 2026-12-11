@@ -169,7 +169,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final lang = ref.watch(localeProvider);
     final theme = Theme.of(context);
     final muted = context.theme.colors.mutedForeground;
-    final badge = stringsAsync.tr('ops_badge');
 
     return ColoredBox(
       color: const Color(0xFFEDEDF0),
@@ -197,44 +196,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset(
-                              'assets/brand/logo-mark.png',
-                              width: 52,
-                              height: 52,
-                              filterQuality: FilterQuality.medium,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Lani OPS',
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.4,
-                                    color: LaniOcean.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  badge == 'ops_badge' ? 'Staff' : badge,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: LaniStaff.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: LaniBrandWordmark(
+                        height: 36,
+                        maxWidth: 160,
+                        brand: LaniAppBrand.staff,
+                        color: LaniStaff.primary,
                       ),
                     ),
                     const SizedBox(height: 8),

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:lani_design/src/tokens.dart';
 import 'package:lani_design/src/ui_font.dart';
@@ -26,7 +24,6 @@ class LaniBrandWordmark extends StatelessWidget {
 
   /// Buyer Ocean — kept for call sites that still reference the constant.
   static const Color ocean = Color(0xFF2563EB);
-  static const double _aspect = 248 / 64;
 
   final double height;
   final double maxWidth;
@@ -52,44 +49,26 @@ class LaniBrandWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = math.min(maxWidth, height * _aspect);
     final scale = height / 64;
-    final chipRx = 14 * scale;
     final family = LaniUiFont.nunito.packageFamily;
     final fallback = LaniUiFont.fallbacksForFamily(family);
-
-    final padL = 13.333 * scale;
-    final padR = 10 * scale;
-    final glyphW = 37.33 * scale;
-    final gap = 21.33 * scale;
-    final textLeft = padL + glyphW + gap;
-
-    return SizedBox(
-      height: height,
-      width: width,
+    final lockup = Directionality(
+      textDirection: TextDirection.ltr,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: _chip,
-          borderRadius: BorderRadius.circular(chipRx),
+          borderRadius: BorderRadius.circular(14 * scale),
         ),
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned(
-              left: padL,
-              top: 0,
-              bottom: 0,
-              width: glyphW,
-              child: _LockupLGlyph(scale: scale),
-            ),
-            Positioned(
-              left: textLeft,
-              right: padR,
-              top: 0,
-              bottom: 0,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(13.333 * scale, 0, 14 * scale, 0),
+          child: SizedBox(
+            height: height,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _LockupLGlyph(scale: scale),
+                SizedBox(width: 12 * scale),
+                Text(
                   label ?? 'Lani',
                   textDirection: TextDirection.ltr,
                   style: TextStyle(
@@ -102,13 +81,20 @@ class LaniBrandWordmark extends StatelessWidget {
                     letterSpacing: -0.7 * scale,
                   ),
                   maxLines: 1,
-                  overflow: TextOverflow.fade,
                   softWrap: false,
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
+      ),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: height),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: lockup,
       ),
     );
   }
