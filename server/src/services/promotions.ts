@@ -5,6 +5,11 @@
  */
 import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
+import {
+  activePaidMembershipWhere,
+  nextRenewedTerm,
+  resolveMembershipClaim,
+} from './membershipRenew.js';
 
 /** Eastern Arabic-Indic / Persian digits → Western 0-9 for UI prices and plan labels. */
 function latinDigits(input: string): string {
@@ -929,21 +934,24 @@ export async function activateMarketPlus(opts: {
   const now = new Date();
 
   const existing = await (prisma as any).buyerMembership.findFirst({
-    where: { buyerId: opts.buyerId, plan: 'PLUS', isActive: true, endsAt: { gte: now } },
+    where: activePaidMembershipWhere(opts.buyerId, now),
     orderBy: { endsAt: 'desc' }
   });
 
   // Renew: extend from current endsAt (no stacking of separate active rows).
   if (existing) {
-    const base = new Date(existing.endsAt).getTime() > now.getTime()
-      ? new Date(existing.endsAt)
-      : now;
-    const endsAt = new Date(base.getTime() + days * 86400_000);
+    const term = nextRenewedTerm({
+      existingEndsAt: new Date(existing.endsAt),
+      existingPlan: String(existing.plan || 'PLUS'),
+      plan: opts.plan === 'PRO' ? 'PRO' : 'PLUS',
+      days,
+      now,
+    });
     return (prisma as any).buyerMembership.update({
       where: { id: existing.id },
       data: {
-        endsAt,
-        plan: opts.plan === 'PRO' ? 'PRO' : existing.plan,
+        endsAt: term.endsAt,
+        plan: term.plan,
         amountIqd: Number(existing.amountIqd || 0) + amountIqd,
         isActive: true
       }
@@ -970,9 +978,10 @@ export async function activateMarketPlus(opts: {
 }
 
 /**
- * Idempotent: only transitions a MembershipPurchase PENDING → PAID once, then
- * activates Market Plus for the purchase's plan. Never trust the client —
- * call only after provider/webhook confirmation (or for COD, at purchase time).
+ * Idempotent: only the call that moves a MembershipPurchase from PENDING to
+ * PAID activates the plan. The app poll and the provider webhook can both
+ * arrive while the row is still pending. Never trust the client — call only
+ * after provider confirmation.
  */
 export async function markMembershipPaid(
   purchaseId: string,
@@ -988,23 +997,49 @@ export async function markMembershipPaid(
     if (diff > 1) return { ok: false, reason: 'amount_mismatch' };
   }
 
-  const membership = await activateMarketPlus({
-    buyerId: purchase.buyerId,
-    amountIqd: purchase.amountIqd,
-    days: purchase.planDays,
-    plan: String(purchase.planId || '').startsWith('pro') ? 'PRO' : 'PLUS',
-  });
-
-  await (prisma as any).membershipPurchase.update({
-    where: { id: purchaseId },
+  const meta = (purchase.paymentMeta as any) || {};
+  const claimed = await (prisma as any).membershipPurchase.updateMany({
+    where: { id: purchaseId, paymentStatus: 'PENDING' },
     data: {
       paymentStatus: 'PAID',
-      membershipId: membership.id,
       paymentMeta: {
-        ...((purchase.paymentMeta as any) || {}),
+        ...meta,
         paidAt: new Date().toISOString()
       }
     }
+  });
+  const statusAfter =
+    Number(claimed?.count) === 1
+      ? 'PAID'
+      : (
+          await (prisma as any).membershipPurchase.findUnique({
+            where: { id: purchaseId },
+            select: { paymentStatus: true }
+          })
+        )?.paymentStatus;
+  const claim = resolveMembershipClaim(claimed?.count, statusAfter);
+  if (!claim.ok) return { ok: false, reason: claim.reason };
+  if (claim.already) return { ok: true, already: true };
+
+  let membership: { id: string };
+  try {
+    membership = await activateMarketPlus({
+      buyerId: purchase.buyerId,
+      amountIqd: purchase.amountIqd,
+      days: purchase.planDays,
+      plan: String(purchase.planId || '').startsWith('pro') ? 'PRO' : 'PLUS',
+    });
+  } catch (err) {
+    await (prisma as any).membershipPurchase.updateMany({
+      where: { id: purchaseId, paymentStatus: 'PAID' },
+      data: { paymentStatus: 'PENDING' }
+    });
+    throw err;
+  }
+
+  await (prisma as any).membershipPurchase.update({
+    where: { id: purchaseId },
+    data: { membershipId: membership.id }
   });
 
   try {
