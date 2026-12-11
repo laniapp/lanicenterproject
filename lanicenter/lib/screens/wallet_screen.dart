@@ -8,6 +8,7 @@ import 'package:lanicenter/core/utils/formatters.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
+import 'package:lanicenter/widgets/shimmer_box.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final buyerWalletProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
@@ -31,7 +32,7 @@ class WalletScreen extends ConsumerWidget {
         onBack: () => context.pop(),
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const PageSkeleton(),
         error: (e, _) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

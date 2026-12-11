@@ -10,6 +10,7 @@ import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
 import 'package:lanicenter/widgets/lani_buyer_panel.dart';
+import 'package:lanicenter/widgets/shimmer_box.dart';
 
 final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   if (!ref.watch(authProvider).isAuthenticated) return null;
@@ -231,7 +232,20 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
     final s = ref.watch(stringsProvider);
     final async = ref.watch(membershipPlusProvider);
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ShimmerBox(height: 22, width: 140, radius: 10),
+            SizedBox(height: 16),
+            ShimmerBox(height: 72, radius: 14),
+            SizedBox(height: 12),
+            ShimmerBox(height: 72, radius: 14),
+          ],
+        ),
+      ),
       error: (e, _) => Padding(
         padding: const EdgeInsets.all(20),
         child: Text(ApiErrors.message(e, s.valueOrNull)),
