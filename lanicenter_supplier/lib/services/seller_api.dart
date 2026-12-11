@@ -487,8 +487,8 @@ class SellerApi {
         'kind': kind,
         'image': dataUrl,
         'cameraCapture': cameraCapture,
-        if (captureSource != null) 'captureSource': captureSource,
-        if (clientQuality != null) 'clientQuality': clientQuality,
+        'captureSource': ?captureSource,
+        'clientQuality': ?clientQuality,
         if (ocrNationalIdHint != null && ocrNationalIdHint.isNotEmpty)
           'ocrNationalIdHint': ocrNationalIdHint,
       },
@@ -517,9 +517,9 @@ class SellerApi {
         'locale': locale,
         'docsAuthenticOk': docsAuthenticOk,
         'liabilityOk': liabilityOk,
-        if (deviceId != null) 'deviceId': deviceId,
-        if (deviceModel != null) 'deviceModel': deviceModel,
-        if (osVersion != null) 'osVersion': osVersion,
+        'deviceId': ?deviceId,
+        'deviceModel': ?deviceModel,
+        'osVersion': ?osVersion,
       },
     );
     return Map<String, dynamic>.from(res.data as Map);

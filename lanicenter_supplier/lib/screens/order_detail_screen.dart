@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
@@ -127,6 +128,32 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   late OrderItem _order;
   bool _changed = false;
+  bool _allowPop = false;
+  bool _closing = false;
+
+  void _close({bool? changed}) {
+    if (!mounted || _closing) return;
+    _closing = true;
+    final result = changed ?? _changed;
+    final router = GoRouter.of(context);
+    if (!router.canPop()) {
+      router.go('/orders');
+      return;
+    }
+    if (_allowPop) {
+      router.pop(result);
+      return;
+    }
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (router.canPop()) {
+        router.pop(result);
+      } else {
+        router.go('/orders');
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -175,7 +202,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     try {
       await ref.read(sellerApiProvider).deleteOrder(_order.id);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      _close(changed: true);
     } catch (e) {
       if (!mounted) return;
       ApiErrors.showSnack(context, ref, e);
@@ -190,15 +217,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final dateFmt = DateFormat.yMMMd().add_Hm();
 
     return PopScope(
-      canPop: false,
+      canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) Navigator.pop(context, _changed);
+        if (!didPop) _close();
       },
       child: FScaffold(
         header: SellerTopBar(
           showBack: true,
           title: strings.tr('order_detail'),
-          onBack: () => Navigator.pop(context, _changed),
+          onBack: _close,
           extraActions: [
             LaniTapScale(
               onTap: () async {

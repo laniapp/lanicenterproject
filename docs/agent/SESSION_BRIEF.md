@@ -1,3 +1,4 @@
+- Supplier order detail leaves with go_router and still tells the list when the order changed. Analyzer on `lanicenter_supplier/lib` is clean. `area/supplier`.
 - Supplier Play link now awaits the store launch inside the try. `area/supplier`.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
