@@ -1,3 +1,4 @@
+- Home shows an Internet not connected panel when the shop cannot be reached, instead of a white card that only says retry. `area/buyer` @ `6b8d64ca` on github-backup. Forgejo push timed out.
 - Buyer shop background no longer repaints every frame. Open on Lani iPhone 18 Pro in Device Hub, debug build with no debugger attached. Flutter 3.47 cannot build release or profile for the simulator. `area/buyer` @ `5c11bf84` on github-backup. Forgejo push timed out.
 - The Lani wordmark hugs the name, and a Cloudflare 530 is shown as a network problem. `area/supplier`.
 - Content loads use row skeletons and raw exception text stays off the screen in supplier, admin, buyer wallet, and POS lists. `area/supplier` `e0da0620`, `area/admin` `03907b39`, `area/pos` `77285545`.
