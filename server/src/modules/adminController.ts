@@ -3347,11 +3347,42 @@ export class AdminController {
     try {
       const sellerId = (req as any).user?.sellerId || null;
       const { id } = req.params;
-      const result = await (prisma as any).order.deleteMany({
-        where: { id, sellerId }
+      const { decideOrderDelete, linesForOrderDelete } = await import(
+        '../services/payments/orderDelete.js'
+      );
+      const { releaseStock } = await import('../services/payments/stock.js');
+
+      const outcome = await prisma.$transaction(async (tx) => {
+        const fresh = await (tx as any).order.findFirst({
+          where: { id, sellerId },
+          include: { lines: true, settlement: true }
+        });
+        if (!fresh) return { code: 'missing' as const };
+        const decision = decideOrderDelete({
+          paymentStatus: fresh.paymentStatus,
+          paymentMethod: fresh.paymentMethod,
+          hasSettlement: Boolean(fresh.settlement),
+          lines: linesForOrderDelete(fresh)
+        });
+        if (decision.action === 'refuse') return { code: 'blocked' as const };
+        await (tx as any).order.delete({ where: { id: fresh.id } });
+        return { code: 'deleted' as const, release: decision.release };
       });
-      if (!result?.count) {
-        return res.status(404).json({ error: 'Order not found for your organization.', errorKey: 'err_order_not_found_org' });
+
+      if (outcome.code === 'missing') {
+        return res.status(404).json({
+          error: 'Order not found for your organization.',
+          errorKey: 'err_order_not_found_org'
+        });
+      }
+      if (outcome.code === 'blocked') {
+        return res.status(409).json({
+          error: 'This order has a payment record. Cancel it instead of deleting it.',
+          errorKey: 'err_order_delete_blocked'
+        });
+      }
+      if (outcome.release.length) {
+        await releaseStock(outcome.release);
       }
       const { publishLive } = await import('../services/liveBus.js');
       publishLive({ type: 'orders', sellerId, payload: { action: 'delete', id } });
