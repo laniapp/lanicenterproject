@@ -381,6 +381,8 @@
   "offline_banner": "You're offline. Showing saved catalog when available",
   "offline_checkout_blocked": "Connect to the internet to place an order",
   "offline_hint": "You appear offline. Retry when connected.",
+  "offline_title": "Internet not connected",
+  "offline_body": "Lani can't reach the shop. Check the connection, then try again.",
   "ok": "OK",
   "onboarding_currency_body": "Prices convert from Iraqi dinar. You can change this in Settings.",
   "onboarding_currency_title": "Choose your currency",

@@ -25,6 +25,7 @@ import 'package:lanicenter/widgets/home/featured_rail.dart';
 import 'package:lanicenter/widgets/home/hero_banners.dart';
 import 'package:lanicenter/widgets/home/home_browse_chips.dart';
 import 'package:lanicenter/widgets/home/home_shop_tabs.dart';
+import 'package:lanicenter/widgets/home/offline_panel.dart';
 import 'package:lanicenter/widgets/home/photo_category_grid.dart';
 import 'package:lanicenter/widgets/home/price_under_rail.dart';
 import 'package:lanicenter/widgets/home/recent_order_rail.dart';
@@ -76,6 +77,11 @@ Widget _homeChrome({
       );
     },
   );
+}
+
+bool _unreachable(AsyncValue<dynamic> value) {
+  final err = value.error;
+  return err != null && ApiErrors.isUnreachable(err);
 }
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -374,19 +380,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             chrome.hasError &&
             (catalog.hasError || discovery.hasError));
     if (pageBroken) {
+      final offline = !online ||
+          _unreachable(chrome) ||
+          _unreachable(catalog) ||
+          _unreachable(discovery);
       return Scaffold(
         backgroundColor: LaniColors.canvasOf(context),
         body: SafeArea(
-          child: AppErrorView(
-            message: !online
-                ? s.tr('err_network')
-                : s.softMin(
+          child: offline
+              ? HomeOfflinePanel(
+                  title: s.tr('offline_title'),
+                  body: s.tr('offline_body'),
+                  retryLabel: s.tr('retry'),
+                  onRetry: () => unawaited(_fixWholeHome()),
+                )
+              : AppErrorView(
+                  message: s.softMin(
                     'home_page_load_failed',
                     s.tr('err_generic'),
                   ),
-            retryLabel: s.tr('retry'),
-            onRetry: () => unawaited(_fixWholeHome()),
-          ),
+                  retryLabel: s.tr('retry'),
+                  onRetry: () => unawaited(_fixWholeHome()),
+                ),
         ),
       );
     }

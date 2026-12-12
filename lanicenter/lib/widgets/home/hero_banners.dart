@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/network_image_headers.dart';
 import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/core_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
+import 'package:lanicenter/widgets/home/offline_panel.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 
 final chromeProvider = FutureProvider<Map<String, dynamic>>((ref) async {
@@ -70,10 +72,17 @@ class HeroBanners extends ConsumerWidget {
     final lang = ref.watch(localeProvider);
     return async.when(
       loading: () => const _HeroPlaceholder(),
-      error: (_, _) => _HeroRetry(
-        message: s.tr('retry'),
-        onRetry: () => ref.invalidate(chromeProvider),
-      ),
+      error: (e, _) => ApiErrors.isUnreachable(e)
+          ? HomeOfflinePanel(
+              title: s.tr('offline_title'),
+              body: s.tr('offline_body'),
+              retryLabel: s.tr('retry'),
+              onRetry: () => ref.invalidate(chromeProvider),
+            )
+          : _HeroRetry(
+              message: ApiErrors.message(e, s.valueOrNull),
+              onRetry: () => ref.invalidate(chromeProvider),
+            ),
       data: (chrome) {
         final raw = chrome['heroBanners'];
         final banners = <Map<String, dynamic>>[];

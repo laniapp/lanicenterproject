@@ -57,6 +57,22 @@ class ApiErrors {
     return _fallback[key] ?? key;
   }
 
+  /// The phone has no route to Lani: no link, a timeout, or the tunnel is down.
+  static bool isUnreachable(Object error) {
+    if (error is! DioException) return false;
+    final status = error.response?.statusCode;
+    if (status == 502 ||
+        status == 503 ||
+        status == 504 ||
+        status == 520 ||
+        status == 522 ||
+        status == 523 ||
+        status == 530) {
+      return true;
+    }
+    return _isConnectivityFailure(error);
+  }
+
   /// True only for real connectivity failures — not cancel, not generic unknown.
   static bool _isConnectivityFailure(DioException error) {
     switch (error.type) {
