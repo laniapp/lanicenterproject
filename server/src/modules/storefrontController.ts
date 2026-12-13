@@ -4240,8 +4240,22 @@ export class StorefrontController {
       });
     }
     try {
-      const { speakWithHevin } = await import('../services/giggySpeech.js');
-      const audio = await speakWithHevin(text);
+      const speech = await import('../services/giggySpeech.js');
+      if (String(req.query.stream || '') === '1') {
+        const pcm = await speech.openHevinPcm(text);
+        res.setHeader('Content-Type', 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Audio-Rate', '24000');
+        res.flushHeaders();
+        const reader = pcm.getReader();
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          res.write(Buffer.from(chunk.value));
+        }
+        return res.end();
+      }
+      const audio = await speech.speakWithHevin(text);
       res.setHeader('Content-Type', 'audio/mpeg');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Length', String(audio.length));

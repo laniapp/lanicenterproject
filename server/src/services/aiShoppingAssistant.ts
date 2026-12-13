@@ -1013,9 +1013,9 @@ export async function runShoppingAssistant(opts: {
         system: systemPrompt(replyLocale, opts.spoken === true),
         prompt: `FACTS (this buyer and matching catalog only):\n${facts.text || 'none'}\n\nConversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message. Reply only in the required language.`,
         temperature: opts.spoken ? 0.85 : 0.6,
-        maxTokens: chatMaxTokens(replyLocale),
-        timeoutMs: 28000,
-        taskType: route.taskType,
+        maxTokens: opts.spoken ? 160 : chatMaxTokens(replyLocale),
+        timeoutMs: opts.spoken ? 12000 : 28000,
+        taskType: opts.spoken ? 'fast' : route.taskType,
         dialect: route.dialect
       });
       modelUsed = true;
@@ -1033,6 +1033,24 @@ export async function runShoppingAssistant(opts: {
     replyLocale === 'ckb' || replyLocale === 'bad' || replyLocale === 'hac'
       ? normalizeKurdishText(replyRaw)
       : replyRaw;
+
+  if (opts.spoken) {
+    return {
+      reply,
+      searchQuery: null,
+      productIds: [],
+      suggestions: [],
+      actions: [],
+      cards: [],
+      tookMs: Date.now() - started,
+      modelUsed,
+      dialectDetected: {
+        family: null,
+        subDialect: null,
+        uiLocale: replyLocale
+      }
+    };
+  }
 
   // Only catalog-search when the model (or a short product name) asks for it.
   let searchQuery =

@@ -23,24 +23,51 @@ export async function speakWithHevin(text: string): Promise<Buffer> {
       'xi-api-key': key,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({
-      text: spoken,
-      voice_id: HEVIN_VOICE_ID,
-      model_id: 'giggyspeech',
-      mode: 'fast',
-      output_format: 'mp3_24000_160',
-      voice_settings: {
-        stability: 0.28,
-        similarity_boost: 0.86,
-        style: 0.78,
-      },
-    }),
+    body: JSON.stringify(hevinBody(spoken, false)),
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw fail(502, 'err_ai_speech');
   const audio = Buffer.from(await res.arrayBuffer());
   if (audio.length < 32) throw fail(502, 'err_ai_speech');
   return audio;
+}
+
+/** First sound arrives before the sentence is finished. PCM 24 kHz, 16-bit, mono. */
+export async function openHevinPcm(text: string): Promise<ReadableStream<Uint8Array>> {
+  const key = String(process.env.GIGGY_API_KEY || '').trim();
+  if (!key) throw fail(503, 'err_ai_speech');
+  const spoken = text
+    .replace(/[*_`#>]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_CHARS);
+  if (!spoken) throw fail(400, 'err_ai_chat_empty');
+  const res = await fetch('https://api.giggy.ai/v1/text-to-speech', {
+    method: 'POST',
+    headers: {
+      'xi-api-key': key,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(hevinBody(spoken, true)),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok || !res.body) throw fail(502, 'err_ai_speech');
+  return res.body;
+}
+
+function hevinBody(spoken: string, stream: boolean) {
+  return {
+    text: spoken,
+    voice_id: HEVIN_VOICE_ID,
+    model_id: 'giggyspeech',
+    mode: stream ? 'streaming' : 'fast',
+    output_format: stream ? 'pcm_24000' : 'mp3_24000_160',
+    voice_settings: {
+      stability: 0.22,
+      similarity_boost: 0.9,
+      style: 0.85,
+    },
+  };
 }
 
 function writeWav(pcm: Buffer, rate: number): Buffer {
@@ -135,9 +162,12 @@ export async function transcribeWithGiggy(wav: Buffer): Promise<string> {
   if (!key) throw fail(503, 'err_ai_speech');
   if (wav.length < 8000 || wav.length > 2_000_000) throw fail(400, 'err_ai_chat_empty');
   const audio = to16kMono(wav);
-  const persian = await transcribeOnce(key, audio, 'fa');
-  if (persian && !mostlyLatin(persian)) return persian;
-  const arabic = await transcribeOnce(key, audio, 'ar');
-  if (arabic && !mostlyLatin(arabic)) return arabic;
-  return '';
+  const [persian, arabic] = await Promise.all([
+    transcribeOnce(key, audio, 'fa').catch(() => ''),
+    transcribeOnce(key, audio, 'ar').catch(() => ''),
+  ]);
+  const persianOk = persian && !mostlyLatin(persian) ? persian : '';
+  const arabicOk = arabic && !mostlyLatin(arabic) ? arabic : '';
+  if (persianOk && arabicOk) return persianOk.length >= arabicOk.length ? persianOk : arabicOk;
+  return persianOk || arabicOk || '';
 }
