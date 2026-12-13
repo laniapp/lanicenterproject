@@ -1,4 +1,4 @@
-- Spoken replies use the fast model and هەڤین starts on the first sound. `area/buyer` @ `51a038f4`, `area/server` @ `92465cab` on github-backup.
+- A messy spoken hello is answered as سڵاو، چۆنیت؟ and spoken. A failed voice turn no longer says the assistant is down. `area/buyer` @ `d494a4e8`, `area/server` @ `a4985373` on github-backup.
 - Lani reads a new chat reply aloud with هەڤین. The Giggy key stays on the server. `area/buyer` @ `c1ef6295`, `area/server` @ `32584edd` on github-backup.
 - The home logo button is gone. Report a problem and Fix it live inside Ask Lani. `area/buyer` @ `72c189e0` on github-backup. Forgejo timed out.
 - Ask Lani sits on the home, not in the search bar. Greetings go to the live model and Kurdish messages stay Kurdish. `area/buyer` @ `5a4a35c4`, `area/server` @ `9a764c6e` on github-backup.
