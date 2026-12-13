@@ -226,6 +226,7 @@ class _PlanSheet extends ConsumerStatefulWidget {
 
 class _PlanSheetState extends ConsumerState<_PlanSheet> {
   String? _planId;
+  bool _yearly = false;
 
   @override
   Widget build(BuildContext context) {
@@ -252,16 +253,15 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
       ),
       data: (data) {
         final plans = _plansOf(data, ref.watch(localeProvider));
-        final plus = plans.where((p) => !p.id.startsWith('pro')).toList();
-        final pro = plans.where((p) => p.id.startsWith('pro')).toList();
-        _planId ??= (pro.isNotEmpty ? pro.first.id : plus.firstOrNull?.id);
+        final shown = plans
+            .where((p) => _yearly ? p.days >= 300 : p.days <= 40)
+            .toList();
+        final visible = shown.isNotEmpty ? shown : plans;
+        _planId ??= _planInPeriod(plans, 'home', yearly: false);
         final selected = plans.cast<_Plan?>().firstWhere(
           (p) => p?.id == _planId,
-          orElse: () => plans.isEmpty ? null : plans.first,
+          orElse: () => visible.isEmpty ? null : visible.first,
         );
-        final tier = selected == null
-            ? 'free'
-            : (selected.id.startsWith('pro') ? 'pro' : 'plus');
         final scheme = Theme.of(context).colorScheme;
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -310,7 +310,7 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            for (final line in _featuresFor(s, tier))
+            for (final line in _featuresFor(s, _familyOf(selected?.id)))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
@@ -332,31 +332,23 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
                 ),
               ),
             const SizedBox(height: 8),
-            Text(
-              s.tr('market_plus_choose_plan'),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (plus.isNotEmpty) ...[
-              for (final plan in plus) _planTile(context, plan),
-            ],
-            if (pro.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                s.tr('sub_pro_name'),
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: scheme.onSurfaceVariant,
+            Row(
+              children: [
+                LaniFilterChip(
+                  label: s.tr('plan_monthly'),
+                  selected: !_yearly,
+                  onSelected: (_) => _pickPeriod(plans, yearly: false),
                 ),
-              ),
-              const SizedBox(height: 10),
-              for (final plan in pro) _planTile(context, plan),
-            ],
+                const SizedBox(width: 8),
+                LaniFilterChip(
+                  label: s.tr('plan_yearly'),
+                  selected: _yearly,
+                  onSelected: (_) => _pickPeriod(plans, yearly: true),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            for (final plan in visible) _planTile(context, s, plan),
             const SizedBox(height: 8),
             Text(
               s.tr('market_plus_no_refund'),
@@ -379,7 +371,15 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
     );
   }
 
-  Widget _planTile(BuildContext context, _Plan plan) {
+  void _pickPeriod(List<_Plan> plans, {required bool yearly}) {
+    LaniMotion.lightHaptic();
+    setState(() {
+      _yearly = yearly;
+      _planId = _planInPeriod(plans, _familyOf(_planId), yearly: yearly);
+    });
+  }
+
+  Widget _planTile(BuildContext context, AsyncValue<AppStrings> s, _Plan plan) {
     final selected = plan.id == _planId;
     final scheme = Theme.of(context).colorScheme;
     final days = latinDigits('${plan.days}');
@@ -428,7 +428,7 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      plan.label,
+                      _planTitle(s, plan),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
@@ -762,12 +762,49 @@ String? _untilOf(Map<String, dynamic>? data) {
   return latinDigits(raw.substring(0, 10));
 }
 
+String _familyOf(String? id) {
+  final raw = (id ?? '').trim();
+  final cut = raw.indexOf('_');
+  final family = (cut < 0 ? raw : raw.substring(0, cut)).toLowerCase();
+  if (family == 'care' || family == 'pro') return 'care';
+  if (family == 'shop') return 'shop';
+  if (family == 'home' || family == 'plus') return 'home';
+  return 'home';
+}
+
+String? _planInPeriod(List<_Plan> plans, String family, {required bool yearly}) {
+  final pool = plans.where((p) => yearly ? p.days >= 300 : p.days <= 40);
+  final same = pool.where((p) => _familyOf(p.id) == family);
+  final pick = same.isNotEmpty
+      ? same.first
+      : (pool.isNotEmpty ? pool.first : (plans.isEmpty ? null : plans.first));
+  return pick?.id;
+}
+
+String _named(AsyncValue<AppStrings> s, String key, String fallback) {
+  final value = s.tr(key);
+  return value == key ? fallback : value;
+}
+
+String _planTitle(AsyncValue<AppStrings> s, _Plan plan) {
+  switch (_familyOf(plan.id)) {
+    case 'shop':
+      return _named(s, 'plan_name_shop', plan.label);
+    case 'care':
+      return _named(s, 'plan_name_care', plan.label);
+    case 'home':
+      return _named(s, 'plan_name_home', plan.label);
+    default:
+      return plan.label;
+  }
+}
+
 String _tierLabel(AsyncValue<AppStrings> s, String tier) {
   switch (tier) {
     case 'pro':
-      return s.tr('sub_pro_name');
+      return _named(s, 'plan_name_care', s.tr('sub_pro_name'));
     case 'plus':
-      return s.tr('market_plus');
+      return _named(s, 'plan_name_home', s.tr('market_plus'));
     default:
       return s.tr('sub_free_name');
   }
@@ -775,6 +812,7 @@ String _tierLabel(AsyncValue<AppStrings> s, String tier) {
 
 List<String> _featuresFor(AsyncValue<AppStrings> s, String tier) {
   switch (tier) {
+    case 'care':
     case 'pro':
       return [
         s.tr('sub_feat_ai_pro'),
@@ -783,13 +821,19 @@ List<String> _featuresFor(AsyncValue<AppStrings> s, String tier) {
         s.tr('market_plus_benefit_early_deals'),
         s.tr('market_plus_benefit_priority_support'),
       ];
+    case 'home':
     case 'plus':
       return [
         s.tr('sub_feat_ai_plus'),
         s.tr('sub_feat_photo'),
         s.tr('market_plus_benefit_free_shipping'),
         s.tr('market_plus_benefit_early_deals'),
-        s.tr('market_plus_benefit_priority_support'),
+      ];
+    case 'shop':
+      return [
+        s.tr('market_plus_benefit_free_shipping'),
+        s.tr('market_plus_benefit_early_deals'),
+        s.tr('sub_feat_shop'),
       ];
     default:
       return [
