@@ -137,7 +137,7 @@ function compactGlossary(locale: UiLocale): string {
   return 'Terms: cart, orders, support, COD (cash on delivery), prices in IQD.';
 }
 
-function systemPrompt(locale: UiLocale): string {
+function systemPrompt(locale: UiLocale, spoken = false): string {
   return [
     buildReplyLanguagePrompt(locale),
     'You are Lani. Never call yourself Lani Center or Lani Center AI.',
@@ -159,7 +159,10 @@ function systemPrompt(locale: UiLocale): string {
     compactGlossary(locale),
     'JSON only: reply, searchQuery|null, suggestions[<=4], actions[], dialectFamily, subDialect.',
     'actions: open_search|open_product|open_cart|open_orders|open_support|open_wishlist|open_plus.',
-  ].join('\n');
+    spoken
+      ? 'This reply is spoken aloud by a woman from Sulaymaniyah. One or two short sentences. Put the feeling in the words: glad, hurt, angry, or a light tease. No lists and no feature tour.'
+      : '',
+  ].filter(Boolean).join('\n');
 }
 
 function chatDialectNormalizeEnabled(): boolean {
@@ -796,6 +799,7 @@ export async function runShoppingAssistant(opts: {
   orderId?: string | null;
   command?: Record<string, unknown> | null;
   imageBase64?: string | null;
+  spoken?: boolean;
 }): Promise<AssistantReply> {
   const started = Date.now();
   const uiLocale = resolveUiLocale(opts.locale);
@@ -1006,9 +1010,9 @@ export async function runShoppingAssistant(opts: {
         .join('\n');
       const route = assistantTaskDialect(replyLocale);
       payload = await geminiGenerateJson<ModelPayload>({
-        system: systemPrompt(replyLocale),
+        system: systemPrompt(replyLocale, opts.spoken === true),
         prompt: `FACTS (this buyer and matching catalog only):\n${facts.text || 'none'}\n\nConversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message. Reply only in the required language.`,
-        temperature: 0.6,
+        temperature: opts.spoken ? 0.85 : 0.6,
         maxTokens: chatMaxTokens(replyLocale),
         timeoutMs: 28000,
         taskType: route.taskType,

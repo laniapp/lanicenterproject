@@ -2543,6 +2543,7 @@ app.post(
 app.post('/api/storefront/ai-search', aiSearchLimiter, StorefrontController.aiSearch);
 app.post('/api/storefront/ai-chat', aiSearchLimiter, authorizeBuyer, StorefrontController.aiChat);
 app.post('/api/storefront/ai-speech', aiSearchLimiter, authorizeBuyer, StorefrontController.aiSpeak);
+app.post('/api/storefront/ai-transcribe', aiSearchLimiter, authorizeBuyer, StorefrontController.aiTranscribe);
 app.post(
   '/api/storefront/ops/tickets',
   authLimiter,

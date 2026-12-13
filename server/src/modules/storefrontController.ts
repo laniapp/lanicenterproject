@@ -4150,6 +4150,7 @@ export class StorefrontController {
         imageBase64: typeof body.imageBase64 === 'string' && body.imageBase64.length < 2_500_000
           ? body.imageBase64
           : null,
+        spoken: body.spoken === true,
       });
 
       // Charge only when the model actually answered.
@@ -4190,6 +4191,34 @@ export class StorefrontController {
       res.status(status).json({
         error: 'AI chat failed',
         errorKey: err.errorKey || 'err_ai_chat'
+      });
+    }
+  }
+
+  /** Turn a PCM16 WAV into text with Giggy. The phone speech engine is not used. */
+  static async aiTranscribe(req: StorefrontRequest, res: Response) {
+    if (!req.buyer?.id) {
+      return res.status(401).json({
+        error: 'Login required for AI assistant',
+        errorKey: 'err_ai_login'
+      });
+    }
+    const raw = String((req.body as { wavBase64?: unknown } | undefined)?.wavBase64 || '');
+    if (!raw || raw.length > 3_000_000) {
+      return res.status(400).json({
+        error: 'Message required',
+        errorKey: 'err_ai_chat_empty'
+      });
+    }
+    try {
+      const { transcribeWithGiggy } = await import('../services/giggySpeech.js');
+      const text = await transcribeWithGiggy(Buffer.from(raw, 'base64'));
+      return res.json({ text });
+    } catch (err: any) {
+      const status = Number(err?.status) || 503;
+      return res.status(status).json({
+        error: 'Speech is unavailable',
+        errorKey: err?.errorKey || 'err_ai_speech'
       });
     }
   }
