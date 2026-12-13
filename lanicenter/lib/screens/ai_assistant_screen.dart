@@ -18,6 +18,7 @@ import 'package:lanicenter/services/ai_assistant_service.dart';
 import 'package:lanicenter/services/ai_chat_history.dart';
 import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/bug_report_sheet.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/profile/subscription_card.dart';
 import 'package:lanicenter/widgets/lani_buyer_panel.dart';
@@ -646,14 +647,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         );
         break;
       case 'open_report_bug':
-        context.push(
-          Uri(
-            path: '/report-bug',
-            queryParameters: {
-              'category': 'ai',
-              'errorKey': 'err_ai_unavailable',
-            },
-          ).toString(),
+        unawaited(
+          showBugReportSheet(
+            context,
+            errorKey: 'err_ai_unavailable',
+          ),
         );
         break;
       case 'open_wishlist':
@@ -778,6 +776,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                 ),
               ),
             ),
+          IconButton(
+            tooltip: s.tr('report_bug_title'),
+            onPressed: () => unawaited(showBugReportSheet(context)),
+            icon: Icon(FLucideIcons.wrench, color: scheme.onSurface),
+          ),
           PopupMenuButton<String>(
             tooltip: s.tr('ai_assistant_title'),
             icon: Icon(FLucideIcons.ellipsisVertical, color: scheme.onSurface),
@@ -789,6 +792,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                   unawaited(_newThread());
                 case 'clear':
                   unawaited(_clearThread());
+                case 'report':
+                  unawaited(showBugReportSheet(context));
                 case 'search':
                   context.push('/search');
               }
@@ -805,6 +810,10 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
               PopupMenuItem(
                 value: 'clear',
                 child: Text(s.tr('ai_assistant_clear')),
+              ),
+              PopupMenuItem(
+                value: 'report',
+                child: Text(s.tr('report_bug_title')),
               ),
               PopupMenuItem(
                 value: 'search',
