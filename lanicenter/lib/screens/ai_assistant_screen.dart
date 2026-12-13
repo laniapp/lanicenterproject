@@ -7,8 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:speech_to_text/speech_to_text.dart';
 import 'package:video_player/video_player.dart';
+import 'package:lanicenter/services/voice_capture.dart';
+import 'package:lanicenter/widgets/ai/live_voice_call.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
@@ -63,18 +64,17 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   int? _limit;
   bool _plusActive = false;
 
-  /// Free on-device STT (OS speech engine — no cloud API bill).
-  final SpeechToText _speech = SpeechToText();
-  bool _speechReady = false;
+  final VoiceCapture _mic = VoiceCapture();
+  bool _liveOpen = false;
   bool _voiceRecording = false;
   bool _voiceConverting = false;
   bool _voiceFinishing = false;
   String _voicePartial = '';
-  String _voiceFinal = '';
   int _voiceSeconds = 0;
   Timer? _voiceTimer;
   VideoPlayerController? _hevin;
   int? _speakingIndex;
+  Completer<void>? _speakGate;
 
   @override
   void initState() {
@@ -213,115 +213,35 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     });
   }
 
-  Future<String?> _speechLocaleId(AppLang lang) async {
-    final locales = await _speech.locales();
-    final preferred = switch (lang) {
-      AppLang.ar => const ['ar_IQ', 'ar-IQ', 'ar_SA', 'ar-SA', 'ar'],
-      AppLang.en || AppLang.kmr => const ['en_US', 'en-US', 'en_GB', 'en'],
-      // Kurdish engines are rare on devices — try ku/ckb then Arabic/English.
-      _ => const [
-          'ckb_IQ',
-          'ckb-IQ',
-          'ku_IQ',
-          'ku-IQ',
-          'ckb',
-          'ku',
-          'ar_IQ',
-          'ar-IQ',
-          'ar',
-          'en_US',
-          'en-US',
-        ],
-    };
-    for (final want in preferred) {
-      final norm = want.toLowerCase().replaceAll('-', '_');
-      for (final loc in locales) {
-        final id = loc.localeId.toLowerCase().replaceAll('-', '_');
-        if (id == norm || id.startsWith('${norm}_') || id.startsWith(norm)) {
-          return loc.localeId;
-        }
-      }
-    }
-    return (await _speech.systemLocale())?.localeId;
-  }
-
-  Future<bool> _ensureSpeech() async {
-    if (_speechReady) return true;
-    final ok = await _speech.initialize(
-      onError: (e) {
-        if (!mounted) return;
-        setState(() {
-          _voiceRecording = false;
-          _voiceConverting = false;
-        });
-        _voiceTimer?.cancel();
-      },
-      onStatus: (status) {
-        if (!mounted || _voiceFinishing) return;
-        if (status == 'notListening' && _voiceRecording && !_voiceConverting) {
-          // Engine ended the session (silence) — finish like a voice message.
-          unawaited(_finishVoiceMessage(send: true));
-        }
-      },
-    );
-    _speechReady = ok;
-    return ok;
-  }
-
   Future<void> _startVoiceMessage() async {
-    if (_sending || _voiceRecording || _voiceConverting) return;
+    if (_sending || _voiceRecording || _voiceConverting || _liveOpen) return;
     final s = ref.read(stringsProvider);
-    final ready = await _ensureSpeech();
-    if (!mounted) return;
-    if (!ready) {
-      showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
-      return;
-    }
-    final localeId = await _speechLocaleId(ref.read(localeProvider));
-    if (!mounted) return;
     setState(() {
       _voiceRecording = true;
       _voiceConverting = false;
       _voicePartial = '';
-      _voiceFinal = '';
       _voiceSeconds = 0;
     });
     _voiceTimer?.cancel();
     _voiceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || !_voiceRecording) return;
       setState(() => _voiceSeconds += 1);
-      if (_voiceSeconds >= 120) {
+      if (_voiceSeconds >= 30) {
         unawaited(_finishVoiceMessage(send: true));
       }
     });
     try {
-      await _speech.listen(
-        onResult: (result) {
-          if (!mounted) return;
-          final words = result.recognizedWords.trim();
-          setState(() {
-            _voicePartial = words;
-            if (result.finalResult) _voiceFinal = words;
-          });
-        },
-        listenOptions: SpeechListenOptions(
-          localeId: localeId,
-          listenMode: ListenMode.dictation,
-          cancelOnError: true,
-          partialResults: true,
-          // Device OS speech (Android / iOS) — $0 for Lani; no cloud STT key.
-          onDevice: false,
-          listenFor: const Duration(minutes: 2),
-          pauseFor: const Duration(seconds: 4),
-        ),
-      );
+      final ok = await _mic.start();
+      if (!mounted) return;
+      if (!ok) {
+        _voiceTimer?.cancel();
+        setState(() => _voiceRecording = false);
+        showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
+      }
     } catch (_) {
       if (!mounted) return;
       _voiceTimer?.cancel();
-      setState(() {
-        _voiceRecording = false;
-        _voiceConverting = false;
-      });
+      setState(() => _voiceRecording = false);
       showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
     }
   }
@@ -336,46 +256,67 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       _voiceRecording = false;
       _voiceConverting = send;
     });
-    try {
-      await _speech.stop();
-    } catch (_) {}
-    // Let the engine flush a final result.
-    await Future<void>.delayed(const Duration(milliseconds: 280));
+    final wav = await _mic.stop();
     if (!mounted) {
       _voiceFinishing = false;
       return;
     }
-    final text = (_voiceFinal.isNotEmpty ? _voiceFinal : _voicePartial).trim();
-    setState(() => _voiceConverting = false);
-    if (!send) {
+    if (!send || wav == null || wav.length < 16000) {
       setState(() {
-        _voicePartial = '';
-        _voiceFinal = '';
+        _voiceConverting = false;
         _voiceSeconds = 0;
       });
+      if (send) {
+        showLaniToast(context, title: s.tr('ai_assistant_voice_empty'));
+      }
       _voiceFinishing = false;
       return;
     }
+    String text = '';
+    try {
+      text = await AiAssistantService(ref.read(apiClientProvider)).transcribe(wav);
+    } catch (_) {
+      text = '';
+    }
+    if (!mounted) {
+      _voiceFinishing = false;
+      return;
+    }
+    setState(() => _voiceConverting = false);
     if (text.isEmpty) {
       showLaniToast(context, title: s.tr('ai_assistant_voice_empty'));
-      setState(() {
-        _voicePartial = '';
-        _voiceFinal = '';
-        _voiceSeconds = 0;
-      });
       _voiceFinishing = false;
       return;
     }
-    // Voice message → text in the composer, then send (same as typing).
     _composer.text = text;
     _composer.selection = TextSelection.collapsed(offset: text.length);
-    setState(() {
-      _voicePartial = '';
-      _voiceFinal = '';
-      _voiceSeconds = 0;
-    });
+    setState(() => _voiceSeconds = 0);
     _voiceFinishing = false;
-    await _send(text);
+    await _send(text, spoken: true);
+  }
+
+  Future<void> _openLive() async {
+    if (_liveOpen || _sending) return;
+    final s = ref.read(stringsProvider);
+    setState(() => _liveOpen = true);
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      pageBuilder: (ctx, _, _) {
+        return LiveVoiceCall(
+          listenLabel: s.tr('ai_live_listen'),
+          thinkLabel: s.tr('ai_assistant_thinking'),
+          speakLabel: s.tr('ai_live_speak'),
+          endLabel: s.tr('ai_live_end'),
+          interruptLabel: s.tr('ai_live_interrupt'),
+          transcribe: (wav) =>
+              AiAssistantService(ref.read(apiClientProvider)).transcribe(wav),
+          onTurn: (text) => _send(text, spoken: true),
+          onInterrupt: _stopSpeaking,
+        );
+      },
+    );
+    if (mounted) setState(() => _liveOpen = false);
   }
 
   String _voiceClock(int seconds) {
@@ -418,7 +359,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   void dispose() {
     _cancel?.cancel('dispose');
     _voiceTimer?.cancel();
-    unawaited(_speech.cancel());
+    unawaited(_mic.dispose());
     final hevin = _hevin;
     _hevin = null;
     unawaited(hevin?.dispose());
@@ -483,6 +424,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         _hevin = player;
         _speakingIndex = index;
       });
+      final gate = Completer<void>();
+      _speakGate = gate;
       player.addListener(() {
         final value = player.value;
         if (!mounted || _hevin != player) return;
@@ -493,9 +436,14 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           setState(() {
             if (_speakingIndex == index) _speakingIndex = null;
           });
+          if (!gate.isCompleted) gate.complete();
         }
       });
       await player.play();
+      await gate.future.timeout(
+        const Duration(seconds: 40),
+        onTimeout: () {},
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -504,12 +452,22 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     }
   }
 
+  Future<void> _stopSpeaking() async {
+    final gate = _speakGate;
+    try {
+      await _hevin?.pause();
+    } catch (_) {}
+    if (gate != null && !gate.isCompleted) gate.complete();
+    if (mounted) setState(() => _speakingIndex = null);
+  }
+
   Future<void> _send(
     String raw, {
     List<String>? focus,
     Map<String, dynamic>? command,
     String? variantId,
     String? imageBase64,
+    bool spoken = false,
   }) async {
     final text = raw.trim();
     if (text.isEmpty || _sending) return;
@@ -542,6 +500,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         variantId: variantId,
         command: command,
         imageBase64: imageBase64,
+        spoken: spoken,
         cancelToken: token,
       );
       if (!mounted || token.isCancelled) return;
@@ -567,7 +526,12 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       _scrollToEnd();
       unawaited(_persist());
       if (reply.reply.trim().isNotEmpty) {
-        unawaited(_speak(reply.reply, _messages.length - 1));
+        final speak = _speak(reply.reply, _messages.length - 1);
+        if (spoken) {
+          await speak;
+        } else {
+          unawaited(speak);
+        }
       }
       if (reply.openPlus && mounted) {
         await showSubscriptionPlans(context, ref);
@@ -1170,6 +1134,17 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                     vertical: 10,
                                   ),
                                 ),
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: s.tr('ai_live'),
+                              onPressed: _sending || _liveOpen
+                                  ? null
+                                  : () => unawaited(_openLive()),
+                              icon: Icon(
+                                FLucideIcons.audioLines,
+                                color: scheme.primary,
                               ),
                             ),
                             GestureDetector(

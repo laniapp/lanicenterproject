@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -287,6 +288,7 @@ class AiAssistantService {
     String? orderId,
     Map<String, dynamic>? command,
     String? imageBase64,
+    bool spoken = false,
     CancelToken? cancelToken,
   }) async {
     final res = await _client.dio.post(
@@ -300,6 +302,7 @@ class AiAssistantService {
         if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
         if (command != null) 'command': command,
         if (imageBase64 != null && imageBase64.isNotEmpty) 'imageBase64': imageBase64,
+        if (spoken) 'spoken': true,
       },
       cancelToken: cancelToken,
       options: Options(
@@ -326,5 +329,18 @@ class AiAssistantService {
       throw StateError('speech');
     }
     return Uint8List.fromList(data);
+  }
+
+  /// Giggy hears the wav. The phone's own speech engine is not used.
+  Future<String> transcribe(Uint8List wav) async {
+    final res = await _client.dio.post<Map<String, dynamic>>(
+      ApiConstants.aiTranscribe,
+      data: {'wavBase64': base64Encode(wav)},
+      options: Options(
+        sendTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
+    return (res.data?['text'] ?? '').toString().trim();
   }
 }

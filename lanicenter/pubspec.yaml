@@ -58,6 +58,7 @@ dependencies:
     path: ../packages/lani_kyant_glass
   image_picker: ^1.2.3
   speech_to_text: ^7.3.0
+  record: ^5.2.1
   qr_flutter: ^4.1.0
   google_sign_in: ^7.2.0
   web_socket_channel: ^3.0.3
