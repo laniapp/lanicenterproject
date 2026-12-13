@@ -186,7 +186,7 @@ class ProductCard extends ConsumerWidget {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: 5, child: image),
+              Expanded(flex: 3, child: image),
               bottom,
             ],
           );
@@ -239,12 +239,12 @@ class ProductCard extends ConsumerWidget {
     // Soft brand well — not a "broken image" glyph (API demo SKUs often
     // ship with image:null; a slash-camera reads as a client bug).
     final placeholder = ColoredBox(
-      color: LaniColors.canvasOf(context),
+      color: LaniOcean.primarySoft,
       child: Center(
         child: Icon(
           FLucideIcons.shoppingBag,
-          size: 28,
-          color: LaniOcean.primary.withValues(alpha: 0.28),
+          size: 32,
+          color: LaniOcean.primary.withValues(alpha: 0.72),
         ),
       ),
     );

@@ -175,7 +175,7 @@ class _SupplierCardTile extends StatelessWidget {
                 Expanded(
                   flex: 5,
                   child: ColoredBox(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    color: LaniOcean.primarySoft,
                     child: CachedNetworkImage(
                       imageUrl: image,
                       httpHeaders: imageHeaders.isEmpty ? null : imageHeaders,
