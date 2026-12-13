@@ -1,3 +1,4 @@
+import AVFoundation
 import DeviceCheck
 import Flutter
 import UIKit
@@ -31,5 +32,21 @@ import UIKit
     }
     let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LaniGlassChrome")!
     GlassChromePlugin.register(with: registrar)
+    let audio = engineBridge.pluginRegistry.registrar(forPlugin: "LaniPlayback")!
+    let playback = FlutterMethodChannel(name: "lanicenter/playback", binaryMessenger: audio.messenger())
+    playback.setMethodCallHandler { call, result in
+      if call.method != "playback" {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let session = AVAudioSession.sharedInstance()
+      do {
+        try session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try session.setActive(true)
+        result(nil)
+      } catch {
+        result(FlutterError(code: "audio", message: "playback", details: nil))
+      }
+    }
   }
 }

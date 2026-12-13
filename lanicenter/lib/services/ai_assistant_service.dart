@@ -307,7 +307,7 @@ class AiAssistantService {
       cancelToken: cancelToken,
       options: Options(
         sendTimeout: const Duration(seconds: 20),
-        receiveTimeout: const Duration(seconds: 35),
+        receiveTimeout: Duration(seconds: spoken ? 45 : 35),
       ),
     );
     return AiChatReply.fromJson(Map<String, dynamic>.from(res.data as Map));

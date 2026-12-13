@@ -35,8 +35,10 @@ class LiveVoiceCall extends StatefulWidget {
   State<LiveVoiceCall> createState() => _LiveVoiceCallState();
 }
 
-class _LiveVoiceCallState extends State<LiveVoiceCall> {
+class _LiveVoiceCallState extends State<LiveVoiceCall>
+    with SingleTickerProviderStateMixin {
   final _mic = VoiceCapture();
+  late final AnimationController _pulse;
   _LivePhase _phase = _LivePhase.listening;
   String _line = '';
   bool _open = true;
@@ -44,6 +46,10 @@ class _LiveVoiceCallState extends State<LiveVoiceCall> {
   @override
   void initState() {
     super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
     unawaited(_loop());
   }
 
@@ -86,6 +92,7 @@ class _LiveVoiceCallState extends State<LiveVoiceCall> {
   @override
   void dispose() {
     _open = false;
+    _pulse.dispose();
     unawaited(_mic.dispose());
     super.dispose();
   }
@@ -116,22 +123,46 @@ class _LiveVoiceCallState extends State<LiveVoiceCall> {
               const Spacer(),
               GestureDetector(
                 onTap: () => unawaited(_tapOrb()),
-                child: AnimatedContainer(
-                  duration: LaniMotion.normal,
-                  curve: Curves.easeOutCubic,
-                  width: _phase == _LivePhase.speaking ? 168 : 140,
-                  height: _phase == _LivePhase.speaking ? 168 : 140,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: scheme.primary,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    _phase == _LivePhase.listening
-                        ? FLucideIcons.mic
-                        : FLucideIcons.volume2,
-                    color: scheme.onPrimary,
-                    size: 42,
+                child: SizedBox(
+                  width: 220,
+                  height: 220,
+                  child: AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (context, _) {
+                      final t = Curves.easeInOut.transform(_pulse.value);
+                      final core = _phase == _LivePhase.speaking ? 148.0 : 128.0;
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          for (var ring = 2; ring >= 1; ring--)
+                            Container(
+                              width: core + 28 * ring + 22 * t,
+                              height: core + 28 * ring + 22 * t,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: scheme.primary.withValues(
+                                  alpha: (0.16 - 0.05 * ring) * (0.55 + 0.45 * (1 - t)),
+                                ),
+                              ),
+                            ),
+                          Container(
+                            width: core + 8 * t,
+                            height: core + 8 * t,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: scheme.primary,
+                            ),
+                            child: Icon(
+                              _phase == _LivePhase.listening
+                                  ? FLucideIcons.mic
+                                  : FLucideIcons.volume2,
+                              color: scheme.onPrimary,
+                              size: 42,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),

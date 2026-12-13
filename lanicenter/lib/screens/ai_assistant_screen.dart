@@ -416,6 +416,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       final player = VideoPlayerController.file(file);
       await player.initialize();
       await player.setVolume(1);
+      try {
+        await const MethodChannel('lanicenter/playback').invokeMethod<void>('playback');
+      } catch (_) {}
       if (!mounted) {
         await player.dispose();
         return;
