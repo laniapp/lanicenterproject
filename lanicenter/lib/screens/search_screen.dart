@@ -364,11 +364,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           onBack: () => unawaited(_popHome()),
           actions: [
             LaniBarIcon(
-              tooltip: s.tr('ai_assistant_title'),
-              icon: FLucideIcons.sparkles,
-              onTap: () => context.push('/ai'),
-            ),
-            LaniBarIcon(
               tooltip: s.tr('image_search'),
               icon: FLucideIcons.camera,
               onTap: _aiSearching ? null : () => unawaited(_imageSearch()),
