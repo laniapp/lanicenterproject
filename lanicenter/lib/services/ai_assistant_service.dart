@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/network/api_client.dart';
@@ -306,5 +308,23 @@ class AiAssistantService {
       ),
     );
     return AiChatReply.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// هەڤین audio for one reply. The Giggy key stays on the server.
+  Future<Uint8List> speak(String text) async {
+    final res = await _client.dio.post<List<int>>(
+      ApiConstants.aiSpeech,
+      data: {'text': text.trim()},
+      options: Options(
+        responseType: ResponseType.bytes,
+        sendTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 25),
+      ),
+    );
+    final data = res.data;
+    if (data == null || data.length < 32) {
+      throw StateError('speech');
+    }
+    return Uint8List.fromList(data);
   }
 }

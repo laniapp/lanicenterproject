@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:video_player/video_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
@@ -70,6 +73,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   String _voiceFinal = '';
   int _voiceSeconds = 0;
   Timer? _voiceTimer;
+  VideoPlayerController? _hevin;
+  int? _speakingIndex;
 
   @override
   void initState() {
@@ -414,6 +419,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     _cancel?.cancel('dispose');
     _voiceTimer?.cancel();
     unawaited(_speech.cancel());
+    final hevin = _hevin;
+    _hevin = null;
+    unawaited(hevin?.dispose());
     _composer.dispose();
     _scroll.dispose();
     super.dispose();
@@ -450,6 +458,50 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       if (ids.isNotEmpty) return ids.take(3).toList();
     }
     return const [];
+  }
+
+  /// هەڤین reads one reply. The key stays on the server.
+  Future<void> _speak(String text, int index) async {
+    final spoken = text.trim();
+    if (spoken.isEmpty || !mounted) return;
+    try {
+      final bytes =
+          await AiAssistantService(ref.read(apiClientProvider)).speak(spoken);
+      if (!mounted) return;
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/lani-hevin.mp3');
+      await file.writeAsBytes(bytes, flush: true);
+      await _hevin?.dispose();
+      final player = VideoPlayerController.file(file);
+      await player.initialize();
+      await player.setVolume(1);
+      if (!mounted) {
+        await player.dispose();
+        return;
+      }
+      setState(() {
+        _hevin = player;
+        _speakingIndex = index;
+      });
+      player.addListener(() {
+        final value = player.value;
+        if (!mounted || _hevin != player) return;
+        if (value.isInitialized &&
+            !value.isPlaying &&
+            value.duration > Duration.zero &&
+            value.position >= value.duration) {
+          setState(() {
+            if (_speakingIndex == index) _speakingIndex = null;
+          });
+        }
+      });
+      await player.play();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        if (_speakingIndex == index) _speakingIndex = null;
+      });
+    }
   }
 
   Future<void> _send(
@@ -514,6 +566,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       });
       _scrollToEnd();
       unawaited(_persist());
+      if (reply.reply.trim().isNotEmpty) {
+        unawaited(_speak(reply.reply, _messages.length - 1));
+      }
       if (reply.openPlus && mounted) {
         await showSubscriptionPlans(context, ref);
       }
@@ -894,6 +949,19 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                       const SizedBox(height: 8),
                       Row(
                         children: [
+                          LaniTapScale(
+                            onTap: () => unawaited(_speak(m.text, i)),
+                            child: Icon(
+                              _speakingIndex == i
+                                  ? FLucideIcons.volume2
+                                  : FLucideIcons.volume,
+                              size: 16,
+                              color: _speakingIndex == i
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
                           LaniTapScale(
                             onTap: () => Clipboard.setData(
                               ClipboardData(text: m.text),

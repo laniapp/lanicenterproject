@@ -249,6 +249,7 @@ class ApiConstants {
   static String productReviews(String id) => '$storefront/products/$id/reviews';
   static String get aiSearch => '$storefront/ai-search';
   static String get aiChat => '$storefront/ai-chat';
+  static String get aiSpeech => '$storefront/ai-speech';
   static String get opsTickets => '$storefront/ops/tickets';
   static String get opsDiagnose => '$storefront/ops/diagnose';
   static String get register => '$storefront/auth/register';
