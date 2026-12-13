@@ -1,3 +1,4 @@
+- Ask Lani sits on the home, not in the search bar. Greetings go to the live model and Kurdish messages stay Kurdish. `area/buyer` @ `5a4a35c4`, `area/server` @ `9a764c6e` on github-backup.
 - Membership payment sheet uses the app language for wallet names. SuperQi and AsiaPay no longer stay in Kurdish when the app is English. `area/buyer` @ `eac0a8d0` on github-backup.
 - Buyer home: the phone notice is a white card, a product with no photo uses a blue image well, and an empty shop says nothing is listed yet. The under-30,000 rail says IQD once. `area/buyer` @ `dc959323` on github-backup. Forgejo push timed out.
 - When the shop cannot be reached, the home is one Internet not connected card under the search bar. The broken category tiles and leftover product are gone. `area/buyer` @ `ec00409e` on github-backup. Forgejo push timed out.
