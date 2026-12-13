@@ -37,18 +37,20 @@ export type MarketPlusPlan = {
   labelAr: string;
 };
 
-/** Default 30/90/365-day plans; plus_30 mirrors legacy platform:marketPlusPriceIqd/-Days. */
+/** Monthly and yearly Lani memberships. shop_30 still mirrors the legacy 30-day price. */
 const DEFAULT_MARKET_PLUS_PLANS: MarketPlusPlan[] = [
-  { id: 'plus_30', days: 30, priceIqd: 15000, labelEn: 'Plus · 30 days', labelCkb: 'پڵەس · 30 ڕۆژ', labelAr: 'بلس · 30 يومًا' },
-  { id: 'plus_90', days: 90, priceIqd: 40000, labelEn: 'Plus · 90 days', labelCkb: 'پڵەس · 90 ڕۆژ', labelAr: 'بلس · 90 يومًا' },
-  { id: 'plus_365', days: 365, priceIqd: 120000, labelEn: 'Plus · 365 days', labelCkb: 'پڵەس · 365 ڕۆژ', labelAr: 'بلس · 365 يومًا' },
-  { id: 'pro_30', days: 30, priceIqd: 35000, labelEn: 'Pro · 30 days', labelCkb: 'پرۆ · 30 ڕۆژ', labelAr: 'برو · 30 يومًا' }
+  { id: 'shop_30', days: 30, priceIqd: 12000, labelEn: 'Lani Shop', labelCkb: 'Lani فرۆشگا', labelAr: 'Lani متجر' },
+  { id: 'home_30', days: 30, priceIqd: 20000, labelEn: 'Lani Home', labelCkb: 'Lani ماڵ', labelAr: 'Lani بيت' },
+  { id: 'care_30', days: 30, priceIqd: 35000, labelEn: 'Lani Care', labelCkb: 'Lani چاودێری', labelAr: 'Lani رعاية' },
+  { id: 'shop_365', days: 365, priceIqd: 110000, labelEn: 'Lani Shop', labelCkb: 'Lani فرۆشگا', labelAr: 'Lani متجر' },
+  { id: 'home_365', days: 365, priceIqd: 180000, labelEn: 'Lani Home', labelCkb: 'Lani ماڵ', labelAr: 'Lani بيت' },
+  { id: 'care_365', days: 365, priceIqd: 300000, labelEn: 'Lani Care', labelCkb: 'Lani چاودێری', labelAr: 'Lani رعاية' }
 ];
 
 /** Benefit i18n keys the client resolves as `market_plus_benefit_<key>`. */
 export const MARKET_PLUS_BENEFIT_KEYS = ['free_shipping', 'early_deals', 'priority_support'] as const;
 
-function parseMarketPlusPlans(raw: unknown, legacyPriceIqd: number, legacyDays: number): MarketPlusPlan[] {
+function parseMarketPlusPlans(raw: unknown, _legacyPriceIqd: number, _legacyDays: number): MarketPlusPlan[] {
   if (typeof raw === 'string' && raw.trim()) {
     try {
       const parsed = JSON.parse(raw);
@@ -72,11 +74,7 @@ function parseMarketPlusPlans(raw: unknown, legacyPriceIqd: number, legacyDays: 
       /* fall through to defaults */
     }
   }
-  return DEFAULT_MARKET_PLUS_PLANS.map((p) =>
-    p.id === 'plus_30'
-      ? { ...p, priceIqd: legacyPriceIqd || p.priceIqd, days: legacyDays || p.days }
-      : p
-  );
+  return DEFAULT_MARKET_PLUS_PLANS;
 }
 
 const PRICE_KEYS: Record<PromoKind, string> = {
@@ -992,7 +990,7 @@ export async function markMembershipPaid(
     buyerId: purchase.buyerId,
     amountIqd: purchase.amountIqd,
     days: purchase.planDays,
-    plan: String(purchase.planId || '').startsWith('pro') ? 'PRO' : 'PLUS',
+    plan: String(purchase.planId || '').startsWith('care') ? 'PRO' : 'PLUS',
   });
 
   await (prisma as any).membershipPurchase.update({
