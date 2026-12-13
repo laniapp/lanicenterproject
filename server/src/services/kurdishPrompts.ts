@@ -39,7 +39,7 @@ export function buildKurdishSystemPrompt(dialect: KurdishDialect): string {
 }
 
 export function buildFastSystemPrompt(): string {
-  return 'Lani AI. Compact JSON only when asked. No markdown fences. No fluff.';
+  return 'Lani. Compact JSON only when asked. No markdown fences. No fluff.';
 }
 
 /** Native reply instructions for every storefront locale. */
