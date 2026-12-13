@@ -56,16 +56,20 @@ class ProductCard extends ConsumerWidget {
       fit: StackFit.expand,
       children: [
         ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
-          child: Padding(
-            padding: EdgeInsets.all(compact ? 6 : 10),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                compact ? LaniSpace.radiusXs : LaniSpace.radiusSm,
-              ),
-              child: _buildImage(context),
-            ),
-          ),
+          color: _hasPhoto
+              ? Theme.of(context).colorScheme.surfaceContainerLowest
+              : LaniOcean.primarySoft2,
+          child: _hasPhoto
+              ? Padding(
+                  padding: EdgeInsets.all(compact ? 6 : 10),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      compact ? LaniSpace.radiusXs : LaniSpace.radiusSm,
+                    ),
+                    child: _buildImage(context),
+                  ),
+                )
+              : _buildImage(context),
         ),
         if (product.discountPercent > 0)
           Positioned.directional(
@@ -228,6 +232,13 @@ class ProductCard extends ConsumerWidget {
     );
   }
 
+  bool get _hasPhoto {
+    final raw = (product.image ?? '').trim().isNotEmpty
+        ? product.image
+        : (product.images.isNotEmpty ? product.images.first : null);
+    return resolveMediaUrl(raw).isNotEmpty;
+  }
+
   Widget _buildImage(BuildContext context) {
     final raw = (product.image ?? '').trim().isNotEmpty
         ? product.image
@@ -239,12 +250,12 @@ class ProductCard extends ConsumerWidget {
     // Soft brand well — not a "broken image" glyph (API demo SKUs often
     // ship with image:null; a slash-camera reads as a client bug).
     final placeholder = ColoredBox(
-      color: LaniOcean.primarySoft,
+      color: LaniOcean.primarySoft2,
       child: Center(
         child: Icon(
           FLucideIcons.shoppingBag,
           size: 32,
-          color: LaniOcean.primary.withValues(alpha: 0.72),
+          color: LaniOcean.primary.withValues(alpha: 0.8),
         ),
       ),
     );

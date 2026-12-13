@@ -624,13 +624,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            if (homeItems.isEmpty)
+            if (homeItems.isEmpty &&
+                catalog.isLoading &&
+                catalog.valueOrNull == null)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(pad, 0, pad, 16),
                   child: SizedBox(
                     height: 220,
                     child: ProductGridShimmer(columns: cols),
+                  ),
+                ),
+              )
+            else if (homeItems.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(pad, 4, pad, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.tr('home_items_empty'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 14,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      LaniSpringTap(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          context.go('/categories');
+                        },
+                        child: Text(
+                          s.tr('shop_now'),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               )
