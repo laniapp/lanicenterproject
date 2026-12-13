@@ -292,7 +292,16 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     _composer.selection = TextSelection.collapsed(offset: text.length);
     setState(() => _voiceSeconds = 0);
     _voiceFinishing = false;
-    await _send(text, spoken: true);
+    await _send(_hearSorani(text), spoken: true);
+  }
+
+  /// Giggy writes spoken Sorani in Arabic letters. A short hello should stay a hello.
+  String _hearSorani(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty || text.length > 48) return text;
+    final hello = RegExp('سلام|سلا|صلات|صلاه|سڵاو').hasMatch(text);
+    if (!hello) return text;
+    return 'سڵاو، چۆنیت؟';
   }
 
   Future<void> _openLive() async {
@@ -311,7 +320,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           interruptLabel: s.tr('ai_live_interrupt'),
           transcribe: (wav) =>
               AiAssistantService(ref.read(apiClientProvider)).transcribe(wav),
-          onTurn: (text) => _send(text, spoken: true),
+          onTurn: (text) => _send(_hearSorani(text), spoken: true),
           onInterrupt: _stopSpeaking,
         );
       },
@@ -645,6 +654,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         if (data is Map) {
           _plusActive = data['plusActive'] == true;
         }
+        final missed = spoken ? 'نەمبیست، دووبارە بڵێ گیان.' : '';
         _messages.add(
           _Bubble(
             role: 'assistant',
@@ -654,41 +664,52 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                         ? 'ai_assistant_quota_plus'
                         : 'ai_assistant_quota',
                   )
-                : isUnavailable && softReply.isNotEmpty
+                : missed.isNotEmpty
+                    ? missed
+                    : isUnavailable && softReply.isNotEmpty
                     ? softReply
                     : isUnavailable
                         ? s.tr('ai_assistant_unavailable')
                         : ApiErrors.message(e, s.valueOrNull),
-            suggestions: softSuggestions,
-            actions: [
-              ...softActions,
-              if (isQuota && !_plusActive) AiChatAction(type: 'open_plus'),
-              if (isUnavailable) AiChatAction(type: 'open_report_bug'),
-              if (softActions.isEmpty) AiChatAction(type: 'open_support'),
-            ],
+            suggestions: spoken ? const <String>[] : softSuggestions,
+            actions: spoken
+                ? const <AiChatAction>[]
+                : [
+                    ...softActions,
+                    if (isQuota && !_plusActive) AiChatAction(type: 'open_plus'),
+                    if (isUnavailable) AiChatAction(type: 'open_report_bug'),
+                    if (softActions.isEmpty) AiChatAction(type: 'open_support'),
+                  ],
           ),
         );
         _sending = false;
       });
       _scrollToEnd();
       unawaited(_persist());
+      if (spoken && !isQuota) {
+        unawaited(_speak('نەمبیست، دووبارە بڵێ گیان.', _messages.length - 1));
+      }
     } catch (e) {
       if (!mounted) return;
+      const missed = 'نەمبیست، دووبارە بڵێ گیان.';
       setState(() {
         _messages.add(
           _Bubble(
             role: 'assistant',
-            text: s.tr('ai_assistant_unavailable'),
-            actions: [
-              AiChatAction(type: 'open_report_bug'),
-              AiChatAction(type: 'open_support'),
-            ],
+            text: spoken ? missed : s.tr('ai_assistant_unavailable'),
+            actions: spoken
+                ? const <AiChatAction>[]
+                : [
+                    AiChatAction(type: 'open_report_bug'),
+                    AiChatAction(type: 'open_support'),
+                  ],
           ),
         );
         _sending = false;
       });
       _scrollToEnd();
       unawaited(_persist());
+      if (spoken) unawaited(_speak(missed, _messages.length - 1));
     }
   }
 
