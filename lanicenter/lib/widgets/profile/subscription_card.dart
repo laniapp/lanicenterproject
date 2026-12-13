@@ -262,53 +262,99 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
         final tier = selected == null
             ? 'free'
             : (selected.id.startsWith('pro') ? 'pro' : 'plus');
+        final scheme = Theme.of(context).colorScheme;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            Text(
-              s.tr('sub_current'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.tr('sub_current'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      _tierLabel(s, _tierOf(data)),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(_tierLabel(s, _tierOf(data))),
             const SizedBox(height: 16),
             Text(
               s.tr('market_plus_benefits_title'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
             for (final line in _featuresFor(s, tier))
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       FLucideIcons.check,
                       size: 16,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: scheme.primary,
                     ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(line)),
+                    Expanded(
+                      child: Text(
+                        line,
+                        style: const TextStyle(height: 1.35),
+                      ),
+                    ),
                   ],
                 ),
               ),
             const SizedBox(height: 8),
             Text(
               s.tr('market_plus_choose_plan'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (plus.isNotEmpty) ...[
               for (final plan in plus) _planTile(context, plan),
             ],
             if (pro.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 s.tr('sub_pro_name'),
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               for (final plan in pro) _planTile(context, plan),
             ],
             const SizedBox(height: 8),
@@ -336,27 +382,81 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
   Widget _planTile(BuildContext context, _Plan plan) {
     final selected = plan.id == _planId;
     final scheme = Theme.of(context).colorScheme;
+    final days = latinDigits('${plan.days}');
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: LaniChoiceCard(
-        title: plan.label,
-        subtitle: Money.formatIqd(plan.priceIqd),
-        selected: selected,
+      child: LaniTapScale(
         onTap: () {
           LaniMotion.lightHaptic();
           setState(() => _planId = plan.id);
         },
-        leading: Icon(
-          plan.id.startsWith('pro')
-              ? FLucideIcons.sparkles
-              : FLucideIcons.calendar,
-          color: scheme.primary,
-          size: 22,
-        ),
-        trailing: Icon(
-          selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
-          color: selected ? scheme.primary : scheme.onSurfaceVariant,
-          size: 22,
+        child: AnimatedContainer(
+          duration: LaniMotion.fast,
+          curve: LaniMotion.easeOut,
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
+          decoration: LaniSurfaces.card(
+            selected: selected,
+            color: selected ? null : scheme.surfaceContainerLowest,
+          ),
+          child: Row(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: selected ? 0.16 : 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Center(
+                    child: Text(
+                      days,
+                      style: TextStyle(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        height: 1,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      plan.label,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        height: 1.2,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      Money.formatIqd(plan.priceIqd),
+                      style: TextStyle(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                Icon(
+                  FLucideIcons.circleCheck,
+                  color: scheme.primary,
+                  size: 22,
+                ),
+            ],
+          ),
         ),
       ),
     );
