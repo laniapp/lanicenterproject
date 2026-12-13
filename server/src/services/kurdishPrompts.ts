@@ -129,8 +129,17 @@ export function resolveChatLocale(
   for (let i = earlierUserMessages.length - 1; i >= 0; i--) {
     if (messageLooksBadini(earlierUserMessages[i] || '')) return 'bad';
   }
+  if (messageLooksSorani(message)) return 'ckb';
+  for (let i = earlierUserMessages.length - 1; i >= 0; i--) {
+    if (messageLooksSorani(earlierUserMessages[i] || '')) return 'ckb';
+  }
   if (ui === 'bad' || ui === 'hac') return ui;
   return ui;
+}
+
+/** Arabic-script Sorani, so an English app still answers Kurdish in Kurdish. */
+function messageLooksSorani(text: string): boolean {
+  return /[ڕڤڵۆێە]/.test(text) || /سڵاو|چۆنی|بناس/.test(text);
 }
 
 export function systemAlreadyHasKurdishLaws(system: string): boolean {
