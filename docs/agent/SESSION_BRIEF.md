@@ -1,3 +1,4 @@
+- Membership payment sheet uses the app language for wallet names. SuperQi and AsiaPay no longer stay in Kurdish when the app is English. `area/buyer` @ `eac0a8d0` on github-backup.
 - Buyer home: the phone notice is a white card, a product with no photo uses a blue image well, and an empty shop says nothing is listed yet. The under-30,000 rail says IQD once. `area/buyer` @ `dc959323` on github-backup. Forgejo push timed out.
 - When the shop cannot be reached, the home is one Internet not connected card under the search bar. The broken category tiles and leftover product are gone. `area/buyer` @ `ec00409e` on github-backup. Forgejo push timed out.
 - Buyer shop background no longer repaints every frame. Open on Lani iPhone 18 Pro in Device Hub, debug build with no debugger attached. Flutter 3.47 cannot build release or profile for the simulator. `area/buyer` @ `5c11bf84` on github-backup. Forgejo push timed out.
