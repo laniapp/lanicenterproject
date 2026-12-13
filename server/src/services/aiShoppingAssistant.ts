@@ -151,7 +151,9 @@ function systemPrompt(locale: UiLocale, spoken = false): string {
     'You can read this buyer only: account, orders, cart, wishlist, addresses, and catalog matches in FACTS.',
     'Use FACTS for stock, prices, and order status. If FACTS do not contain it, say you do not have it. Never invent ids, tracking, or prices.',
     'One to three sentences. Stay on what they just asked.',
-    'If they name a product, set searchQuery to those words with typos fixed. If CATALOG_MATCHES is none, say it is not in the shop.',
+    spoken
+      ? 'The latest line is noisy speech recognition of spoken Sorani, often in Arabic letters. سلام and صلاة mean سڵاو. Unclear words are not a product name. Do not search. Do not say a product was not found. If you did not catch it, ask them to say it again, warmly, in one sentence.'
+      : 'If they name a product, set searchQuery to those words with typos fixed. If CATALOG_MATCHES is none, say it is not in the shop.',
     'If they are not shopping, searchQuery must be null and actions must be empty.',
     `The reply field must be only in ${replyLanguageName(locale)}.`,
     'searchQuery = short catalog keywords when they are shopping; otherwise null.',
@@ -163,6 +165,15 @@ function systemPrompt(locale: UiLocale, spoken = false): string {
       ? 'She is speaking this aloud, as a friend from Sulaymaniyah. One or two short sentences. If they are glad, sound glad. If they are hurt, sound quiet and close. If they are angry, be blunt. If they joke, tease lightly. No list. No feature tour. No English.'
       : '',
   ].filter(Boolean).join('\n');
+}
+
+/** Short spoken lines often arrive as Arabic mishearings of سڵاو / چۆنیت. */
+function hearSpokenSorani(raw: string): string {
+  const text = raw.trim();
+  if (!text || text.length > 48) return raw;
+  const hello = /سلام|سلا|صلات|صلاه|سڵاو/.test(text);
+  if (!hello) return raw;
+  return 'سڵاو، چۆنیت؟';
 }
 
 function chatDialectNormalizeEnabled(): boolean {
@@ -803,7 +814,8 @@ export async function runShoppingAssistant(opts: {
 }): Promise<AssistantReply> {
   const started = Date.now();
   const uiLocale = resolveUiLocale(opts.locale);
-  const message = String(opts.message || '').trim().slice(0, MAX_MSG_LEN);
+  const heard = opts.spoken ? hearSpokenSorani(String(opts.message || '')) : String(opts.message || '');
+  const message = heard.trim().slice(0, MAX_MSG_LEN);
   if (message.length < 1) {
     throw Object.assign(new Error('Message required'), {
       status: 400,
