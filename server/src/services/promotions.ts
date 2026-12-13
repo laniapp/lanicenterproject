@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
+import { grantSellerMonetizationOnce } from './sellerMonetizationClaim.js';
 
 /** Eastern Arabic-Indic / Persian digits → Western 0-9 for UI prices and plan labels. */
 function latinDigits(input: string): string {
@@ -641,8 +642,10 @@ export async function startSellerMonetizationPurchase(opts: {
 }
 
 /**
- * Idempotent: PENDING → PAID once, then fulfill promo/badge without wallet debit.
- * Call only after provider/webhook confirmation.
+ * Idempotent: only the call that moves a SellerMonetizationPurchase from
+ * PENDING to PAID grants the promo or badge. The app poll and the provider
+ * webhook can both arrive while the row is still pending. Never trust the
+ * client — call only after provider confirmation.
  */
 export async function markSellerMonetizationPaid(
   purchaseId: string,
@@ -657,93 +660,93 @@ export async function markSellerMonetizationPaid(
   if (!purchase) return { ok: false, reason: 'not_found' };
   if (purchase.paymentStatus === 'PAID') return { ok: true, already: true };
   if (purchase.paymentStatus !== 'PENDING') return { ok: false, reason: `status_${purchase.paymentStatus}` };
+  if (purchase.skuType !== 'PROMO' && purchase.skuType !== 'BADGE') {
+    return { ok: false, reason: 'unknown_sku' };
+  }
 
   if (confirmedAmountIqd != null) {
     const diff = Math.abs(Math.round(Number(confirmedAmountIqd)) - Math.round(Number(purchase.amountIqd)));
     if (diff > 1) return { ok: false, reason: 'amount_mismatch' };
   }
 
-  if (purchase.skuType === 'PROMO') {
-    const { assertCanPurchasePromotion } = await import('./entitlements.js');
-    try {
-      await assertCanPurchasePromotion({
-        sellerId: purchase.sellerId,
-        kind: purchase.skuId,
-        productId: purchase.productId
-      });
-    } catch (err: any) {
-      // Slot may have filled while payment was pending — still mark paid but skip duplicate fulfill.
-      if (err?.errorKey === 'err_promo_already_active' || err?.errorKey === 'err_promo_slot_full') {
-        await (prisma as any).sellerMonetizationPurchase.update({
-          where: { id: purchaseId },
-          data: {
-            paymentStatus: 'PAID',
-            paymentMeta: {
-              ...((purchase.paymentMeta as any) || {}),
-              paidAt: new Date().toISOString(),
-              fulfillSkipped: err.errorKey
-            }
-          }
-        });
-        try {
-          await prisma.platformLedgerEntry.create({
-            data: {
-              accountType: 'PLATFORM_REVENUE',
-              entryType: 'PAYMENT_CAPTURED',
-              sellerId: purchase.sellerId,
-              paymentMethod: purchase.paymentMethod,
-              grossIqd: purchase.amountIqd,
-              feeIqd: 0,
-              netIqd: purchase.amountIqd,
-              idempotencyKey: `seller_monetization:${purchaseId}`,
-              meta: {
-                kind: purchase.skuType,
-                skuId: purchase.skuId,
-                sellerMonetizationPurchaseId: purchaseId,
-                fulfillSkipped: err.errorKey
-              }
-            }
-          });
-        } catch {
-          /* idempotent */
-        }
-        return { ok: true, already: false };
-      }
-      throw err;
-    }
-  }
-
   const meta = (purchase.paymentMeta as any) || {};
-  let promotion: any;
-  let badge: any;
-  if (purchase.skuType === 'PROMO') {
-    promotion = await fulfillPromotion({
-      sellerId: purchase.sellerId,
-      kind: purchase.skuId,
-      productId: purchase.productId,
-      categoryId: purchase.categoryId,
-      payload: meta.payload && typeof meta.payload === 'object' ? meta.payload : null,
-      amountIqd: purchase.amountIqd,
-      durationHours: purchase.durationHours ?? undefined
+  const paidAt = new Date().toISOString();
+  const claimed = await (prisma as any).sellerMonetizationPurchase.updateMany({
+    where: { id: purchaseId, paymentStatus: 'PENDING' },
+    data: {
+      paymentStatus: 'PAID',
+      paymentMeta: { ...meta, paidAt }
+    }
+  });
+  const statusAfter =
+    Number(claimed?.count) === 1
+      ? 'PAID'
+      : (
+          await (prisma as any).sellerMonetizationPurchase.findUnique({
+            where: { id: purchaseId },
+            select: { paymentStatus: true }
+          })
+        )?.paymentStatus;
+
+  let granted: { promotion?: any; badge?: any; fulfillSkipped?: string };
+  try {
+    const result = await grantSellerMonetizationOnce(claimed?.count, statusAfter, async () => {
+      if (purchase.skuType === 'PROMO') {
+        const { assertCanPurchasePromotion } = await import('./entitlements.js');
+        try {
+          await assertCanPurchasePromotion({
+            sellerId: purchase.sellerId,
+            kind: purchase.skuId,
+            productId: purchase.productId
+          });
+        } catch (err: any) {
+          // Slot filled while payment was pending — stay paid, do not grant a second promo.
+          if (err?.errorKey === 'err_promo_already_active' || err?.errorKey === 'err_promo_slot_full') {
+            return { fulfillSkipped: String(err.errorKey) };
+          }
+          throw err;
+        }
+        const promotion = await fulfillPromotion({
+          sellerId: purchase.sellerId,
+          kind: purchase.skuId,
+          productId: purchase.productId,
+          categoryId: purchase.categoryId,
+          payload: meta.payload && typeof meta.payload === 'object' ? meta.payload : null,
+          amountIqd: purchase.amountIqd,
+          durationHours: purchase.durationHours ?? undefined
+        });
+        return { promotion };
+      }
+      const badge = await fulfillBadge({
+        sellerId: purchase.sellerId,
+        badge: String(purchase.skuId).toLowerCase() === 'fast' ? 'fast' : 'verified',
+        amountIqd: purchase.amountIqd
+      });
+      return { badge };
     });
-  } else if (purchase.skuType === 'BADGE') {
-    badge = await fulfillBadge({
-      sellerId: purchase.sellerId,
-      badge: String(purchase.skuId).toLowerCase() === 'fast' ? 'fast' : 'verified',
-      amountIqd: purchase.amountIqd
-    });
-  } else {
-    return { ok: false, reason: 'unknown_sku' };
+    if (!result.ok) return { ok: false, reason: result.reason };
+    if (result.already) return { ok: true, already: true };
+    granted = result.granted;
+  } catch (err) {
+    if (Number(claimed?.count) === 1) {
+      await (prisma as any).sellerMonetizationPurchase.updateMany({
+        where: { id: purchaseId, paymentStatus: 'PAID' },
+        data: { paymentStatus: 'PENDING' }
+      });
+    }
+    throw err;
   }
 
+  const promotion = granted.promotion;
+  const badge = granted.badge;
   await (prisma as any).sellerMonetizationPurchase.update({
     where: { id: purchaseId },
     data: {
-      paymentStatus: 'PAID',
       promotionId: promotion?.id || null,
       paymentMeta: {
         ...meta,
-        paidAt: new Date().toISOString(),
+        paidAt,
+        ...(granted.fulfillSkipped ? { fulfillSkipped: granted.fulfillSkipped } : {}),
         ...(badge ? { badgeEndsAt: badge.endsAt, badgeKey: badge.key } : {})
       }
     }
@@ -764,7 +767,8 @@ export async function markSellerMonetizationPaid(
           kind: purchase.skuType,
           skuId: purchase.skuId,
           sellerMonetizationPurchaseId: purchaseId,
-          promotionId: promotion?.id || null
+          promotionId: promotion?.id || null,
+          ...(granted.fulfillSkipped ? { fulfillSkipped: granted.fulfillSkipped } : {})
         }
       }
     });
