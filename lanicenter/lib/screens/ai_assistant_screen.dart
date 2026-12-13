@@ -405,6 +405,10 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   Future<void> _speak(String text, int index) async {
     final spoken = text.trim();
     if (spoken.isEmpty || !mounted) return;
+    if (Platform.isIOS) {
+      await _playPcm(spoken, index);
+      return;
+    }
     try {
       final bytes =
           await AiAssistantService(ref.read(apiClientProvider)).speak(spoken);
@@ -455,8 +459,57 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     }
   }
 
+  Future<void> _playPcm(String text, int index) async {
+    const channel = MethodChannel('lanicenter/playback');
+    final started = DateTime.now();
+    var total = 0;
+    var hold = -1;
+    try {
+      await channel.invokeMethod<void>('playback');
+      if (!mounted) return;
+      setState(() => _speakingIndex = index);
+      final gate = Completer<void>();
+      _speakGate = gate;
+      final stream =
+          await AiAssistantService(ref.read(apiClientProvider)).speakPcm(text);
+      await for (final chunk in stream) {
+        if (!mounted || _speakGate != gate) return;
+        final incoming = <int>[if (hold >= 0) hold, ...chunk];
+        final even = incoming.length - (incoming.length % 2);
+        if (even >= 2) {
+          await channel.invokeMethod<void>(
+            'pcm',
+            Uint8List.fromList(incoming.sublist(0, even)),
+          );
+          total += even;
+        }
+        hold = even < incoming.length ? incoming.last : -1;
+      }
+      final audioMs = (total / (24000 * 2) * 1000).round();
+      final elapsed = DateTime.now().difference(started).inMilliseconds;
+      final remain = audioMs - elapsed;
+      if (remain > 40 && mounted && _speakGate == gate) {
+        await Future<void>.delayed(Duration(milliseconds: remain));
+      }
+      if (!gate.isCompleted) gate.complete();
+    } catch (_) {
+      try {
+        await channel.invokeMethod<void>('pcmStop');
+      } catch (_) {}
+    }
+    if (mounted) {
+      setState(() {
+        if (_speakingIndex == index) _speakingIndex = null;
+      });
+    }
+  }
+
   Future<void> _stopSpeaking() async {
     final gate = _speakGate;
+    _speakGate = null;
+    try {
+      await const MethodChannel('lanicenter/playback').invokeMethod<void>('pcmStop');
+    } catch (_) {}
     try {
       await _hevin?.pause();
     } catch (_) {}

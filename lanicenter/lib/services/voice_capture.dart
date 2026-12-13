@@ -49,7 +49,7 @@ class VoiceCapture {
   Future<Uint8List?> untilPause({
     required bool Function() alive,
     Duration max = const Duration(seconds: 18),
-    Duration silence = const Duration(milliseconds: 850),
+    Duration silence = const Duration(milliseconds: 420),
   }) async {
     final ok = await start();
     if (!ok) return null;
@@ -59,7 +59,7 @@ class VoiceCapture {
       final elapsed = DateTime.now().difference(started);
       if (elapsed > max) break;
       if (_heard &&
-          elapsed > const Duration(milliseconds: 650) &&
+          elapsed > const Duration(milliseconds: 380) &&
           DateTime.now().difference(_quietSince) > silence) {
         break;
       }

@@ -331,6 +331,23 @@ class AiAssistantService {
     return Uint8List.fromList(data);
   }
 
+  /// Spoken PCM starts before the sentence is finished. 24 kHz, 16-bit, mono.
+  Future<Stream<List<int>>> speakPcm(String text) async {
+    final res = await _client.dio.post<ResponseBody>(
+      ApiConstants.aiSpeech,
+      queryParameters: const {'stream': '1'},
+      data: {'text': text.trim()},
+      options: Options(
+        responseType: ResponseType.stream,
+        sendTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 25),
+      ),
+    );
+    final body = res.data;
+    if (body == null) throw StateError('speech');
+    return body.stream;
+  }
+
   /// Giggy hears the wav. The phone's own speech engine is not used.
   Future<String> transcribe(Uint8List wav) async {
     final res = await _client.dio.post<Map<String, dynamic>>(
