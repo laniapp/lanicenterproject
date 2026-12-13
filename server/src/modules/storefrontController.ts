@@ -4194,6 +4194,38 @@ export class StorefrontController {
     }
   }
 
+  /** Read one reply aloud with هەڤین. Audio only. The Giggy key never leaves the server. */
+  static async aiSpeak(req: StorefrontRequest, res: Response) {
+    const buyerId = req.buyer?.id;
+    if (!buyerId) {
+      return res.status(401).json({
+        error: 'Login required for AI assistant',
+        errorKey: 'err_ai_login'
+      });
+    }
+    const text = String((req.body as { text?: unknown } | undefined)?.text || '').trim();
+    if (!text) {
+      return res.status(400).json({
+        error: 'Message required',
+        errorKey: 'err_ai_chat_empty'
+      });
+    }
+    try {
+      const { speakWithHevin } = await import('../services/giggySpeech.js');
+      const audio = await speakWithHevin(text);
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Length', String(audio.length));
+      return res.send(audio);
+    } catch (err: any) {
+      const status = Number(err?.status) || 503;
+      return res.status(status).json({
+        error: 'Speech is unavailable',
+        errorKey: err?.errorKey || 'err_ai_speech'
+      });
+    }
+  }
+
   /** Classical hybrid product search (lexicon + BM25 + embeddings + RRF). No live AI by default. */
   static async aiSearch(req: Request, res: Response) {
     const started = Date.now();
