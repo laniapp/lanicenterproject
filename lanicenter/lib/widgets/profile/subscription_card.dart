@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/formatters.dart';
+import 'package:lanicenter/core/utils/order_labels.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
@@ -554,7 +555,7 @@ class _PlusPaymentPluginState extends ConsumerState<_PlusPaymentPlugin> {
         else
           for (final method in methods) ...[
             LaniChoiceCard(
-              title: method.label,
+              title: OrderLabels.paymentProvider(s.valueOrNull, method.id),
               subtitle: s.tr('payment_wallet_desc'),
               selected: _methodId == method.id,
               onTap: () {
@@ -684,9 +685,8 @@ class _TierBadge extends StatelessWidget {
 }
 
 class _PayMethod {
-  const _PayMethod({required this.id, required this.label});
+  const _PayMethod({required this.id});
   final String id;
-  final String label;
 }
 
 List<_PayMethod> _methodsOf(Map<String, dynamic>? data) {
@@ -698,8 +698,7 @@ List<_PayMethod> _methodsOf(Map<String, dynamic>? data) {
     final id = '${row['id'] ?? ''}'.trim().toUpperCase();
     final type = '${row['type'] ?? ''}'.trim().toLowerCase();
     if (id.isEmpty || id == 'COD' || type == 'cod') continue;
-    final label = latinDigits('${row['label'] ?? id}'.trim());
-    out.add(_PayMethod(id: id, label: label.isEmpty ? id : label));
+    out.add(_PayMethod(id: id));
   }
   return out;
 }
