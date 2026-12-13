@@ -1,4 +1,4 @@
-- Ask Lani has a live voice call. Giggy hears the mic and هەڤین answers with feeling. `area/buyer` @ `5393e233`, `area/server` @ `a0c3207b` on github-backup.
+- Live call hears Kurdish in Arabic script, skips the slow product search, and plays هەڤین after the mic. `area/buyer` @ `0fe7001d`, `area/server` @ `b023dbf7` on github-backup.
 - Lani reads a new chat reply aloud with هەڤین. The Giggy key stays on the server. `area/buyer` @ `c1ef6295`, `area/server` @ `32584edd` on github-backup.
 - The home logo button is gone. Report a problem and Fix it live inside Ask Lani. `area/buyer` @ `72c189e0` on github-backup. Forgejo timed out.
 - Ask Lani sits on the home, not in the search bar. Greetings go to the live model and Kurdish messages stay Kurdish. `area/buyer` @ `5a4a35c4`, `area/server` @ `9a764c6e` on github-backup.
