@@ -374,34 +374,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
     });
 
-    // Full-page unload: offline or chrome+catalog both failed with empty feed.
-    final pageBroken = !online ||
-        (homeItems.isEmpty &&
-            chrome.hasError &&
-            (catalog.hasError || discovery.hasError));
-    if (pageBroken) {
-      final offline = !online ||
-          _unreachable(chrome) ||
-          _unreachable(catalog) ||
-          _unreachable(discovery);
+    // The shop cannot be reached. One panel under the search bar.
+    // Do not leave category tiles and a stray product under a retry card.
+    if (!online || _unreachable(chrome)) {
       return Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: LaniColors.canvasOf(context),
-        body: SafeArea(
-          child: offline
-              ? HomeOfflinePanel(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _homeChrome(
+              vertical: vertical,
+              pad: pad,
+              categories: cats,
+              onVertical: (v) =>
+                  ref.read(appVerticalProvider.notifier).setVertical(v),
+            ),
+            Expanded(
+              child: Center(
+                child: HomeOfflinePanel(
                   title: s.tr('offline_title'),
                   body: s.tr('offline_body'),
                   retryLabel: s.tr('retry'),
                   onRetry: () => unawaited(_fixWholeHome()),
-                )
-              : AppErrorView(
-                  message: s.softMin(
-                    'home_page_load_failed',
-                    s.tr('err_generic'),
-                  ),
-                  retryLabel: s.tr('retry'),
-                  onRetry: () => unawaited(_fixWholeHome()),
                 ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Full-page unload: chrome and the catalog both failed and the feed is empty.
+    final pageBroken = homeItems.isEmpty &&
+        chrome.hasError &&
+        (catalog.hasError || discovery.hasError);
+    if (pageBroken) {
+      return Scaffold(
+        backgroundColor: LaniColors.canvasOf(context),
+        body: SafeArea(
+          child: AppErrorView(
+            message: s.softMin(
+              'home_page_load_failed',
+              s.tr('err_generic'),
+            ),
+            retryLabel: s.tr('retry'),
+            onRetry: () => unawaited(_fixWholeHome()),
+          ),
         ),
       );
     }
