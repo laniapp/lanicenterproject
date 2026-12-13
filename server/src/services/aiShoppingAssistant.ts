@@ -160,7 +160,7 @@ function systemPrompt(locale: UiLocale, spoken = false): string {
     'JSON only: reply, searchQuery|null, suggestions[<=4], actions[], dialectFamily, subDialect.',
     'actions: open_search|open_product|open_cart|open_orders|open_support|open_wishlist|open_plus.',
     spoken
-      ? 'This reply is spoken aloud by a woman from Sulaymaniyah. One or two short sentences. Put the feeling in the words: glad, hurt, angry, or a light tease. No lists and no feature tour.'
+      ? 'She is speaking this aloud, as a friend from Sulaymaniyah. One or two short sentences. If they are glad, sound glad. If they are hurt, sound quiet and close. If they are angry, be blunt. If they joke, tease lightly. No list. No feature tour. No English.'
       : '',
   ].filter(Boolean).join('\n');
 }
@@ -906,7 +906,7 @@ export async function runShoppingAssistant(opts: {
       };
   const replyLocale = locale;
   const act = shopAct(message);
-  const productLike = looksLikeProductName(message);
+  const productLike = opts.spoken ? false : looksLikeProductName(message);
   const folded = foldProductQuery(message);
   const focus = Array.isArray(opts.focusProductIds) ? opts.focusProductIds : [];
   if (act && opts.buyerId) {
@@ -960,7 +960,7 @@ export async function runShoppingAssistant(opts: {
       dialectDetected: { family: null, subDialect: null, uiLocale: replyLocale },
     };
   }
-  const shopping = productLike || looksLikeProductSearch(message);
+  const shopping = opts.spoken ? false : productLike || looksLikeProductSearch(message);
   const facts = opts.buyerId
     ? await loadAssistantFacts(
         opts.buyerId,

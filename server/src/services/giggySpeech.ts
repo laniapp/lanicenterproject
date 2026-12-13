@@ -43,22 +43,101 @@ export async function speakWithHevin(text: string): Promise<Buffer> {
   return audio;
 }
 
-/** Kurdish-capable Giggy transcription. PCM16 WAV, at least half a second. */
-export async function transcribeWithGiggy(wav: Buffer): Promise<string> {
-  const key = String(process.env.GIGGY_API_KEY || '').trim();
-  if (!key) throw fail(503, 'err_ai_speech');
-  if (wav.length < 16000 || wav.length > 2_000_000) throw fail(400, 'err_ai_chat_empty');
+function writeWav(pcm: Buffer, rate: number): Buffer {
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+/** Phone recordings are often 44.1 or 48 kHz. Giggy hears 16 kHz mono. */
+function to16kMono(wav: Buffer): Buffer {
+  if (wav.length < 44 || wav.toString('ascii', 0, 4) !== 'RIFF') return wav;
+  let offset = 12;
+  let rate = 16000;
+  let channels = 1;
+  let bits = 16;
+  let data: Buffer | null = null;
+  while (offset + 8 <= wav.length) {
+    const id = wav.toString('ascii', offset, offset + 4);
+    const size = wav.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    if (id === 'fmt ' && size >= 16) {
+      channels = wav.readUInt16LE(start + 2);
+      rate = wav.readUInt32LE(start + 4);
+      bits = wav.readUInt16LE(start + 14);
+    } else if (id === 'data') {
+      data = wav.subarray(start, Math.min(wav.length, start + size));
+      break;
+    }
+    offset = start + size + (size % 2);
+  }
+  if (!data || bits !== 16 || channels < 1 || rate < 8000) return wav;
+  if (rate === 16000 && channels === 1) return wav;
+  const frames = Math.floor(data.length / (2 * channels));
+  const mono = new Int16Array(frames);
+  for (let i = 0; i < frames; i++) {
+    let sum = 0;
+    for (let c = 0; c < channels; c++) {
+      sum += data.readInt16LE((i * channels + c) * 2);
+    }
+    mono[i] = Math.round(sum / channels);
+  }
+  const outCount = Math.max(1, Math.round((frames * 16000) / rate));
+  const pcm = Buffer.alloc(outCount * 2);
+  for (let i = 0; i < outCount; i++) {
+    const src = (i * rate) / 16000;
+    const i0 = Math.min(frames - 1, Math.floor(src));
+    const i1 = Math.min(frames - 1, i0 + 1);
+    const frac = src - i0;
+    const sample = mono[i0] * (1 - frac) + mono[i1] * frac;
+    pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(sample))), i * 2);
+  }
+  return writeWav(pcm, 16000);
+}
+
+function mostlyLatin(text: string): boolean {
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  const arab = (text.match(/[\u0600-\u06FF]/g) || []).length;
+  return latin > arab;
+}
+
+async function transcribeOnce(key: string, wav: Buffer, language: string): Promise<string> {
   const form = new FormData();
   form.append('file', new Blob([wav], { type: 'audio/wav' }), 'speech.wav');
   form.append('model', 'giggy-stt');
-  form.append('language', 'autodetect');
+  form.append('language', language);
   const res = await fetch('https://api.giggy.ai/v1/audio/transcriptions', {
     method: 'POST',
     headers: { 'xi-api-key': key },
     body: form,
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw fail(502, 'err_ai_speech');
   const json = (await res.json()) as { text?: unknown };
-  return String(json.text || '').trim();
+  return String(json.text || '').replace(/^[\s.،,!?؟]+/, '').trim();
+}
+
+/** Kurdish speech. Giggy has no Sorani code, so Persian then Arabic, never a Latin guess. */
+export async function transcribeWithGiggy(wav: Buffer): Promise<string> {
+  const key = String(process.env.GIGGY_API_KEY || '').trim();
+  if (!key) throw fail(503, 'err_ai_speech');
+  if (wav.length < 8000 || wav.length > 2_000_000) throw fail(400, 'err_ai_chat_empty');
+  const audio = to16kMono(wav);
+  const persian = await transcribeOnce(key, audio, 'fa');
+  if (persian && !mostlyLatin(persian)) return persian;
+  const arabic = await transcribeOnce(key, audio, 'ar');
+  if (arabic && !mostlyLatin(arabic)) return arabic;
+  return '';
 }
