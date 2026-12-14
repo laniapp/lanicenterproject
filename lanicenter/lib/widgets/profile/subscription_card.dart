@@ -749,6 +749,7 @@ String _tierOf(Map<String, dynamic>? data) {
   final plan =
       membership is Map ? '${membership['plan'] ?? ''}'.toUpperCase() : '';
   if (plan == 'PRO') return 'pro';
+  if (plan == 'SHOP') return 'shop';
   return 'plus';
 }
 
@@ -801,8 +802,12 @@ String _planTitle(AsyncValue<AppStrings> s, _Plan plan) {
 String _tierLabel(AsyncValue<AppStrings> s, String tier) {
   switch (tier) {
     case 'pro':
+    case 'care':
       return _named(s, 'plan_name_care', s.tr('sub_pro_name'));
+    case 'shop':
+      return _named(s, 'plan_name_shop', s.tr('market_plus'));
     case 'plus':
+    case 'home':
       return _named(s, 'plan_name_home', s.tr('market_plus'));
     default:
       return s.tr('sub_free_name');
