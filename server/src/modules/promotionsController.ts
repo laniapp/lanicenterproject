@@ -128,7 +128,7 @@ export class PromotionsController {
       const membership = await (prisma as any).buyerMembership.findFirst({
         where: {
           buyerId,
-          plan: { in: ['PLUS', 'PRO'] },
+          plan: { in: ['SHOP', 'PLUS', 'PRO'] },
           isActive: true,
         },
         orderBy: { endsAt: 'desc' },

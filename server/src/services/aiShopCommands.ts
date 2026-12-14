@@ -1,5 +1,6 @@
 import { prisma } from '../db.js';
 import { quoteCoupon } from './couponService.js';
+import { photoSearchAllowed } from './membershipPlan.js';
 import { buyerMembershipTier } from './promotions.js';
 import { appendTimeline } from './orderTracking.js';
 import { releaseStock } from './payments/stock.js';
@@ -739,7 +740,7 @@ async function trackCard(buyerId: string, orderId: string | null) {
 
 async function photoSearch(buyerId: string, locale: UiLocale, imageBase64: string): Promise<ShopTurn> {
   const tier = await buyerMembershipTier(buyerId);
-  if (!tier) {
+  if (!photoSearchAllowed(tier)) {
     return {
       reply: say(locale, {
         ckb: 'گەڕان بە وێنە بۆ مارکێت پڵەس و پڕۆیە.',
