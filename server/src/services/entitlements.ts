@@ -2,6 +2,7 @@
  * Paid entitlement checks — Market Plus, listing promotions, badges.
  */
 import { prisma } from '../db.js';
+import { paidMembershipPlans, storedMembershipPlan } from './membershipPlan.js';
 import { activeBuyerPlus, getPlatformSettingNumber, PROMO_KINDS, type PromoKind } from './promotions.js';
 
 export type EntitlementKind =
@@ -152,12 +153,12 @@ export async function assertCanPurchasePromotion(opts: {
 export async function getBuyerPaidStatus(buyerId: string) {
   const now = new Date();
   const membership = await (prisma as any).buyerMembership.findFirst({
-    where: { buyerId, plan: { in: ['PLUS', 'PRO'] }, isActive: true, endsAt: { gte: now } },
+    where: { buyerId, plan: { in: paidMembershipPlans() }, isActive: true, endsAt: { gte: now } },
     orderBy: { endsAt: 'desc' }
   });
   const endsAt = membership?.endsAt ? new Date(membership.endsAt) : null;
   const remainingMs = endsAt ? Math.max(0, endsAt.getTime() - now.getTime()) : 0;
-  const plan = String(membership?.plan || '').toUpperCase() === 'PRO' ? 'PRO' : membership ? 'PLUS' : null;
+  const plan = storedMembershipPlan(membership?.plan) ?? (membership ? 'PLUS' : null);
   return {
     marketPlus: {
       active: Boolean(membership),
