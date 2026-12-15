@@ -3324,6 +3324,14 @@ httpServer.listen(Number(ENV.PORT) || 3000, bindHost, () => {
     import('./services/buyerEngagementPush.js')
       .then(({ startBuyerEngagementSchedule }) => startBuyerEngagementSchedule())
       .catch((err) => console.warn('[engagement] scheduler boot failed', err?.message || err));
+    const releaseHolds = () =>
+      import('./services/payments/expireHolds.js')
+        .then(({ sweepExpiredPaymentHolds }) => sweepExpiredPaymentHolds())
+        .catch((err) => console.warn('[payment-hold] release failed', err?.message || err));
+    void releaseHolds();
+    setInterval(() => {
+      void releaseHolds();
+    }, 60_000).unref();
   } else {
     console.log(`[cluster] worker ${instance}: HTTP only (schedulers on instance 0)`);
   }
