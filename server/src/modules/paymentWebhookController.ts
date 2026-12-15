@@ -48,7 +48,7 @@ async function findSellerMonetizationByExternalId(externalPaymentId: string) {
   });
 }
 
-async function confirmViaProvider(
+export async function confirmViaProvider(
   order: any,
   opts?: { persistFailure?: boolean }
 ) {
