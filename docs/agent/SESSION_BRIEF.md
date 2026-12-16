@@ -1,3 +1,4 @@
+- The shop API is local again, so the home leaves the no-connection card. Dock taps spring, tabs slide, and the first home rows rise in. `area/buyer` @ `0ecf29e7` on github-backup. Forgejo may still be down.
 - A messy spoken hello is answered as سڵاو، چۆنیت؟ and spoken. A failed voice turn no longer says the assistant is down. `area/buyer` @ `d494a4e8`, `area/server` @ `a4985373` on github-backup.
 - Lani reads a new chat reply aloud with هەڤین. The Giggy key stays on the server. `area/buyer` @ `c1ef6295`, `area/server` @ `32584edd` on github-backup.
 - The home logo button is gone. Report a problem and Fix it live inside Ask Lani. `area/buyer` @ `72c189e0` on github-backup. Forgejo timed out.
