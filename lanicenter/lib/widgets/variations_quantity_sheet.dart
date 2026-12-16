@@ -12,6 +12,7 @@ import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/models/product_variant.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/buyer_qty_stepper.dart';
 import 'package:lanicenter/widgets/image_album_viewer.dart';
 import 'package:lanicenter/widgets/moq_price_block.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
@@ -787,7 +788,7 @@ class _RowQty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniQuantityStepper(
+    return BuyerQtyStepper(
       quantity: quantity,
       min: 0,
       max: max,

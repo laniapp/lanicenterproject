@@ -127,7 +127,7 @@ class _DefaultHeroPromo extends StatelessWidget {
       '',
     );
     return LaniPopIn(
-      duration: LaniMotion.dramatic,
+      duration: LaniMotion.fast,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           Responsive.pagePadding(context),
@@ -284,8 +284,8 @@ class _HeroCarouselState extends State<_HeroCarousel>
       final next = (_index + 1) % widget.banners.length;
       _controller.animateToPage(
         next,
-        duration: LaniMotion.slow,
-        curve: LaniMotion.easeOut,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
       );
     });
   }
@@ -303,7 +303,7 @@ class _HeroCarouselState extends State<_HeroCarousel>
     final banners = widget.banners;
     final scheme = Theme.of(context).colorScheme;
     return LaniPopIn(
-      duration: LaniMotion.dramatic,
+      duration: LaniMotion.fast,
       child: Padding(
       padding: EdgeInsets.fromLTRB(Responsive.pagePadding(context), 8, Responsive.pagePadding(context), 10),
       child: Column(

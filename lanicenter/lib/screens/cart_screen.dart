@@ -13,6 +13,7 @@ import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/cart_models.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
+import 'package:lanicenter/widgets/buyer_qty_stepper.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/free_ship_meter.dart';
@@ -590,7 +591,7 @@ class _CartQty extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        LaniQuantityStepper(
+        BuyerQtyStepper(
           quantity: quantity,
           min: 1,
           max: maxQuantity,

@@ -14,12 +14,13 @@ class CollapseWithHomeScroll extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(homeChromeCollapseProvider);
     final open = (1 - t).clamp(0.0, 1.0);
-    if (open < 0.02) return const SizedBox.shrink();
+    if (open <= 0) return const SizedBox.shrink();
+    // Clip only. An opacity layer on every scroll frame stutters the glass row.
     return ClipRect(
       child: Align(
         alignment: Alignment.topCenter,
         heightFactor: open,
-        child: Opacity(opacity: open, child: child),
+        child: child,
       ),
     );
   }

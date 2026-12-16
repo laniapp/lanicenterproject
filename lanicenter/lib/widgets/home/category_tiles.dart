@@ -150,35 +150,41 @@ class _IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = selected ? LaniColors.primary : LaniColors.text;
     return LaniTapScale(
+      scale: 0.97,
       onTap: onTap,
       child: SizedBox(
         width: 86,
         child: Column(
           children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: LaniMotion.fast,
+              curve: LaniMotion.easeOut,
               width: 56,
               height: 56,
               alignment: Alignment.center,
-              decoration: LaniSurfaces.compactM3(Theme.of(context).colorScheme, selected: selected),
-              child: Icon(
-                icon,
-                size: 24,
-                color: selected ? LaniColors.primary : LaniColors.text,
+              decoration: LaniSurfaces.compactM3(
+                Theme.of(context).colorScheme,
+                selected: selected,
               ),
+              child: Icon(icon, size: 24, color: ink),
             ),
             const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            AnimatedDefaultTextStyle(
+              duration: LaniMotion.fast,
+              curve: LaniMotion.easeOut,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: selected ? LaniColors.primary : LaniColors.text,
+                color: ink,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 fontSize: 11.5,
                 height: 1.25,
+              ),
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

@@ -124,22 +124,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref.read(filterProvider.notifier).setQuery('');
       }
       _publishScrollTop(false);
-      _collapseT = 0;
+      _collapsePx = 0;
       ref.read(homeChromeCollapseProvider.notifier).state = 0;
     });
     _scroll.addListener(_onScroll);
   }
 
-  double _collapseT = 0;
+  int _collapsePx = 0;
 
+  /// Scroll-linked. A curve here has zero slope at the top, so the header
+  /// stalls and then catches the finger. One update per pixel stays smooth
+  /// without rebuilding the glass row on every sub-pixel.
   void _publishCollapse() {
     if (!_scroll.hasClients || !mounted) return;
     final raw = _scroll.offset;
-    final t = raw <= 0 ? 0.0 : (raw / 200).clamp(0.0, 1.0);
-    final eased = Curves.easeOutCubic.transform(t);
-    if ((eased - _collapseT).abs() < 0.012) return;
-    _collapseT = eased;
-    ref.read(homeChromeCollapseProvider.notifier).state = eased;
+    final px = raw <= 0 ? 0 : raw.round().clamp(0, 200);
+    if (px == _collapsePx) return;
+    _collapsePx = px;
+    ref.read(homeChromeCollapseProvider.notifier).state = px / 200;
   }
 
   void _publishScrollTop(bool visible) {
@@ -447,7 +449,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Expanded(
               child: Center(
                 child: LaniPopIn(
-                  duration: LaniMotion.normal,
+                  duration: LaniMotion.fast,
                   beginScale: 0.96,
                   offset: 0.04,
                   child: HomeOfflinePanel(
@@ -525,6 +527,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverToBoxAdapter(
               child: LaniFadeRise(
                 delay: const Duration(milliseconds: 35),
+                duration: LaniMotion.fast,
                 child: HeroBanners(),
               ),
             ),
@@ -556,6 +559,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverToBoxAdapter(
               child: LaniFadeRise(
                 delay: const Duration(milliseconds: 70),
+                duration: LaniMotion.fast,
                 child: RecentOrderRail(),
               ),
             ),
@@ -783,6 +787,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 return SliverToBoxAdapter(
                   child: LaniFadeRise(
                     delay: const Duration(milliseconds: 100),
+                    duration: LaniMotion.fast,
                     child: StoresSection(
                       stores: d.stores,
                       padding: pad,
@@ -812,6 +817,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   if (d.suppliers.isEmpty) return const SizedBox.shrink();
                   return LaniFadeRise(
                     delay: const Duration(milliseconds: 110),
+                    duration: LaniMotion.fast,
                     child: SuppliersSection(
                       suppliers: d.suppliers.take(8).toList(),
                       padding: pad,

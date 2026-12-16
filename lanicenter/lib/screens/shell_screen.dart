@@ -481,7 +481,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
                 Expanded(
                   child: MediaQuery(
                     data: pageMedia,
-                    child: LaniTabSlideSwitch(index: index, child: body),
+                    child: _ShellBranchMotion(index: index, child: body),
                   ),
                 ),
               ],
@@ -579,6 +579,72 @@ class _LockGate extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Slides the current shell branch in from the side.
+///
+/// The shell [child] is go_router's nested navigator, keyed with
+/// `GlobalObjectKey(navigatorKey.hashCode)`. An [AnimatedSwitcher] that keeps
+/// the previous branch mounts that int key twice (home after /profile).
+class _ShellBranchMotion extends StatefulWidget {
+  const _ShellBranchMotion({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_ShellBranchMotion> createState() => _ShellBranchMotionState();
+}
+
+class _ShellBranchMotionState extends State<_ShellBranchMotion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: LaniMotion.fast,
+    value: 1,
+  );
+  late final CurvedAnimation _curved = CurvedAnimation(
+    parent: _controller,
+    curve: LaniMotion.easeOut,
+  );
+  double _enterSign = 1;
+
+  @override
+  void didUpdateWidget(covariant _ShellBranchMotion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index == widget.index) return;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final forward = widget.index >= oldWidget.index;
+    _enterSign = (forward ? 1.0 : -1.0) * (rtl ? -1.0 : 1.0);
+    if (LaniMotion.reduced(context)) {
+      _controller.value = 1;
+      return;
+    }
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: _curved,
+        child: widget.child,
+        builder: (context, child) {
+          return FractionalTranslation(
+            translation: Offset(_enterSign * (1 - _curved.value), 0),
+            child: child,
+          );
+        },
       ),
     );
   }

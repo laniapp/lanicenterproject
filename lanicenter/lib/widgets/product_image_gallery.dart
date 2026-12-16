@@ -290,7 +290,8 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
                             vertical: 8,
                           ),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: LaniMotion.fast,
+                            curve: LaniMotion.easeOut,
                             width: on ? 18 : (isVideo ? 10 : 7),
                             height: 7,
                             decoration: BoxDecoration(

@@ -34,7 +34,7 @@ class VerticalSwitcher extends ConsumerWidget {
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 10, padding, 2),
+      padding: EdgeInsetsDirectional.fromSTEB(padding, 10, padding, 2),
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++) ...[
@@ -76,15 +76,20 @@ class _VerticalChip extends StatelessWidget {
         ? scheme.primary
         : (dark ? scheme.surfaceContainerHigh : LaniOcean.surface);
     final ink = selected ? scheme.onPrimary : scheme.onSurface;
-    final labelText = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    final labelText = AnimatedDefaultTextStyle(
+      duration: LaniMotion.fast,
+      curve: LaniMotion.easeOut,
       textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+      style: (Theme.of(context).textTheme.labelLarge ?? const TextStyle())
+          .copyWith(
         fontSize: 11.5,
         fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
         color: ink,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
     final content = SizedBox(
@@ -95,6 +100,7 @@ class _VerticalChip extends StatelessWidget {
       ),
     );
     return LaniTapScale(
+      scale: 0.97,
       onTap: onTap,
       child: LaniLiquidGlassGate.useRealAppleGlass
           ? NativeGlassPane(

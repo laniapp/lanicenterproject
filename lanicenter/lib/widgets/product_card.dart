@@ -218,13 +218,13 @@ class ProductCard extends ConsumerWidget {
           )
         : solidChrome;
 
-    final tappable = LaniTapScale(onTap: onTap, child: chrome);
+    final tappable = LaniTapScale(scale: 0.97, onTap: onTap, child: chrome);
     return Semantics(
       button: true,
       label: name,
       child: enableEnterAnim
           ? LaniFadeRise(
-              duration: LaniMotion.normal,
+              duration: LaniMotion.fast,
               offset: 0.018,
               child: tappable,
             )
@@ -293,6 +293,7 @@ class _WishlistHeart extends ConsumerWidget {
     );
     final scheme = Theme.of(context).colorScheme;
     return LaniLiquidPress(
+      pressedScale: 0.97,
       onTap: () async {
         await ref.read(wishlistProvider.notifier).toggle(productId);
       },

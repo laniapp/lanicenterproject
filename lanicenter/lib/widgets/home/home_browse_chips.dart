@@ -42,7 +42,7 @@ class HomeBrowseChips extends ConsumerWidget {
       height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.fromLTRB(pad, 0, pad, 8),
+        padding: EdgeInsetsDirectional.fromSTEB(pad, 0, pad, 8),
         itemCount: roots.length + 1,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
@@ -111,23 +111,29 @@ class _BrowseChip extends StatelessWidget {
     final bg = selected ? scheme.primary : LaniOcean.surface;
     final fg = selected ? scheme.onPrimary : scheme.onSurface;
     return LaniSpringTap(
+      scale: 0.97,
       onTap: onTap,
-      child: DecoratedBox(
+      child: AnimatedContainer(
+        duration: LaniMotion.fast,
+        curve: LaniMotion.easeOut,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(999),
           boxShadow: LaniSurfaces.elevationSoft,
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
-              color: fg,
-            ),
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 14,
+          vertical: 9,
+        ),
+        child: AnimatedDefaultTextStyle(
+          duration: LaniMotion.fast,
+          curve: LaniMotion.easeOut,
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 13,
+            color: fg,
           ),
+          child: Text(label),
         ),
       ),
     );

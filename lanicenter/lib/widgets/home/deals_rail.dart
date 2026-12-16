@@ -56,7 +56,7 @@ class DealsRail extends ConsumerWidget {
         if (products.isEmpty) return const SizedBox.shrink();
         final n = products.length.clamp(0, 16);
         return LaniPopIn(
-          duration: LaniMotion.dramatic,
+          duration: LaniMotion.fast,
           delay: const Duration(milliseconds: 80),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,6 +93,7 @@ class DealsRail extends ConsumerWidget {
                     final pct = p['discountPercent'];
                     final id = '${p['id'] ?? ''}'.trim();
                     return LaniTapScale(
+                        scale: 0.97,
                         onTap: id.isEmpty
                             ? null
                             : () => context.push('/product/$id'),
