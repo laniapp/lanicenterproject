@@ -1,3 +1,4 @@
+- Android buyer updates open Google Play. The phone no longer installs an APK from the update prompt. `area/buyer` @ `cbba0ead` on github-backup.
 - The approved test price now stays 15,000 IQD. Ticket `081b900e` is resolved. `area/buyer` @ `c6b8555b` on github-backup.
 - Problem check lists shop, sign-in, last crash, and a test price fault: 15,000 IQD shows as 15. Nothing changes until someone says yes. `area/buyer` @ `fe17a819` on github-backup.
 - Problem check names the real screen and error, then sends a report. Buyer text is not treated as orders. A person must say yes before any app change. `area/buyer` @ `316e6650`, `area/server` @ `4a8c5b0a` on github-backup.
