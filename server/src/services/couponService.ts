@@ -100,3 +100,15 @@ export async function incrementCouponUse(couponId: string): Promise<{ ok: boolea
   }
   return { ok: true };
 }
+
+/** Give back one claim when wallet checkout stops before the order is paid. */
+export async function releaseCouponUse(couponId: string): Promise<void> {
+  const id = String(couponId || '').trim();
+  if (!id) return;
+  await prisma.$executeRaw`
+    UPDATE coupons
+    SET "usedCount" = GREATEST(0, "usedCount" - 1)
+    WHERE id = ${id}
+      AND "usedCount" > 0
+  `;
+}

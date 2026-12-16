@@ -45,7 +45,8 @@ import {
 } from '../services/payments/index.js';
 import { providerDemoEnabled } from '../services/payments/demoMode.js';
 import { appendTimeline, seedTimeline, publicTracking } from '../services/orderTracking.js';
-import { quoteCoupon, incrementCouponUse } from '../services/couponService.js';
+import { quoteCoupon, incrementCouponUse, releaseCouponUse } from '../services/couponService.js';
+import { runWalletCharge } from '../services/walletCouponCheckout.js';
 import { verifyGoogleIdToken } from '../services/googleIdToken.js';
 import { PaymentWebhookController } from './paymentWebhookController.js';
 import { signMediaAbsoluteUrl, signMediaPath } from '../utils/signedMedia.js';
@@ -3190,21 +3191,30 @@ export class StorefrontController {
           let paymentPayload: any = null;
           if (paymentMethod === 'WALLET') {
             const { settleWalletCheckout } = await import('../services/laniBank.js');
-            const settled = await settleWalletCheckout({
-              buyerId: req.buyer!.id,
-              sellerId: sid,
-              orderId: order.id,
-              amountIqd: payableIqd,
-              lines: groupReserved
+            const charged = await runWalletCharge({
+              couponId: couponQuote?.couponId,
+              claimCoupon: (id) => incrementCouponUse(id),
+              releaseCoupon: (id) => releaseCouponUse(id),
+              settle: () =>
+                settleWalletCheckout({
+                  buyerId: req.buyer!.id,
+                  sellerId: sid,
+                  orderId: order.id,
+                  amountIqd: payableIqd,
+                  lines: groupReserved
+                })
             });
-            if (!settled.ok) {
+            if (!charged.ok) {
               await compensate();
               try {
                 await (prisma as any).order.delete({ where: { id: order.id } });
               } catch { /* best effort */ }
+              const exhausted = charged.errorKey === 'err_coupon_exhausted';
               return res.status(400).json({
-                error: 'Wallet balance is not enough for this order.',
-                errorKey: settled.errorKey || 'err_wallet_short'
+                error: exhausted
+                  ? 'Coupon usage limit reached.'
+                  : 'Wallet balance is not enough for this order.',
+                errorKey: charged.errorKey
               });
             }
             order = await (prisma as any).order.findUnique({ where: { id: order.id } });
@@ -3327,7 +3337,7 @@ export class StorefrontController {
             }
           }
 
-          if (couponQuote?.couponId && !isOnlineMethod(paymentMethod)) {
+          if (couponQuote?.couponId && paymentMethod !== 'WALLET' && !isOnlineMethod(paymentMethod)) {
             const burned = await incrementCouponUse(couponQuote.couponId);
             if (!burned.ok) {
               await compensate();
