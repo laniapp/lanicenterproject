@@ -1,3 +1,4 @@
+- Problem check lists shop, sign-in, last crash, and a test price fault: 15,000 IQD shows as 15. Nothing changes until someone says yes. `area/buyer` @ `fe17a819` on github-backup.
 - Problem check names the real screen and error, then sends a report. Buyer text is not treated as orders. A person must say yes before any app change. `area/buyer` @ `316e6650`, `area/server` @ `4a8c5b0a` on github-backup.
 - Dock labels and letters the selected font cannot draw use the bundled faces, not the phone system font. `area/buyer` @ `01466aa6` on github-backup.
 - Buyer text uses only the font selected in settings. Kurdish and Latin no longer fall through to a second face. `area/buyer` @ `5684cb9f` on github-backup.
