@@ -1,3 +1,4 @@
+- Ask Lani is a full row under search, clear of the shop tabs. `area/buyer` @ `92c01d3e` on github-backup.
 - Android buyer updates open Google Play. The phone no longer installs an APK from the update prompt. `area/buyer` @ `cbba0ead` on github-backup.
 - The approved test price now stays 15,000 IQD. Ticket `081b900e` is resolved. `area/buyer` @ `c6b8555b` on github-backup.
 - Problem check lists shop, sign-in, last crash, and a test price fault: 15,000 IQD shows as 15. Nothing changes until someone says yes. `area/buyer` @ `fe17a819` on github-backup.
