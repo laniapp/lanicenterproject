@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/services/client_diagnosis.dart';
 import 'package:lanicenter/services/ops_ticket_service.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 
@@ -29,6 +30,7 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
   _RepairStep _step = _RepairStep.diagnosing;
   bool _working = false;
   String _ticketId = '';
+  List<DiagnosisCheck> _checks = const [];
 
   @override
   void initState() {
@@ -37,11 +39,24 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
   }
 
   Future<void> _diagnose() async {
+    final signedIn = ref.read(authProvider).isAuthenticated;
+    try {
+      _checks = await runClientDiagnosis(
+        api: ref.read(apiClientProvider),
+        signedIn: signedIn,
+      );
+    } catch (_) {
+      _checks = const [
+        DiagnosisCheck(id: 'shop', ok: false, detail: 'down'),
+      ];
+    }
+    if (!mounted) return;
     try {
       await OpsTicketService(ref.read(apiClientProvider)).diagnose(
-        errorKey: widget.errorKey.isEmpty ? 'client.report' : widget.errorKey,
+        errorKey: _sendKey(),
         locale: ref.read(localeProvider).code,
-        category: 'ui',
+        category: _category(),
+        message: _reportText(),
         breadcrumbs: widget.trail,
         openTicket: false,
       );
@@ -50,10 +65,36 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
     setState(() => _step = _RepairStep.found);
   }
 
+  String _sendKey() {
+    for (final check in _checks) {
+      if (check.id == 'price' && !check.ok) return 'test.price_iqd';
+    }
+    for (final check in _checks) {
+      if (check.id == 'crash' && !check.ok && check.detail.isNotEmpty) {
+        return check.detail;
+      }
+    }
+    final key = widget.errorKey.trim();
+    return key.isEmpty ? 'client.report' : key;
+  }
+
+  String _category() {
+    for (final check in _checks) {
+      if (check.id == 'price' && !check.ok) return 'ui';
+      if (check.id == 'crash' && !check.ok) return 'crash';
+    }
+    return 'ui';
+  }
+
+  int get _problemCount => _checks.where((check) => !check.ok).length;
+
   String _reportText() {
     return [
       'screen=${_screenPath()}',
-      'errorKey=${widget.errorKey}',
+      'errorKey=${_sendKey()}',
+      for (final check in _checks)
+        'check ${check.id} ${check.ok ? 'ok' : 'fail'} '
+            'detail=${check.detail} expected=${check.expected} shown=${check.shown}',
       if (widget.trail.isNotEmpty) 'trail=${widget.trail.join(' > ')}',
     ].join('\n');
   }
@@ -66,9 +107,9 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
     });
     try {
       final data = await OpsTicketService(ref.read(apiClientProvider)).diagnose(
-        errorKey: widget.errorKey.isEmpty ? 'client.report' : widget.errorKey,
+        errorKey: _sendKey(),
         locale: ref.read(localeProvider).code,
-        category: _hasCrash ? 'crash' : 'ui',
+        category: _category(),
         message: _reportText(),
         breadcrumbs: widget.trail,
         openTicket: true,
@@ -102,27 +143,63 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
       '/search' => 'report_bug_screen_search',
       '/cart' => 'report_bug_screen_cart',
       '/checkout' => 'report_bug_screen_checkout',
-      '/ai' => 'ai_assistant_title',
+      '/ai' => 'report_bug_screen_ai',
+      '/settings' => 'report_bug_screen_settings',
+      '/profile' => 'report_bug_screen_profile',
+      '/categories' => 'report_bug_screen_categories',
+      '/deals' => 'report_bug_screen_deals',
+      '/wishlist' || '/favorites' => 'report_bug_screen_wishlist',
       _ => '',
     };
-    if (key.isEmpty) return path;
-    return s.tr(key);
+    if (key.isEmpty) {
+      if (path.startsWith('/product')) return s.tr('report_bug_screen_product');
+      return path;
+    }
+    final name = s.tr(key);
+    return name == key ? path : name;
   }
 
-  String _cause(AsyncValue<AppStrings> s) {
-    return switch (widget.errorKey) {
-      'test_bug' => s.tr('report_bug_error_test'),
-      'client.report' => s.tr('report_bug_error_none'),
-      'flutter_error' || 'platform_error' || 'zone_error' =>
-        s.tr('report_bug_error_crash'),
-      _ => widget.errorKey,
+  String _headline(AsyncValue<AppStrings> s) {
+    final count = _problemCount;
+    if (count == 0) return s.tr('report_bug_checks_clean');
+    return s.tr('report_bug_found_n', {'count': '$count'});
+  }
+
+  String _checkName(AsyncValue<AppStrings> s, DiagnosisCheck check) {
+    return switch (check.id) {
+      'shop' => s.tr('report_bug_check_shop'),
+      'session' => s.tr('report_bug_check_session'),
+      'crash' => s.tr('report_bug_check_crash'),
+      'price' => s.tr('report_bug_check_price'),
+      _ => check.id,
     };
   }
 
-  bool get _hasCrash =>
-      widget.errorKey != 'client.report' &&
-      widget.errorKey.isNotEmpty &&
-      widget.errorKey != 'err_unknown';
+  String _checkValue(AsyncValue<AppStrings> s, DiagnosisCheck check) {
+    return switch (check.id) {
+      'shop' => s.tr(
+          check.ok ? 'report_bug_check_shop_ok' : 'report_bug_check_shop_bad',
+          {'detail': check.detail == 'down' ? '—' : check.detail},
+        ),
+      'session' => s.tr(
+          check.detail == 'in'
+              ? 'report_bug_check_session_in'
+              : 'report_bug_check_session_out',
+        ),
+      'crash' => check.ok
+          ? s.tr('report_bug_check_crash_ok')
+          : switch (check.detail) {
+              'flutter_error' || 'platform_error' || 'zone_error' =>
+                s.tr('report_bug_error_crash'),
+              _ => check.detail,
+            },
+      'price' => s.tr(
+          check.ok ? 'report_bug_check_price_ok' : 'report_bug_check_price_bad',
+          {'expected': check.expected, 'shown': check.shown},
+        ),
+      _ => check.detail,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,14 +208,7 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final path = _screenPath();
     final screenName = _screenName(s, path);
-    final where = s.tr('report_bug_where', {'screen': screenName});
-    final cause = s.tr('report_bug_cause', {'cause': _cause(s)});
-    final diagnosis = _hasCrash
-        ? s.tr('report_bug_diagnosis_crash', {
-            'screen': screenName,
-            'cause': _cause(s),
-          })
-        : s.tr('report_bug_diagnosis_plain', {'screen': screenName});
+    final where = s.tr('report_bug_check_place');
 
     final Widget body = switch (_step) {
       _RepairStep.diagnosing => _Status(
@@ -148,10 +218,11 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
         ),
       _RepairStep.sending => _Status(
           title: s.tr('report_bug_send_lani'),
-          body: where,
+          body: screenName,
           busy: true,
         ),
-      _RepairStep.found => Column(
+      _RepairStep.found => SingleChildScrollView(
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Align(
@@ -160,7 +231,7 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              s.tr('report_bug_found'),
+              _headline(s),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     color: ink,
                     fontWeight: FontWeight.w700,
@@ -169,19 +240,32 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
             const SizedBox(height: 12),
             LaniPanel(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(where, style: TextStyle(color: ink, height: 1.35)),
-                  const SizedBox(height: 8),
-                  Text(cause, style: TextStyle(color: muted, height: 1.35)),
+                  _CheckRow(
+                    name: where,
+                    value: screenName,
+                    ok: true,
+                    ink: ink,
+                    muted: muted,
+                  ),
+                  for (final check in _checks)
+                    _CheckRow(
+                      name: _checkName(s, check),
+                      value: _checkValue(s, check),
+                      ok: check.ok,
+                      ink: ink,
+                      muted: muted,
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              diagnosis,
-              style: TextStyle(color: muted, height: 1.4),
-            ),
+            if (_problemCount > 0) ...[
+              const SizedBox(height: 16),
+              Text(
+                s.tr('report_bug_test_wait'),
+                style: TextStyle(color: muted, height: 1.4),
+              ),
+            ],
             const SizedBox(height: 20),
             LaniPrimaryButton(
               label: s.tr('report_bug_send_lani'),
@@ -193,6 +277,7 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
               onPress: () => Navigator.of(context).maybePop(),
             ),
           ],
+          ),
         ),
       _RepairStep.sent => _Status(
           title: _ticketId.isEmpty
@@ -207,7 +292,7 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
         ),
       _RepairStep.failed => _Status(
           title: s.tr('report_bug_repair_failed'),
-          body: where,
+          body: screenName,
           busy: false,
           action: LaniSecondaryButton(
             label: s.tr('report_bug_not_now'),
@@ -218,7 +303,11 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
 
     return LaniPage(
       nested: true,
-      title: Text(s.tr('report_bug_diagnosing')),
+      title: Text(
+        _step == _RepairStep.found
+            ? _headline(s)
+            : s.tr('report_bug_diagnosing'),
+      ),
       onBack: () => Navigator.of(context).pop(),
       child: AnimatedSwitcher(
         duration: LaniMotion.normal,
@@ -286,6 +375,51 @@ class _Status extends StatelessWidget {
           action!,
         ],
       ],
+    );
+  }
+}
+
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({
+    required this.name,
+    required this.value,
+    required this.ok,
+    required this.ink,
+    required this.muted,
+  });
+
+  final String name;
+  final String value;
+  final bool ok;
+  final Color ink;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Text(name, style: TextStyle(color: ink, height: 1.35)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: ok ? muted : LaniColors.danger,
+                height: 1.35,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

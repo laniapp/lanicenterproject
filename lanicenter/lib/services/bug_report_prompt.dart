@@ -9,6 +9,7 @@ class BugReportPrompt {
   static final List<String> screens = <String>[];
   static bool _visible = false;
   static DateTime? _lastOffer;
+  static String? lastErrorKey;
 
   static void noteScreen(String path) {
     final clean = path.trim();
@@ -23,6 +24,8 @@ class BugReportPrompt {
   /// Crash path. A second crash within a few seconds does not stack another sheet.
   static void offer({String? errorKey, String? detail}) {
     if (_noise(errorKey, detail)) return;
+    final key = errorKey?.trim() ?? '';
+    if (key.isNotEmpty) lastErrorKey = key;
     final now = DateTime.now();
     if (_visible) return;
     if (_lastOffer != null && now.difference(_lastOffer!) < const Duration(seconds: 6)) {
