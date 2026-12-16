@@ -1,3 +1,4 @@
+- Ask Lani uses the same white as the search field. `area/buyer` @ `be8d47cc` on github-backup.
 - Ask Lani is a full row under search, clear of the shop tabs. `area/buyer` @ `92c01d3e` on github-backup.
 - Android buyer updates open Google Play. The phone no longer installs an APK from the update prompt. `area/buyer` @ `cbba0ead` on github-backup.
 - The approved test price now stays 15,000 IQD. Ticket `081b900e` is resolved. `area/buyer` @ `c6b8555b` on github-backup.
