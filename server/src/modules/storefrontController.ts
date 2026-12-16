@@ -4256,7 +4256,8 @@ export class StorefrontController {
         return res.end();
       }
       const audio = await speech.speakWithHevin(text);
-      res.setHeader('Content-Type', 'audio/mpeg');
+      const wav = audio.subarray(0, 4).toString('ascii') === 'RIFF';
+      res.setHeader('Content-Type', wav ? 'audio/wav' : 'audio/mpeg');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Length', String(audio.length));
       return res.send(audio);

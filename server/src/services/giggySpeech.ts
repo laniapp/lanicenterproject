@@ -1,4 +1,14 @@
-/** Giggy هەڤین. The key stays in the server environment. Never log it. */
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { readFile, unlink } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+
+/** Giggy هەڤین when that account can speak. Otherwise the local Sorani voice. The key stays in the environment. Never log it. */
 
 const HEVIN_VOICE_ID = '066674ea-4bd7-4ac1-bf02-e2f9a5ab103c';
 const MAX_CHARS = 280;
@@ -26,10 +36,51 @@ export async function speakWithHevin(text: string): Promise<Buffer> {
     body: JSON.stringify(hevinBody(spoken, false)),
     signal: AbortSignal.timeout(20_000),
   });
-  if (!res.ok) throw fail(502, 'err_ai_speech');
+  if (!res.ok) {
+    const local = await speakVekolWav(spoken);
+    if (local) return local;
+    throw fail(502, 'err_ai_speech');
+  }
   const audio = Buffer.from(await res.arrayBuffer());
-  if (audio.length < 32) throw fail(502, 'err_ai_speech');
+  if (audio.length < 32) {
+    const local = await speakVekolWav(spoken);
+    if (local) return local;
+    throw fail(502, 'err_ai_speech');
+  }
   return audio;
+}
+
+/** Native Central Kurdish (Vekol). Used when هەڤین has no credits. */
+async function speakVekolWav(text: string): Promise<Buffer | null> {
+  const home = homedir();
+  const py = process.env.LANI_VEKOL_PYTHON || join(home, '.lani-voice/venv312/bin/python');
+  const model = process.env.LANI_VEKOL_MODEL || join(home, '.lani-voice/vekol/model.onnx');
+  const script = join(here, '../../scripts/vekol-speak.py');
+  if (!existsSync(py) || !existsSync(model) || !existsSync(script)) return null;
+  const out = join(tmpdir(), `lani-vekol-${randomBytes(6).toString('hex')}.wav`);
+  const code = await new Promise<number>((resolve) => {
+    const child = spawn(py, [script, model, out], { stdio: ['pipe', 'ignore', 'ignore'] });
+    child.stdin.end(text);
+    const timer = setTimeout(() => {
+      child.kill();
+      resolve(1);
+    }, 20_000);
+    child.on('error', () => {
+      clearTimeout(timer);
+      resolve(1);
+    });
+    child.on('close', (status) => {
+      clearTimeout(timer);
+      resolve(status ?? 1);
+    });
+  });
+  if (code !== 0 || !existsSync(out)) return null;
+  try {
+    const wav = await readFile(out);
+    return wav.length > 44 ? wav : null;
+  } finally {
+    await unlink(out).catch(() => undefined);
+  }
 }
 
 /** First sound arrives before the sentence is finished. PCM 24 kHz, 16-bit, mono. */
