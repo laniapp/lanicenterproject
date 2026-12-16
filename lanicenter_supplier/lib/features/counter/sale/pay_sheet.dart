@@ -86,14 +86,16 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 8),
-                      if (_customer.isEmpty)
-                        Text(
+                      SupplierMotionReveal(
+                        visible: _customer.isEmpty,
+                        child: Text(
                           strings.tr('counter_customer_needed'),
                           style: const TextStyle(
                             color: LaniOcean.danger,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                      ),
                       const SizedBox(height: 8),
                       for (final name in counterDebtCustomers)
                         Padding(

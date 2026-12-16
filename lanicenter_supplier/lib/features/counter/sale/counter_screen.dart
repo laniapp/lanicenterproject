@@ -266,95 +266,93 @@ class _SalePane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
     final lines = ref.watch(counterProvider).lines;
-    if (lines.isEmpty) {
-      return LaniEmptyBody(
+    return SupplierTicketList(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
+      empty: LaniEmptyBody(
         message: strings.tr('counter_empty'),
         icon: FLucideIcons.shoppingBasket,
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 12),
-      itemCount: lines.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final line = lines[index];
-        return LaniFadeRise(
-          duration: LaniMotion.fast,
-          delay: Duration(milliseconds: 24 * index.clamp(0, 6)),
-          child: LaniPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      line.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      children: [
+        for (final line in lines)
+          LaniPanel(
+            key: ValueKey(line.productId),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        line.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  LaniPrimaryIconButton(
-                    icon: FLucideIcons.stickyNote,
-                    size: 32,
-                    iconSize: 16,
-                    onPress: () => _editNote(context, ref, line),
-                  ),
-                  const SizedBox(width: 4),
-                  LaniPrimaryIconButton(
-                    icon: FLucideIcons.trash2,
-                    size: 32,
-                    iconSize: 16,
-                    onPress: () => ref.read(counterProvider.notifier).setQty(line.productId, 0),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                line.outOfStock
-                    ? strings.tr('counter_out')
-                    : CounterMoney.phrase(line.lineIqd, lang),
-                style: TextStyle(
-                  color: line.outOfStock ? LaniOcean.danger : LaniOcean.ink2,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                    LaniPrimaryIconButton(
+                      icon: FLucideIcons.stickyNote,
+                      size: 32,
+                      iconSize: 16,
+                      onPress: () => _editNote(context, ref, line),
+                    ),
+                    const SizedBox(width: 4),
+                    LaniPrimaryIconButton(
+                      icon: FLucideIcons.trash2,
+                      size: 32,
+                      iconSize: 16,
+                      onPress: () =>
+                          ref.read(counterProvider.notifier).setQty(line.productId, 0),
+                    ),
+                  ],
                 ),
-              ),
-              if (line.note.isNotEmpty)
-                Text(line.note, style: const TextStyle(fontSize: 13)),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  LaniPrimaryIconButton(
-                    icon: FLucideIcons.minus,
-                    size: 36,
-                    iconSize: 16,
-                    onPress: () => ref
-                        .read(counterProvider.notifier)
-                        .setQty(line.productId, line.qty - 1),
+                const SizedBox(height: 6),
+                SupplierAnimatedMoneyText(
+                  text: line.outOfStock
+                      ? strings.tr('counter_out')
+                      : CounterMoney.phrase(line.lineIqd, lang),
+                  style: TextStyle(
+                    color: line.outOfStock ? LaniOcean.danger : LaniOcean.ink2,
+                    fontWeight: FontWeight.w800,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: SupplierAnimatedQty(qty: line.qty),
+                ),
+                SupplierMotionReveal(
+                  visible: line.note.isNotEmpty,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 6),
+                    child: Text(line.note, style: const TextStyle(fontSize: 13)),
                   ),
-                  LaniPrimaryIconButton(
-                    icon: FLucideIcons.plus,
-                    size: 36,
-                    iconSize: 16,
-                    onPress: line.outOfStock
-                        ? null
-                        : () => ref
-                            .read(counterProvider.notifier)
-                            .setQty(line.productId, line.qty + 1),
-                  ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    LaniPrimaryIconButton(
+                      icon: FLucideIcons.minus,
+                      size: 36,
+                      iconSize: 16,
+                      onPress: () => ref
+                          .read(counterProvider.notifier)
+                          .setQty(line.productId, line.qty - 1),
+                    ),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
+                      child: SupplierAnimatedQty(qty: line.qty),
+                    ),
+                    LaniPrimaryIconButton(
+                      icon: FLucideIcons.plus,
+                      size: 36,
+                      iconSize: 16,
+                      onPress: line.outOfStock
+                          ? null
+                          : () => ref
+                              .read(counterProvider.notifier)
+                              .setQty(line.productId, line.qty + 1),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        );
-      },
+      ],
     );
   }
 
@@ -400,7 +398,7 @@ class _PayPane extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
     final pending = supplierPendingSyncCount(counter);
-    final showSyncPill = counter.notice == 'queued' || pending > 0 || counter.busy;
+    final showSyncPill = counter.notice == 'queued' || pending > 0;
     return Material(
       color: LaniOcean.surface,
       child: Padding(
@@ -411,7 +409,6 @@ class _PayPane extends ConsumerWidget {
           children: [
             SupplierCounterSyncPill(
               visible: showSyncPill,
-              syncing: counter.busy,
               count: pending > 0 ? pending : null,
               label: strings.tr('counter_queued'),
             ),

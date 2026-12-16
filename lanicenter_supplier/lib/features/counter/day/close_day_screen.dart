@@ -5,6 +5,7 @@ import 'package:lanicenter_supplier/features/counter/counter.dart';
 import 'package:lanicenter_supplier/features/counter/counter_role.dart';
 import 'package:lanicenter_supplier/features/counter/money/counter_money.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
+import 'package:lanicenter_supplier/widgets/supplier_counter_motion.dart';
 import 'package:lani_design/lani_design.dart';
 
 class CloseDayScreen extends ConsumerStatefulWidget {
@@ -96,38 +97,55 @@ class _CloseDayScreenState extends ConsumerState<CloseDayScreen> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onChanged: (_) => setState(() {}),
         ),
-        if (typed) ...[
-          const SizedBox(height: 8),
-          Text(
-            CounterMoney.phrase(counted, lang),
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontFeatures: [FontFeature.tabularFigures()],
+        SupplierMotionReveal(
+          visible: typed,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  CounterMoney.phrase(counted, lang),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${strings.tr('counter_difference')} ${CounterMoney.phrase(difference, lang)}',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: difference == 0 ? LaniOcean.ink : LaniOcean.danger,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            '${strings.tr('counter_difference')} ${CounterMoney.phrase(difference, lang)}',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: difference == 0 ? LaniOcean.ink : LaniOcean.danger,
+        ),
+        SupplierMotionReveal(
+          visible: needsReason,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LaniTextField(
+                  label: strings.tr('counter_reason'),
+                  controller: _reason,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  strings.tr('counter_reason_needed'),
+                  style: const TextStyle(color: LaniOcean.ink2),
+                ),
+              ],
             ),
           ),
-        ],
-        if (needsReason) ...[
-          const SizedBox(height: 12),
-          LaniTextField(
-            label: strings.tr('counter_reason'),
-            controller: _reason,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            strings.tr('counter_reason_needed'),
-            style: const TextStyle(color: LaniOcean.ink2),
-          ),
-        ],
+        ),
         const SizedBox(height: 20),
         LaniPrimaryButton(
           label: strings.tr('counter_close'),

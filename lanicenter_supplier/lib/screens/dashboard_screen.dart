@@ -166,6 +166,10 @@ class DashboardScreen extends ConsumerWidget {
           async: async,
           onRetry: () => ref.invalidate(dashboardProvider),
           builder: (stats) {
+            final revenueLabel = money.format(_asNum(stats.totalRevenueIqd));
+            final productLabel = '${stats.productCount}';
+            final orderLabel = '${stats.orderCount}';
+            final customerLabel = '${stats.customerCount}';
             return ListView(
               padding: const EdgeInsets.fromLTRB(10, 4, 10, 20),
               children: [
@@ -206,8 +210,19 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 8),
                 LaniFadeRise(
                   delay: const Duration(milliseconds: 50),
+                  child: SupplierMotionSwap(
+                  id: today.when(
+                    data: (data) =>
+                        '${data['orders'] ?? data['totalOrders']}|${data['revenueIqd'] ?? data['codAmountIqd']}|${data['pending']}',
+                    loading: () => 'loading',
+                    error: (_, _) => 'error',
+                  ),
                   child: today.when(
-                  data: (data) => LaniTgListSurface(
+                  data: (data) => DefaultTextStyle.merge(
+                    style: const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                    child: LaniTgListSurface(
                     margin: EdgeInsets.zero,
                     child: LaniTgCell(
                           title: strings.tr('today_sales'),
@@ -236,6 +251,7 @@ class DashboardScreen extends ConsumerWidget {
                           showDivider: false,
                         ),
                   ),
+                  ),
                   loading: () => const SizedBox(
                     height: 52,
                     child: LaniRowSkeleton(
@@ -251,14 +267,16 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 ),
+                ),
                 const SizedBox(height: 8),
                 LaniStatsGrid(
                   children: [
                     SupplierDashboardStatTile(
                       index: 0,
+                      value: revenueLabel,
                       child: LaniStatCard(
                         label: strings.tr('stat_revenue'),
-                        value: money.format(_asNum(stats.totalRevenueIqd)),
+                        value: revenueLabel,
                         icon: FLucideIcons.wallet,
                         tone: LaniTone.success,
                         onTap: () => context.push('/reports'),
@@ -266,9 +284,10 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     SupplierDashboardStatTile(
                       index: 1,
+                      value: productLabel,
                       child: LaniStatCard(
                         label: strings.tr('stat_products'),
-                        value: '${stats.productCount}',
+                        value: productLabel,
                         icon: FLucideIcons.package,
                         tone: LaniTone.primary,
                         onTap: () => context.go('/products'),
@@ -276,9 +295,10 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     SupplierDashboardStatTile(
                       index: 2,
+                      value: orderLabel,
                       child: LaniStatCard(
                         label: strings.tr('stat_orders'),
-                        value: '${stats.orderCount}',
+                        value: orderLabel,
                         icon: FLucideIcons.receiptText,
                         tone: LaniTone.warning,
                         onTap: () => context.go('/orders'),
@@ -286,9 +306,10 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     SupplierDashboardStatTile(
                       index: 3,
+                      value: customerLabel,
                       child: LaniStatCard(
                         label: strings.tr('stat_customers'),
-                        value: '${stats.customerCount}',
+                        value: customerLabel,
                         icon: FLucideIcons.users,
                         tone: LaniTone.info,
                         onTap: () => context.go('/orders'),
@@ -359,15 +380,13 @@ class DashboardScreen extends ConsumerWidget {
                                           fit: BoxFit.scaleDown,
                                           alignment:
                                               AlignmentDirectional.centerEnd,
-                                          child: Text(
-                                            money.format(
+                                          child: SupplierAnimatedMoneyText(
+                                            text: money.format(
                                               _asNum(
                                                 shown[i]['revenueIqd'] ??
                                                     shown[i]['revenue'],
                                               ),
                                             ),
-                                            maxLines: 1,
-                                            softWrap: false,
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w700,
                                               color: LaniColors.text,
@@ -515,9 +534,20 @@ class DashboardScreen extends ConsumerWidget {
                                       ),
                                       subtitle:
                                           '${strings.tr('stock')}: ${items[i].totalStock}',
-                                      trailing: LaniStatusBadge(
-                                        label: '${items[i].totalStock}',
-                                        tone: LaniTone.warning,
+                                      trailing: SupplierMotionSwap(
+                                        id: items[i].totalStock,
+                                        slide: false,
+                                        child: DefaultTextStyle.merge(
+                                          style: const TextStyle(
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                          child: LaniStatusBadge(
+                                            label: '${items[i].totalStock}',
+                                            tone: LaniTone.warning,
+                                          ),
+                                        ),
                                       ),
                                       showDivider: i < items.length - 1,
                                       onTap: () {
