@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
-import 'package:lanicenter/services/safe_repair.dart';
-import 'package:lanicenter/widgets/app_restart.dart';
+import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/services/ops_ticket_service.dart';
 import 'package:lanicenter/widgets/brand_logo.dart';
 
-enum _RepairStep { diagnosing, found, fixing, restart, failed }
+enum _RepairStep { diagnosing, found, sending, sent, failed }
 
 /// Looks up the recorded error, asks, clears stale cache, then asks for a restart.
 class BugRepairScreen extends ConsumerStatefulWidget {
@@ -28,6 +28,7 @@ class BugRepairScreen extends ConsumerStatefulWidget {
 class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
   _RepairStep _step = _RepairStep.diagnosing;
   bool _working = false;
+  String _ticketId = '';
 
   @override
   void initState() {
@@ -36,9 +37,55 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
   }
 
   Future<void> _diagnose() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    try {
+      await OpsTicketService(ref.read(apiClientProvider)).diagnose(
+        errorKey: widget.errorKey.isEmpty ? 'client.report' : widget.errorKey,
+        locale: ref.read(localeProvider).code,
+        category: 'ui',
+        breadcrumbs: widget.trail,
+        openTicket: false,
+      );
+    } catch (_) {}
     if (!mounted) return;
     setState(() => _step = _RepairStep.found);
+  }
+
+  String _reportText() {
+    return [
+      'screen=${_screenPath()}',
+      'errorKey=${widget.errorKey}',
+      if (widget.trail.isNotEmpty) 'trail=${widget.trail.join(' > ')}',
+    ].join('\n');
+  }
+
+  Future<void> _send() async {
+    if (_working) return;
+    setState(() {
+      _working = true;
+      _step = _RepairStep.sending;
+    });
+    try {
+      final data = await OpsTicketService(ref.read(apiClientProvider)).diagnose(
+        errorKey: widget.errorKey.isEmpty ? 'client.report' : widget.errorKey,
+        locale: ref.read(localeProvider).code,
+        category: _hasCrash ? 'crash' : 'ui',
+        message: _reportText(),
+        breadcrumbs: widget.trail,
+        openTicket: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        _working = false;
+        _ticketId = '${data['ticketId'] ?? ''}'.trim();
+        _step = _RepairStep.sent;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _working = false;
+        _step = _RepairStep.failed;
+      });
+    }
   }
 
   String _screenPath() {
@@ -55,6 +102,7 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
       '/search' => 'report_bug_screen_search',
       '/cart' => 'report_bug_screen_cart',
       '/checkout' => 'report_bug_screen_checkout',
+      '/ai' => 'ai_assistant_title',
       _ => '',
     };
     if (key.isEmpty) return path;
@@ -72,27 +120,9 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
   }
 
   bool get _hasCrash =>
-      widget.errorKey != 'client.report' && widget.errorKey.isNotEmpty;
-
-  Future<void> _apply() async {
-    if (_working) return;
-    setState(() {
-      _working = true;
-      _step = _RepairStep.fixing;
-    });
-    final started = DateTime.now();
-    final result = await SafeRepair.clearStaleLocalState();
-    final elapsed = DateTime.now().difference(started);
-    const least = Duration(milliseconds: 800);
-    if (elapsed < least) {
-      await Future<void>.delayed(least - elapsed);
-    }
-    if (!mounted) return;
-    setState(() {
-      _working = false;
-      _step = result.ok ? _RepairStep.restart : _RepairStep.failed;
-    });
-  }
+      widget.errorKey != 'client.report' &&
+      widget.errorKey.isNotEmpty &&
+      widget.errorKey != 'err_unknown';
 
   @override
   Widget build(BuildContext context) {
@@ -100,8 +130,15 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
     final ink = Theme.of(context).colorScheme.onSurface;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final path = _screenPath();
-    final where = s.tr('report_bug_where', {'screen': _screenName(s, path)});
+    final screenName = _screenName(s, path);
+    final where = s.tr('report_bug_where', {'screen': screenName});
     final cause = s.tr('report_bug_cause', {'cause': _cause(s)});
+    final diagnosis = _hasCrash
+        ? s.tr('report_bug_diagnosis_crash', {
+            'screen': screenName,
+            'cause': _cause(s),
+          })
+        : s.tr('report_bug_diagnosis_plain', {'screen': screenName});
 
     final Widget body = switch (_step) {
       _RepairStep.diagnosing => _Status(
@@ -109,8 +146,8 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
           body: s.tr('report_bug_diagnosing_body'),
           busy: true,
         ),
-      _RepairStep.fixing => _Status(
-          title: s.tr('report_bug_fixing'),
+      _RepairStep.sending => _Status(
+          title: s.tr('report_bug_send_lani'),
           body: where,
           busy: true,
         ),
@@ -142,13 +179,13 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              _hasCrash ? s.tr('report_bug_ask_fix') : s.tr('report_bug_no_crash'),
+              diagnosis,
               style: TextStyle(color: muted, height: 1.4),
             ),
             const SizedBox(height: 20),
             LaniPrimaryButton(
-              label: s.tr('report_bug_fix'),
-              onPress: _working ? null : _apply,
+              label: s.tr('report_bug_send_lani'),
+              onPress: _working ? null : _send,
             ),
             const SizedBox(height: 8),
             LaniSecondaryButton(
@@ -157,13 +194,15 @@ class _BugRepairScreenState extends ConsumerState<BugRepairScreen> {
             ),
           ],
         ),
-      _RepairStep.restart => _Status(
-          title: s.tr('report_bug_fixed_restart'),
-          body: where,
+      _RepairStep.sent => _Status(
+          title: _ticketId.isEmpty
+              ? s.tr('report_bug_sent')
+              : s.tr('report_bug_sent_id', {'id': _ticketId}),
+          body: s.tr('report_bug_sent_approval'),
           busy: false,
-          action: LaniPrimaryButton(
-            label: s.tr('report_bug_restart'),
-            onPress: () => AppRestart.restart(context),
+          action: LaniSecondaryButton(
+            label: s.tr('report_bug_not_now'),
+            onPress: () => Navigator.of(context).maybePop(),
           ),
         ),
       _RepairStep.failed => _Status(
