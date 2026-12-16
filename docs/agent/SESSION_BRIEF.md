@@ -1,4 +1,5 @@
-- A voice is training on the AsoSoft studio set (522 lines, one woman). Kurdish letters are the symbols. On this Mac one epoch is about 7 minutes, so a usable checkpoint is days away. The phone still speaks with Vekol until that checkpoint exists. Training is local, not in git.
+- Shop chat uses the MWAPI cheap group: spoken replies go through gpt-5.6-sol, with kimi-k3 and glm-5 behind it. A spoken hello came back in about 3 seconds as سڵاو گیان، باشم. تۆ چۆنیت؟ `area/server` @ `ad9a48b9` on github-backup.
+- The AsoSoft studio-voice training was stopped. The phone still speaks with Vekol until a better Kurdish voice is loaded.
 - When هەڤین has no credits, the shop speaks with Vekol, a native Central Kurdish voice (Revge, non-commercial, this Mac only). `area/server` @ `fce9ea9e`, speaker player `area/buyer` @ `fe58cc46` on github-backup. Forgejo timed out.
 - هەڤین is silent because the Giggy account has no credits. The reply still arrives. `area/buyer` @ `fe58cc46` on github-backup. Forgejo timed out.
 - هەڤین plays through the speaker after the mic. A short how-are-you the mic writes in Arabic is still a hello. `area/buyer` @ `654c4ba8`, `area/server` @ `bc168f2b` on github-backup. Forgejo timed out.
