@@ -104,7 +104,7 @@ class _AskLaniButton extends ConsumerWidget {
         },
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: scheme.surface,
+            color: scheme.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(16),
             boxShadow: LaniSurfaces.elevationSoft,
           ),
