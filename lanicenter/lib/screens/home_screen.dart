@@ -50,8 +50,8 @@ Widget _homeChrome({
   final column = Column(
     children: [
       VerticalSwitcher(value: vertical, padding: pad, onChanged: onVertical),
-      _AskLaniButton(padding: pad),
       ShopSearchRow(padding: pad),
+      _AskLaniButton(padding: pad),
       HomeBrowseChips(categories: categories),
     ],
   );
@@ -85,7 +85,7 @@ bool _unreachable(AsyncValue<dynamic> value) {
   return err != null && ApiErrors.isUnreachable(err);
 }
 
-/// Home entry for the live assistant. It sits on its own, not inside search.
+/// Home entry for the live assistant. Full row under search, clear of the tabs.
 class _AskLaniButton extends ConsumerWidget {
   const _AskLaniButton({required this.padding});
 
@@ -96,37 +96,45 @@ class _AskLaniButton extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 8, padding, 0),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: LaniSpringTap(
-          onTap: () {
-            LaniMotion.lightHaptic();
-            context.push('/ai');
-          },
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: BorderRadius.circular(999),
-            ),
+      padding: EdgeInsets.fromLTRB(padding, 0, padding, 8),
+      child: LaniSpringTap(
+        onTap: () {
+          LaniMotion.lightHaptic();
+          context.push('/ai');
+        },
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: LaniSurfaces.elevationSoft,
+          ),
+          child: SizedBox(
+            height: 48,
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 14, 8),
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     FLucideIcons.messageCircle,
                     size: 18,
-                    color: scheme.onPrimary,
+                    color: scheme.primary,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    s.tr('ask_lani'),
-                    style: TextStyle(
-                      color: scheme.onPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                  Expanded(
+                    child: Text(
+                      s.tr('ask_lani'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
+                  ),
+                  LaniDirectionalIcons.chevronForward(
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ],
               ),
