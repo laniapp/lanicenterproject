@@ -1,3 +1,5 @@
+- Three reels are ship checks: login risks, a Strix scan before deploy, and the lawsuit list. `area/buyer` @ `85eed943` on github-backup.
+- Ask Lani is a circle with a suggestion on the home, search, product, cart, and category. `area/buyer` @ `7ef35059` on github-backup.
 - Ask Lani uses the same white as the search field. `area/buyer` @ `be8d47cc` on github-backup.
 - Ask Lani is a full row under search, clear of the shop tabs. `area/buyer` @ `92c01d3e` on github-backup.
 - Android buyer updates open Google Play. The phone no longer installs an APK from the update prompt. `area/buyer` @ `cbba0ead` on github-backup.
