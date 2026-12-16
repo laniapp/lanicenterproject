@@ -12,6 +12,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/cart_models.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/free_ship_meter.dart';
@@ -66,12 +67,24 @@ class CartScreen extends ConsumerWidget {
         ),
         data: (snap) {
           if (snap.items.isEmpty) {
-            return EmptyState(
-              message: '${s.tr('cart_empty')}\n${s.tr('cart_empty_hint')}',
-              icon: FLucideIcons.shoppingBag,
-              lottie: LaniLottieAsset.emptyCart,
-              actionLabel: s.tr('browse_products'),
-              onAction: () => context.go('/'),
+            return Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+                  child: AskLaniSuggest(
+                    suggestionKey: 'ask_suggest_cart_empty',
+                  ),
+                ),
+                Expanded(
+                  child: EmptyState(
+                    message: '${s.tr('cart_empty')}\n${s.tr('cart_empty_hint')}',
+                    icon: FLucideIcons.shoppingBag,
+                    lottie: LaniLottieAsset.emptyCart,
+                    actionLabel: s.tr('browse_products'),
+                    onAction: () => context.go('/'),
+                  ),
+                ),
+              ],
             );
           }
 
@@ -100,8 +113,16 @@ class CartScreen extends ConsumerWidget {
                       sections.fold<int>(0, (n, e) => n + 1 + e.value.length),
                   itemBuilder: (context, index) {
                     if (index == 0) {
-                      return LaniFadeRise(
-                        child: FreeShipMeter(cartTotalIqd: snap.subtotal),
+                      return Column(
+                        children: [
+                          const AskLaniSuggest(
+                            suggestionKey: 'ask_suggest_cart',
+                          ),
+                          const SizedBox(height: 10),
+                          LaniFadeRise(
+                            child: FreeShipMeter(cartTotalIqd: snap.subtotal),
+                          ),
+                        ],
                       );
                     }
                     index -= 1;

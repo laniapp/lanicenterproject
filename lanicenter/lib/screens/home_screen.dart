@@ -20,6 +20,7 @@ import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/providers/connectivity_provider.dart';
 import 'package:lanicenter/screens/verticals/classified_home_shell.dart';
 import 'package:lanicenter/models/category.dart';
+import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
 import 'package:lanicenter/widgets/home/deals_rail.dart';
 import 'package:lanicenter/widgets/home/featured_rail.dart';
 import 'package:lanicenter/widgets/home/hero_banners.dart';
@@ -51,7 +52,10 @@ Widget _homeChrome({
     children: [
       VerticalSwitcher(value: vertical, padding: pad, onChanged: onVertical),
       ShopSearchRow(padding: pad),
-      _AskLaniButton(padding: pad),
+      AskLaniSuggest(
+        suggestionKey: 'ask_suggest_home',
+        padding: EdgeInsetsDirectional.fromSTEB(pad, 0, pad, 8),
+      ),
       HomeBrowseChips(categories: categories),
     ],
   );
@@ -83,67 +87,6 @@ Widget _homeChrome({
 bool _unreachable(AsyncValue<dynamic> value) {
   final err = value.error;
   return err != null && ApiErrors.isUnreachable(err);
-}
-
-/// Home entry for the live assistant. Full row under search, clear of the tabs.
-class _AskLaniButton extends ConsumerWidget {
-  const _AskLaniButton({required this.padding});
-
-  final double padding;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(stringsProvider);
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 0, padding, 8),
-      child: LaniSpringTap(
-        onTap: () {
-          LaniMotion.lightHaptic();
-          context.push('/ai');
-        },
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: LaniSurfaces.elevationSoft,
-          ),
-          child: SizedBox(
-            height: 48,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
-              child: Row(
-                children: [
-                  Icon(
-                    FLucideIcons.messageCircle,
-                    size: 18,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      s.tr('ask_lani'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                  LaniDirectionalIcons.chevronForward(
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class HomeScreen extends ConsumerStatefulWidget {

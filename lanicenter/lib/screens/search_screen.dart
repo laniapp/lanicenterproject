@@ -20,6 +20,7 @@ import 'package:lanicenter/core/utils/search_hints.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/services/recent_search_service.dart';
 import 'package:lanicenter/services/telemetry.dart';
+import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
 import 'package:lanicenter/widgets/filter_bottom_sheet.dart';
 import 'package:lanicenter/widgets/home/catalog_grid.dart';
 import 'package:lanicenter/widgets/profile/subscription_card.dart';
@@ -410,6 +411,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   },
                 ),
               ),
+            ),
+            AskLaniSuggest(
+              suggestionKey: _ctrl.text.trim().length >= 2
+                  ? 'ask_suggest_search_q'
+                  : 'ask_suggest_search',
+              vars: _ctrl.text.trim().length >= 2
+                  ? {'query': askLaniClip(_ctrl.text)}
+                  : null,
+              padding: EdgeInsetsDirectional.fromSTEB(pad, 0, pad, 8),
             ),
             if (showIdle)
               Padding(

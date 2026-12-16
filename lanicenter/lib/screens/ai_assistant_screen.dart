@@ -48,7 +48,9 @@ class _Bubble {
 
 /// AI shopping assistant — separate from classical product search.
 class AiAssistantScreen extends ConsumerStatefulWidget {
-  const AiAssistantScreen({super.key});
+  const AiAssistantScreen({super.key, this.initialPrompt});
+
+  final String? initialPrompt;
 
   @override
   ConsumerState<AiAssistantScreen> createState() => _AiAssistantScreenState();
@@ -81,6 +83,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final prompt = widget.initialPrompt?.trim() ?? '';
+      if (prompt.isNotEmpty && _composer.text.isEmpty) {
+        _composer.text = prompt;
+        _composer.selection = TextSelection.collapsed(offset: prompt.length);
+      }
       final saved = await AiChatHistory.load();
       if (!mounted) return;
       if (saved.isNotEmpty) {

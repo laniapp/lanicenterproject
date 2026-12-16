@@ -18,6 +18,7 @@ import 'package:lanicenter/screens/supplier_screen.dart'
     show storefrontMediaUrl, supplierDetailProvider;
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/services/product_share.dart';
+import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/marketplace/reco_rail.dart';
@@ -477,6 +478,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                       ],
                                     ],
                                   ),
+                                ),
+                                const SizedBox(height: 12),
+                                AskLaniSuggest(
+                                  suggestionKey: 'ask_suggest_product',
+                                  vars: {
+                                    'name': askLaniClip(
+                                      product.localizedName(lang),
+                                    ),
+                                  },
                                 ),
                                 if (product.isDropship) ...[
                                   const SizedBox(height: 8),
