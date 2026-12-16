@@ -10,6 +10,7 @@ import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/models/platform_operator.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/services/push_bootstrap.dart';
+import 'package:lanicenter_admin/widgets/admin_ease_drawer.dart';
 import 'package:lanicenter_admin/widgets/admin_hover.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/app_update_gate.dart';
@@ -276,7 +277,11 @@ class ShellScreen extends ConsumerStatefulWidget {
 }
 
 class _ShellScreenState extends ConsumerState<ShellScreen> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _navOpen = false;
+
+  void _openNav() => setState(() => _navOpen = true);
+
+  void _closeNav() => setState(() => _navOpen = false);
 
   @override
   void initState() {
@@ -402,12 +407,13 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       final selected = i == idx;
       sectionChildren.add(
         _DrawerNavRow(
+          key: ValueKey(item.id),
           selected: selected,
           muted: colors.mutedForeground,
           icon: item.icon,
           title: _label(strings, item),
           onTap: () {
-            Navigator.pop(context);
+            _closeNav();
             goItem(item);
           },
         ),
@@ -415,9 +421,14 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     }
     flushDrawerSection();
 
-    final drawer = Drawer(
-      backgroundColor: colors.background,
-      child: SafeArea(
+    final Color navColor = colors.background;
+    final navWidth = math.min(
+      304.0,
+      math.max(220.0, MediaQuery.sizeOf(context).width - 56),
+    );
+    final navPanel = SafeArea(
+      child: ColoredBox(
+        color: navColor,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -458,7 +469,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                     destructive: true,
                     showDivider: false,
                     onTap: () async {
-                      Navigator.pop(context);
+                      _closeNav();
                       await ref.read(authProvider.notifier).logout();
                       if (context.mounted) context.go('/login');
                     },
@@ -477,7 +488,9 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         items: items,
         idx: idx,
         colors: colors,
-        drawer: drawer,
+        navPanel: navPanel,
+        navColor: navColor,
+        navWidth: navWidth,
         goItem: goItem,
       );
     }
@@ -498,7 +511,9 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     required List<AdminNavItem> items,
     required int idx,
     required dynamic colors,
-    required Widget drawer,
+    required Widget navPanel,
+    required Color navColor,
+    required double navWidth,
     required void Function(AdminNavItem item) goItem,
   }) {
     final tabIds = AdminNav.phoneTabIds;
@@ -518,40 +533,56 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         return null;
       }
 
-      return AdminShellScope(
-        openDrawer: () => _scaffoldKey.currentState?.openDrawer(),
-        child: Scaffold(
-          key: _scaffoldKey,
-          backgroundColor: colors.background,
-          drawer: drawer,
-          body: FScaffold(
-            childPad: false,
-            footer: _phoneDock(
-              strings: strings,
-              index: bottomIndex(),
-              onSelect: (bi) {
-                LaniMotion.lightHaptic();
-                if (bi == 3) {
-                  _scaffoldKey.currentState?.openDrawer();
-                  return;
-                }
-                final item = tabItem(tabIds[bi]);
-                if (item != null) goItem(item);
-              },
-              dashboardLabel: _label(
-                strings,
-                tabItem('dashboard') ??
-                    const AdminNavItem(
-                      id: 'dashboard',
-                      path: '/',
-                      icon: FLucideIcons.layoutDashboard,
-                      labelKey: 'dashboard',
+      return PopScope(
+        canPop: !_navOpen,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _navOpen) _closeNav();
+        },
+        child: AdminShellScope(
+          openDrawer: _openNav,
+          child: Scaffold(
+            backgroundColor: colors.background,
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                FScaffold(
+                  childPad: false,
+                  footer: _phoneDock(
+                    strings: strings,
+                    index: bottomIndex(),
+                    onSelect: (bi) {
+                      LaniMotion.lightHaptic();
+                      if (bi == 3) {
+                        _openNav();
+                        return;
+                      }
+                      final item = tabItem(tabIds[bi]);
+                      if (item != null) goItem(item);
+                    },
+                    dashboardLabel: _label(
+                      strings,
+                      tabItem('dashboard') ??
+                          const AdminNavItem(
+                            id: 'dashboard',
+                            path: '/',
+                            icon: FLucideIcons.layoutDashboard,
+                            labelKey: 'dashboard',
+                          ),
                     ),
-              ),
-            ),
-            child: LaniTabSlideSwitch(
-              index: bottomIndex(),
-              child: widget.child,
+                  ),
+                  child: LaniTabSlideSwitch(
+                    index: bottomIndex(),
+                    child: widget.child,
+                  ),
+                ),
+                AdminEaseDrawer(
+                  open: _navOpen,
+                  onClose: _closeNav,
+                  panelWidth: navWidth,
+                  background: navColor,
+                  child: navPanel,
+                ),
+              ],
             ),
           ),
         ),
@@ -574,11 +605,12 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       backgroundColor: LaniColors.canvas,
       body: Row(
         children: [
-          DecoratedBox(
-            decoration: const BoxDecoration(color: Colors.white),
-            child: SizedBox(
-              width: railWidth,
-              child: Column(
+          AnimatedContainer(
+            duration: LaniMotion.fast,
+            curve: LaniMotion.easeOut,
+            width: railWidth,
+            color: Colors.white,
+            child: Column(
                 children: [
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, desktop ? 20 : 16, 16, 8),
@@ -614,6 +646,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                               ),
                             ),
                           _SideItem(
+                            key: ValueKey(items[i].id),
                             selected: i == idx,
                             showLabel: desktop,
                             icon: items[i].icon,
@@ -681,7 +714,6 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                 ],
               ),
             ),
-          ),
           Expanded(
             child: ColoredBox(
               color: LaniColors.canvas,
@@ -725,6 +757,7 @@ class _OpsWordmark extends StatelessWidget {
 
 class _SideItem extends StatelessWidget {
   const _SideItem({
+    super.key,
     required this.selected,
     required this.showLabel,
     required this.icon,
@@ -819,11 +852,13 @@ class _AdminNavLabel extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.muted,
+    this.fontSize = 14,
   });
 
   final String label;
   final bool selected;
   final Color muted;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -833,7 +868,7 @@ class _AdminNavLabel extends StatelessWidget {
       style: TextStyle(
         color: selected ? LaniStaff.primary : muted,
         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-        fontSize: 14,
+        fontSize: fontSize,
       ),
       child: Text(
         label,
@@ -846,6 +881,7 @@ class _AdminNavLabel extends StatelessWidget {
 
 class _DrawerNavRow extends StatelessWidget {
   const _DrawerNavRow({
+    super.key,
     required this.selected,
     required this.muted,
     required this.icon,
@@ -868,35 +904,52 @@ class _DrawerNavRow extends StatelessWidget {
         color: selected ? LaniStaff.primarySoft : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: LaniTgCell(
-        leading: _AdminNavIcon(icon: icon, selected: selected, muted: muted),
-        title: title,
-        trailing: AnimatedSwitcher(
-          duration: LaniMotion.fast,
-          switchInCurve: LaniMotion.easeOut,
-          switchOutCurve: LaniMotion.easeOut,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.88, end: 1).animate(animation),
-              child: child,
+      child: LaniSpringTap(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: LaniTgFeel.cellMinHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                _AdminNavIcon(icon: icon, selected: selected, muted: muted),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _AdminNavLabel(
+                    label: title,
+                    selected: selected,
+                    muted: muted,
+                    fontSize: 15,
+                  ),
+                ),
+                AnimatedSwitcher(
+                  duration: LaniMotion.fast,
+                  switchInCurve: LaniMotion.easeOut,
+                  switchOutCurve: LaniMotion.easeOut,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.88, end: 1).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: selected
+                      ? const Icon(
+                          key: ValueKey('check'),
+                          FLucideIcons.check,
+                          size: 18,
+                          color: LaniStaff.primary,
+                        )
+                      : const SizedBox(
+                          key: ValueKey('empty'),
+                          width: 18,
+                          height: 18,
+                        ),
+                ),
+              ],
             ),
           ),
-          child: selected
-              ? const Icon(
-                  key: ValueKey('check'),
-                  FLucideIcons.check,
-                  size: 18,
-                  color: LaniStaff.primary,
-                )
-              : const SizedBox(
-                  key: ValueKey('empty'),
-                  width: 18,
-                  height: 18,
-                ),
         ),
-        showDivider: false,
-        onTap: onTap,
       ),
     );
   }

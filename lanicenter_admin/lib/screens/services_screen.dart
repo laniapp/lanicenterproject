@@ -8,6 +8,7 @@ import 'package:lanicenter_admin/core/utils/api_errors.dart';
 import 'package:lanicenter_admin/l10n/app_strings.dart';
 import 'package:lanicenter_admin/providers/auth_provider.dart';
 import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
+import 'package:lanicenter_admin/widgets/admin_ease_drawer.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
 
@@ -90,6 +91,22 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   int _eventsPage = 1;
   int _ticketsPage = 1;
   bool _busy = false;
+  String? _inspectId;
+  Map<String, dynamic>? _inspectSnapshot;
+
+  void _openTicket(Map<String, dynamic> ticket) {
+    setState(() {
+      _inspectId = '${ticket['id']}';
+      _inspectSnapshot = ticket;
+    });
+  }
+
+  void _closeTicket() {
+    setState(() {
+      _inspectId = null;
+      _inspectSnapshot = null;
+    });
+  }
 
   @override
   void initState() {
@@ -238,8 +255,33 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
     final df = DateFormat.yMMMd().add_Hm();
     final eventsAsync = ref.watch(_eventsProvider(_ef));
     final ticketsAsync = ref.watch(_ticketsProvider(_tf));
+    Map<String, dynamic>? inspected;
+    if (_inspectId != null) {
+      final raw = ticketsAsync.asData?.value['items'];
+      if (raw is List) {
+        for (final row in raw) {
+          if (row is Map && '${row['id']}' == _inspectId) {
+            inspected = Map<String, dynamic>.from(row);
+            break;
+          }
+        }
+      }
+      inspected ??= _inspectSnapshot;
+    }
+    final screenW = MediaQuery.sizeOf(context).width;
+    final inspectorWidth = screenW >= 960
+        ? 400.0
+        : math.min(440.0, math.max(280.0, screenW - 24));
 
-    return AdminPage(
+    return PopScope(
+      canPop: inspected == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _inspectId != null) _closeTicket();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AdminPage(
       title: strings.tr('services'),
       onRefresh: () async {
         ref.invalidate(_eventsProvider(_ef));
@@ -514,12 +556,6 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                         .map((e) => Map<String, dynamic>.from(e))
                         .toList();
                     final total = data['total'] as int? ?? items.length;
-                    if (items.isEmpty) {
-                      return LaniEmptyBody(
-                        message: strings.tr('ops_inbox_empty'),
-                        lottie: LaniLottieAsset.document,
-                      );
-                    }
                     return Column(
                       children: [
                         Wrap(
@@ -545,7 +581,25 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                         ),
                         const SizedBox(height: 12),
                         Expanded(
-                          child: ListView.separated(
+                          child: AnimatedSwitcher(
+                            duration: LaniMotion.fast,
+                            switchInCurve: LaniMotion.easeOut,
+                            switchOutCurve: LaniMotion.easeOut,
+                            layoutBuilder: (current, previous) => Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ...previous,
+                                ?current,
+                              ],
+                            ),
+                            child: items.isEmpty
+                                ? LaniEmptyBody(
+                                    key: ValueKey('empty-$_ticketStatus'),
+                                    message: strings.tr('ops_inbox_empty'),
+                                    lottie: LaniLottieAsset.document,
+                                  )
+                                : ListView.separated(
+                            key: ValueKey('$_ticketStatus-$_ticketsPage'),
                             itemCount: items.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 10),
@@ -556,7 +610,14 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                   ) ??
                                   DateTime.fromMillisecondsSinceEpoch(0);
                               final staggerMs = math.min(i * 40, 160);
+                              final when = df.format(created.toLocal());
+                              final metaStyle = TextStyle(
+                                color: context.theme.colors.mutedForeground,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              );
                               return LaniFadeRise(
+                                key: ValueKey('${t['id']}'),
                                 delay: Duration(milliseconds: staggerMs),
                                 duration: LaniMotion.fast,
                                 offset: 0.014,
@@ -571,6 +632,12 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
+                                    LaniSpringTap(
+                                      onTap: () => _openTicket(t),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
                                     Row(
                                       children: [
                                         Expanded(
@@ -582,24 +649,40 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                             ),
                                           ),
                                         ),
-                                        Text(
-                                          _statusLabel('${t['status'] ?? ''}'),
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: LaniStaff.primary,
+                                        AnimatedSwitcher(
+                                          duration: LaniMotion.fast,
+                                          switchInCurve: LaniMotion.easeOut,
+                                          switchOutCurve: LaniMotion.easeOut,
+                                          child: Text(
+                                            _statusLabel('${t['status'] ?? ''}'),
+                                            key: ValueKey('${t['status']}'),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: LaniStaff.primary,
+                                            ),
                                           ),
                                         ),
                                       ],
                                     ),
                                     const SizedBox(height: 6),
-                                    Text(
-                                      '${t['source'] ?? ''} · ${t['category'] ?? ''} · ${df.format(created.toLocal())}',
-                                      style: TextStyle(
-                                        color: context
-                                            .theme.colors.mutedForeground,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                                    Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text:
+                                                '${t['source'] ?? ''} · ${t['category'] ?? ''} · ',
+                                          ),
+                                          TextSpan(
+                                            text: when,
+                                            style: const TextStyle(
+                                              fontFeatures: [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                       ),
+                                      style: metaStyle,
                                     ),
                                     const SizedBox(height: 10),
                                     Text(
@@ -620,6 +703,9 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                         ),
                                       ),
                                     ],
+                                        ],
+                                      ),
+                                    ),
                                     const SizedBox(height: 12),
                                     Wrap(
                                       spacing: 8,
@@ -654,7 +740,9 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                               );
                             },
                           ),
+                            ),
                         ),
+                        if (items.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -682,6 +770,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                             ),
                           ],
                         ),
+                        ],
                       ],
                     );
                   },
@@ -690,6 +779,179 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
             ),
           ),
         ],
+      ),
+          ),
+          AdminEaseDrawer(
+            open: inspected != null,
+            fromEnd: true,
+            onClose: _closeTicket,
+            panelWidth: inspectorWidth,
+            child: inspected == null
+                ? const SizedBox.shrink()
+                : _TicketInspector(
+                    ticket: inspected,
+                    createdLabel: df.format(
+                      ((DateTime.tryParse('${inspected['createdAt'] ?? ''}') ??
+                              DateTime.fromMillisecondsSinceEpoch(0))
+                          .toLocal()),
+                    ),
+                    statusLabel: _statusLabel('${inspected['status'] ?? ''}'),
+                    backLabel: strings.tr('back'),
+                    triagedLabel: _statusLabel('TRIAGED'),
+                    resolvedLabel: _statusLabel('RESOLVED'),
+                    closedLabel: _statusLabel('CLOSED'),
+                    onClose: _closeTicket,
+                    onStatus: _setTicketStatus,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TicketInspector extends StatelessWidget {
+  const _TicketInspector({
+    required this.ticket,
+    required this.createdLabel,
+    required this.statusLabel,
+    required this.backLabel,
+    required this.triagedLabel,
+    required this.resolvedLabel,
+    required this.closedLabel,
+    required this.onClose,
+    required this.onStatus,
+  });
+
+  final Map<String, dynamic> ticket;
+  final String createdLabel;
+  final String statusLabel;
+  final String backLabel;
+  final String triagedLabel;
+  final String resolvedLabel;
+  final String closedLabel;
+  final VoidCallback onClose;
+  final Future<void> Function(String id, String status) onStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = context.theme.colors.mutedForeground;
+    final steps = '${ticket['steps'] ?? ''}';
+    return SafeArea(
+      child: LaniFadeRise(
+        key: ValueKey('${ticket['id']}'),
+        duration: LaniMotion.fast,
+        offset: 0.02,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${ticket['title'] ?? ''}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                  LaniSpringTap(
+                    onTap: onClose,
+                    child: Semantics(
+                      button: true,
+                      label: backLabel,
+                      child: const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Icon(
+                          FLucideIcons.x,
+                          size: 18,
+                          color: LaniStaff.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 24),
+                children: [
+                  AnimatedSwitcher(
+                    duration: LaniMotion.fast,
+                    switchInCurve: LaniMotion.easeOut,
+                    switchOutCurve: LaniMotion.easeOut,
+                    child: Text(
+                      statusLabel,
+                      key: ValueKey(statusLabel),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: LaniStaff.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              '${ticket['source'] ?? ''} · ${ticket['category'] ?? ''} · ',
+                        ),
+                        TextSpan(
+                          text: createdLabel,
+                          style: const TextStyle(
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '${ticket['summary'] ?? ''}',
+                    style: const TextStyle(height: 1.35),
+                  ),
+                  if (steps.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      steps,
+                      style: TextStyle(color: muted, height: 1.35, fontSize: 13),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      AdminPillButton(
+                        label: triagedLabel,
+                        onPress: () => onStatus('${ticket['id']}', 'TRIAGED'),
+                      ),
+                      AdminPillButton(
+                        label: resolvedLabel,
+                        filled: true,
+                        onPress: () => onStatus('${ticket['id']}', 'RESOLVED'),
+                      ),
+                      AdminPillButton(
+                        label: closedLabel,
+                        onPress: () => onStatus('${ticket['id']}', 'CLOSED'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

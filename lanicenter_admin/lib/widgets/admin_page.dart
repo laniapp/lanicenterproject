@@ -554,13 +554,15 @@ class _AdminPillButtonState extends State<AdminPillButton> {
               child: Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                child: Text(
-                  widget.label,
+                child: AnimatedDefaultTextStyle(
+                  duration: LaniMotion.fast,
+                  curve: LaniMotion.easeOut,
                   style: TextStyle(
                     color: foreground,
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
+                  child: Text(widget.label),
                 ),
               ),
             ),
