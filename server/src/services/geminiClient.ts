@@ -18,8 +18,8 @@ import {
  */
 
 const DEFAULT_BASE_URL = 'https://api.mwapi.dev/v1';
-const DEFAULT_FAST = 'claude-haiku-5-5';
-const DEFAULT_KURDISH = 'claude-sonnet-5-5';
+const DEFAULT_FAST = 'gpt-5.6-sol';
+const DEFAULT_KURDISH = 'gpt-5.6-sol';
 
 export type AiTaskType = 'fast' | 'kurdish' | 'research';
 
@@ -72,14 +72,14 @@ function splitModels(raw: string): string[] {
 function modelChainFor(task: AiTaskType): string[] {
   if (task === 'fast') {
     const primary = String(ENV.AI_MODEL_FAST || DEFAULT_FAST).trim() || DEFAULT_FAST;
-    const extras = splitModels(ENV.AI_MODEL_FAST_FALLBACK || 'claude-haiku-4-5');
+    const extras = splitModels(ENV.AI_MODEL_FAST_FALLBACK || 'kimi-k3,glm-5');
     return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
   }
   if (task === 'research') {
     const primary =
       String(ENV.AI_MODEL_RESEARCH || ENV.AI_MODEL_KURDISH || DEFAULT_KURDISH).trim() ||
       DEFAULT_KURDISH;
-    const extras = splitModels(ENV.AI_MODEL_RESEARCH_FALLBACK || 'claude-sonnet-4-6');
+    const extras = splitModels(ENV.AI_MODEL_RESEARCH_FALLBACK || 'grok-4.7,kimi-k3');
     return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
   }
   const primary =
@@ -88,7 +88,7 @@ function modelChainFor(task: AiTaskType): string[] {
   const extras = splitModels(
     ENV.AI_MODEL_KURDISH_FALLBACK ||
       ENV.GEMINI_FALLBACK_MODELS ||
-      'claude-sonnet-4-6,claude-sonnet-5'
+      'grok-4.7,kimi-k3'
   );
   return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
 }

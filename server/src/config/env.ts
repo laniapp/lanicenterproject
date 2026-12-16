@@ -175,22 +175,22 @@ export const ENV = {
   GEMINI_MODEL: String(
     process.env.GEMINI_MODEL ||
       process.env.AI_MODEL_KURDISH ||
-      'claude-sonnet-5-5'
+      'gpt-5.6-sol'
   ).trim(),
-  /** Fast JSON / tags / moderation. */
+  /** Fast JSON / tags / spoken chat. MWAPI cheap group, no Claude. */
   AI_MODEL_FAST: String(
-    process.env.AI_MODEL_FAST || 'claude-haiku-5-5'
+    process.env.AI_MODEL_FAST || 'gpt-5.6-sol'
   ).trim(),
   AI_MODEL_FAST_FALLBACK: String(
-    process.env.AI_MODEL_FAST_FALLBACK || 'claude-haiku-4-5'
+    process.env.AI_MODEL_FAST_FALLBACK || 'kimi-k3,glm-5'
   ).trim(),
   /** Sorani / Badini translations, chat, notifications. */
   AI_MODEL_KURDISH: String(
-    process.env.AI_MODEL_KURDISH || 'claude-sonnet-5-5'
+    process.env.AI_MODEL_KURDISH || 'gpt-5.6-sol'
   ).trim(),
   AI_MODEL_KURDISH_FALLBACK: String(
     process.env.AI_MODEL_KURDISH_FALLBACK ||
-      'claude-sonnet-4-6,claude-sonnet-5'
+      'grok-4.7,kimi-k3'
   ).trim(),
   /**
    * Optional provider pin for g4f-style proxies only.
@@ -201,7 +201,7 @@ export const ENV = {
   GEMINI_FALLBACK_MODELS: String(
     process.env.GEMINI_FALLBACK_MODELS ||
       process.env.AI_MODEL_KURDISH_FALLBACK ||
-      'claude-sonnet-4-6,claude-sonnet-5'
+      'grok-4.7,kimi-k3'
   ).trim(),
   /** Ephemeral prompt cache + SHA-256 response cache (default on). */
   AI_PROMPT_CACHE: String(process.env.AI_PROMPT_CACHE ?? '1').trim(),
@@ -214,17 +214,17 @@ export const ENV = {
     process.env.AI_CHAT_DIALECT_NORMALIZE ?? '0'
   ).trim(),
   /**
-   * Buyer chat model tier. Default `fast` (Haiku) — Kurdish laws stay in the
-   * system prompt. Set `kurdish` only if you need Sonnet for chat prose.
-   * Product localize still uses AI_MODEL_KURDISH.
+   * Buyer chat model tier. Default `fast` on the MWAPI cheap group.
+   * Kurdish laws stay in the system prompt. Product localize still uses
+   * AI_MODEL_KURDISH.
    */
   AI_CHAT_TASK: String(process.env.AI_CHAT_TASK || 'fast').trim(),
   /** Compare / review / multi-constraint shop questions. Defaults to the Kurdish model. */
   AI_MODEL_RESEARCH: String(
-    process.env.AI_MODEL_RESEARCH || process.env.AI_MODEL_KURDISH || 'claude-sonnet-5-5'
+    process.env.AI_MODEL_RESEARCH || process.env.AI_MODEL_KURDISH || 'gpt-5.6-sol'
   ).trim(),
   AI_MODEL_RESEARCH_FALLBACK: String(
-    process.env.AI_MODEL_RESEARCH_FALLBACK || 'claude-sonnet-4-6'
+    process.env.AI_MODEL_RESEARCH_FALLBACK || 'grok-4.7,kimi-k3'
   ).trim(),
   /** Cap chat completion tokens (default 420). */
   AI_CHAT_MAX_TOKENS: String(process.env.AI_CHAT_MAX_TOKENS || '420').trim(),
