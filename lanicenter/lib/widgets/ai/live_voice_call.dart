@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -66,7 +67,11 @@ class _LiveVoiceCallState extends State<LiveVoiceCall>
       } catch (_) {
         text = '';
       }
-      if (!mounted || !_open || text.isEmpty) continue;
+      if (!mounted || !_open) return;
+      if (text.isEmpty) {
+        setState(() => _line = 'نەمبیست، دووبارە بڵێ گیان.');
+        continue;
+      }
       setState(() {
         _line = text;
         _phase = _LivePhase.speaking;
@@ -124,40 +129,45 @@ class _LiveVoiceCallState extends State<LiveVoiceCall>
               GestureDetector(
                 onTap: () => unawaited(_tapOrb()),
                 child: SizedBox(
-                  width: 220,
-                  height: 220,
+                  width: 260,
+                  height: 260,
                   child: AnimatedBuilder(
                     animation: _pulse,
                     builder: (context, _) {
                       final t = Curves.easeInOut.transform(_pulse.value);
-                      final core = _phase == _LivePhase.speaking ? 148.0 : 128.0;
+                      final energy = switch (_phase) {
+                        _LivePhase.listening => _mic.level.clamp(0.08, 1.0),
+                        _LivePhase.thinking => 0.2 + 0.16 * t,
+                        _LivePhase.speaking => 0.42 + 0.5 * t,
+                      };
+                      final core = 118 + 22 * energy;
                       return Stack(
                         alignment: Alignment.center,
                         children: [
-                          for (var ring = 2; ring >= 1; ring--)
+                          for (var ring = 3; ring >= 1; ring--)
                             Container(
-                              width: core + 28 * ring + 22 * t,
-                              height: core + 28 * ring + 22 * t,
+                              width: core + ring * (26 + 18 * energy) + 10 * t,
+                              height: core + ring * (26 + 18 * energy) + 10 * t,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: scheme.primary.withValues(
-                                  alpha: (0.16 - 0.05 * ring) * (0.55 + 0.45 * (1 - t)),
+                                  alpha: (0.18 - 0.04 * ring) * (0.45 + energy),
                                 ),
                               ),
                             ),
                           Container(
-                            width: core + 8 * t,
-                            height: core + 8 * t,
+                            width: core,
+                            height: core,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: scheme.primary,
                             ),
-                            child: Icon(
-                              _phase == _LivePhase.listening
-                                  ? FLucideIcons.mic
-                                  : FLucideIcons.volume2,
-                              color: scheme.onPrimary,
-                              size: 42,
+                            child: Center(
+                              child: _VoiceBars(
+                                color: scheme.onPrimary,
+                                energy: energy,
+                                phase: t,
+                              ),
                             ),
                           ),
                         ],
@@ -167,12 +177,18 @@ class _LiveVoiceCallState extends State<LiveVoiceCall>
                 ),
               ),
               const SizedBox(height: 20),
-              Text(
-                status,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  color: scheme.onSurface,
+              AnimatedSwitcher(
+                duration: LaniMotion.fast,
+                switchInCurve: LaniMotion.easeOut,
+                switchOutCurve: Curves.easeInCubic,
+                child: Text(
+                  status,
+                  key: ValueKey(status),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
               if (_phase == _LivePhase.speaking) ...[
@@ -184,13 +200,17 @@ class _LiveVoiceCallState extends State<LiveVoiceCall>
               ],
               if (_line.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text(
-                  _line,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 15,
-                    height: 1.4,
+                AnimatedSwitcher(
+                  duration: LaniMotion.fast,
+                  child: Text(
+                    _line,
+                    key: ValueKey(_line),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 15,
+                      height: 1.4,
+                    ),
                   ),
                 ),
               ],
@@ -203,6 +223,51 @@ class _LiveVoiceCallState extends State<LiveVoiceCall>
           ),
         ),
       ),
+    );
+  }
+}
+
+class _VoiceBars extends StatelessWidget {
+  const _VoiceBars({
+    required this.color,
+    required this.energy,
+    required this.phase,
+  });
+
+  final Color color;
+  final double energy;
+  final double phase;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        for (var i = 0; i < 5; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: SizedBox(
+                width: 5,
+                height: 8 +
+                    34 *
+                        energy *
+                        (0.35 +
+                            0.65 *
+                                (0.5 +
+                                    0.5 *
+                                        math.sin(
+                                          phase * math.pi * 2 + i * 0.85,
+                                        ))),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

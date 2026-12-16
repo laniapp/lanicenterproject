@@ -16,6 +16,9 @@ class VoiceCapture {
   bool _heard = false;
   DateTime _quietSince = DateTime.now();
 
+  /// 0 is silence, 1 is a loud voice. The live call reads this every frame.
+  double level = 0;
+
   Future<bool> start() async {
     if (!await _rec.hasPermission()) return false;
     final dir = await getTemporaryDirectory();
@@ -34,9 +37,11 @@ class VoiceCapture {
       path: _path!,
     );
     await _amps?.cancel();
-    _amps = _rec.onAmplitudeChanged(const Duration(milliseconds: 120)).listen((
+    _amps = _rec.onAmplitudeChanged(const Duration(milliseconds: 80)).listen((
       amp,
     ) {
+      final loud = ((amp.current + 46) / 36).clamp(0.0, 1.0);
+      level = level * 0.45 + loud * 0.55;
       if (amp.current > -32) {
         _heard = true;
         _quietSince = DateTime.now();
