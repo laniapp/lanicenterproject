@@ -170,9 +170,10 @@ function systemPrompt(locale: UiLocale, spoken = false): string {
 /** Short spoken lines often arrive as Arabic mishearings of سڵاو / چۆنیت. */
 function hearSpokenSorani(raw: string): string {
   const text = raw.trim();
-  if (!text || text.length > 48) return raw;
+  if (!text || text.length > 28) return raw;
   const hello = /سلام|سلا|صلات|صلاه|سڵاو/.test(text);
-  if (!hello) return raw;
+  const how = /جوني|جونی|چوني|چۆن/.test(text) && /باش/.test(text);
+  if (!hello && !how) return raw;
   return 'سڵاو، چۆنیت؟';
 }
 
