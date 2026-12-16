@@ -1,3 +1,4 @@
+- Home header rows collapse with the scroll. The search row stays. `area/buyer` @ `5d5eb580` on github-backup.
 - Three reels are ship checks: login risks, a Strix scan before deploy, and the lawsuit list. `area/buyer` @ `85eed943` on github-backup.
 - Ask Lani is a circle with a suggestion on the home, search, product, cart, and category. `area/buyer` @ `7ef35059` on github-backup.
 - Ask Lani uses the same white as the search field. `area/buyer` @ `be8d47cc` on github-backup.
