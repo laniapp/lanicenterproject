@@ -478,7 +478,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
                 Expanded(
                   child: MediaQuery(
                     data: pageMedia,
-                    child: body,
+                    child: LaniTabSlideSwitch(index: index, child: body),
                   ),
                 ),
               ],

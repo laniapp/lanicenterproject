@@ -148,6 +148,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _scroll = ScrollController();
   bool _showScrollTop = false;
+  Timer? _shopRecover;
+  int _shopRecoverTries = 0;
 
   @override
   void initState() {
@@ -178,6 +180,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // the whole home tree on every 480px cross caused scroll jank.
     _showScrollTop = show;
     _publishScrollTop(show);
+  }
+
+  /// The phone can look online while the shop API was down. Retry a few
+  /// times so the home leaves the no-connection panel on its own.
+  void _scheduleShopRecover() {
+    if (_shopRecover != null || _shopRecoverTries >= 5) return;
+    _shopRecoverTries++;
+    _shopRecover = Timer(const Duration(milliseconds: 700), () {
+      _shopRecover = null;
+      if (!mounted) return;
+      unawaited(_fixWholeHome());
+    });
+  }
+
+  void _noteShopReached() {
+    _shopRecoverTries = 0;
+    _shopRecover?.cancel();
+    _shopRecover = null;
   }
 
   void _scrollToTop() {
@@ -213,6 +233,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    _shopRecover?.cancel();
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     super.dispose();
@@ -431,6 +452,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The shop cannot be reached. One panel under the search bar.
     // Do not leave category tiles and a stray product under a retry card.
     if (!online || _unreachable(chrome)) {
+      if (online) _scheduleShopRecover();
       return Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: LaniColors.canvasOf(context),
@@ -446,11 +468,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             Expanded(
               child: Center(
-                child: HomeOfflinePanel(
-                  title: s.tr('offline_title'),
-                  body: s.tr('offline_body'),
-                  retryLabel: s.tr('retry'),
-                  onRetry: () => unawaited(_fixWholeHome()),
+                child: LaniPopIn(
+                  duration: LaniMotion.normal,
+                  beginScale: 0.96,
+                  offset: 0.04,
+                  child: HomeOfflinePanel(
+                    title: s.tr('offline_title'),
+                    body: s.tr('offline_body'),
+                    retryLabel: s.tr('retry'),
+                    onRetry: () => unawaited(_fixWholeHome()),
+                  ),
                 ),
               ),
             ),
@@ -458,6 +485,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       );
     }
+
+    _noteShopReached();
 
     // Full-page unload: chrome and the catalog both failed and the feed is empty.
     final pageBroken = homeItems.isEmpty &&
@@ -523,16 +552,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
 
             SliverToBoxAdapter(
-              child: PhotoCategoryGrid(categories: cats),
+              child: LaniFadeRise(
+                delay: const Duration(milliseconds: 50),
+                duration: LaniMotion.fast,
+                child: PhotoCategoryGrid(categories: cats),
+              ),
             ),
 
             SliverToBoxAdapter(
-              child: PriceUnderRail(
-                onProduct: (p) {
-                  trackProductClick(ref, p.id);
-                  context.push('/product/${p.id}');
-                },
-                onAddToCart: _addToCart,
+              child: LaniFadeRise(
+                delay: const Duration(milliseconds: 80),
+                duration: LaniMotion.fast,
+                child: PriceUnderRail(
+                  onProduct: (p) {
+                    trackProductClick(ref, p.id);
+                    context.push('/product/${p.id}');
+                  },
+                  onAddToCart: _addToCart,
+                ),
               ),
             ),
 
@@ -737,7 +774,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   delegate: SliverChildBuilderDelegate((context, i) {
                     final p = homeItems[i];
-                    return ProductCard(
+                    final card = ProductCard(
                       key: ValueKey<String>('home-${p.id}'),
                       product: p,
                       displayName: p.localizedName(lang),
@@ -748,6 +785,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         context.push('/product/${p.id}');
                       },
                       onAddToCart: () => _addToCart(p),
+                    );
+                    if (i >= 4) return card;
+                    return LaniFadeRise(
+                      delay: Duration(milliseconds: 40 * i),
+                      duration: LaniMotion.fast,
+                      offset: 0.02,
+                      child: card,
                     );
                   }, childCount: homeItems.length.clamp(0, 12)),
                 ),

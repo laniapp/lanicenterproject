@@ -1,5 +1,4 @@
 // File: lib/widgets/shell/lani_fab_nav.dart — floating Lani dock (shared iOS + Android).
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
@@ -151,13 +150,7 @@ class LaniFabNav extends StatelessWidget {
                         selected: i == index,
                         accent: accentColor,
                         muted: scheme.onSurfaceVariant,
-                        onTap: () {
-                          if (kIsWeb ||
-                              defaultTargetPlatform != TargetPlatform.iOS) {
-                            HapticFeedback.selectionClick();
-                          }
-                          onSelect(i);
-                        },
+                        onTap: () => onSelect(i),
                       ),
                     ),
                 ],
@@ -196,13 +189,17 @@ class _DockTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected ? accent : muted;
-    final icon = Icon(item.icon, size: 22, color: color);
+    final icon = AnimatedScale(
+      scale: selected ? 1 : 0.9,
+      duration: LaniMotion.pressRelease,
+      curve: LaniMotion.easeOut,
+      child: Icon(item.icon, size: 22, color: color),
+    );
     return Semantics(
       button: true,
       selected: selected,
       label: item.badge > 0 ? '${item.label}, ${item.badge}' : item.label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: LaniSpringTap(
         onTap: onTap,
         child: AnimatedContainer(
           duration: LaniMotion.pressRelease,
@@ -210,7 +207,9 @@ class _DockTab extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
-            color: selected ? accent.withValues(alpha: 0.14) : Colors.transparent,
+            color: selected
+                ? accent.withValues(alpha: 0.14)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(22),
           ),
           child: Column(
@@ -221,14 +220,18 @@ class _DockTab extends StatelessWidget {
               else
                 icon,
               const SizedBox(height: 2),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              AnimatedDefaultTextStyle(
+                duration: LaniMotion.fast,
+                curve: LaniMotion.easeOut,
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   color: color,
+                ),
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
