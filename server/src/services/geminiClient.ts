@@ -266,6 +266,11 @@ function isRetryableModelError(msg: string): boolean {
   );
 }
 
+/** Haiku on this gateway rejects any temperature other than its own default. */
+function rejectsCustomTemperature(msg: string): boolean {
+  return /non-default temperature/i.test(msg);
+}
+
 function looksLikeProviderJunk(text: string): boolean {
   const t = String(text || '');
   if (!t.trim()) return true;
@@ -419,6 +424,8 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
     }
 
     let lastErr: Error | null = null;
+    let omitTemperature = false;
+    let tokenFloor = opts.maxTokens ?? 0;
     const defaultTimeout = opts.skipQueue ? 20000 : 45000;
 
     for (let mi = 0; mi < models.length; mi++) {
@@ -427,9 +434,11 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
       const body: Record<string, unknown> = {
         model,
         messages,
-        temperature: opts.temperature ?? 0.2,
-        max_tokens: opts.maxTokens ?? defaultMax,
+        max_tokens: Math.max(opts.maxTokens ?? defaultMax, tokenFloor),
       };
+      if (!omitTemperature && opts.temperature != null) {
+        body.temperature = opts.temperature;
+      }
       if (provider && isG4fStyleEndpoint(baseUrl())) {
         body.provider = provider;
       }
@@ -448,6 +457,12 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
           completion.choices?.[0]?.message?.content || ''
         ).trim();
         if (looksLikeProviderJunk(text)) {
+          // A tiny budget is spent on hidden reasoning and the reply comes back empty.
+          if (!text.trim() && tokenFloor < 420) {
+            tokenFloor = 420;
+            mi -= 1;
+            continue;
+          }
           lastErr = new Error(text.slice(0, 120) || 'Provider rate-limited');
           if (mi === models.length - 1) break;
           await sleep(400 + mi * 200);
@@ -464,6 +479,11 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
           const msg =
             err?.error?.message || err?.message || 'AI request failed';
           lastErr = new Error(String(`${status} ${msg}`).trim().slice(0, 300));
+        }
+        if (!omitTemperature && rejectsCustomTemperature(lastErr.message)) {
+          omitTemperature = true;
+          mi -= 1;
+          continue;
         }
         if (!isRetryableModelError(lastErr.message) || mi === models.length - 1) {
           break;

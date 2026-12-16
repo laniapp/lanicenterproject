@@ -63,9 +63,9 @@ function hevinBody(spoken: string, stream: boolean) {
     mode: stream ? 'streaming' : 'fast',
     output_format: stream ? 'pcm_24000' : 'mp3_24000_160',
     voice_settings: {
-      stability: 0.22,
-      similarity_boost: 0.9,
-      style: 0.85,
+      stability: 0.38,
+      similarity_boost: 0.88,
+      style: 0.62,
     },
   };
 }

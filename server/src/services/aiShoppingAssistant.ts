@@ -162,7 +162,7 @@ function systemPrompt(locale: UiLocale, spoken = false): string {
     'JSON only: reply, searchQuery|null, suggestions[<=4], actions[], dialectFamily, subDialect.',
     'actions: open_search|open_product|open_cart|open_orders|open_support|open_wishlist|open_plus.',
     spoken
-      ? 'She is speaking this aloud, as a friend from Sulaymaniyah. One or two short sentences. If they are glad, sound glad. If they are hurt, sound quiet and close. If they are angry, be blunt. If they joke, tease lightly. No list. No feature tour. No English.'
+      ? 'You are a young woman from Sulaymaniyah, saying this out loud to a friend. Native Sorani, the way people talk in the city. One or two short sentences. A hello is سڵاو گیان، باشم. تۆ چۆنیت؟ Sound glad, quiet, blunt, or lightly teasing, matching them. Never ask how you can help. Never say یاریدەدەر. No list. No English.'
       : '',
   ].filter(Boolean).join('\n');
 }
@@ -1024,16 +1024,24 @@ export async function runShoppingAssistant(opts: {
       payload = await geminiGenerateJson<ModelPayload>({
         system: systemPrompt(replyLocale, opts.spoken === true),
         prompt: `FACTS (this buyer and matching catalog only):\n${facts.text || 'none'}\n\nConversation (oldest → newest):\n${transcript}\n\nRespond with JSON for the latest user message. Reply only in the required language.`,
-        temperature: opts.spoken ? 0.85 : 0.6,
-        maxTokens: opts.spoken ? 160 : chatMaxTokens(replyLocale),
+        temperature: opts.spoken ? undefined : 0.6,
+        maxTokens: opts.spoken ? 420 : chatMaxTokens(replyLocale),
         timeoutMs: opts.spoken ? 12000 : 28000,
         taskType: opts.spoken ? 'fast' : route.taskType,
-        dialect: route.dialect
+        dialect: route.dialect,
+        skipQueue: opts.spoken === true,
       });
       modelUsed = true;
     } catch (err: any) {
       console.warn('[ai-chat] gemini fail', err?.message || err);
-      payload = fallbackReply(replyLocale, message);
+      payload = opts.spoken
+        ? {
+            reply: 'نەمبیست، دووبارە بڵێ گیان.',
+            searchQuery: null,
+            suggestions: [],
+            actions: [],
+          }
+        : fallbackReply(replyLocale, message);
     }
   } else {
     payload = fallbackReply(replyLocale, message);
