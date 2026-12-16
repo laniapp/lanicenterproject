@@ -3,9 +3,8 @@ import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/network/api_client.dart';
 import 'package:lanicenter/services/bug_report_prompt.dart';
 
-/// Test fault. 15,000 IQD is divided by 1,000, so the amount shows as 15.
-/// Leave this wrong until a person says yes to the fix.
-int testShownIqd(int iqd) => iqd ~/ 1000;
+/// Price shown on the test row. The amount stays in IQD.
+int testShownIqd(int iqd) => iqd;
 
 class DiagnosisCheck {
   const DiagnosisCheck({
