@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter_supplier/features/counter/counter.dart';
 import 'package:lanicenter_supplier/features/counter/money/counter_money.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
+import 'package:lanicenter_supplier/widgets/supplier_counter_motion.dart';
 import 'package:lani_design/lani_design.dart';
 
 const counterDebtCustomers = <String>['ئارام', 'شنیا', 'ھێمن'];
@@ -39,13 +40,12 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
     return ListView(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 24),
       children: [
-        Text(
-          CounterMoney.phrase(counter.totalIqd, lang),
+        SupplierAnimatedMoneyText(
+          text: CounterMoney.phrase(counter.totalIqd, lang),
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.w800,
-            fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
         const SizedBox(height: 16),
@@ -70,29 +70,45 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
             ),
           ],
         ),
-        if (_method == 'debt') ...[
-          const SizedBox(height: 16),
-          Text(
-            strings.tr('counter_customer'),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          if (_customer.isEmpty)
-            Text(
-              strings.tr('counter_customer_needed'),
-              style: const TextStyle(color: LaniOcean.danger, fontWeight: FontWeight.w700),
-            ),
-          const SizedBox(height: 8),
-          for (final name in counterDebtCustomers)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: LaniFilterChip(
-                label: name,
-                selected: _customer == name,
-                onSelected: (_) => setState(() => _customer = name),
-              ),
-            ),
-        ],
+        AnimatedSize(
+          duration: LaniMotion.fast,
+          curve: LaniMotion.easeOut,
+          alignment: AlignmentDirectional.topCenter,
+          child: _method == 'debt'
+              ? LaniFadeRise(
+                  duration: LaniMotion.fast,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 16),
+                      Text(
+                        strings.tr('counter_customer'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      if (_customer.isEmpty)
+                        Text(
+                          strings.tr('counter_customer_needed'),
+                          style: const TextStyle(
+                            color: LaniOcean.danger,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      const SizedBox(height: 8),
+                      for (final name in counterDebtCustomers)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: LaniFilterChip(
+                            label: name,
+                            selected: _customer == name,
+                            onSelected: (_) => setState(() => _customer = name),
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
         const SizedBox(height: 20),
         LaniPrimaryButton(
           label: strings.tr('counter_confirm_pay'),

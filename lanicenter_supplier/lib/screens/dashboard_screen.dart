@@ -17,6 +17,7 @@ import 'package:lanicenter_supplier/screens/products_screen.dart';
 import 'package:lanicenter_supplier/features/kyc/kyc_status_panel.dart';
 import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
+import 'package:lanicenter_supplier/widgets/supplier_counter_motion.dart';
 
 const _lowStockThreshold = 5;
 
@@ -251,40 +252,49 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 ),
                 const SizedBox(height: 8),
-                LaniFadeRise(
-                  delay: const Duration(milliseconds: 90),
-                  child: LaniStatsGrid(
-                    children: [
-                      LaniStatCard(
+                LaniStatsGrid(
+                  children: [
+                    SupplierDashboardStatTile(
+                      index: 0,
+                      child: LaniStatCard(
                         label: strings.tr('stat_revenue'),
                         value: money.format(_asNum(stats.totalRevenueIqd)),
                         icon: FLucideIcons.wallet,
                         tone: LaniTone.success,
                         onTap: () => context.push('/reports'),
                       ),
-                      LaniStatCard(
+                    ),
+                    SupplierDashboardStatTile(
+                      index: 1,
+                      child: LaniStatCard(
                         label: strings.tr('stat_products'),
                         value: '${stats.productCount}',
                         icon: FLucideIcons.package,
                         tone: LaniTone.primary,
                         onTap: () => context.go('/products'),
                       ),
-                      LaniStatCard(
+                    ),
+                    SupplierDashboardStatTile(
+                      index: 2,
+                      child: LaniStatCard(
                         label: strings.tr('stat_orders'),
                         value: '${stats.orderCount}',
                         icon: FLucideIcons.receiptText,
                         tone: LaniTone.warning,
                         onTap: () => context.go('/orders'),
                       ),
-                      LaniStatCard(
+                    ),
+                    SupplierDashboardStatTile(
+                      index: 3,
+                      child: LaniStatCard(
                         label: strings.tr('stat_customers'),
                         value: '${stats.customerCount}',
                         icon: FLucideIcons.users,
                         tone: LaniTone.info,
                         onTap: () => context.go('/orders'),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 LaniFadeRise(
@@ -550,30 +560,45 @@ class DashboardScreen extends ConsumerWidget {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            LaniQuickAction(
-                              icon: FLucideIcons.plus,
-                              label: strings.tr('add_product'),
-                              onTap: () => openProductEditor(context, ref),
+                            SupplierDashboardStatTile(
+                              index: 0,
+                              child: LaniQuickAction(
+                                icon: FLucideIcons.plus,
+                                label: strings.tr('add_product'),
+                                onTap: () => openProductEditor(context, ref),
+                              ),
                             ),
-                            LaniQuickAction(
-                              icon: FLucideIcons.shoppingCart,
-                              label: strings.tr('add_order'),
-                              onTap: () => createManualOrder(context, ref),
+                            SupplierDashboardStatTile(
+                              index: 1,
+                              child: LaniQuickAction(
+                                icon: FLucideIcons.shoppingCart,
+                                label: strings.tr('add_order'),
+                                onTap: () => createManualOrder(context, ref),
+                              ),
                             ),
-                            LaniQuickAction(
-                              icon: FLucideIcons.userPlus,
-                              label: strings.tr('add_admin'),
-                              onTap: () => context.push('/staff'),
+                            SupplierDashboardStatTile(
+                              index: 2,
+                              child: LaniQuickAction(
+                                icon: FLucideIcons.userPlus,
+                                label: strings.tr('add_admin'),
+                                onTap: () => context.push('/staff'),
+                              ),
                             ),
-                            LaniQuickAction(
-                              icon: FLucideIcons.settings,
-                              label: strings.tr('settings'),
-                              onTap: () => context.push('/settings'),
+                            SupplierDashboardStatTile(
+                              index: 3,
+                              child: LaniQuickAction(
+                                icon: FLucideIcons.settings,
+                                label: strings.tr('settings'),
+                                onTap: () => context.push('/settings'),
+                              ),
                             ),
-                            LaniQuickAction(
-                              icon: FLucideIcons.folders,
-                              label: strings.tr('categories'),
-                              onTap: () => context.go('/categories'),
+                            SupplierDashboardStatTile(
+                              index: 4,
+                              child: LaniQuickAction(
+                                icon: FLucideIcons.folders,
+                                label: strings.tr('categories'),
+                                onTap: () => context.go('/categories'),
+                              ),
                             ),
                           ],
                         ),

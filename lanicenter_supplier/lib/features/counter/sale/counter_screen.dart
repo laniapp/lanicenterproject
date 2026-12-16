@@ -10,6 +10,7 @@ import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/screens/barcode_scanner_screen.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
+import 'package:lanicenter_supplier/widgets/supplier_counter_motion.dart';
 import 'package:lani_design/lani_design.dart';
 
 const _favorites = <CounterProduct>[
@@ -75,25 +76,35 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
   }
 
   Widget _body(AsyncValue<AppStrings> strings, CounterState counter, String lang) {
-    if (!counter.ready) return const _CounterSkeleton();
-    if (!counterCanSell(counter.role)) {
-      return LaniEmptyBody(
+    late final Object paneKey;
+    late final Widget pane;
+    if (!counter.ready) {
+      paneKey = 'skeleton';
+      pane = const _CounterSkeleton();
+    } else if (!counterCanSell(counter.role)) {
+      paneKey = 'locked';
+      pane = LaniEmptyBody(
         message: strings.tr('counter_not_role'),
         icon: FLucideIcons.lock,
       );
-    }
-    if (counter.day == null) return const OpenDayScreen();
-    if (_closing && counterCanClose(counter.role)) {
-      return CloseDayScreen(onDone: () => setState(() => _closing = false));
-    }
-    if (counter.error.isNotEmpty && counter.products.isEmpty) {
-      return LaniErrorBody(
+    } else if (counter.day == null) {
+      paneKey = 'open-day';
+      pane = const OpenDayScreen();
+    } else if (_closing && counterCanClose(counter.role)) {
+      paneKey = 'close-day';
+      pane = CloseDayScreen(onDone: () => setState(() => _closing = false));
+    } else if (counter.error.isNotEmpty && counter.products.isEmpty) {
+      paneKey = 'error';
+      pane = LaniErrorBody(
         message: strings.tr('counter_load_failed'),
         retryLabel: strings.tr('retry'),
         onRetry: () => ref.read(counterProvider.notifier).refreshCatalog(),
       );
+    } else {
+      paneKey = 'till';
+      pane = _Till(lang: lang, onClose: () => setState(() => _closing = true));
     }
-    return _Till(lang: lang, onClose: () => setState(() => _closing = true));
+    return SupplierMotionPane(paneKey: paneKey, child: pane);
   }
 }
 
@@ -180,10 +191,10 @@ class _StartPane extends ConsumerWidget {
                 final product = _favorites[index];
                 return SizedBox(
                   width: 140,
-                  child: LaniPanel(
-                    padding: const EdgeInsets.all(10),
-                    child: InkWell(
-                      onTap: () => ref.read(counterProvider.notifier).addProduct(product, lang),
+                  child: LaniTapScale(
+                    onTap: () => ref.read(counterProvider.notifier).addProduct(product, lang),
+                    child: LaniPanel(
+                      padding: const EdgeInsets.all(10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -267,7 +278,10 @@ class _SalePane extends ConsumerWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final line = lines[index];
-        return LaniPanel(
+        return LaniFadeRise(
+          duration: LaniMotion.fast,
+          delay: Duration(milliseconds: 24 * index.clamp(0, 6)),
+          child: LaniPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -322,14 +336,7 @@ class _SalePane extends ConsumerWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      '${line.qty}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
+                    child: SupplierAnimatedQty(qty: line.qty),
                   ),
                   LaniPrimaryIconButton(
                     icon: FLucideIcons.plus,
@@ -345,6 +352,7 @@ class _SalePane extends ConsumerWidget {
               ),
             ],
           ),
+        ),
         );
       },
     );
@@ -391,6 +399,8 @@ class _PayPane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
+    final pending = supplierPendingSyncCount(counter);
+    final showSyncPill = counter.notice == 'queued' || pending > 0 || counter.busy;
     return Material(
       color: LaniOcean.surface,
       child: Padding(
@@ -399,21 +409,18 @@ class _PayPane extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (counter.notice == 'queued')
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  strings.tr('counter_queued'),
-                  style: const TextStyle(color: LaniPos.primary, fontWeight: FontWeight.w700),
-                ),
-              ),
-            Text(
-              CounterMoney.phrase(counter.totalIqd, lang),
+            SupplierCounterSyncPill(
+              visible: showSyncPill,
+              syncing: counter.busy,
+              count: pending > 0 ? pending : null,
+              label: strings.tr('counter_queued'),
+            ),
+            SupplierAnimatedMoneyText(
+              text: CounterMoney.phrase(counter.totalIqd, lang),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 34,
                 fontWeight: FontWeight.w800,
-                fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 16),
