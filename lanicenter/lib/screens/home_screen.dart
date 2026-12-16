@@ -21,6 +21,7 @@ import 'package:lanicenter/providers/connectivity_provider.dart';
 import 'package:lanicenter/screens/verticals/classified_home_shell.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
+import 'package:lanicenter/widgets/home/collapse_with_scroll.dart';
 import 'package:lanicenter/widgets/home/deals_rail.dart';
 import 'package:lanicenter/widgets/home/featured_rail.dart';
 import 'package:lanicenter/widgets/home/hero_banners.dart';
@@ -50,13 +51,23 @@ Widget _homeChrome({
 }) {
   final column = Column(
     children: [
-      VerticalSwitcher(value: vertical, padding: pad, onChanged: onVertical),
-      ShopSearchRow(padding: pad),
-      AskLaniSuggest(
-        suggestionKey: 'ask_suggest_home',
-        padding: EdgeInsetsDirectional.fromSTEB(pad, 0, pad, 8),
+      CollapseWithHomeScroll(
+        child: VerticalSwitcher(
+          value: vertical,
+          padding: pad,
+          onChanged: onVertical,
+        ),
       ),
-      HomeBrowseChips(categories: categories),
+      ShopSearchRow(padding: pad),
+      CollapseWithHomeScroll(
+        child: AskLaniSuggest(
+          suggestionKey: 'ask_suggest_home',
+          padding: EdgeInsetsDirectional.fromSTEB(pad, 0, pad, 8),
+        ),
+      ),
+      CollapseWithHomeScroll(
+        child: HomeBrowseChips(categories: categories),
+      ),
     ],
   );
   // Soft Ocean wash → canvas (iBazar atmosphere cue). Search/chips host
@@ -113,8 +124,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ref.read(filterProvider.notifier).setQuery('');
       }
       _publishScrollTop(false);
+      _collapseT = 0;
+      ref.read(homeChromeCollapseProvider.notifier).state = 0;
     });
     _scroll.addListener(_onScroll);
+  }
+
+  double _collapseT = 0;
+
+  void _publishCollapse() {
+    if (!_scroll.hasClients || !mounted) return;
+    final raw = _scroll.offset;
+    final t = raw <= 0 ? 0.0 : (raw / 200).clamp(0.0, 1.0);
+    final eased = Curves.easeOutCubic.transform(t);
+    if ((eased - _collapseT).abs() < 0.012) return;
+    _collapseT = eased;
+    ref.read(homeChromeCollapseProvider.notifier).state = eased;
   }
 
   void _publishScrollTop(bool visible) {
@@ -125,6 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _onScroll() {
+    _publishCollapse();
     final show = _scroll.hasClients && _scroll.offset > 480;
     if (show == _showScrollTop || !mounted) return;
     // Do not setState — only chrome provider needs the flag; rebuilding
@@ -178,6 +204,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final container = ProviderScope.containerOf(context, listen: false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       container.read(scrollToTopChromeProvider.notifier).state = null;
+      container.read(homeChromeCollapseProvider.notifier).state = 0;
     });
     super.deactivate();
   }
