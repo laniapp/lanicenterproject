@@ -186,6 +186,16 @@ class AppTheme {
         scaffoldBackgroundColor: scheme.surface,
         barBackgroundColor: scheme.surfaceContainerLowest,
         applyThemeToAll: true,
+        textTheme: CupertinoTextThemeData(
+          textStyle: theme.textTheme.bodyMedium,
+          actionTextStyle: theme.textTheme.bodyMedium,
+          navActionTextStyle: theme.textTheme.bodyMedium,
+          navTitleTextStyle: theme.textTheme.titleMedium,
+          navLargeTitleTextStyle: theme.textTheme.headlineSmall,
+          pickerTextStyle: theme.textTheme.titleMedium,
+          dateTimePickerTextStyle: theme.textTheme.titleMedium,
+          tabLabelTextStyle: theme.textTheme.labelMedium,
+        ),
       ),
     );
   }

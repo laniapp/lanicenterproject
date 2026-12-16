@@ -99,7 +99,9 @@ class _LaniBrandIntroState extends State<LaniBrandIntro>
   Widget build(BuildContext context) {
     final scale = widget.height / 64;
     final fullW = widget.height * (248 / 64);
-    final family = LaniUiFont.nunito.packageFamily;
+    final ambient = DefaultTextStyle.of(context).style;
+    final family = ambient.fontFamily ?? LaniUiFont.nunito.packageFamily;
+    final fallback = ambient.fontFamilyFallback;
     return AnimatedBuilder(
       animation: Listenable.merge([_intro, _load]),
       builder: (context, _) {
@@ -163,8 +165,7 @@ class _LaniBrandIntroState extends State<LaniBrandIntro>
                             softWrap: false,
                             style: TextStyle(
                               fontFamily: family,
-                              fontFamilyFallback:
-                                  LaniUiFont.fallbacksForFamily(family),
+                              fontFamilyFallback: fallback,
                               fontSize: 30 * scale,
                               fontWeight: FontWeight.w800,
                               color: LaniOcean.onPrimary,

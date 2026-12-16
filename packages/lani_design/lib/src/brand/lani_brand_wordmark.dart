@@ -50,8 +50,9 @@ class LaniBrandWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = height / 64;
-    final family = LaniUiFont.nunito.packageFamily;
-    final fallback = LaniUiFont.fallbacksForFamily(family);
+    final ambient = DefaultTextStyle.of(context).style;
+    final family = ambient.fontFamily ?? LaniUiFont.nunito.packageFamily;
+    final fallback = ambient.fontFamilyFallback;
     final lockup = Directionality(
       textDirection: TextDirection.ltr,
       child: DecoratedBox(
