@@ -1,3 +1,4 @@
+- هەڤین plays through the speaker after the mic. A short how-are-you the mic writes in Arabic is still a hello. `area/buyer` @ `654c4ba8`, `area/server` @ `bc168f2b` on github-backup. Forgejo timed out.
 - Spoken Lani answers again. A hello comes back as سڵاو گیان، باشم. تۆ چۆنیت؟ and هەڤین says it. The live call breathes with the mic. `area/buyer` @ `a28fc8b8`, `area/server` @ `238baed3` on github-backup. Forgejo timed out.
 - The shop API is local again, so the home leaves the no-connection card. Dock taps spring, tabs slide, and the first home rows rise in. `area/buyer` @ `0ecf29e7` on github-backup. Forgejo may still be down.
 - A messy spoken hello is answered as سڵاو، چۆنیت؟ and spoken. A failed voice turn no longer says the assistant is down. `area/buyer` @ `d494a4e8`, `area/server` @ `a4985373` on github-backup.
