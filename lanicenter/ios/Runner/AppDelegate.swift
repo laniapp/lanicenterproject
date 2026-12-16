@@ -67,18 +67,27 @@ final class LaniPcmOut {
   private var wired = false
 
   private init() {
-    format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24000, channels: 1, interleaved: true)!
+    format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24000, channels: 1, interleaved: false)!
   }
 
   func start() throws {
     let session = AVAudioSession.sharedInstance()
-    try session.setCategory(.playback, mode: .spokenAudio)
+    // The mic leaves the session on record. Speaker output has to be set
+    // again or the simulator plays nothing.
+    try session.setCategory(
+      .playAndRecord,
+      mode: .voiceChat,
+      options: [.defaultToSpeaker, .allowBluetooth]
+    )
+    try? session.overrideOutputAudioPort(.speaker)
     try session.setActive(true)
     if !wired {
       engine.attach(node)
       engine.connect(node, to: engine.mainMixerNode, format: format)
       wired = true
     }
+    engine.mainMixerNode.outputVolume = 1
+    node.volume = 1
     if !engine.isRunning {
       try engine.start()
     }
@@ -90,13 +99,17 @@ final class LaniPcmOut {
   func write(_ data: FlutterStandardTypedData) {
     let frames = data.data.count / 2
     guard frames > 0,
-          let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)) else {
+          let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+          let channel = buffer.floatChannelData else {
       return
     }
     buffer.frameLength = AVAudioFrameCount(frames)
-    data.data.withUnsafeBytes { raw in
-      guard let base = raw.baseAddress else { return }
-      memcpy(buffer.int16ChannelData![0], base, frames * 2)
+    let bytes = [UInt8](data.data)
+    let dst = channel[0]
+    let count = min(frames, bytes.count / 2)
+    for i in 0..<count {
+      let sample = Int16(bitPattern: UInt16(bytes[i * 2]) | (UInt16(bytes[i * 2 + 1]) << 8))
+      dst[i] = Float(sample) / 32768
     }
     node.scheduleBuffer(buffer)
   }

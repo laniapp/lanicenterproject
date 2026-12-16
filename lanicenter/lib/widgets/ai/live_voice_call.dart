@@ -29,7 +29,7 @@ class LiveVoiceCall extends StatefulWidget {
   final String endLabel;
   final String interruptLabel;
   final Future<String> Function(Uint8List wav) transcribe;
-  final Future<void> Function(String text) onTurn;
+  final Future<String> Function(String text) onTurn;
   final Future<void> Function() onInterrupt;
 
   @override
@@ -76,9 +76,12 @@ class _LiveVoiceCallState extends State<LiveVoiceCall>
         _line = text;
         _phase = _LivePhase.speaking;
       });
+      var said = '';
       try {
-        await widget.onTurn(text);
+        said = await widget.onTurn(text);
       } catch (_) {}
+      if (!mounted || !_open) return;
+      if (said.trim().isNotEmpty) setState(() => _line = said.trim());
     }
   }
 

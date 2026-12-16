@@ -298,9 +298,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   /// Giggy writes spoken Sorani in Arabic letters. A short hello should stay a hello.
   String _hearSorani(String raw) {
     final text = raw.trim();
-    if (text.isEmpty || text.length > 48) return text;
+    if (text.isEmpty || text.length > 28) return text;
     final hello = RegExp('سلام|سلا|صلات|صلاه|سڵاو').hasMatch(text);
-    if (!hello) return text;
+    final how = RegExp('جوني|جونی|چوني|چۆن').hasMatch(text) &&
+        RegExp('باش').hasMatch(text);
+    if (!hello && !how) return text;
     return 'سڵاو، چۆنیت؟';
   }
 
@@ -415,8 +417,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     final spoken = text.trim();
     if (spoken.isEmpty || !mounted) return;
     if (Platform.isIOS) {
-      await _playPcm(spoken, index);
-      return;
+      final played = await _playPcm(spoken, index);
+      if (played) return;
     }
     try {
       final bytes =
@@ -468,21 +470,21 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     }
   }
 
-  Future<void> _playPcm(String text, int index) async {
+  Future<bool> _playPcm(String text, int index) async {
     const channel = MethodChannel('lanicenter/playback');
     final started = DateTime.now();
     var total = 0;
     var hold = -1;
     try {
       await channel.invokeMethod<void>('playback');
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _speakingIndex = index);
       final gate = Completer<void>();
       _speakGate = gate;
       final stream =
           await AiAssistantService(ref.read(apiClientProvider)).speakPcm(text);
       await for (final chunk in stream) {
-        if (!mounted || _speakGate != gate) return;
+        if (!mounted || _speakGate != gate) return false;
         final incoming = <int>[if (hold >= 0) hold, ...chunk];
         final even = incoming.length - (incoming.length % 2);
         if (even >= 2) {
@@ -505,12 +507,14 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       try {
         await channel.invokeMethod<void>('pcmStop');
       } catch (_) {}
+      total = 0;
     }
     if (mounted) {
       setState(() {
         if (_speakingIndex == index) _speakingIndex = null;
       });
     }
+    return total >= 1000;
   }
 
   Future<void> _stopSpeaking() async {
@@ -526,7 +530,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     if (mounted) setState(() => _speakingIndex = null);
   }
 
-  Future<void> _send(
+  Future<String> _send(
     String raw, {
     List<String>? focus,
     Map<String, dynamic>? command,
@@ -535,7 +539,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     bool spoken = false,
   }) async {
     final text = raw.trim();
-    if (text.isEmpty || _sending) return;
+    if (text.isEmpty || _sending) return '';
     final s = ref.read(stringsProvider);
     final locale = ref.read(localeProvider);
 
@@ -568,7 +572,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         spoken: spoken,
         cancelToken: token,
       );
-      if (!mounted || token.isCancelled) return;
+      if (!mounted || token.isCancelled) return '';
       setState(() {
         _remaining = reply.remaining;
         _limit = reply.limit;
@@ -603,7 +607,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       }
       if (reply.openCheckout && mounted) {
         await ref.read(cartProvider.notifier).refresh(showLoading: false);
-        if (!mounted) return;
+        if (!mounted) return reply.reply;
         context.push('/checkout');
       }
       unawaited(
@@ -615,8 +619,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           'plusActive': reply.plusActive,
         }),
       );
+      return reply.reply;
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.cancel || !mounted) return;
+      if (e.type == DioExceptionType.cancel || !mounted) return '';
       final data = e.response?.data;
       final errorKey = data is Map ? '${data['errorKey'] ?? ''}' : '';
       final isQuota =
@@ -687,10 +692,12 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       _scrollToEnd();
       unawaited(_persist());
       if (spoken && !isQuota) {
-        unawaited(_speak('نەمبیست، دووبارە بڵێ گیان.', _messages.length - 1));
+        await _speak('نەمبیست، دووبارە بڵێ گیان.', _messages.length - 1);
+        return 'نەمبیست، دووبارە بڵێ گیان.';
       }
+      return '';
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return '';
       const missed = 'نەمبیست، دووبارە بڵێ گیان.';
       setState(() {
         _messages.add(
@@ -709,7 +716,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       });
       _scrollToEnd();
       unawaited(_persist());
-      if (spoken) unawaited(_speak(missed, _messages.length - 1));
+      if (spoken) {
+        await _speak(missed, _messages.length - 1);
+        return missed;
+      }
+      return '';
     }
   }
 
