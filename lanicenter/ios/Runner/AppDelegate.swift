@@ -40,6 +40,15 @@ import UIKit
         result(nil)
         return
       }
+      if call.method == "playMp3", let data = call.arguments as? FlutterStandardTypedData {
+        do {
+          let seconds = try LaniPcmOut.shared.playMp3(data.data)
+          result(seconds)
+        } catch {
+          result(FlutterError(code: "audio", message: "play", details: nil))
+        }
+        return
+      }
       if call.method == "pcm", let data = call.arguments as? FlutterStandardTypedData {
         LaniPcmOut.shared.write(data)
         result(nil)
@@ -65,21 +74,32 @@ final class LaniPcmOut {
   private let node = AVAudioPlayerNode()
   private let format: AVAudioFormat
   private var wired = false
+  private var filePlayer: AVAudioPlayer?
 
   private init() {
     format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24000, channels: 1, interleaved: false)!
   }
 
+  /// هەڤین as a normal mp3. The streaming engine stays silent on the simulator.
+  func playMp3(_ data: Data) throws -> Double {
+    stop()
+    let session = AVAudioSession.sharedInstance()
+    try? session.setActive(false, options: [.notifyOthersOnDeactivation])
+    try session.setCategory(.playback, mode: .default)
+    try session.setActive(true)
+    let player = try AVAudioPlayer(data: data)
+    player.volume = 1
+    filePlayer = player
+    player.prepareToPlay()
+    if !player.play() {
+      throw NSError(domain: "lani", code: 1)
+    }
+    return player.duration
+  }
+
   func start() throws {
     let session = AVAudioSession.sharedInstance()
-    // The mic leaves the session on record. Speaker output has to be set
-    // again or the simulator plays nothing.
-    try session.setCategory(
-      .playAndRecord,
-      mode: .voiceChat,
-      options: [.defaultToSpeaker, .allowBluetooth]
-    )
-    try? session.overrideOutputAudioPort(.speaker)
+    try session.setCategory(.playback, mode: .default)
     try session.setActive(true)
     if !wired {
       engine.attach(node)
@@ -115,6 +135,8 @@ final class LaniPcmOut {
   }
 
   func stop() {
+    filePlayer?.stop()
+    filePlayer = nil
     node.stop()
     engine.pause()
   }

@@ -417,7 +417,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     final spoken = text.trim();
     if (spoken.isEmpty || !mounted) return;
     if (Platform.isIOS) {
-      final played = await _playPcm(spoken, index);
+      final played = await _playSpeaker(spoken, index);
       if (played) return;
     }
     try {
@@ -470,51 +470,35 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     }
   }
 
-  Future<bool> _playPcm(String text, int index) async {
+  /// Full mp3 through AVAudioPlayer. The PCM engine does not reach the simulator speakers.
+  Future<bool> _playSpeaker(String text, int index) async {
     const channel = MethodChannel('lanicenter/playback');
-    final started = DateTime.now();
-    var total = 0;
-    var hold = -1;
     try {
-      await channel.invokeMethod<void>('playback');
-      if (!mounted) return false;
+      final bytes =
+          await AiAssistantService(ref.read(apiClientProvider)).speak(text);
+      if (!mounted || bytes.length < 32) return false;
       setState(() => _speakingIndex = index);
       final gate = Completer<void>();
       _speakGate = gate;
-      final stream =
-          await AiAssistantService(ref.read(apiClientProvider)).speakPcm(text);
-      await for (final chunk in stream) {
-        if (!mounted || _speakGate != gate) return false;
-        final incoming = <int>[if (hold >= 0) hold, ...chunk];
-        final even = incoming.length - (incoming.length % 2);
-        if (even >= 2) {
-          await channel.invokeMethod<void>(
-            'pcm',
-            Uint8List.fromList(incoming.sublist(0, even)),
-          );
-          total += even;
-        }
-        hold = even < incoming.length ? incoming.last : -1;
-      }
-      final audioMs = (total / (24000 * 2) * 1000).round();
-      final elapsed = DateTime.now().difference(started).inMilliseconds;
-      final remain = audioMs - elapsed;
-      if (remain > 40 && mounted && _speakGate == gate) {
-        await Future<void>.delayed(Duration(milliseconds: remain));
-      }
-      if (!gate.isCompleted) gate.complete();
+      final seconds = await channel.invokeMethod<num>('playMp3', bytes);
+      final ms = (((seconds?.toDouble() ?? 2) * 1000).round()) + 200;
+      await Future.any<void>([
+        Future<void>.delayed(Duration(milliseconds: ms)),
+        gate.future,
+      ]);
+      return true;
     } catch (_) {
       try {
         await channel.invokeMethod<void>('pcmStop');
       } catch (_) {}
-      total = 0;
+      return false;
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (_speakingIndex == index) _speakingIndex = null;
+        });
+      }
     }
-    if (mounted) {
-      setState(() {
-        if (_speakingIndex == index) _speakingIndex = null;
-      });
-    }
-    return total >= 1000;
   }
 
   Future<void> _stopSpeaking() async {
