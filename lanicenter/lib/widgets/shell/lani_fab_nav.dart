@@ -189,6 +189,7 @@ class _DockTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected ? accent : muted;
+    final inherited = DefaultTextStyle.of(context).style;
     final icon = AnimatedScale(
       scale: selected ? 1 : 0.9,
       duration: LaniMotion.pressRelease,
@@ -223,7 +224,7 @@ class _DockTab extends StatelessWidget {
               AnimatedDefaultTextStyle(
                 duration: LaniMotion.fast,
                 curve: LaniMotion.easeOut,
-                style: TextStyle(
+                style: inherited.copyWith(
                   fontSize: 10,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   color: color,
