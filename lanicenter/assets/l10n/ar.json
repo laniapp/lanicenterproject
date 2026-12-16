@@ -704,7 +704,7 @@
   "settings_cache_cleared": "تم مسح الذاكرة المؤقتة بنجاح",
   "settings_cache_failed": "تعذر مسح الذاكرة المؤقتة",
   "settings_check_update": "التحقق من وجود تحديثات",
-  "settings_check_update_sub": "مقارنة هذا التثبيت مع أحدث نسخة APK متاحة",
+  "settings_check_update_sub": "مقارنة هذا الإصدار مع النسخة على Google Play",
   "settings_clear_cache": "مسح الذاكرة المؤقتة",
   "settings_clear_cache_confirm": "هل تريد مسح الصور المحملة مؤقتاً من هذا الجهاز؟",
   "settings_clear_cache_sub": "تفريغ المساحة المستخدمة لصور المنتجات",

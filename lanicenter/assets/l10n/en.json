@@ -704,7 +704,7 @@
   "settings_cache_cleared": "Cache cleared",
   "settings_cache_failed": "Could not clear cache",
   "settings_check_update": "Check for updates",
-  "settings_check_update_sub": "Compare this install with the live APK",
+  "settings_check_update_sub": "Compare this version with the one on Google Play",
   "settings_clear_cache": "Clear cache",
   "settings_clear_cache_confirm": "Clear downloaded images from this device?",
   "settings_clear_cache_sub": "Free space used by product images",

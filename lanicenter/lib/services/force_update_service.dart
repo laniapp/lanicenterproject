@@ -266,7 +266,7 @@ class ForceUpdateService {
     }
 
     if (!kIsWeb && Platform.isAndroid) {
-      return from('android', 'apkDownloadUrl', 'playStoreUrl');
+      return null;
     }
     if (!kIsWeb && Platform.isWindows) {
       return from('windows', 'windowsDownloadUrl') ??

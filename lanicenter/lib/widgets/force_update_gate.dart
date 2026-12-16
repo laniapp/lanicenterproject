@@ -23,7 +23,7 @@ class ForceUpdateGate {
   static DateTime? _lastCheckAt;
 
   static String _installLabel(AsyncValue<AppStrings> s) {
-    if (!kIsWeb && Platform.isAndroid) return s.tr('update_install_apk');
+    if (StoreUpdate.isAndroid) return s.tr('update_open_play');
     if (!kIsWeb && Platform.isWindows) return s.tr('update_install_windows');
     if (!kIsWeb && Platform.isLinux) return s.tr('update_install_linux');
     if (!kIsWeb && Platform.isMacOS) return s.tr('update_install_macos');
@@ -37,7 +37,6 @@ class ForceUpdateGate {
   }
 
   static String _readyBody(AsyncValue<AppStrings> s) {
-    if (!kIsWeb && Platform.isAndroid) return s.tr('update_ready_install_apk');
     return s.tr('update_ready_install');
   }
 
@@ -117,7 +116,7 @@ class ForceUpdateGate {
                     ? StoreUpdate.showPlay(packageId: AppRating.packageId)
                     : StoreUpdate.showAppStore(bundleId: 'com.lanicenter.app')
                 : null,
-            apkUrl: result.storeUrl,
+            apkUrl: storeMobile ? null : result.storeUrl,
             liveVersion: live,
             laterLabel: s.tr('update_later'),
             updateLabel: _downloadLabel(s),
@@ -125,8 +124,10 @@ class ForceUpdateGate {
             readyBody: _readyBody(s),
             downloadingLabel: s.tr('update_downloading'),
             failedLabel: s.tr('update_download_failed'),
-            resolveSsoUrl: () => ForceUpdateService(ref.read(apiClientProvider))
-                .mintSelfUpdateUrl(fallback: result.storeUrl),
+            resolveSsoUrl: storeMobile
+                ? () async => null
+                : () => ForceUpdateService(ref.read(apiClientProvider))
+                    .mintSelfUpdateUrl(fallback: result.storeUrl),
             onLater: force
                 ? null
                 : () => ForceUpdateService(ref.read(apiClientProvider))
@@ -272,14 +273,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         return;
       }
 
-      // Old website builds lack REQUEST_INSTALL_PACKAGES — browser install works.
-      if (!kIsWeb && Platform.isAndroid) {
-        final canSelf = await _installer.canSelfInstallApk();
-        if (!canSelf) {
-          if (mounted) setState(() => _busy = false);
-          await _openExternal(url);
-          return;
-        }
+      // Android updates come from Play, the same way iPhone uses the App Store.
+      if (StoreUpdate.isAndroid) {
+        if (mounted) setState(() => _busy = false);
+        await StoreUpdate.showPlay(packageId: AppRating.packageId);
+        return;
       }
 
       if (!_isDirectInstallerUrl(url)) {
