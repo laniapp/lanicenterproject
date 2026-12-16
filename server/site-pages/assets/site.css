@@ -93,8 +93,13 @@ img { max-width: 100%; }
   padding: 8px 12px;
   border-radius: 999px;
   z-index: 80;
+  opacity: 0;
+  transition: top 200ms var(--ease), opacity 200ms var(--ease);
 }
-.skip:focus { top: 12px; }
+.skip:focus {
+  top: 12px;
+  opacity: 1;
+}
 
 .nav {
   position: fixed;
@@ -188,16 +193,33 @@ img { max-width: 100%; }
   padding: 8px 12px;
   cursor: pointer;
 }
-.nav-links a, .lang a, .lang button, .cta, .foot a, .dots a {
-  transition: transform 180ms var(--ease), background-color 180ms var(--ease);
+.nav-links a, .lang a, .lang button, .btn, .cta, .foot a, .dots a {
+  transition:
+    transform 180ms var(--ease),
+    background-color 180ms var(--ease),
+    color 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    padding 220ms var(--ease),
+    outline-offset 180ms var(--ease);
 }
 .nav-links a:hover, .lang a:hover, .lang button:hover { background: var(--soft); transform: translateY(-1px); }
 .cta:hover, .foot a:hover { transform: translateY(-1px); }
+.foot a:hover { color: var(--ocean-deep); }
+.nav-links a:active, .lang a:active, .lang button:active { background: var(--soft-2); }
 .nav-links a:active, .lang a:active, .lang button:active, .cta:active { transform: scale(0.98); }
 html[lang="ckb"] .lang [data-lang="ckb"],
 html[lang="en"] .lang [data-lang="en"] {
   background: var(--ocean);
   color: white;
+}
+.nav-links a[aria-current="page"] {
+  background: var(--ocean);
+  color: #fff;
+}
+.nav-links a[aria-current="page"]:hover,
+.nav-links a[aria-current="page"]:active {
+  background: var(--ocean-deep);
+  color: #fff;
 }
 .soon {
   display: inline-flex;
@@ -253,7 +275,11 @@ html[lang="ckb"] h1 { letter-spacing: 0; line-height: 1.15; font-size: clamp(40p
   font-size: 18px;
   box-shadow: 0 16px 40px rgba(37, 99, 235, 0.28);
 }
-.cta:hover { background: var(--ocean-deep); }
+.cta:hover {
+  background: var(--ocean-deep);
+  box-shadow: 0 20px 36px rgba(37, 99, 235, 0.32);
+}
+.cta:active { box-shadow: 0 8px 16px rgba(37, 99, 235, 0.22); }
 .store-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin-top: 22px; direction: ltr; }
 .store {
   display: inline-flex;
@@ -706,5 +732,29 @@ body.home .foot { background: var(--canvas); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-links a, .lang a, .lang button, .cta, .foot a { transition: none; }
+  .nav,
+  .brand-wordmark,
+  .skip,
+  .nav-links a,
+  .lang a,
+  .lang button,
+  .btn,
+  .cta,
+  .foot a,
+  .dots a {
+    transition: opacity 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .nav-links a:hover,
+  .lang a:hover,
+  .lang button:hover,
+  .cta:hover,
+  .foot a:hover,
+  .nav-links a:active,
+  .lang a:active,
+  .lang button:active,
+  .cta:active,
+  .nav-links a[aria-current="page"]:hover,
+  .nav-links a[aria-current="page"]:active {
+    transform: none;
+  }
 }
