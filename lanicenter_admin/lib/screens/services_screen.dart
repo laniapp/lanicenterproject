@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -92,7 +94,11 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 2, vsync: this);
+    _tabs = TabController(
+      length: 2,
+      vsync: this,
+      animationDuration: LaniMotion.fast,
+    );
   }
 
   @override
@@ -351,6 +357,13 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
             labelColor: LaniStaff.primary,
             unselectedLabelColor: Theme.of(context).colorScheme.onSurface,
             indicatorColor: LaniStaff.primary,
+            splashFactory: NoSplash.splashFactory,
+            overlayColor: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.pressed)) {
+                return LaniStaff.primarySoft.withValues(alpha: 0.35);
+              }
+              return null;
+            }),
             tabs: [
               Tab(text: strings.tr('services_events')),
               Tab(text: strings.tr('ops_inbox')),
@@ -464,7 +477,14 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Text('$total'),
+                            Text(
+                              '$total',
+                              style: const TextStyle(
+                                fontFeatures: [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
                             const Spacer(),
                             AdminPillButton(
                               label: strings.tr('prev_page'),
@@ -535,7 +555,12 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                     '${t['createdAt'] ?? ''}',
                                   ) ??
                                   DateTime.fromMillisecondsSinceEpoch(0);
-                              return LaniPanel(
+                              final staggerMs = math.min(i * 40, 160);
+                              return LaniFadeRise(
+                                delay: Duration(milliseconds: staggerMs),
+                                duration: LaniMotion.fast,
+                                offset: 0.014,
+                                child: LaniPanel(
                                 padding: const EdgeInsets.fromLTRB(
                                   16,
                                   14,
@@ -625,6 +650,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                     ),
                                   ],
                                 ),
+                              ),
                               );
                             },
                           ),
@@ -632,7 +658,14 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Text('$total'),
+                            Text(
+                              '$total',
+                              style: const TextStyle(
+                                fontFeatures: [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
                             const Spacer(),
                             AdminPillButton(
                               label: strings.tr('prev_page'),

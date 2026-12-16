@@ -401,28 +401,15 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       }
       final selected = i == idx;
       sectionChildren.add(
-        ColoredBox(
-          color: selected ? LaniStaff.primarySoft : Colors.transparent,
-          child: LaniTgCell(
-            leading: Icon(
-              item.icon,
-              size: 22,
-              color: selected ? LaniStaff.primary : colors.mutedForeground,
-            ),
-            title: _label(strings, item),
-            trailing: selected
-                ? const Icon(
-                    FLucideIcons.check,
-                    size: 18,
-                    color: LaniStaff.primary,
-                  )
-                : const SizedBox.shrink(),
-            showDivider: false,
-            onTap: () {
-              Navigator.pop(context);
-              goItem(item);
-            },
-          ),
+        _DrawerNavRow(
+          selected: selected,
+          muted: colors.mutedForeground,
+          icon: item.icon,
+          title: _label(strings, item),
+          onTap: () {
+            Navigator.pop(context);
+            goItem(item);
+          },
         ),
       );
     }
@@ -755,7 +742,6 @@ class _SideItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? LaniStaff.primary : muted;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: AdminHover(
@@ -776,20 +762,19 @@ class _SideItem extends StatelessWidget {
                   ? MainAxisAlignment.start
                   : MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 20, color: color),
+                _AdminNavIcon(
+                  icon: icon,
+                  selected: selected,
+                  muted: muted,
+                  size: 20,
+                ),
                 if (showLabel) ...[
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: color,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        fontSize: 14,
-                      ),
+                    child: _AdminNavLabel(
+                      label: label,
+                      selected: selected,
+                      muted: muted,
                     ),
                   ),
                 ],
@@ -797,6 +782,121 @@ class _SideItem extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AdminNavIcon extends StatelessWidget {
+  const _AdminNavIcon({
+    required this.icon,
+    required this.selected,
+    required this.muted,
+    this.size = 22,
+  });
+
+  final IconData icon;
+  final bool selected;
+  final Color muted;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<Color?>(
+      duration: LaniMotion.fast,
+      curve: LaniMotion.easeOut,
+      tween: ColorTween(
+        end: selected ? LaniStaff.primary : muted,
+      ),
+      builder: (context, color, _) =>
+          Icon(icon, size: size, color: color ?? muted),
+    );
+  }
+}
+
+class _AdminNavLabel extends StatelessWidget {
+  const _AdminNavLabel({
+    required this.label,
+    required this.selected,
+    required this.muted,
+  });
+
+  final String label;
+  final bool selected;
+  final Color muted;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedDefaultTextStyle(
+      duration: LaniMotion.fast,
+      curve: LaniMotion.easeOut,
+      style: TextStyle(
+        color: selected ? LaniStaff.primary : muted,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        fontSize: 14,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
+class _DrawerNavRow extends StatelessWidget {
+  const _DrawerNavRow({
+    required this.selected,
+    required this.muted,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final Color muted;
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: LaniMotion.fast,
+      curve: LaniMotion.easeOut,
+      decoration: BoxDecoration(
+        color: selected ? LaniStaff.primarySoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: LaniTgCell(
+        leading: _AdminNavIcon(icon: icon, selected: selected, muted: muted),
+        title: title,
+        trailing: AnimatedSwitcher(
+          duration: LaniMotion.fast,
+          switchInCurve: LaniMotion.easeOut,
+          switchOutCurve: LaniMotion.easeOut,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.88, end: 1).animate(animation),
+              child: child,
+            ),
+          ),
+          child: selected
+              ? const Icon(
+                  key: ValueKey('check'),
+                  FLucideIcons.check,
+                  size: 18,
+                  color: LaniStaff.primary,
+                )
+              : const SizedBox(
+                  key: ValueKey('empty'),
+                  width: 18,
+                  height: 18,
+                ),
+        ),
+        showDivider: false,
+        onTap: onTap,
       ),
     );
   }
@@ -818,7 +918,7 @@ class _DeskFadeState extends State<_DeskFade>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 180),
+    duration: LaniMotion.fast,
   )..forward();
 
   @override
@@ -837,8 +937,11 @@ class _DeskFadeState extends State<_DeskFade>
 
   @override
   Widget build(BuildContext context) {
+    final curve = LaniMotion.reduced(context)
+        ? Curves.linear
+        : LaniMotion.easeOut;
     return FadeTransition(
-      opacity: CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+      opacity: CurvedAnimation(parent: _controller, curve: curve),
       child: widget.child,
     );
   }
