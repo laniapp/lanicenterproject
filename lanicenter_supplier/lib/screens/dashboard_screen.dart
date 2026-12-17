@@ -171,9 +171,9 @@ class DashboardScreen extends ConsumerWidget {
             final orderLabel = '${stats.orderCount}';
             final customerLabel = '${stats.customerCount}';
             return ListView(
-              padding: const EdgeInsets.fromLTRB(10, 4, 10, 20),
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 4, 10, 20),
               children: [
-                LaniFadeRise(
+                LaniFadeRise(duration: LaniMotion.fast, 
                   child: Text(
                     '${strings.tr('welcome')}, ${user?.name ?? ''}',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -185,7 +185,7 @@ class DashboardScreen extends ConsumerWidget {
                 if (user?.storeVerified == true ||
                     user?.storeTopRated == true) ...[
                   const SizedBox(height: 6),
-                  LaniFadeRise(
+                  LaniFadeRise(duration: LaniMotion.fast, 
                     delay: const Duration(milliseconds: 40),
                     child: Wrap(
                       spacing: 6,
@@ -208,7 +208,7 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 8),
                 const KycStatusPanel(),
                 const SizedBox(height: 8),
-                LaniFadeRise(
+                LaniFadeRise(duration: LaniMotion.fast, 
                   delay: const Duration(milliseconds: 50),
                   child: SupplierMotionSwap(
                   id: today.when(
@@ -318,7 +318,7 @@ class DashboardScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                LaniFadeRise(
+                LaniFadeRise(duration: LaniMotion.fast, 
                   delay: const Duration(milliseconds: 130),
                   child: salesActivity.when(
                   data: (data) => _ModernSalesChart(
@@ -346,7 +346,7 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 ),
                 const SizedBox(height: 8),
-                LaniFadeRise(
+                LaniFadeRise(duration: LaniMotion.fast, 
                   delay: const Duration(milliseconds: 170),
                   child: LaniPanel(
                     child: Column(
@@ -368,7 +368,7 @@ class DashboardScreen extends ConsumerWidget {
                               child: Column(
                                 children: [
                                   for (var i = 0; i < shown.length; i++)
-                                    LaniFadeRise(
+                                    LaniFadeRise(duration: LaniMotion.fast, 
                                       delay: Duration(
                                         milliseconds: 28 * i.clamp(0, 8),
                                       ),
@@ -424,7 +424,7 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                LaniFadeRise(
+                LaniFadeRise(duration: LaniMotion.fast, 
                   delay: const Duration(milliseconds: 210),
                   child: LaniPanel(
                   child: Column(
@@ -445,7 +445,7 @@ class DashboardScreen extends ConsumerWidget {
                               child: Column(
                                 children: [
                                   for (var i = 0; i < items.length; i++)
-                                    LaniFadeRise(
+                                    LaniFadeRise(duration: LaniMotion.fast, 
                                       delay: Duration(
                                         milliseconds: 28 * i.clamp(0, 8),
                                       ),
@@ -498,7 +498,7 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                LaniFadeRise(
+                LaniFadeRise(duration: LaniMotion.fast, 
                   delay: const Duration(milliseconds: 250),
                   child: LaniPanel(
                   child: Column(
@@ -519,7 +519,7 @@ class DashboardScreen extends ConsumerWidget {
                               child: Column(
                                 children: [
                                   for (var i = 0; i < items.length; i++)
-                                    LaniFadeRise(
+                                    LaniFadeRise(duration: LaniMotion.fast, 
                                       delay: Duration(
                                         milliseconds: 28 * i.clamp(0, 8),
                                       ),
@@ -579,7 +579,7 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                LaniFadeRise(
+                LaniFadeRise(duration: LaniMotion.fast, 
                   delay: const Duration(milliseconds: 290),
                   child: LaniPanel(
                   child: Column(
@@ -752,33 +752,14 @@ class _ModernSalesChart extends StatelessWidget {
     final trendUp = trendPct >= 0;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: LaniColors.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        border: Border.all(color: LaniColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: LaniColors.shadow,
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            LaniColors.surface,
-            Color.lerp(LaniColors.surface, LaniColors.primary, 0.06)!,
-          ],
-        ),
-      ),
+      decoration: LaniSurfaces.card(color: LaniColors.surface),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppTheme.radius),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 0),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -832,8 +813,9 @@ class _ModernSalesChart extends StatelessWidget {
                                 : LaniColors.danger,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            '${trendUp ? '+' : ''}${trendPct.toStringAsFixed(0)}%',
+                          SupplierAnimatedMoneyText(
+                            text:
+                                '${trendUp ? '+' : ''}${trendPct.toStringAsFixed(0)}%',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -849,13 +831,15 @@ class _ModernSalesChart extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    money.format(totalIqd.round()),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  SupplierAnimatedMoneyText(
+                    text: money.format(totalIqd.round()),
+                    style: (Theme.of(context).textTheme.headlineSmall ??
+                            const TextStyle())
+                        .copyWith(
                       fontWeight: FontWeight.w800,
                       color: LaniColors.text,
                       letterSpacing: -0.6,
@@ -865,10 +849,11 @@ class _ModernSalesChart extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${strings.tr('orders_count')}: $orders',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
                       color: LaniColors.textSecondary,
                       fontWeight: FontWeight.w500,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -876,7 +861,7 @@ class _ModernSalesChart extends StatelessWidget {
             ),
             if (spots.isEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 24, 16, 28),
                 child: Text(
                   strings.tr('empty'),
                   style: TextStyle(color: LaniColors.textMuted),
@@ -886,7 +871,7 @@ class _ModernSalesChart extends StatelessWidget {
               SizedBox(
                 height: 140,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 12, 12),
+                  padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 12, 12),
                   // Time series always LTR so days read chronologically.
                   child: Directionality(
                     textDirection: TextDirection.ltr,
@@ -956,11 +941,12 @@ class _SalesLineChart extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
                     _compactIqd(value),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w500,
                       color: LaniColors.textMuted,
                       letterSpacing: 0,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                     textAlign: TextAlign.right,
                   ),
@@ -1052,6 +1038,7 @@ class _SalesLineChart extends StatelessWidget {
                   fontSize: 12,
                   height: 1.35,
                   letterSpacing: 0,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               );
             }).toList(),
@@ -1093,8 +1080,10 @@ class _SalesLineChart extends StatelessWidget {
           ),
         ],
       ),
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
+      duration: LaniMotion.reduced(context)
+          ? Duration.zero
+          : LaniMotion.fast,
+      curve: LaniMotion.easeOut,
     );
   }
 }

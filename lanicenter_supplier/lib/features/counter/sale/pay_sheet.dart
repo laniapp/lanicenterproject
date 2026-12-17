@@ -70,46 +70,39 @@ class _PaySheetState extends ConsumerState<_PaySheet> {
             ),
           ],
         ),
-        AnimatedSize(
-          duration: LaniMotion.fast,
-          curve: LaniMotion.easeOut,
-          alignment: AlignmentDirectional.topCenter,
-          child: _method == 'debt'
-              ? LaniFadeRise(
-                  duration: LaniMotion.fast,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 16),
-                      Text(
-                        strings.tr('counter_customer'),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      SupplierMotionReveal(
-                        visible: _customer.isEmpty,
-                        child: Text(
-                          strings.tr('counter_customer_needed'),
-                          style: const TextStyle(
-                            color: LaniOcean.danger,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final name in counterDebtCustomers)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: LaniFilterChip(
-                            label: name,
-                            selected: _customer == name,
-                            onSelected: (_) => setState(() => _customer = name),
-                          ),
-                        ),
-                    ],
+        SupplierMotionReveal(
+          visible: _method == 'debt',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 16),
+              Text(
+                strings.tr('counter_customer'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              SupplierMotionReveal(
+                visible: _customer.isEmpty,
+                child: Text(
+                  strings.tr('counter_customer_needed'),
+                  style: const TextStyle(
+                    color: LaniOcean.danger,
+                    fontWeight: FontWeight.w700,
                   ),
-                )
-              : const SizedBox(width: double.infinity),
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final name in counterDebtCustomers)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(bottom: 8),
+                  child: LaniFilterChip(
+                    label: name,
+                    selected: _customer == name,
+                    onSelected: (_) => setState(() => _customer = name),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 20),
         LaniPrimaryButton(

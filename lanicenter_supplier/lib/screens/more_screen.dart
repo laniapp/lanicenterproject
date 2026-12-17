@@ -111,28 +111,28 @@ class MoreScreen extends ConsumerWidget {
     final workspace = _withLastNoDivider([
       if (counterCanSell(counterRole))
         LaniTgCell(
-          leading: _icon(FLucideIcons.store, color: LaniPos.primary),
+          leading: _icon(FLucideIcons.store, color: LaniColors.primary),
           title: strings.tr('counter_title'),
           subtitle: strings.tr('counter_open_body'),
           onTap: () => context.push('/counter'),
         ),
       if (counterRole == CounterRole.owner || counterRole == CounterRole.shelf)
         LaniTgCell(
-          leading: _icon(FLucideIcons.clipboardList, color: LaniPos.primary),
+          leading: _icon(FLucideIcons.clipboardList, color: LaniColors.primary),
           title: strings.tr('counter_shelf'),
           subtitle: strings.tr('counter_shelf_body'),
           onTap: () => context.push('/counter/shelf'),
         ),
       if (counterCanSell(counterRole))
         LaniTgCell(
-          leading: _icon(FLucideIcons.listOrdered, color: LaniPos.primary),
+          leading: _icon(FLucideIcons.listOrdered, color: LaniColors.primary),
           title: strings.tr('counter_online'),
           subtitle: strings.tr('counter_online_body'),
           onTap: () => context.push('/counter/online'),
         ),
       if (counterRole == CounterRole.driver || counterRole == CounterRole.owner)
         LaniTgCell(
-          leading: _icon(FLucideIcons.truck, color: LaniPos.primary),
+          leading: _icon(FLucideIcons.truck, color: LaniColors.primary),
           title: strings.tr('counter_driver'),
           subtitle: strings.tr('counter_driver_body'),
           onTap: () => context.push('/counter/driver'),

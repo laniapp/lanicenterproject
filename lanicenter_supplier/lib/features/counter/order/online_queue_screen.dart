@@ -23,23 +23,14 @@ class _OnlineQueueScreenState extends ConsumerState<OnlineQueueScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
-    final theme = Theme.of(context);
     final orders = counter.onlineOrders.where((order) => order.status != 'handed').toList();
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: LaniPos.primary,
-          onPrimary: LaniPos.onPrimary,
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: LaniOcean.canvas,
-        body: Column(
-          children: [
-            SellerTopBar(title: strings.tr('counter_online'), showBack: true),
-            Expanded(child: _body(strings, counter, orders)),
-          ],
-        ),
+    return Scaffold(
+      backgroundColor: LaniOcean.canvas,
+      body: Column(
+        children: [
+          SellerTopBar(title: strings.tr('counter_online'), showBack: true),
+          Expanded(child: _body(strings, counter, orders)),
+        ],
       ),
     );
   }

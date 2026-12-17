@@ -47,16 +47,7 @@ class _OpenDayScreenState extends ConsumerState<OpenDayScreen> {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
     final lang = ref.watch(localeProvider).code;
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: LaniPos.primary,
-          onPrimary: LaniPos.onPrimary,
-        ),
-      ),
-      child: _body(strings, counter, lang),
-    );
+    return _body(strings, counter, lang);
   }
 
   Widget _body(
@@ -104,12 +95,9 @@ class _OpenDayScreenState extends ConsumerState<OpenDayScreen> {
           visible: _cash.text.trim().isNotEmpty,
           child: Padding(
             padding: const EdgeInsetsDirectional.only(top: 8),
-            child: Text(
-              CounterMoney.phrase(cash, lang),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+            child: SupplierAnimatedMoneyText(
+              text: CounterMoney.phrase(cash, lang),
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
         ),

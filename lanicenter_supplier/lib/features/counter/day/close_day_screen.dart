@@ -41,16 +41,7 @@ class _CloseDayScreenState extends ConsumerState<CloseDayScreen> {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
     final lang = ref.watch(localeProvider).code;
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: LaniPos.primary,
-          onPrimary: LaniPos.onPrimary,
-        ),
-      ),
-      child: _body(strings, counter, lang),
-    );
+    return _body(strings, counter, lang);
   }
 
   Widget _body(
@@ -104,20 +95,17 @@ class _CloseDayScreenState extends ConsumerState<CloseDayScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  CounterMoney.phrase(counted, lang),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
+                SupplierAnimatedMoneyText(
+                  text: CounterMoney.phrase(counted, lang),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  '${strings.tr('counter_difference')} ${CounterMoney.phrase(difference, lang)}',
+                SupplierAnimatedMoneyText(
+                  text:
+                      '${strings.tr('counter_difference')} ${CounterMoney.phrase(difference, lang)}',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    fontFeatures: const [FontFeature.tabularFigures()],
                     color: difference == 0 ? LaniOcean.ink : LaniOcean.danger,
                   ),
                 ),
@@ -170,12 +158,9 @@ class _CloseDayScreenState extends ConsumerState<CloseDayScreen> {
       child: Row(
         children: [
           Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
-          Text(
-            value,
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-              fontWeight: FontWeight.w800,
-            ),
+          SupplierAnimatedMoneyText(
+            text: value,
+            style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ],
       ),
