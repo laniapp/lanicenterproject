@@ -153,7 +153,11 @@ private class DeskCopy(val lang: DeskLang) {
     }
 }
 
-private enum class DeskSection { Inbox, Dashboard, Sellers, Catalog, Orders, Finance }
+internal enum class DeskSection {
+    Inbox, Dashboard, Sellers, Catalog, Orders, Finance,
+    Buyers, Bank, Inquiries, Dropship, Owners, Categories, Applications, Kyc, People, Audit,
+    Security, Support, InstallLinks, Settings, Monetization, Health, Account, ServiceEvents, Search,
+}
 
 private data class DeskFact(val id: String, val label: String, val value: String)
 private data class DeskRow(val id: String, val title: String, val subtitle: String, val trailing: String, val facts: List<DeskFact>)
@@ -399,6 +403,7 @@ private fun OpsDesk(onSignedOut: () -> Unit) {
                 DeskSection.Catalog -> CatalogPage()
                 DeskSection.Orders -> OrdersPage()
                 DeskSection.Finance -> FinancePage()
+                else -> OpsRestPage(section)
             }
         }
     }
@@ -411,6 +416,25 @@ private fun DeskSection.title(copy: DeskCopy): String = when (this) {
     DeskSection.Catalog -> copy.t("moderation")
     DeskSection.Orders -> copy.t("orders")
     DeskSection.Finance -> copy.t("finance")
+    DeskSection.Buyers -> if (copy.lang == DeskLang.CKB) "کڕیاران" else if (copy.lang == DeskLang.AR) "المشترون" else "Buyers"
+    DeskSection.Bank -> if (copy.lang == DeskLang.CKB) "بانک" else if (copy.lang == DeskLang.AR) "البنك" else "Bank"
+    DeskSection.Inquiries -> if (copy.lang == DeskLang.CKB) "پرسیارەکان" else if (copy.lang == DeskLang.AR) "الاستفسارات" else "Inquiries"
+    DeskSection.Dropship -> if (copy.lang == DeskLang.CKB) "دروپشیپ" else "Dropship"
+    DeskSection.Owners -> if (copy.lang == DeskLang.CKB) "خاوەنەکان" else if (copy.lang == DeskLang.AR) "المالكون" else "Owners"
+    DeskSection.Categories -> if (copy.lang == DeskLang.CKB) "پۆلەکان" else if (copy.lang == DeskLang.AR) "الفئات" else "Categories"
+    DeskSection.Applications -> if (copy.lang == DeskLang.CKB) "داواکاریی فرۆشیار" else if (copy.lang == DeskLang.AR) "طلبات المورد" else "Supplier applications"
+    DeskSection.Kyc -> if (copy.lang == DeskLang.CKB) "پشکنینی بەڵگە" else if (copy.lang == DeskLang.AR) "مراجعة الوثائق" else "KYC review"
+    DeskSection.People -> if (copy.lang == DeskLang.CKB) "خەڵک" else if (copy.lang == DeskLang.AR) "الأشخاص" else "People"
+    DeskSection.Audit -> if (copy.lang == DeskLang.CKB) "تۆماری چالاکی" else if (copy.lang == DeskLang.AR) "سجل النشاط" else "Audit log"
+    DeskSection.Security -> if (copy.lang == DeskLang.CKB) "ئاسایش" else if (copy.lang == DeskLang.AR) "الأمان" else "Security"
+    DeskSection.Support -> if (copy.lang == DeskLang.CKB) "بەستەری دێسک" else if (copy.lang == DeskLang.AR) "روابط الدعم" else "Support links"
+    DeskSection.InstallLinks -> if (copy.lang == DeskLang.CKB) "بەستەری دامەزراندن" else if (copy.lang == DeskLang.AR) "روابط التثبيت" else "Install links"
+    DeskSection.Settings -> if (copy.lang == DeskLang.CKB) "ڕێکخستنەکان" else if (copy.lang == DeskLang.AR) "الإعدادات" else "Settings"
+    DeskSection.Monetization -> if (copy.lang == DeskLang.CKB) "داھات" else if (copy.lang == DeskLang.AR) "الإيراد" else "Monetization"
+    DeskSection.Health -> if (copy.lang == DeskLang.CKB) "تەندروستی سیستەم" else if (copy.lang == DeskLang.AR) "صحة النظام" else "Health"
+    DeskSection.Account -> if (copy.lang == DeskLang.CKB) "ھەژمار" else if (copy.lang == DeskLang.AR) "الحساب" else "Account"
+    DeskSection.ServiceEvents -> if (copy.lang == DeskLang.CKB) "ڕووداوەکانی خزمەت" else if (copy.lang == DeskLang.AR) "أحداث الخدمة" else "Service events"
+    DeskSection.Search -> if (copy.lang == DeskLang.CKB) "گەڕان" else if (copy.lang == DeskLang.AR) "بحث" else "Search"
 }
 
 @Composable
