@@ -38,6 +38,11 @@ struct LaniCounterView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .background(LaniColor.canvas)
+    .sheet(isPresented: $model.ticketOpen) {
+      ticketSheet
+        .environmentObject(model)
+        .environment(\.layoutDirection, model.rtl ? .rightToLeft : .leftToRight)
+    }
     .sheet(isPresented: $model.payOpen) {
       LaniPaySheet()
         .environmentObject(model)
@@ -109,11 +114,22 @@ struct LaniCounterView: View {
                 }
               } label: {
                 HStack {
-                  Text(product.name(lang: model.lang))
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(LaniColor.ink)
-                    .lineLimit(1)
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(product.name(lang: model.lang))
+                      .font(.system(size: 16, weight: .bold))
+                      .foregroundStyle(LaniColor.ink)
+                      .lineLimit(1)
+                    if !product.sku.isEmpty {
+                      Text(product.sku)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(LaniColor.ink2)
+                    }
+                  }
                   Spacer(minLength: 8)
+                  Text("+")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(LaniColor.emerald)
+                    .frame(width: 36, height: 36)
                   Text(product.stock <= 0 ? model.t("counter_out") : LaniMoney.phrase(product.priceIqd, lang: model.lang))
                     .font(.system(size: 14, weight: .bold))
                     .monospacedDigit()
@@ -124,12 +140,10 @@ struct LaniCounterView: View {
               .buttonStyle(.plain)
             }
           }
-          Text(model.lines.isEmpty ? model.t("counter_empty") : "")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(LaniColor.ink2)
-          ForEach(model.lines) { line in
-            ticket(line)
-              .transition(.move(edge: .top).combined(with: .opacity))
+          if model.lines.isEmpty {
+            Text(model.t("counter_empty"))
+              .font(.system(size: 15, weight: .semibold))
+              .foregroundStyle(LaniColor.ink2)
           }
         }
         .padding(16)
@@ -190,14 +204,42 @@ struct LaniCounterView: View {
     .buttonStyle(.plain)
   }
 
+  private var ticketSheet: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 12) {
+        Text(model.t("counter_title"))
+          .font(.system(size: 22, weight: .bold))
+        if model.lines.isEmpty {
+          Text(model.t("counter_empty"))
+            .foregroundStyle(LaniColor.ink2)
+        }
+        ForEach(model.lines) { line in
+          ticket(line)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+        .animation(.spring(response: 0.32, dampingFraction: 0.78), value: model.lines.map(\.productId))
+        payBar
+        Button(model.t("counter_pay")) { model.payOpen = true }
+          .buttonStyle(LaniEmeraldButtonStyle())
+          .disabled(model.payBlocked)
+          .opacity(model.payBlocked ? 0.4 : 1)
+          .padding(.horizontal, 16)
+      }
+      .padding(.top, 16)
+    }
+    .background(LaniColor.canvas)
+  }
+
   private var payBar: some View {
     VStack(spacing: 8) {
       if model.pending > 0 || model.queuedNotice {
         HStack(spacing: 8) {
           Text("\(model.pending)")
-            .font(.system(size: 15, weight: .bold))
+            .font(.system(size: 22, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(LaniColor.emerald)
+            .scaleEffect(model.pending > 0 ? 1 : 0.92)
+            .animation(.spring(response: 0.36, dampingFraction: 0.68), value: model.pending)
           Text(model.t("counter_queued"))
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(LaniColor.ink2)
@@ -208,7 +250,7 @@ struct LaniCounterView: View {
         .font(.system(size: 32, weight: .bold))
         .monospacedDigit()
         .frame(maxWidth: .infinity)
-      Button(model.t("counter_pay")) { model.payOpen = true }
+      Button(model.t("counter_title")) { model.ticketOpen = true }
         .buttonStyle(LaniEmeraldButtonStyle())
         .disabled(model.payBlocked)
         .opacity(model.payBlocked ? 0.4 : 1)

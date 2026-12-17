@@ -15,6 +15,10 @@ struct LaniHubView: View {
           LaniMessage(text: model.t(key), action: model.t("retry")) {
             Task { await model.loadHub() }
           }
+          if key == "err_unauthorized" {
+            Button(model.t("sign_in")) { model.flow = "login" }
+              .buttonStyle(LaniEmeraldButtonStyle())
+          }
         } else {
           Text("\(model.t("welcome")), \(model.name)")
             .font(.system(size: 15, weight: .semibold))
@@ -30,12 +34,17 @@ struct LaniHubView: View {
               .frame(height: 48)
           }
           .buttonStyle(LaniEmeraldButtonStyle())
+          flowButton("nav_orders", "orders")
+          flowButton("nav_products", "catalog")
+          flowButton("earnings", "finance")
+          flowButton("account", "profile")
           if model.pending > 0 || model.queuedNotice {
             HStack(spacing: 8) {
               Text("\(model.pending)")
                 .font(.system(size: 15, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(LaniColor.emerald)
+                .animation(.spring(response: 0.36, dampingFraction: 0.7), value: model.pending)
               Text(model.t("counter_queued"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(LaniColor.ink2)
@@ -75,6 +84,11 @@ struct LaniHubView: View {
     } else {
       LaniSkeleton(rows: 1)
     }
+  }
+
+  private func flowButton(_ key: String, _ flow: String) -> some View {
+    Button(model.t(key)) { model.flow = flow }
+      .buttonStyle(LaniEmeraldButtonStyle())
   }
 
   private func todayLine(_ today: LaniToday) -> String {

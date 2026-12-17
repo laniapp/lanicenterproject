@@ -22,6 +22,8 @@ import java.util.Locale
 
 class LaniSupplierModel(context: Context) {
     private val app = context.applicationContext
+
+    fun context(): Context = app
     var lang by mutableStateOf(readLang())
     var showCounter by mutableStateOf(false)
     var loadingHub by mutableStateOf(true)
@@ -48,6 +50,12 @@ class LaniSupplierModel(context: Context) {
     var openPerson by mutableStateOf("")
     var openNote by mutableStateOf("")
     var openError by mutableStateOf("")
+    var flow by mutableStateOf("hub")
+    var ticketOpen by mutableStateOf(false)
+    var phone by mutableStateOf("")
+    var email by mutableStateOf("")
+    var username by mutableStateOf("")
+    var businessType by mutableStateOf("")
 
     val rtl: Boolean get() = lang == "ckb" || lang == "ar" || lang == "bad"
     val totalIqd: Int get() = lines.sumOf { it.lineIqd }
@@ -63,7 +71,9 @@ class LaniSupplierModel(context: Context) {
             val needle = query.trim().lowercase()
             if (needle.isEmpty()) return emptyList()
             return products.filter { product ->
-                "${product.nameCkb} ${product.nameEn} ${product.nameAr}".lowercase().contains(needle)
+                "${product.nameCkb} ${product.nameEn} ${product.nameAr} ${product.sku} ${product.barcode} ${product.id}"
+                    .lowercase()
+                    .contains(needle)
             }.take(30)
         }
 
@@ -83,6 +93,10 @@ class LaniSupplierModel(context: Context) {
             name = staff.name
             sellerId = staff.sellerId
             canSell = staff.canSell
+            phone = staff.phone
+            email = staff.email
+            username = staff.username
+            businessType = staff.businessType
             if (openPerson.isEmpty()) openPerson = staff.name
             stats = withContext(Dispatchers.IO) { LaniApi.dashboard(token, lang) }
             try {
@@ -217,6 +231,9 @@ data class LaniProduct(
     val nameAr: String,
     val priceIqd: Int,
     val stock: Int,
+    val sku: String = "",
+    val barcode: String = "",
+    val wholesaleIqd: Int = 0,
 ) {
     fun name(lang: String): String {
         val order = when (lang) {
@@ -242,7 +259,7 @@ data class LaniTicketLine(
 
 class LaniApiException(val key: String) : Exception()
 
-private object LaniSession {
+internal object LaniSession {
     fun token(context: Context): String? {
         return try {
             val spec = KeyGenParameterSpec.Builder(
@@ -267,9 +284,56 @@ private object LaniSession {
             null
         }
     }
+
+    fun saveToken(context: Context, value: String) {
+        write(context, "lani_supplier_access", value)
+    }
+
+    fun deviceId(context: Context): String {
+        val existing = readKey(context, "lani_supplier_device_id")
+        if (!existing.isNullOrEmpty()) return existing
+        val id = "f_${System.currentTimeMillis() * 1000}"
+        write(context, "lani_supplier_device_id", id)
+        return id
+    }
+
+    private fun readKey(context: Context, key: String): String? {
+        return try {
+            prefs(context).getString(prefixed(key), null)?.trim()?.ifEmpty { null }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun write(context: Context, key: String, value: String) {
+        prefs(context).edit().putString(prefixed(key), value).apply()
+    }
+
+    private fun prefixed(key: String): String {
+        return "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIHNlY3VyZSBzdG9yYWdlCg_$key"
+    }
+
+    private fun prefs(context: Context): android.content.SharedPreferences {
+        val spec = KeyGenParameterSpec.Builder(
+            MasterKey.DEFAULT_MASTER_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+        )
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setKeySize(256)
+            .build()
+        val masterKey = MasterKey.Builder(context).setKeyGenParameterSpec(spec).build()
+        return EncryptedSharedPreferences.create(
+            context,
+            "FlutterSecureStorage",
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+    }
 }
 
-private object LaniApi {
+internal object LaniApi {
     fun me(token: String, lang: String): LaniStaff {
         val root = get("/api/auth/me", emptyMap(), token, lang) as? JSONObject
             ?: throw LaniApiException("err_generic")
@@ -279,7 +343,15 @@ private object LaniApi {
         val sellerId = seller.ifEmpty { id.ifEmpty { "local" } }
         val role = user.optString("role")
         val fullAccess = user.optBoolean("fullAccess") || role == "SUPER_ADMIN"
-        return LaniStaff(user.optString("name").trim(), sellerId, canSell(role, fullAccess))
+        return LaniStaff(
+            name = user.optString("name").trim(),
+            sellerId = sellerId,
+            canSell = canSell(role, fullAccess),
+            phone = user.optString("phoneNumber").trim(),
+            email = user.optString("email").trim(),
+            username = user.optString("username").trim(),
+            businessType = user.optString("businessType").trim(),
+        )
     }
 
     fun dashboard(token: String, lang: String): LaniStats {
@@ -322,21 +394,58 @@ private object LaniApi {
             val sku = row.optString("sku").trim()
             val id = sku.ifEmpty { row.optString("id").trim() }
             if (id.isEmpty()) continue
+            val retail = unitPrice(row)
+            val tiers = tierPrices(row.optJSONArray("priceTiers"))
+            val wholesaleField = flexDouble(row, "wholesalePriceUsd", "wholesalePrice")
+            val wholesale = if (tiers.size > 1) tiers[1] else wholesaleField
             products.add(
                 LaniProduct(
                     id = id,
                     nameCkb = row.optString("nameCkb"),
                     nameEn = row.optString("nameEn"),
                     nameAr = row.optString("nameAr"),
-                    priceIqd = unitPrice(row),
+                    priceIqd = retail,
                     stock = stock(row),
+                    sku = sku,
+                    barcode = row.optString("barcode").trim(),
+                    wholesaleIqd = kotlin.math.round(wholesale).toInt().coerceAtLeast(0),
                 ),
             )
         }
         return products
     }
 
-    private fun get(path: String, query: Map<String, String>, token: String, lang: String): Any {
+    internal fun post(path: String, body: JSONObject, token: String?, lang: String): Any {
+        return send(path, "POST", body, token, lang)
+    }
+
+    internal fun put(path: String, body: JSONObject, token: String, lang: String): Any {
+        return send(path, "PUT", body, token, lang)
+    }
+
+    private fun send(path: String, method: String, body: JSONObject, token: String?, lang: String): Any {
+        val connection = (URL("https://api.lanicenter.com$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 45_000
+            readTimeout = 60_000
+            doOutput = true
+            useCaches = false
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept-Language", lang)
+            setRequestProperty("X-Client", "lanicenter-supplier-flutter")
+            setRequestProperty("User-Agent", "LaniSupplier/1.0.47+52 (android)")
+            if (!token.isNullOrEmpty()) setRequestProperty("Authorization", "Bearer $token")
+        }
+        try {
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            return readResponse(connection)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    internal fun get(path: String, query: Map<String, String>, token: String, lang: String): Any {
         val joined = query.entries.joinToString("&") { (key, value) ->
             "${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value, "UTF-8")}"
         }
@@ -378,6 +487,28 @@ private object LaniApi {
             }
         } finally {
             connection.disconnect()
+        }
+    }
+
+    private fun readResponse(connection: HttpURLConnection): Any {
+        val code = try {
+            connection.responseCode
+        } catch (_: SocketTimeoutException) {
+            throw LaniApiException("err_timeout")
+        } catch (_: Exception) {
+            throw LaniApiException("err_network")
+        }
+        if (code == 401 || code == 403) throw LaniApiException("err_unauthorized")
+        if (code == 502 || code == 503 || code == 504 || code == 520 || code == 522 || code == 523 || code == 530) {
+            throw LaniApiException("err_network")
+        }
+        if (code !in 200..299) throw LaniApiException("err_generic")
+        val text = connection.inputStream.bufferedReader().use { it.readText() }.trim()
+        if (text.isEmpty()) return JSONObject()
+        return when {
+            text.startsWith("[") -> JSONArray(text)
+            text.startsWith("{") -> JSONObject(text)
+            else -> throw LaniApiException("err_generic")
         }
     }
 
@@ -465,7 +596,15 @@ private object LaniApi {
     }
 }
 
-private data class LaniStaff(val name: String, val sellerId: String, val canSell: Boolean)
+internal data class LaniStaff(
+    val name: String,
+    val sellerId: String,
+    val canSell: Boolean,
+    val phone: String = "",
+    val email: String = "",
+    val username: String = "",
+    val businessType: String = "",
+)
 
 private object LaniOutbox {
     fun openDayId(context: Context, sellerId: String): String? {
@@ -606,8 +745,118 @@ object LaniMoney {
 object LaniCopy {
     fun text(key: String, lang: String): String {
         val pack = table[lang] ?: table.getValue("ckb")
-        return pack[key] ?: table.getValue("en")[key] ?: key
+        return pack[key]
+            ?: more[lang]?.get(key)
+            ?: more["en"]?.get(key)
+            ?: table.getValue("en")[key]
+            ?: key
     }
+
+    private val more: Map<String, Map<String, String>> = mapOf(
+        "en" to mapOf(
+            "sign_in" to "Sign in",
+            "identifier" to "Email or phone",
+            "password" to "Password",
+            "otp_code" to "Verification code",
+            "send_code" to "Send code",
+            "nav_orders" to "Orders",
+            "nav_products" to "Products",
+            "earnings" to "Earnings",
+            "earnings_balance" to "Balance owed",
+            "earnings_released_net" to "Released (net)",
+            "earnings_held_net" to "Held (net)",
+            "earnings_paid_out" to "Paid by Staff",
+            "earnings_hint" to "Platform holds customer payments. Released earnings wait for Staff payout. You cannot request payouts yourself.",
+            "order_settlements" to "Order settlements",
+            "ledger" to "Ledger",
+            "credits" to "Credits",
+            "debits" to "Debits",
+            "period_net" to "Net",
+            "phone" to "Phone",
+            "account" to "Account",
+            "saved" to "Saved",
+            "sku" to "SKU",
+            "empty" to "Nothing here yet",
+            "price_retail" to "Retail price",
+            "price_wholesale" to "Wholesale price",
+            "wallet_topup" to "Add money",
+            "wallet_amount" to "Amount in IQD",
+            "wallet_pending" to "Waiting for payment",
+        ),
+        "ckb" to mapOf(
+            "sign_in" to "چوونەژوورەوە",
+            "identifier" to "ئیمەیڵ یان مۆبایل",
+            "password" to "وشەی نھێنی",
+            "otp_code" to "کۆدی دڵنیاکردنەوە",
+            "send_code" to "ناردنی کۆد",
+            "nav_orders" to "داواکارییەکان",
+            "nav_products" to "بەرھەمەکان",
+            "earnings" to "داھات",
+            "earnings_balance" to "قەرزی ماوە",
+            "earnings_released_net" to "جزدانی فرۆشیار (پوخت)",
+            "earnings_held_net" to "ڕاگیراو (پوخت)",
+            "earnings_paid_out" to "ستاف داویەتی",
+            "earnings_hint" to "پلاتفۆرم پارەی کڕیار دەگرێت. قازانجی ئازادکراو چاوەڕێی پارەدانی ستافی پلاتفۆرمە، خۆت ناتوانیت داوای پارەدان بکەیت.",
+            "order_settlements" to "یەکلاکردنەوەی داواکاری",
+            "ledger" to "تۆماری ژمێریاری",
+            "credits" to "قەرز",
+            "debits" to "قەرزار",
+            "period_net" to "پوختە",
+            "phone" to "مۆبایل",
+            "account" to "ھەژمار",
+            "saved" to "پاشەکەوت کرا",
+            "sku" to "کۆد",
+            "empty" to "ھیچ شتێک نییە",
+            "price_retail" to "نرخی تاک",
+            "price_wholesale" to "نرخی کۆ",
+            "wallet_topup" to "پارە بخەرە ناو",
+            "wallet_amount" to "بڕ بە IQD",
+            "wallet_pending" to "چاوەڕوانی پارەدان",
+        ),
+        "bad" to mapOf(
+            "sign_in" to "چوونە ژوورێ",
+            "identifier" to "ئیمەیڵ یان مۆبایل",
+            "password" to "پەسۆرد",
+            "nav_orders" to "داخوازی",
+            "nav_products" to "بەرھەم",
+            "order_settlements" to "یەکلاڤەکرنا داخوازی",
+            "saved" to "پاشەکەوت کر",
+            "wallet_topup" to "پارە تێکە",
+            "wallet_amount" to "بڕ ب IQD",
+            "wallet_pending" to "چاوەڕێیا پارەدانێ",
+            "earnings_hint" to "پلاتفۆرم پارەی کڕیار دگریت. قازانجی ئازادکراو چاوەڕێی پارەدانی ستافی پلاتفۆرمە، خۆت نشێی داوای پارەدان بکەیت.",
+        ),
+        "ar" to mapOf(
+            "sign_in" to "تسجيل الدخول",
+            "identifier" to "البريد أو الهاتف",
+            "password" to "كلمة المرور",
+            "otp_code" to "رمز التحقق",
+            "send_code" to "إرسال الرمز",
+            "nav_orders" to "الطلبات",
+            "nav_products" to "المنتجات",
+            "earnings" to "الأرباح",
+            "earnings_balance" to "المستحق",
+            "earnings_released_net" to "المُفرَج عنه (صافي)",
+            "earnings_held_net" to "المحجوز (صافي)",
+            "earnings_paid_out" to "دفعه الموظفون",
+            "earnings_hint" to "المنصة تحتفظ بمدفوعات العملاء. الأرباح المفرج عنها تنتظر دفعات فريق المنصة، لا يمكنك طلب صرف بنفسك.",
+            "order_settlements" to "تسويات الطلبات",
+            "ledger" to "دفتر الأستاذ",
+            "credits" to "إيداعات",
+            "debits" to "سحوبات",
+            "period_net" to "صافي",
+            "phone" to "الهاتف",
+            "account" to "الحساب",
+            "saved" to "تم الحفظ",
+            "sku" to "الرمز",
+            "empty" to "لا يوجد شيء بعد",
+            "price_retail" to "سعر التجزئة",
+            "price_wholesale" to "سعر الجملة",
+            "wallet_topup" to "إضافة رصيد",
+            "wallet_amount" to "المبلغ بـ IQD",
+            "wallet_pending" to "بانتظار الدفع",
+        ),
+    )
 
     private val table: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(

@@ -2,6 +2,7 @@ package com.lanicenter.supplier
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -70,13 +72,19 @@ fun LaniSupplierRoot(model: LaniSupplierModel) {
             LocalLayoutDirection provides if (model.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
         ) {
             Box(Modifier.fillMaxSize().background(Canvas)) {
-                if (model.showCounter) {
-                    LaniCounterScreen(model)
-                } else {
-                    LaniHubScreen(model)
+                when (model.flow) {
+                    "login" -> LaniLoginScreen(model)
+                    "orders" -> LaniOrdersScreen(model)
+                    "catalog" -> LaniCatalogScreen(model)
+                    "finance" -> LaniFinanceScreen(model)
+                    "profile" -> LaniProfileScreen(model)
+                    else -> if (model.showCounter) LaniCounterScreen(model) else LaniHubScreen(model)
                 }
                 if (model.payOpen) {
                     LaniPaySheet(model)
+                }
+                if (model.ticketOpen) {
+                    LaniTicketSheet(model)
                 }
             }
         }
@@ -100,6 +108,9 @@ private fun LaniHubScreen(model: LaniSupplierModel) {
         } else if (model.hubError != null && model.stats == null) {
             LaniMessage(model.t(model.hubError ?: "err_generic"))
             RetryButton(model.t("retry")) { scope.launch { model.loadHub() } }
+            if (model.hubError == "err_unauthorized") {
+                EmeraldButton(model.t("sign_in"), enabled = true) { model.flow = "login" }
+            }
         } else {
             Text(
                 "${model.t("welcome")}, ${model.name}",
@@ -110,6 +121,10 @@ private fun LaniHubScreen(model: LaniSupplierModel) {
             TodayCard(model)
             StatsGrid(model)
             EmeraldButton(model.t("counter_title"), enabled = true) { model.showCounter = true }
+            EmeraldButton(model.t("nav_orders"), enabled = true) { model.flow = "orders" }
+            EmeraldButton(model.t("nav_products"), enabled = true) { model.flow = "catalog" }
+            EmeraldButton(model.t("earnings"), enabled = true) { model.flow = "finance" }
+            EmeraldButton(model.t("account"), enabled = true) { model.flow = "profile" }
             if (model.pending > 0 || model.queuedNotice) {
                 SyncLine(model)
             }
@@ -256,14 +271,19 @@ private fun Till(model: LaniSupplierModel) {
                                 .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                product.name(model.lang),
-                                modifier = Modifier.weight(1f),
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = Ink,
-                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    product.name(model.lang),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = Ink,
+                                )
+                                if (product.sku.isNotEmpty()) {
+                                    Text(product.sku, fontSize = 12.sp, color = Ink2, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            Text("+", color = Emerald, fontWeight = FontWeight.Bold, fontSize = 22.sp)
                             Text(
                                 if (product.stock <= 0) model.t("counter_out") else LaniMoney.phrase(product.priceIqd, model.lang),
                                 style = Tabular.copy(
@@ -278,29 +298,6 @@ private fun Till(model: LaniSupplierModel) {
             if (model.lines.isEmpty() && model.catalogError == null) {
                 Text(model.t("counter_empty"), fontWeight = FontWeight.SemiBold, color = Ink2)
             }
-            model.lines.forEach { line ->
-                WhiteCard {
-                    Text(line.name, fontWeight = FontWeight.Bold, color = Ink, maxLines = 2)
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        if (line.outOfStock) model.t("counter_out") else LaniMoney.phrase(line.lineIqd, model.lang),
-                        style = Tabular.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = if (line.outOfStock) Danger else Ink2,
-                        ),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        QtyButton("−") { model.setQty(line.productId, line.qty - 1) }
-                        Text(
-                            "${line.qty}",
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            style = Tabular.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                        )
-                        QtyButton("+", enabled = !line.outOfStock) { model.setQty(line.productId, line.qty + 1) }
-                    }
-                }
-            }
         }
         Column(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
             if (model.pending > 0 || model.queuedNotice) SyncLine(model)
@@ -310,7 +307,7 @@ private fun Till(model: LaniSupplierModel) {
                 style = Tabular.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold, color = Ink),
             )
             Spacer(Modifier.height(8.dp))
-            EmeraldButton(model.t("counter_pay"), enabled = !model.payBlocked) { model.payOpen = true }
+            EmeraldButton(model.t("counter_title"), enabled = true) { model.ticketOpen = true }
         }
     }
 }
@@ -338,6 +335,55 @@ private fun SearchField(model: LaniSupplierModel) {
             }
         },
     )
+}
+
+@Composable
+internal fun LaniTicketSheet(model: LaniSupplierModel) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.28f))
+            .clickable { model.ticketOpen = false },
+    ) {
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(Canvas)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+                .animateContentSize(animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(model.t("counter_title"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            if (model.pending > 0 || model.queuedNotice) SyncLine(model)
+            if (model.lines.isEmpty()) {
+                Text(model.t("counter_empty"), color = Ink2, fontWeight = FontWeight.SemiBold)
+            }
+            model.lines.forEach { line ->
+                WhiteCard {
+                    Text(line.name, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(
+                        if (line.outOfStock) model.t("counter_out") else LaniMoney.phrase(line.lineIqd, model.lang),
+                        style = Tabular.copy(fontWeight = FontWeight.Bold, color = if (line.outOfStock) Danger else Ink2),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        QtyButton("−") { model.setQty(line.productId, line.qty - 1) }
+                        Text("${line.qty}", modifier = Modifier.padding(horizontal = 12.dp), style = Tabular.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                        QtyButton("+", enabled = !line.outOfStock) { model.setQty(line.productId, line.qty + 1) }
+                    }
+                }
+            }
+            Text(LaniMoney.phrase(model.totalIqd, model.lang), style = Tabular.copy(fontSize = 32.sp, fontWeight = FontWeight.Bold))
+            EmeraldButton(model.t("counter_pay"), enabled = !model.payBlocked) { model.payOpen = true }
+        }
+    }
 }
 
 @Composable
@@ -407,10 +453,15 @@ private fun MethodChip(model: LaniSupplierModel, id: String, label: String, modi
 
 @Composable
 private fun SyncLine(model: LaniSupplierModel) {
+    val count by animateIntAsState(
+        targetValue = model.pending,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+        label = "queued",
+    )
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "${model.pending}",
-            style = Tabular.copy(fontWeight = FontWeight.Bold, color = Emerald, fontSize = 15.sp),
+            "$count",
+            style = Tabular.copy(fontWeight = FontWeight.Bold, color = Emerald, fontSize = 22.sp),
         )
         Spacer(Modifier.width(8.dp))
         Text(model.t("counter_queued"), fontWeight = FontWeight.SemiBold, color = Ink2, fontSize = 14.sp)
@@ -418,7 +469,7 @@ private fun SyncLine(model: LaniSupplierModel) {
 }
 
 @Composable
-private fun Field(label: String, value: String, keyboard: KeyboardType, onChange: (String) -> Unit) {
+internal fun Field(label: String, value: String, keyboard: KeyboardType, onChange: (String) -> Unit) {
     Column {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink2)
         Spacer(Modifier.height(6.dp))
@@ -453,7 +504,7 @@ private fun WhiteCard(modifier: Modifier = Modifier, content: @Composable () -> 
 }
 
 @Composable
-private fun LaniSkeleton(rows: Int) {
+internal fun LaniSkeleton(rows: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(rows) {
             Box(
@@ -468,21 +519,21 @@ private fun LaniSkeleton(rows: Int) {
 }
 
 @Composable
-private fun LaniMessage(text: String) {
+internal fun LaniMessage(text: String) {
     WhiteCard {
         Text(text, fontWeight = FontWeight.SemiBold, color = Ink)
     }
 }
 
 @Composable
-private fun RetryButton(label: String, onClick: () -> Unit) {
+internal fun RetryButton(label: String, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Text(label, color = Emerald, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun EmeraldButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun EmeraldButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,

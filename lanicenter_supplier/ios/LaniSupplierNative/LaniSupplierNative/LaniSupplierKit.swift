@@ -45,6 +45,34 @@ enum LaniCopy {
       "counter_person_needed": "Write the name of the person on the counter.",
       "counter_note": "Note",
       "counter_not_role": "This screen is for the person on the counter.",
+      "sign_in": "Sign in",
+      "identifier": "Email or phone",
+      "password": "Password",
+      "otp_code": "Verification code",
+      "send_code": "Send code",
+      "nav_orders": "Orders",
+      "nav_products": "Products",
+      "earnings": "Earnings",
+      "earnings_balance": "Balance owed",
+      "earnings_released_net": "Released (net)",
+      "earnings_held_net": "Held (net)",
+      "earnings_paid_out": "Paid by Staff",
+      "earnings_hint": "Platform holds customer payments. Released earnings wait for Staff payout. You cannot request payouts yourself.",
+      "order_settlements": "Order settlements",
+      "ledger": "Ledger",
+      "credits": "Credits",
+      "debits": "Debits",
+      "period_net": "Net",
+      "phone": "Phone",
+      "account": "Account",
+      "saved": "Saved",
+      "sku": "SKU",
+      "empty": "Nothing here yet",
+      "price_retail": "Retail price",
+      "price_wholesale": "Wholesale price",
+      "wallet_topup": "Add money",
+      "wallet_amount": "Amount in IQD",
+      "wallet_pending": "Waiting for payment",
     ],
     "ckb": [
       "nav_dashboard": "سەرەکی",
@@ -82,6 +110,34 @@ enum LaniCopy {
       "counter_person_needed": "ناوی کەسی فرۆشتن بنووسە.",
       "counter_note": "تێبینی",
       "counter_not_role": "تەنھا کەسی Lani Counter دەتوانێت ئەم پەڕەیە ببینێت.",
+      "sign_in": "چوونەژوورەوە",
+      "identifier": "ئیمەیڵ یان مۆبایل",
+      "otp_code": "کۆدی دڵنیاکردنەوە",
+      "send_code": "ناردنی کۆد",
+      "password": "وشەی نھێنی",
+      "nav_orders": "داواکارییەکان",
+      "nav_products": "بەرھەمەکان",
+      "earnings": "داھات",
+      "earnings_balance": "قەرزی ماوە",
+      "earnings_released_net": "جزدانی فرۆشیار (پوخت)",
+      "earnings_held_net": "ڕاگیراو (پوخت)",
+      "earnings_paid_out": "ستاف داویەتی",
+      "earnings_hint": "پلاتفۆرم پارەی کڕیار دەگرێت. قازانجی ئازادکراو چاوەڕێی پارەدانی ستافی پلاتفۆرمە، خۆت ناتوانیت داوای پارەدان بکەیت.",
+      "order_settlements": "یەکلاکردنەوەی داواکاری",
+      "ledger": "تۆماری ژمێریاری",
+      "credits": "قەرز",
+      "debits": "قەرزار",
+      "period_net": "پوختە",
+      "phone": "مۆبایل",
+      "account": "ھەژمار",
+      "saved": "پاشەکەوت کرا",
+      "sku": "کۆد",
+      "empty": "ھیچ شتێک نییە",
+      "price_retail": "نرخی تاک",
+      "price_wholesale": "نرخی کۆ",
+      "wallet_topup": "پارە بخەرە ناو",
+      "wallet_amount": "بڕ بە IQD",
+      "wallet_pending": "چاوەڕوانی پارەدان",
     ],
     "bad": [
       "nav_dashboard": "داشبۆرد",
@@ -119,6 +175,34 @@ enum LaniCopy {
       "counter_person_needed": "ناڤێ کەسێ کاشێر بنڤیسە.",
       "counter_note": "تێبینی",
       "counter_not_role": "ئەڤ شاشە بو کەسێ کاشێرە.",
+      "sign_in": "چوونە ژوورێ",
+      "identifier": "ئیمەیڵ یان مۆبایل",
+      "password": "پەسۆرد",
+      "otp_code": "کۆدی دڵنیاکردنەوە",
+      "send_code": "ناردنی کۆد",
+      "nav_orders": "داخوازی",
+      "nav_products": "بەرھەم",
+      "earnings": "داھات",
+      "earnings_balance": "قەرزی ماوە",
+      "earnings_released_net": "جزدانی فرۆشیار (پوخت)",
+      "earnings_held_net": "ڕاگیراو (پوخت)",
+      "earnings_paid_out": "ستاف داویەتی",
+      "earnings_hint": "پلاتفۆرم پارەی کڕیار دگریت. قازانجی ئازادکراو چاوەڕێی پارەدانی ستافی پلاتفۆرمە، خۆت نشێی داوای پارەدان بکەیت.",
+      "order_settlements": "یەکلاڤەکرنا داخوازی",
+      "ledger": "تۆماری ژمێریاری",
+      "credits": "قەرز",
+      "debits": "قەرزار",
+      "period_net": "پوختە",
+      "phone": "مۆبایل",
+      "account": "ھەژمار",
+      "saved": "پاشەکەوت کر",
+      "sku": "کۆد",
+      "empty": "ھیچ شتێک نییە",
+      "price_retail": "نرخی تاک",
+      "price_wholesale": "نرخی کۆ",
+      "wallet_topup": "پارە تێکە",
+      "wallet_amount": "بڕ ب IQD",
+      "wallet_pending": "چاوەڕێیا پارەدانێ",
     ],
     "ar": [
       "nav_dashboard": "لوحة التحكم",
@@ -156,6 +240,34 @@ enum LaniCopy {
       "counter_person_needed": "اكتب اسم الشخص على الكاشير.",
       "counter_note": "ملاحظة",
       "counter_not_role": "هذه الشاشة للشخص على الكاشير.",
+      "sign_in": "تسجيل الدخول",
+      "identifier": "البريد أو الهاتف",
+      "password": "كلمة المرور",
+      "otp_code": "رمز التحقق",
+      "send_code": "إرسال الرمز",
+      "nav_orders": "الطلبات",
+      "nav_products": "المنتجات",
+      "earnings": "الأرباح",
+      "earnings_balance": "المستحق",
+      "earnings_released_net": "المُفرَج عنه (صافي)",
+      "earnings_held_net": "المحجوز (صافي)",
+      "earnings_paid_out": "دفعه الموظفون",
+      "earnings_hint": "المنصة تحتفظ بمدفوعات العملاء. الأرباح المفرج عنها تنتظر دفعات فريق المنصة، لا يمكنك طلب صرف بنفسك.",
+      "order_settlements": "تسويات الطلبات",
+      "ledger": "دفتر الأستاذ",
+      "credits": "إيداعات",
+      "debits": "سحوبات",
+      "period_net": "صافي",
+      "phone": "الهاتف",
+      "account": "الحساب",
+      "saved": "تم الحفظ",
+      "sku": "الرمز",
+      "empty": "لا يوجد شيء بعد",
+      "price_retail": "سعر التجزئة",
+      "price_wholesale": "سعر الجملة",
+      "wallet_topup": "إضافة رصيد",
+      "wallet_amount": "المبلغ بـ IQD",
+      "wallet_pending": "بانتظار الدفع",
     ],
   ]
 }
@@ -229,17 +341,51 @@ struct LaniApiError: Error {
 
 enum LaniSession {
   static func token() -> String? {
-    let plain = read(synchronizable: nil)
+    let plain = read(account: "lani_supplier_access", synchronizable: nil)
     if let plain, !plain.isEmpty { return plain }
-    let synced = read(synchronizable: true)
+    let synced = read(account: "lani_supplier_access", synchronizable: true)
     if let synced, !synced.isEmpty { return synced }
     return nil
   }
 
-  private static func read(synchronizable: Bool?) -> String? {
+  static func saveToken(_ value: String) {
+    write(account: "lani_supplier_access", value: value)
+  }
+
+  static func deviceId() -> String {
+    if let existing = read(account: "lani_supplier_device_id", synchronizable: nil), !existing.isEmpty {
+      return existing
+    }
+    if let existing = read(account: "lani_supplier_device_id", synchronizable: true), !existing.isEmpty {
+      return existing
+    }
+    let id = "f_\(Int(Date().timeIntervalSince1970 * 1_000_000))"
+    write(account: "lani_supplier_device_id", value: id)
+    return id
+  }
+
+  private static func write(account: String, value: String) {
+    let service = "flutter_secure_storage_service"
+    let deleteQuery: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrAccount as String: account,
+      kSecAttrService as String: service,
+    ]
+    SecItemDelete(deleteQuery as CFDictionary)
+    let addQuery: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrAccount as String: account,
+      kSecAttrService as String: service,
+      kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
+      kSecValueData as String: Data(value.utf8),
+    ]
+    SecItemAdd(addQuery as CFDictionary, nil)
+  }
+
+  private static func read(account: String, synchronizable: Bool?) -> String? {
     var query: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
-      kSecAttrAccount as String: "lani_supplier_access",
+      kSecAttrAccount as String: account,
       kSecAttrService as String: "flutter_secure_storage_service",
       kSecReturnData as String: true,
       kSecMatchLimit as String: kSecMatchLimitOne,
@@ -271,7 +417,11 @@ enum LaniApi {
     return LaniStaff(
       name: laniString(user["name"]).trimmingCharacters(in: .whitespacesAndNewlines),
       sellerId: sellerId,
-      canSell: canSell(role: role, fullAccess: fullAccess)
+      canSell: canSell(role: role, fullAccess: fullAccess),
+      phone: laniString(user["phoneNumber"]).trimmingCharacters(in: .whitespacesAndNewlines),
+      email: laniString(user["email"]).trimmingCharacters(in: .whitespacesAndNewlines),
+      username: laniString(user["username"]).trimmingCharacters(in: .whitespacesAndNewlines),
+      businessType: laniString(user["businessType"]).trimmingCharacters(in: .whitespacesAndNewlines)
     )
   }
 
@@ -319,21 +469,28 @@ enum LaniApi {
       let idRaw = laniString(json["id"]).trimmingCharacters(in: .whitespacesAndNewlines)
       let id = sku.isEmpty ? idRaw : sku
       if id.isEmpty { continue }
+      let retail = unitPrice(json)
+      let tiers = tierPrices(json["priceTiers"])
+      let wholesaleField = Int(laniDouble(json["wholesalePriceUsd"] ?? json["wholesalePrice"]).rounded())
+      let wholesale = tiers.count > 1 ? Int(tiers[1].rounded()) : max(wholesaleField, 0)
       products.append(
         LaniProduct(
           id: id,
           nameCkb: laniString(json["nameCkb"]),
           nameEn: laniString(json["nameEn"]),
           nameAr: laniString(json["nameAr"]),
-          priceIqd: unitPrice(json),
-          stock: stock(json)
+          priceIqd: retail,
+          stock: stock(json),
+          sku: sku,
+          barcode: laniString(json["barcode"]).trimmingCharacters(in: .whitespacesAndNewlines),
+          wholesaleIqd: wholesale < 0 ? 0 : wholesale
         )
       )
     }
     return products
   }
 
-  private static func get(
+  static func get(
     _ path: String,
     query: [String: String],
     token: String,
@@ -370,6 +527,64 @@ enum LaniApi {
       throw LaniApiError(key: "err_network")
     }
     guard (200..<300).contains(http.statusCode) else { throw LaniApiError(key: "err_generic") }
+    guard let json = try? JSONSerialization.jsonObject(with: data) else {
+      throw LaniApiError(key: "err_generic")
+    }
+    return json
+  }
+
+  static func post(_ path: String, body: [String: Any], token: String?, lang: String) async throws -> Any {
+    try await send(path, method: "POST", body: body, token: token, lang: lang)
+  }
+
+  static func put(_ path: String, body: [String: Any], token: String, lang: String) async throws -> Any {
+    try await send(path, method: "PUT", body: body, token: token, lang: lang)
+  }
+
+  private static func send(
+    _ path: String,
+    method: String,
+    body: [String: Any],
+    token: String?,
+    lang: String
+  ) async throws -> Any {
+    guard let url = URL(string: "https://api.lanicenter.com\(path)") else {
+      throw LaniApiError(key: "err_generic")
+    }
+    var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
+    request.httpMethod = method
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue(lang, forHTTPHeaderField: "Accept-Language")
+    request.setValue("lanicenter-supplier-flutter", forHTTPHeaderField: "X-Client")
+    request.setValue("LaniSupplier/1.0.47+52 (ios)", forHTTPHeaderField: "User-Agent")
+    if let token, !token.isEmpty {
+      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    }
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
+    let data: Data
+    let response: URLResponse
+    do {
+      (data, response) = try await URLSession.shared.data(for: request)
+    } catch let error as URLError {
+      if error.code == .timedOut { throw LaniApiError(key: "err_timeout") }
+      throw LaniApiError(key: "err_network")
+    } catch {
+      throw LaniApiError(key: "err_network")
+    }
+    return try decode(data, response)
+  }
+
+  private static func decode(_ data: Data, _ response: URLResponse) throws -> Any {
+    guard let http = response as? HTTPURLResponse else { throw LaniApiError(key: "err_network") }
+    if http.statusCode == 401 || http.statusCode == 403 {
+      throw LaniApiError(key: "err_unauthorized")
+    }
+    if [502, 503, 504, 520, 522, 523, 530].contains(http.statusCode) {
+      throw LaniApiError(key: "err_network")
+    }
+    guard (200..<300).contains(http.statusCode) else { throw LaniApiError(key: "err_generic") }
+    if data.isEmpty { return [String: Any]() }
     guard let json = try? JSONSerialization.jsonObject(with: data) else {
       throw LaniApiError(key: "err_generic")
     }
@@ -467,6 +682,10 @@ struct LaniStaff {
   var name: String
   var sellerId: String
   var canSell: Bool
+  var phone: String
+  var email: String
+  var username: String
+  var businessType: String
 }
 
 struct LaniStats {
@@ -489,6 +708,9 @@ struct LaniProduct: Identifiable, Equatable {
   var nameAr: String
   var priceIqd: Int
   var stock: Int
+  var sku: String = ""
+  var barcode: String = ""
+  var wholesaleIqd: Int = 0
 
   func name(lang: String) -> String {
     let primary: String
@@ -653,6 +875,12 @@ final class LaniSupplierModel: ObservableObject {
   @Published var openPerson = ""
   @Published var openNote = ""
   @Published var openError = ""
+  @Published var flow = "hub"
+  @Published var ticketOpen = false
+  @Published var phone = ""
+  @Published var email = ""
+  @Published var username = ""
+  @Published var businessType = ""
 
   var rtl: Bool { lang == "ckb" || lang == "ar" || lang == "bad" }
 
@@ -672,7 +900,7 @@ final class LaniSupplierModel: ObservableObject {
     let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     if needle.isEmpty { return [] }
     return products.filter { product in
-      let blob = "\(product.nameCkb) \(product.nameEn) \(product.nameAr)".lowercased()
+      let blob = "\(product.nameCkb) \(product.nameEn) \(product.nameAr) \(product.sku) \(product.barcode) \(product.id)".lowercased()
       return blob.contains(needle)
     }.prefix(30).map { $0 }
   }
@@ -702,6 +930,10 @@ final class LaniSupplierModel: ObservableObject {
       name = staff.name
       sellerId = staff.sellerId
       canSell = staff.canSell
+      phone = staff.phone
+      email = staff.email
+      username = staff.username
+      businessType = staff.businessType
       if openPerson.isEmpty { openPerson = staff.name }
       stats = try await LaniApi.dashboard(token: token, lang: lang)
       do {

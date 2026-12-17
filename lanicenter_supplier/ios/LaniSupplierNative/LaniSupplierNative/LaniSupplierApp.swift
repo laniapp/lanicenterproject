@@ -19,13 +19,27 @@ struct LaniRootView: View {
 
   var body: some View {
     Group {
-      if model.showCounter {
-        LaniCounterView()
-      } else {
-        LaniHubView()
+      switch model.flow {
+      case "login":
+        LaniLoginView()
+      case "orders":
+        LaniOrdersView()
+      case "catalog":
+        LaniCatalogView()
+      case "finance":
+        LaniFinanceView()
+      case "profile":
+        LaniProfileView()
+      default:
+        if model.showCounter {
+          LaniCounterView()
+        } else {
+          LaniHubView()
+        }
       }
     }
     .background(LaniColor.canvas.ignoresSafeArea())
+    .animation(.spring(response: 0.32, dampingFraction: 0.86), value: model.flow)
     .animation(.spring(response: 0.32, dampingFraction: 0.86), value: model.showCounter)
   }
 }

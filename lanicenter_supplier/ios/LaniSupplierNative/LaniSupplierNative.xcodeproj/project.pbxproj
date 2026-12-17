@@ -11,6 +11,7 @@
 		A10000000000000000000012 /* LaniSupplierKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* LaniSupplierKit.swift */; };
 		A10000000000000000000013 /* LaniHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* LaniHubView.swift */; };
 		A10000000000000000000014 /* LaniCounterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* LaniCounterView.swift */; };
+		A10000000000000000000015 /* LaniFlows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* LaniFlows.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -20,6 +21,7 @@
 		A1000000000000000000000C /* LaniHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniHubView.swift; sourceTree = "<group>"; };
 		A1000000000000000000000D /* LaniCounterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniCounterView.swift; sourceTree = "<group>"; };
 		A1000000000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000000000000000000000F /* LaniFlows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniFlows.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,6 +58,7 @@
 				A1000000000000000000000B /* LaniSupplierKit.swift */,
 				A1000000000000000000000C /* LaniHubView.swift */,
 				A1000000000000000000000D /* LaniCounterView.swift */,
+				A1000000000000000000000F /* LaniFlows.swift */,
 				A1000000000000000000000E /* Info.plist */,
 			);
 			path = LaniSupplierNative;
@@ -132,6 +135,7 @@
 				A10000000000000000000012 /* LaniSupplierKit.swift in Sources */,
 				A10000000000000000000013 /* LaniHubView.swift in Sources */,
 				A10000000000000000000014 /* LaniCounterView.swift in Sources */,
+				A10000000000000000000015 /* LaniFlows.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
