@@ -232,6 +232,8 @@ private struct OpsApiPage: View {
   @State private var note = ""
   @State private var busy = false
   @State private var payloads: [String: Any] = [:]
+  @State private var kycShots: [OpsKycShot] = []
+  @State private var kycZoom: UIImage?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private var copy: OpsDeskCopy { OpsDeskCopy.current() }
   private var spec: OpsApiSpec { opsSpec(section) }
@@ -336,6 +338,29 @@ private struct OpsApiPage: View {
               Text(fact.value).monospacedDigit()
             }
           }
+          if section == .kyc {
+            ForEach(kycShots) { shot in
+              VStack(alignment: .leading, spacing: 6) {
+                if !shot.kind.isEmpty { Text(shot.kind).font(.system(size: 13, weight: .semibold)) }
+                if let image = shot.image {
+                  Button { kycZoom = image } label: {
+                    Image(uiImage: image)
+                      .resizable()
+                      .scaledToFill()
+                      .frame(maxWidth: .infinity)
+                      .frame(height: shot.kind == "SELFIE_WITH_ID" ? 220 : 160)
+                      .clipped()
+                      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                  }
+                  .buttonStyle(.plain)
+                } else {
+                  Button(copy.lang == .ckb ? "بینینی بەڵگەنامە" : "Open the document") {
+                    Task { await reloadKyc(shot.id) }
+                  }
+                }
+              }
+            }
+          }
           ForEach(Array(spec.acts.filter { $0.needsId }.enumerated()), id: \.offset) { _, act in
             Button(act.label) { run(act, row: selected) }
               .disabled(busy)
@@ -356,7 +381,18 @@ private struct OpsApiPage: View {
       }
     }
     .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78), value: selected?.id)
+    .overlay {
+      if let image = kycZoom {
+        ZStack {
+          Color.black.ignoresSafeArea()
+          Image(uiImage: image).resizable().scaledToFit().padding(16)
+        }
+        .onTapGesture { kycZoom = nil }
+      }
+    }
     .onChange(of: selected?.id) { id in
+      kycShots = []
+      kycZoom = nil
       guard let id, section == .buyers || section == .kyc else { return }
       Task { await enrich(id) }
     }
@@ -427,13 +463,38 @@ private struct OpsApiPage: View {
       selected = DeskRow(id: row.id, title: row.title, subtitle: row.subtitle, trailing: row.trailing, facts: row.facts + opsScalarFacts(buyer, prefix: "buyer"))
     }
     if section == .kyc {
-      let reply = await OpsHttp.send(path: "/api/platform/kyc/sellers/\(id)")
+      let sellerId = selected?.facts.first { $0.id == "rowId" }?.value ?? String(id.split(separator: ":").last ?? Substring(id))
+      guard !sellerId.isEmpty else { return }
+      let reply = await OpsHttp.send(path: "/api/platform/kyc/sellers/\(sellerId)")
       guard (200...299).contains(reply.code), let root = opsMap(reply.json), let row = selected, row.id == id else { return }
-      let docs = opsList(root["documents"]).compactMap { opsText($0["id"]) }.joined(separator: ", ")
+      let documents = opsList(root["documents"]).compactMap { item -> (String, String)? in
+        let docId = opsText(item["id"])
+        if docId.isEmpty { return nil }
+        return (docId, opsText(item["kind"]))
+      }
       var facts = row.facts + opsScalarFacts(root, prefix: "kyc")
-      if !docs.isEmpty { facts.append(DeskFact(id: "docs", label: "documents", value: docs, numeric: true)) }
+      let listed = documents.map(\.0).joined(separator: ", ")
+      if !listed.isEmpty { facts.append(DeskFact(id: "docs", label: "documents", value: listed, numeric: true)) }
       selected = DeskRow(id: row.id, title: row.title, subtitle: row.subtitle, trailing: row.trailing, facts: facts)
+      var shots: [OpsKycShot] = []
+      for (docId, kind) in documents {
+        let file = await OpsHttp.bytes(path: "/api/platform/kyc/sellers/\(sellerId)/documents/\(docId)/file")
+        let image = (200...299).contains(file.0) ? UIImage(data: file.1) : nil
+        shots.append(OpsKycShot(id: docId, kind: kind, image: image))
+      }
+      if selected?.id == id { kycShots = shots }
     }
+  }
+
+  private func reloadKyc(_ docId: String) async {
+    let sellerId = selected?.facts.first { $0.id == "rowId" }?.value ?? ""
+    guard !sellerId.isEmpty, !docId.isEmpty else { return }
+    let file = await OpsHttp.bytes(path: "/api/platform/kyc/sellers/\(sellerId)/documents/\(docId)/file")
+    let image = (200...299).contains(file.0) ? UIImage(data: file.1) : nil
+    if let index = kycShots.firstIndex(where: { $0.id == docId }) {
+      kycShots[index] = OpsKycShot(id: docId, kind: kycShots[index].kind, image: image)
+    }
+    if let image { kycZoom = image }
   }
 
   private func bits() -> [String] {
@@ -456,12 +517,38 @@ private struct OpsApiPage: View {
     note = ""
     var path = act.path.replacingOccurrences(of: "{id}", with: id)
     if path.contains("{doc}") {
-      let doc = bits().first ?? row?.facts.first { $0.label == "id" && $0.id != "rowId" }?.value ?? ""
+      let doc = bits().first ?? ""
       if doc.isEmpty { busy = false; note = copy.t("sign_in_failed"); return }
       path = path.replacingOccurrences(of: "{doc}", with: doc)
     }
     Task {
-      if act.method == "GET" && (path.contains("/file") || path.contains("/pdf") || path.contains("/export")) {
+      if act.method == "GET" && path.contains("/documents/") && path.hasSuffix("/file") {
+        let file = await OpsHttp.bytes(path: path)
+        busy = false
+        if file.0 == 401 || file.0 == 403 { phase = .notLoaded; return }
+        guard (200...299).contains(file.0), let image = UIImage(data: file.1) else {
+          note = copy.t("sign_in_failed")
+          return
+        }
+        kycZoom = image
+        return
+      }
+      if act.method == "GET" && path.contains("/audit-logs/export") {
+        let file = await OpsHttp.bytes(path: path)
+        busy = false
+        if file.0 == 401 || file.0 == 403 { phase = .notLoaded; return }
+        guard (200...299).contains(file.0) else { note = copy.t("sign_in_failed"); return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("platform-audit.csv")
+        do {
+          try file.1.write(to: url, options: .atomic)
+          OpsCsvHost.shared.present(url)
+          note = copy.lang == .ckb ? "ھەناردن پاشەکەوت کرا" : "Export saved"
+        } catch {
+          note = copy.t("sign_in_failed")
+        }
+        return
+      }
+      if act.method == "GET" && path.contains("/pdf") {
         let counted = await OpsHttp.byteCount(path: path)
         busy = false
         if counted.0 == 401 || counted.0 == 403 { phase = .notLoaded; return }
@@ -561,5 +648,39 @@ private func opsActionBody(act: OpsApiAct, id: String, bits: [String], payloads:
     return ["password": password]
   default:
     return act.body
+  }
+}
+
+struct OpsKycShot: Identifiable {
+  let id: String
+  let kind: String
+  let image: UIImage?
+}
+
+final class OpsCsvHost: NSObject, UIDocumentInteractionControllerDelegate {
+  static let shared = OpsCsvHost()
+  private var controller: UIDocumentInteractionController?
+
+  func present(_ url: URL) {
+    let preview = UIDocumentInteractionController(url: url)
+    preview.delegate = self
+    preview.name = "platform-audit.csv"
+    controller = preview
+    guard let root = Self.root else { return }
+    if !preview.presentPreview(animated: true) {
+      preview.presentOptionsMenu(from: root.view.bounds, in: root.view, animated: true)
+    }
+  }
+
+  func documentInteractionControllerViewControllerForPreview(_ controller: UIDocumentInteractionController) -> UIViewController {
+    Self.root ?? UIViewController()
+  }
+
+  private static var root: UIViewController? {
+    UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first { $0.isKeyWindow }?
+      .rootViewController
   }
 }

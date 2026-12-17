@@ -1,6 +1,10 @@
 package com.lanicenter.admin
 
 import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.FileProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.ProtocolException
 import java.net.URL
@@ -50,6 +60,7 @@ private val hiddenKeys = setOf("token", "password", "debugcode", "otp", "secret"
 private data class RestAct(val label: String, val method: String, val path: String, val body: JSONObject, val needsId: Boolean)
 private data class RestFact(val label: String, val value: String, val numeric: Boolean)
 private data class RestRow(val id: String, val realId: String, val title: String, val subtitle: String, val trailing: String, val facts: List<RestFact>)
+private data class KycShot(val id: String, val kind: String, val image: Bitmap?)
 
 private fun restSend(context: Context, path: String, method: String = "GET", query: Map<String, String> = emptyMap(), body: JSONObject? = null): Pair<Int, JSONObject?> {
     val qs = if (query.isEmpty()) "" else query.entries.joinToString("&", prefix = "?") { (k, v) ->
@@ -251,6 +262,8 @@ internal fun OpsRestPage(section: DeskSection) {
     var query by remember(section) { mutableStateOf("") }
     var note by remember(section) { mutableStateOf("") }
     var payloads by remember(section) { mutableStateOf<Map<String, JSONObject>>(emptyMap()) }
+    var kycShots by remember(section) { mutableStateOf<List<KycShot>>(emptyList()) }
+    var kycZoom by remember(section) { mutableStateOf<Bitmap?>(null) }
     fun load() {
         phase = "loading"
         Thread {
@@ -298,6 +311,8 @@ internal fun OpsRestPage(section: DeskSection) {
     }
     LaunchedEffect(section) { if (section != DeskSection.People && section != DeskSection.Search) load() }
     LaunchedEffect(section, selected?.id) {
+        kycShots = emptyList()
+        kycZoom = null
         val current = selected ?: return@LaunchedEffect
         val id = current.realId
         if (id.isEmpty() || (section != DeskSection.Buyers && section != DeskSection.Kyc)) return@LaunchedEffect
@@ -310,8 +325,23 @@ internal fun OpsRestPage(section: DeskSection) {
             val docs = root?.optJSONArray("documents")
             val docIds = if (docs == null) "" else (0 until docs.length()).map { restText(docs.optJSONObject(it)?.opt("id")) }.filter { it.isNotEmpty() }.joinToString(", ")
             val facts = if (docIds.isEmpty()) extra else extra + RestFact("documents", docIds, true)
+            val shots = ArrayList<KycShot>()
+            if (section == DeskSection.Kyc && reply.first in 200..299 && docs != null) {
+                for (index in 0 until docs.length()) {
+                    val item = docs.optJSONObject(index) ?: continue
+                    val docId = restText(item.opt("id"))
+                    if (docId.isEmpty()) continue
+                    val kind = restText(item.opt("kind"))
+                    val file = restBody(context, "/api/platform/kyc/sellers/$id/documents/$docId/file")
+                    val bitmap = if (file.first in 200..299 && file.second.isNotEmpty()) BitmapFactory.decodeByteArray(file.second, 0, file.second.size) else null
+                    shots.add(KycShot(docId, kind, bitmap))
+                }
+            }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                if (reply.first in 200..299 && selected?.id == current.id) selected = current.copy(facts = current.facts + facts)
+                if (reply.first in 200..299 && selected?.id == current.id) {
+                    selected = current.copy(facts = current.facts + facts)
+                    if (section == DeskSection.Kyc) kycShots = shots
+                }
             }
         }.start()
     }
@@ -324,7 +354,10 @@ internal fun OpsRestPage(section: DeskSection) {
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             spec.acts.filter { !it.needsId }.forEach { act ->
-                Button(onClick = { runAct(context, section, act, null, query, payloads, ::finish) }, colors = ButtonDefaults.buttonColors(containerColor = RestRose)) { Text(act.label) }
+                Button(onClick = {
+                    if (act.path.contains("/audit-logs/export")) openAudit(context) { code, extra -> finish(code, extra) }
+                    else runAct(context, section, act, null, query, payloads, ::finish)
+                }, colors = ButtonDefaults.buttonColors(containerColor = RestRose)) { Text(act.label) }
             }
         }
         when (phase) {
@@ -363,12 +396,77 @@ internal fun OpsRestPage(section: DeskSection) {
                 Text(fact.label, color = RestMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(fact.value, style = if (fact.numeric) RestTabular else TextStyle.Default)
             }
+            if (section == DeskSection.Kyc) {
+                kycShots.forEach { shot ->
+                    if (shot.kind.isNotEmpty()) Text(shot.kind, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    val image = shot.image
+                    if (image != null) {
+                        Button(onClick = { kycZoom = image }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = RestInk)) {
+                            Image(bitmap = image.asImageBitmap(), contentDescription = shot.kind, modifier = Modifier.fillMaxWidth().height(if (shot.kind == "SELFIE_WITH_ID") 220.dp else 160.dp), contentScale = ContentScale.Crop)
+                        }
+                    } else {
+                        Button(onClick = {
+                            reloadKyc(context, row.realId, shot.id) { bitmap ->
+                                if (bitmap == null) note = "Sign-in failed."
+                                else {
+                                    kycZoom = bitmap
+                                    kycShots = kycShots.map { if (it.id == shot.id) it.copy(image = bitmap) else it }
+                                }
+                            }
+                        }, colors = ButtonDefaults.buttonColors(containerColor = RestRose)) {
+                            Text(restPhrase(context, "Open the document", "بینینی بەڵگەنامە", "فتح المستند"))
+                        }
+                    }
+                }
+            }
             spec.acts.filter { it.needsId }.forEach { act ->
-                Button(onClick = { runAct(context, section, act, row.realId, query, payloads, ::finish) }, colors = ButtonDefaults.buttonColors(containerColor = RestRose)) { Text(act.label) }
+                Button(onClick = {
+                    if (act.path.contains("/documents/") && act.path.endsWith("/file")) {
+                        val doc = query.trim().substringBefore("|")
+                        if (doc.isEmpty()) note = "Sign-in failed." else reloadKyc(context, row.realId, doc) { bitmap ->
+                            if (bitmap == null) note = "Sign-in failed." else kycZoom = bitmap
+                        }
+                    } else runAct(context, section, act, row.realId, query, payloads, ::finish)
+                }, colors = ButtonDefaults.buttonColors(containerColor = RestRose)) { Text(act.label) }
             }
             if (note.isNotEmpty()) Text(note, color = RestRose)
         }
     }
+    kycZoom?.let { bitmap ->
+        Dialog(onDismissRequest = { kycZoom = null }) {
+            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Image(bitmap = bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
+            }
+        }
+    }
+}
+
+private fun reloadKyc(context: Context, sellerId: String, docId: String, onImage: (Bitmap?) -> Unit) {
+    if (sellerId.isEmpty() || docId.isEmpty()) {
+        onImage(null)
+        return
+    }
+    Thread {
+        val file = restBody(context, "/api/platform/kyc/sellers/$sellerId/documents/$docId/file")
+        val bitmap = if (file.first in 200..299 && file.second.isNotEmpty()) BitmapFactory.decodeByteArray(file.second, 0, file.second.size) else null
+        android.os.Handler(android.os.Looper.getMainLooper()).post { onImage(bitmap) }
+    }.start()
+}
+
+private fun openAudit(context: Context, done: (Int, String) -> Unit) {
+    Thread {
+        val file = restBody(context, "/api/platform/audit-logs/export")
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        if (file.first !in 200..299) {
+            handler.post { done(file.first, "") }
+            return@Thread
+        }
+        val opened = openAuditCsv(context, file.second)
+        handler.post {
+            if (opened) done(file.first, restPhrase(context, "Export saved", "ھەناردن پاشەکەوت کرا", "تم حفظ التصدير"))
+            else done(0, "")
+        }
+    }.start()
 }
 
 private fun restPhrase(context: Context, en: String, ckb: String, ar: String): String {
@@ -386,6 +484,44 @@ private fun restBits(query: String): List<String> = query.split("|").map { it.tr
 private fun restSummary(json: JSONObject?): String {
     if (json == null) return ""
     return restFacts(json).take(12).joinToString("\n") { fact -> fact.label + ": " + fact.value }
+}
+
+private fun restBody(context: Context, path: String, query: Map<String, String> = emptyMap()): Pair<Int, ByteArray> {
+    val qs = if (query.isEmpty()) "" else query.entries.joinToString("&", prefix = "?") { (key, value) ->
+        URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
+    }
+    return try {
+        val connection = URL("https://api.lanicenter.com$path$qs").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 45_000
+            connection.readTimeout = 60_000
+            val bearer = OpsSession.bearer(context)
+            if (!bearer.isNullOrEmpty()) connection.setRequestProperty("Authorization", "Bearer $bearer")
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            code to (stream?.readBytes() ?: ByteArray(0))
+        } finally {
+            connection.disconnect()
+        }
+    } catch (_: Throwable) {
+        0 to ByteArray(0)
+    }
+}
+
+private fun openAuditCsv(context: Context, bytes: ByteArray): Boolean {
+    return try {
+        val file = File(context.cacheDir, "platform-audit.csv")
+        file.writeBytes(bytes)
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".ops", file)
+        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "text/csv").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val send = Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val launch = if (view.resolveActivity(context.packageManager) != null) view else send
+        context.startActivity(Intent.createChooser(launch, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: Throwable) {
+        false
+    }
 }
 
 private fun restBytes(context: Context, path: String): Pair<Int, Int> {
@@ -489,7 +625,7 @@ private fun runAct(context: Context, section: DeskSection, act: RestAct, id: Str
     }
     Thread {
         val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        if (act.method == "GET" && (path.contains("/file") || path.contains("/pdf") || path.contains("/export"))) {
+        if (act.method == "GET" && path.contains("/pdf")) {
             val counted = restBytes(context, path)
             handler.post { done(counted.first, if (counted.first in 200..299) counted.second.toString() else "") }
             return@Thread

@@ -172,6 +172,28 @@ enum OpsHttp {
     }
   }
 
+  /// Raw response body. Callers show an image or write a file. The bytes are not logged.
+  static func bytes(path: String, query: [String: String] = [:]) async -> (Int, Data) {
+    guard var parts = URLComponents(string: "https://api.lanicenter.com" + path) else { return (0, Data()) }
+    if !query.isEmpty {
+      parts.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+    }
+    guard let url = parts.url else { return (0, Data()) }
+    var request = URLRequest(url: url)
+    request.timeoutInterval = 45
+    request.setValue(OpsDeskCopy.current().lang.rawValue, forHTTPHeaderField: "Accept-Language")
+    if let bearer = OpsSession.bearer(), !bearer.isEmpty {
+      request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+    }
+    do {
+      let (data, response) = try await URLSession.shared.data(for: request)
+      let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+      return (code, data)
+    } catch {
+      return (0, Data())
+    }
+  }
+
   /// Byte length only. The body is not logged or shown.
   static func byteCount(path: String) async -> (Int, Int) {
     guard let url = URL(string: "https://api.lanicenter.com" + path) else { return (0, 0) }
