@@ -20,6 +20,8 @@ struct LaniRootView: View {
   var body: some View {
     Group {
       switch model.flow {
+      case "splash":
+        LaniSplashView()
       case "login":
         LaniLoginView()
       case "orders":

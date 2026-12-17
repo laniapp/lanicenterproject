@@ -51,10 +51,17 @@ internal fun LaniDeskScreen(model: LaniSupplierModel) {
         "shelf" -> Shelf(model)
         "online" -> Online(model)
         "driver" -> Driver(model)
-        "categories" -> RemoteList(model, "categories", "/api/categories", emptyMap(), "nameCkb", "nameEn")
+        "categories" -> CategoryCreate(model)
+        "security" -> Security(model)
+        "photos" -> ProductPhotos(model)
+        "id-scan" -> IdScan(model)
+        "id-corners" -> CornerEdit(model)
+        "id-review" -> IdReview(model)
+        "kyc-doc" -> KycCapture(model, "id_front", false)
+        "kyc-selfie" -> KycCapture(model, "selfie", true)
         "coupons" -> Coupons(model)
         "notifications" -> RemoteList(model, "notifications", "/api/notifications", mapOf("page" to "1", "pageSize" to "40"), "title", "body", mark = true)
-        "staff" -> RemoteList(model, "staff", "/api/admins", emptyMap(), "name", "role")
+        "staff" -> StaffStatus(model)
         "roles" -> Roles(model)
         "settings" -> Settings(model)
         "reviews" -> RemoteList(model, "reviews", "/api/seller-reviews", emptyMap(), "comment", "rating")
@@ -94,6 +101,9 @@ private fun MoreMenu(model: LaniSupplierModel) {
         "sku" to "barcode",
         "nav_products" to "create-product",
         "nav_orders" to "create-order",
+        "change_password" to "security",
+        "nav_products" to "photos",
+        "kyc_title" to "id-scan",
     )
     Column(Modifier.fillMaxSize().background(Paper).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Back(model, model.t("more"))
@@ -736,12 +746,12 @@ private fun CreateOrder(model: LaniSupplierModel) {
 }
 
 @Composable
-private fun Back(model: LaniSupplierModel, title: String) {
+internal fun Back(model: LaniSupplierModel, title: String) {
     Text(model.t("nav_dashboard"), color = Emerald, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { model.flow = "hub" })
     Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
 }
 
-private fun jsonObjects(json: Any): List<JSONObject> {
+internal fun jsonObjects(json: Any): List<JSONObject> {
     val array = when (json) {
         is JSONArray -> json
         is JSONObject -> json.optJSONArray("items") ?: json.optJSONArray("inquiries") ?: JSONArray()

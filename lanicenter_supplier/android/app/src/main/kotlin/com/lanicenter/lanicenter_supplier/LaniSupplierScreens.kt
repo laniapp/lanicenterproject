@@ -73,6 +73,7 @@ fun LaniSupplierRoot(model: LaniSupplierModel) {
         ) {
             Box(Modifier.fillMaxSize().background(Canvas)) {
                 when (model.flow) {
+                    "splash" -> LaniSplashScreen(model)
                     "login" -> LaniLoginScreen(model)
                     "orders" -> LaniOrdersScreen(model)
                     "catalog" -> LaniCatalogScreen(model)

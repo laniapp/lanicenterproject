@@ -96,6 +96,15 @@ enum LaniCopy {
       "audit_logs": "Activity log",
       "reports": "Reports",
       "counter_online": "Online orders",
+      "counter_scan": "Scan",
+      "change_password": "Change password",
+      "current_password": "Current password",
+      "new_password": "New password",
+      "sessions": "Login sessions",
+      "passkey": "Passkey",
+      "ban_staff": "Ban",
+      "temp_ban_staff": "Temp ban",
+      "reinstate_staff": "Reinstate",
     ],
     "ckb": [
       "nav_dashboard": "سەرەکی",
@@ -184,6 +193,15 @@ enum LaniCopy {
       "audit_logs": "تۆماری چالاکی",
       "reports": "ڕاپۆرتەکان",
       "counter_online": "داواکاریی ئەپ",
+      "counter_scan": "بارکۆد",
+      "change_password": "گۆڕینی وشەی نھێنی",
+      "current_password": "وشەی نھێنی ئێستا",
+      "new_password": "وشەی نھێنی نوێ",
+      "sessions": "چوونەژوورەوەکان",
+      "passkey": "پاسکی",
+      "ban_staff": "بلۆککردن",
+      "temp_ban_staff": "قەدەغەی کاتی",
+      "reinstate_staff": "گەڕاندنەوە",
     ],
     "bad": [
       "nav_dashboard": "داشبۆرد",
@@ -1020,7 +1038,7 @@ final class LaniSupplierModel: ObservableObject {
   @Published var openPerson = ""
   @Published var openNote = ""
   @Published var openError = ""
-  @Published var flow = "hub"
+  @Published var flow = "splash"
   @Published var ticketOpen = false
   @Published var phone = ""
   @Published var email = ""

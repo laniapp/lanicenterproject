@@ -18,13 +18,27 @@ struct LaniDeskView: View {
     case "driver":
       LaniDriverView()
     case "categories":
-      LaniRemoteList(title: "categories", path: "/api/categories", query: [:], titleKey: "nameCkb", subtitleKey: "nameEn")
+      LaniCategoryView()
+    case "security":
+      LaniSecurityView()
+    case "photos":
+      LaniProductPhotosView()
+    case "id-scan":
+      LaniIdScanView()
+    case "id-corners":
+      LaniCornerView()
+    case "id-review":
+      LaniIdReviewView()
+    case "kyc-doc":
+      LaniKycCaptureView(kind: "id_front", frontCamera: false)
+    case "kyc-selfie":
+      LaniKycCaptureView(kind: "selfie", frontCamera: true)
     case "coupons":
       LaniCouponView()
     case "notifications":
       LaniRemoteList(title: "notifications", path: "/api/notifications", query: ["page": "1", "pageSize": "40"], titleKey: "title", subtitleKey: "body", trailing: "mark")
     case "staff":
-      LaniRemoteList(title: "staff", path: "/api/admins", query: [:], titleKey: "name", subtitleKey: "role")
+      LaniStaffStatusView()
     case "roles":
       LaniRoleView()
     case "settings":
@@ -82,6 +96,9 @@ struct LaniMoreView: View {
         more("sku", "barcode")
         more("nav_products", "create-product")
         more("nav_orders", "create-order")
+        more("change_password", "security")
+        more("nav_products", "photos")
+        more("kyc_title", "id-scan")
       }
       .padding(.bottom, 24)
     }

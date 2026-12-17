@@ -50,7 +50,7 @@ class LaniSupplierModel(context: Context) {
     var openPerson by mutableStateOf("")
     var openNote by mutableStateOf("")
     var openError by mutableStateOf("")
-    var flow by mutableStateOf("hub")
+    var flow by mutableStateOf("splash")
     var ticketOpen by mutableStateOf(false)
     var phone by mutableStateOf("")
     var email by mutableStateOf("")
@@ -870,6 +870,14 @@ object LaniCopy {
             "audit_logs" to "Activity log",
             "reports" to "Reports",
             "counter_online" to "Online orders",
+            "change_password" to "Change password",
+            "current_password" to "Current password",
+            "new_password" to "New password",
+            "sessions" to "Login sessions",
+            "passkey" to "Passkey",
+            "ban_staff" to "Ban",
+            "temp_ban_staff" to "Temp ban",
+            "reinstate_staff" to "Reinstate",
             "identifier" to "Email or phone",
             "password" to "Password",
             "otp_code" to "Verification code",
@@ -923,6 +931,14 @@ object LaniCopy {
             "audit_logs" to "تۆماری چالاکی",
             "reports" to "ڕاپۆرتەکان",
             "counter_online" to "داواکاریی ئەپ",
+            "change_password" to "گۆڕینی وشەی نھێنی",
+            "current_password" to "وشەی نھێنی ئێستا",
+            "new_password" to "وشەی نھێنی نوێ",
+            "sessions" to "چوونەژوورەوەکان",
+            "passkey" to "پاسکی",
+            "ban_staff" to "بلۆککردن",
+            "temp_ban_staff" to "قەدەغەی کاتی",
+            "reinstate_staff" to "گەڕاندنەوە",
             "identifier" to "ئیمەیڵ یان مۆبایل",
             "password" to "وشەی نھێنی",
             "otp_code" to "کۆدی دڵنیاکردنەوە",

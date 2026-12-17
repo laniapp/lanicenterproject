@@ -13,6 +13,7 @@
 		A10000000000000000000014 /* LaniCounterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* LaniCounterView.swift */; };
 		A10000000000000000000015 /* LaniFlows.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* LaniFlows.swift */; };
 		A10000000000000000000016 /* LaniDesk.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* LaniDesk.swift */; };
+		A10000000000000000000017 /* LaniFinish.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* LaniFinish.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +25,7 @@
 		A1000000000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1000000000000000000000F /* LaniFlows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniFlows.swift; sourceTree = "<group>"; };
 		A10000000000000000000010 /* LaniDesk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniDesk.swift; sourceTree = "<group>"; };
+		A10000000000000000000018 /* LaniFinish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniFinish.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +64,7 @@
 				A1000000000000000000000D /* LaniCounterView.swift */,
 				A1000000000000000000000F /* LaniFlows.swift */,
 				A10000000000000000000010 /* LaniDesk.swift */,
+				A10000000000000000000018 /* LaniFinish.swift */,
 				A1000000000000000000000E /* Info.plist */,
 			);
 			path = LaniSupplierNative;
@@ -140,6 +143,7 @@
 				A10000000000000000000014 /* LaniCounterView.swift in Sources */,
 				A10000000000000000000015 /* LaniFlows.swift in Sources */,
 				A10000000000000000000016 /* LaniDesk.swift in Sources */,
+				A10000000000000000000017 /* LaniFinish.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

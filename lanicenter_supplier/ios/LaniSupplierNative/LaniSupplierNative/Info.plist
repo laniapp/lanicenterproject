@@ -23,7 +23,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan a product barcode for Lani Counter.</string>
+	<string>Scan a product barcode and take verification photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose product and verification photos.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

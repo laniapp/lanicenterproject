@@ -521,12 +521,6 @@ internal fun LaniProfileScreen(model: LaniSupplierModel) {
 }
 
 @Composable
-private fun Back(model: LaniSupplierModel, title: String) {
-    TextButton(onClick = { model.flow = "hub" }) { Text(model.t("nav_dashboard"), color = Emerald, fontWeight = FontWeight.Bold) }
-    Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
-}
-
-@Composable
 private fun MoneyLine(label: String, value: Double) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(12.dp)) {
         Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
