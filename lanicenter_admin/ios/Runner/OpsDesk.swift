@@ -171,6 +171,24 @@ enum OpsHttp {
       return Reply(code: 0, json: nil)
     }
   }
+
+  /// Byte length only. The body is not logged or shown.
+  static func byteCount(path: String) async -> (Int, Int) {
+    guard let url = URL(string: "https://api.lanicenter.com" + path) else { return (0, 0) }
+    var request = URLRequest(url: url)
+    request.timeoutInterval = 45
+    request.setValue(OpsDeskCopy.current().lang.rawValue, forHTTPHeaderField: "Accept-Language")
+    if let bearer = OpsSession.bearer(), !bearer.isEmpty {
+      request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+    }
+    do {
+      let (data, response) = try await URLSession.shared.data(for: request)
+      let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+      return (code, data.count)
+    } catch {
+      return (0, 0)
+    }
+  }
 }
 
 func opsText(_ value: Any?) -> String {
@@ -614,6 +632,12 @@ private struct OpsDashboardView: View {
         addMoney("feeRevenueIqd", copy.t("fee_revenue"), isMoney: true)
         addMoney("pendingPayoutIqd", copy.t("pending_payout"), isMoney: true)
       }
+      let queues = await OpsHttp.send(path: "/api/platform/queues")
+      if (200...299).contains(queues.code) {
+        let bag = opsMap(queues.json)
+        let inner = opsMap(bag?["queues"]) ?? bag ?? [:]
+        next.append(contentsOf: opsScalarFacts(inner, prefix: "queues"))
+      }
       let sellers = opsList(dash["topSellers"]).compactMap { item -> DeskRow? in
         let name = opsText(item["name"]).isEmpty ? opsText(item["sellerName"]) : opsText(item["name"])
         let id = opsText(item["id"]).isEmpty ? name : opsText(item["id"])
@@ -636,12 +660,23 @@ private struct OpsSellersView: View {
   @State private var selected: DeskRow?
   @State private var busy = false
   @State private var note = ""
+  @State private var draft = ""
   private var copy: OpsDeskCopy { OpsDeskCopy.current() }
 
   var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+    TextField(copy.lang == .ckb ? "ئیمەیڵ|وشە|ناو" : "email|password|name", text: $draft)
+      .padding(12)
+      .background(Color.white)
+      .clipShape(Capsule())
+      .padding(.horizontal, 20)
     OpsListChrome(query: $query, onSearch: load, phase: phase, rows: shown, onRetry: load, selected: $selected, note: note) { row in
-      Button(row.facts.first { $0.id == "verified" }?.value == "true" ? copy.t("verified") : copy.t("verified")) {
-        toggleVerified(row)
+      VStack(alignment: .leading, spacing: 8) {
+        Button(copy.t("verified")) { toggleVerified(row) }
+        Button(copy.lang == .ckb ? "ئەندامی تیم" : "Add team") { addTeam(row) }
+        Button(copy.lang == .ckb ? "پارەدان" : "Payout") { sellerPayout(row) }
+        Button(copy.lang == .ckb ? "بەردانی حساب" : "Release settlement") { sellerRelease(row) }
+        Button(copy.lang == .ckb ? "ڕێکخستنی فرۆشگا" : "Save store") { saveStore(row) }
       }
       .disabled(busy)
     }
@@ -665,10 +700,65 @@ private struct OpsSellersView: View {
         }
       }
     }
+    }
   }
 
   private var shown: [DeskRow] {
     verifiedOnly ? rows.filter { $0.facts.contains { $0.id == "verified" && $0.value == "true" } } : rows
+  }
+
+  private func parts() -> [String] {
+    draft.split(separator: "|").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+  }
+
+  private func addTeam(_ row: DeskRow) {
+    let bits = parts()
+    guard bits.count >= 2, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/organizations/\(row.id)/owners", method: "POST", body: [
+        "email": bits[0], "password": bits[1], "name": bits.count > 2 ? bits[2] : "Owner", "storeRole": "OWNER",
+      ])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
+  }
+
+  private func sellerPayout(_ row: DeskRow) {
+    let bits = parts()
+    guard let amount = Int(bits.first ?? ""), amount > 0, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/payouts", method: "POST", body: ["sellerId": row.id, "amountIqd": amount, "provider": "manual"])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
+  }
+
+  private func sellerRelease(_ row: DeskRow) {
+    let typed = parts().count == 1 ? parts()[0] : ""
+    let id = row.facts.first { $0.id.contains("settlement") }?.value ?? typed
+    guard !id.isEmpty, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/settlements/\(id)/release", method: "POST")
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
+  }
+
+  private func saveStore(_ row: DeskRow) {
+    let bits = parts()
+    guard bits.count >= 2, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/organizations/\(row.id)/store-settings", method: "POST", body: [
+        "settings": ["companyName": bits[0], "sysSupportPhone": bits[1], "publicVerified": "true"],
+        "verified": true,
+      ])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
   }
 
   private func load() {
@@ -787,6 +877,7 @@ private struct OpsOrdersView: View {
   @State private var selected: DeskRow?
   @State private var busy = false
   @State private var note = ""
+  @State private var draft = ""
   private var copy: OpsDeskCopy { OpsDeskCopy.current() }
   private let statuses = ["", "PENDING", "AWAITING_PAYMENT", "PROCESSING", "DISPATCHED", "DELIVERED", "RETURNED", "FAILED"]
   private var queues: [(String, String)] {
@@ -809,6 +900,11 @@ private struct OpsOrdersView: View {
         }
       }
       .padding(.horizontal, 20)
+      TextField(copy.lang == .ckb ? "ھۆکار" : "Reason", text: $draft)
+        .padding(12)
+        .background(Color.white)
+        .clipShape(Capsule())
+        .padding(.horizontal, 20)
       OpsListChrome(query: $query, onSearch: load, phase: phase, rows: rows, onRetry: load, selected: $selected, note: note) { row in
         VStack(alignment: .leading, spacing: 8) {
           Button(copy.t("not_received")) { flag(row) }
@@ -816,11 +912,19 @@ private struct OpsOrdersView: View {
           Button(copy.lang == .ckb ? "پارەدانی نائاسایی" : "Payment exception") { orderAct(row, "payment_exception") }
           Button(copy.lang == .ckb ? "گەڕاندنەوە" : "Mark return") { orderAct(row, "mark_return") }
           Button(copy.lang == .ckb ? "ھەڵوەشاندنەوە" : "Force cancel") { orderAct(row, "force_cancel") }
+          Button(copy.lang == .ckb ? "سڕینەوەی داواکاری" : "Delete order") { orderAct(row, "delete") }
+          Button(copy.lang == .ckb ? "ڕاگرتنی کڕیار" : "Ban buyer") { banBuyer(row) }
+          Button(copy.lang == .ckb ? "ڕاگرتنی فرۆشیار" : "Block supplier") { blockSeller(row) }
+          Button(copy.lang == .ckb ? "شاردنەوەی کاڵا" : "Hide line") { hideLine(row) }
         }
         .disabled(busy)
       }
     }
     .task { load() }
+    .onChange(of: selected?.id) { id in
+      guard let id else { return }
+      Task { await loadOrderDetail(id) }
+    }
   }
 
   private func load() {
@@ -856,6 +960,64 @@ private struct OpsOrdersView: View {
     return DeskRow(id: id, title: customer.isEmpty ? id : customer, subtitle: [seller, statusText].filter { !$0.isEmpty }.joined(separator: " · "), trailing: total, facts: facts)
   }
 
+  private func fact(_ row: DeskRow, _ id: String) -> String {
+    row.facts.first { $0.id == id }?.value ?? ""
+  }
+
+  private func loadOrderDetail(_ id: String) async {
+    let reply = await OpsHttp.send(path: "/api/platform/orders/\(id)")
+    guard (200...299).contains(reply.code), let root = opsMap(reply.json), let row = selected, row.id == id else { return }
+    let order = opsMap(root["order"]) ?? root
+    let buyerId = opsText(opsMap(order["buyer"])?["id"])
+    let sellerId = opsText(opsMap(order["seller"])?["id"])
+    let productId = opsList(order["lines"]).compactMap { line -> String? in
+      let direct = opsText(line["productId"])
+      if !direct.isEmpty { return direct }
+      let nested = opsText(opsMap(line["product"])?["id"])
+      return nested.isEmpty ? nil : nested
+    }.first ?? ""
+    var facts = row.facts
+    if !buyerId.isEmpty { facts.append(DeskFact(id: "buyerId", label: "buyerId", value: buyerId, numeric: true)) }
+    if !sellerId.isEmpty { facts.append(DeskFact(id: "sellerId", label: "sellerId", value: sellerId, numeric: true)) }
+    if !productId.isEmpty { facts.append(DeskFact(id: "productId", label: "productId", value: productId, numeric: true)) }
+    selected = DeskRow(id: row.id, title: row.title, subtitle: row.subtitle, trailing: row.trailing, facts: facts)
+  }
+
+  private func banBuyer(_ row: DeskRow) {
+    let id = fact(row, "buyerId")
+    let reason = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !id.isEmpty, !reason.isEmpty, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/buyers/\(id)/active", method: "POST", body: ["isActive": false, "reason": reason])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
+  }
+
+  private func blockSeller(_ row: DeskRow) {
+    let id = fact(row, "sellerId")
+    let reason = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !id.isEmpty, !reason.isEmpty, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/organizations/\(id)/active", method: "POST", body: ["isActive": false, "reason": reason])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
+  }
+
+  private func hideLine(_ row: DeskRow) {
+    let id = fact(row, "productId")
+    guard !id.isEmpty, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/products/\(id)/hide", method: "POST", body: ["hide": true])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
+  }
+
   private func orderAct(_ row: DeskRow, _ action: String) {
     guard !busy else { return }
     busy = true
@@ -885,9 +1047,26 @@ private struct OpsFinanceView: View {
   @State private var metrics: [DeskFact] = []
   @State private var rows: [DeskRow] = []
   @State private var selected: DeskRow?
+  @State private var draft = ""
+  @State private var busy = false
+  @State private var note = ""
   private var copy: OpsDeskCopy { OpsDeskCopy.current() }
 
   var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      TextField(copy.lang == .ckb ? "فرۆشیار|بڕ" : "seller|amount", text: $draft)
+        .padding(12)
+        .background(Color.white)
+        .clipShape(Capsule())
+        .padding(.horizontal, 20)
+      HStack {
+        Button(copy.lang == .ckb ? "بەردانی ئامادە" : "Release ready") { bulkRelease() }.disabled(busy)
+        Button(copy.lang == .ckb ? "پارەدان دروست بکە" : "Create payout") { createPayout() }.disabled(busy)
+      }
+      .padding(.horizontal, 20)
+      if !note.isEmpty {
+        Text(note).foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255)).padding(.horizontal, 20)
+      }
     OpsStateBody(phase: phase, empty: metrics.isEmpty && rows.isEmpty, onRetry: load) {
       ScrollView {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
@@ -930,10 +1109,17 @@ private struct OpsFinanceView: View {
             }
             .padding(.bottom, 8)
           }
+          if selected.id.hasPrefix("s-") {
+            Button(copy.lang == .ckb ? "بەردان" : "Release") { releaseOne(selected) }.disabled(busy)
+          }
+          if selected.id.hasPrefix("p-") {
+            Button(copy.lang == .ckb ? "پارە درا" : "Mark paid") { markPaid(selected) }.disabled(busy)
+          }
         }
       }
     }
     .task { load() }
+    }
   }
 
   private func load() {
@@ -959,12 +1145,25 @@ private struct OpsFinanceView: View {
       add("pendingPayoutCount", copy.t("pending_payout"), money: false)
       metrics = next
       var list: [DeskRow] = []
+      let releasable = await OpsHttp.send(path: "/api/platform/settlements", query: ["page": "1", "pageSize": "40", "status": "RELEASABLE"])
       if (200...299).contains(settlements.code), let root = opsMap(settlements.json) {
         list += opsList(root["items"]).compactMap { item in
           let id = opsText(item["id"])
           if id.isEmpty { return nil }
           let net = opsMoney(item["netIqd"]).isEmpty ? opsMoney(item["amountIqd"]) : opsMoney(item["netIqd"])
           return DeskRow(id: "s-" + id, title: opsText(item["sellerName"]).isEmpty ? id : opsText(item["sellerName"]), subtitle: opsText(item["status"]), trailing: net, facts: [
+            DeskFact(id: "id", label: "id", value: id, numeric: true),
+            DeskFact(id: "net", label: "IQD", value: net, numeric: true),
+          ].filter { !$0.value.isEmpty })
+        }
+      }
+      if (200...299).contains(releasable.code), let root = opsMap(releasable.json) {
+        let seen = Set(list.map(\.id))
+        list += opsList(root["items"]).compactMap { item in
+          let id = opsText(item["id"])
+          if id.isEmpty || seen.contains("s-" + id) { return nil }
+          let net = opsMoney(item["netIqd"]).isEmpty ? opsMoney(item["amountIqd"]) : opsMoney(item["netIqd"])
+          return DeskRow(id: "s-" + id, title: opsText(item["sellerName"]).isEmpty ? id : opsText(item["sellerName"]), subtitle: "RELEASABLE", trailing: net, facts: [
             DeskFact(id: "id", label: "id", value: id, numeric: true),
             DeskFact(id: "net", label: "IQD", value: net, numeric: true),
           ].filter { !$0.value.isEmpty })
@@ -983,8 +1182,74 @@ private struct OpsFinanceView: View {
           ].filter { !$0.value.isEmpty })
         }
       }
+      let ledger = await OpsHttp.send(path: "/api/platform/ledger", query: ["page": "1", "pageSize": "40"])
+      if (200...299).contains(ledger.code), let root = opsMap(ledger.json) {
+        list += opsList(root["items"]).compactMap { item in
+          let id = opsText(item["id"])
+          if id.isEmpty { return nil }
+          let amount = opsMoney(item["amountIqd"]).isEmpty ? opsGrouped(item["amountIqd"]) : opsMoney(item["amountIqd"])
+          return DeskRow(id: "l-" + id, title: opsText(item["accountType"]).isEmpty ? id : opsText(item["accountType"]), subtitle: opsText(item["sellerId"]), trailing: amount, facts: opsScalarFacts(item, prefix: ""))
+        }
+      }
       rows = list
       phase = .ready
+    }
+  }
+
+  private func realFinanceId(_ row: DeskRow) -> String {
+    if row.id.hasPrefix("s-") || row.id.hasPrefix("p-") || row.id.hasPrefix("l-") {
+      return String(row.id.dropFirst(2))
+    }
+    return ""
+  }
+
+  private func bulkRelease() {
+    let ids = rows.filter { $0.id.hasPrefix("s-") && $0.subtitle == "RELEASABLE" }.map { realFinanceId($0) }.filter { !$0.isEmpty }
+    guard !ids.isEmpty, !busy else { note = copy.t("empty"); return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/settlements/bulk-release", method: "POST", body: ["ids": ids])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+      if (200...299).contains(reply.code) { load() }
+    }
+  }
+
+  private func createPayout() {
+    let parts = draft.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+    guard parts.count >= 2, let amount = Int(parts[1]), amount > 0, !busy else { note = copy.t("sign_in_failed"); return }
+    busy = true
+    Task {
+      var body: [String: Any] = ["sellerId": parts[0], "amountIqd": amount, "provider": "manual"]
+      if parts.count >= 3 { body["note"] = parts[2] }
+      let reply = await OpsHttp.send(path: "/api/platform/payouts", method: "POST", body: body)
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+      if (200...299).contains(reply.code) { load() }
+    }
+  }
+
+  private func releaseOne(_ row: DeskRow) {
+    let id = realFinanceId(row)
+    guard !id.isEmpty, !busy else { return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/settlements/\(id)/release", method: "POST")
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+      if (200...299).contains(reply.code) { load() }
+    }
+  }
+
+  private func markPaid(_ row: DeskRow) {
+    let id = realFinanceId(row)
+    guard !id.isEmpty, !busy else { return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/payouts/\(id)/mark-paid", method: "POST", body: [:])
+      busy = false
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+      if (200...299).contains(reply.code) { load() }
     }
   }
 }

@@ -103,7 +103,9 @@ private func opsSpec(_ section: OpsDeskSection) -> OpsApiSpec {
       OpsApiAct(label: "Active", method: "POST", path: "/api/platform/buyers/{id}/active", body: ["isActive": true], needsId: true),
     ], asks: nil)
   case .bank:
-    return OpsApiSpec(loads: [("/api/platform/bank", [:])], acts: [], asks: nil)
+    return OpsApiSpec(loads: [("/api/platform/bank", [:])], acts: [
+      OpsApiAct(label: "Adjust", method: "POST", path: "/api/platform/bank/adjust", body: [:], needsId: false),
+    ], asks: "kind|id|direction|amount|provider|note")
   case .inquiries:
     return OpsApiSpec(loads: [("/api/platform/inquiries", ["page": "1", "pageSize": "40"])], acts: [], asks: nil)
   case .dropship:
@@ -112,31 +114,48 @@ private func opsSpec(_ section: OpsDeskSection) -> OpsApiSpec {
       ("/api/platform/dropship/jobs", [:]),
     ], acts: [
       OpsApiAct(label: "Process queue", method: "POST", path: "/api/platform/dropship/process", body: [:], needsId: false),
-    ], asks: nil)
+      OpsApiAct(label: "Explore", method: "POST", path: "/api/platform/dropship/explore", body: [:], needsId: false),
+      OpsApiAct(label: "Add URL", method: "POST", path: "/api/platform/dropship/add-from-url", body: [:], needsId: false),
+      OpsApiAct(label: "Create", method: "POST", path: "/api/platform/dropship/products", body: [:], needsId: false),
+      OpsApiAct(label: "Repair titles", method: "POST", path: "/api/platform/dropship/repair-titles-bulk", body: [:], needsId: false),
+    ], asks: "query|url|name|price")
   case .owners:
     return OpsApiSpec(loads: [("/api/platform/owners", [:])], acts: [
       OpsApiAct(label: "Deactivate", method: "POST", path: "/api/platform/owners/{id}/active", body: ["isActive": false], needsId: true),
-    ], asks: nil)
+      OpsApiAct(label: "Create owner", method: "POST", path: "/api/platform/owners", body: [:], needsId: false),
+    ], asks: "name|email|password")
   case .categories:
-    return OpsApiSpec(loads: [("/api/platform/categories", [:])], acts: [], asks: nil)
+    return OpsApiSpec(loads: [("/api/platform/categories", [:])], acts: [
+      OpsApiAct(label: "Create", method: "POST", path: "/api/platform/categories", body: [:], needsId: false),
+      OpsApiAct(label: "Rename", method: "PUT", path: "/api/platform/categories/{id}", body: [:], needsId: true),
+      OpsApiAct(label: "Delete", method: "DELETE", path: "/api/platform/categories/{id}", body: [:], needsId: true),
+      OpsApiAct(label: "Attributes", method: "GET", path: "/api/platform/categories/{id}/attributes", body: [:], needsId: true),
+      OpsApiAct(label: "Add attribute", method: "POST", path: "/api/platform/categories/{id}/attributes", body: [:], needsId: true),
+    ], asks: "name|type")
   case .applications:
     return OpsApiSpec(loads: [("/api/platform/supplier-applications", [:])], acts: [
       OpsApiAct(label: "Reviewing", method: "PATCH", path: "/api/platform/supplier-applications/{id}", body: ["status": "REVIEWING"], needsId: true),
       OpsApiAct(label: "Approved", method: "PATCH", path: "/api/platform/supplier-applications/{id}", body: ["status": "APPROVED"], needsId: true),
       OpsApiAct(label: "Rejected", method: "PATCH", path: "/api/platform/supplier-applications/{id}", body: ["status": "REJECTED"], needsId: true),
-    ], asks: nil)
+      OpsApiAct(label: "Provision", method: "POST", path: "/api/platform/supplier-applications/{id}/provision", body: [:], needsId: true),
+    ], asks: "email|password|name")
   case .kyc:
     return OpsApiSpec(loads: [("/api/platform/kyc/sellers", ["status": "PENDING_REVIEW"])], acts: [
       OpsApiAct(label: "Approve", method: "POST", path: "/api/platform/kyc/sellers/{id}/approve", body: [:], needsId: true),
-      OpsApiAct(label: "Reject", method: "POST", path: "/api/platform/kyc/sellers/{id}/reject", body: ["rejectionReason": "incomplete"], needsId: true),
+      OpsApiAct(label: "Reject", method: "POST", path: "/api/platform/kyc/sellers/{id}/reject", body: [:], needsId: true),
       OpsApiAct(label: "Suspend", method: "POST", path: "/api/platform/kyc/sellers/{id}/suspend", body: [:], needsId: true),
-    ], asks: nil)
+      OpsApiAct(label: "Document", method: "GET", path: "/api/platform/kyc/sellers/{id}/documents/{doc}/file", body: [:], needsId: true),
+    ], asks: "doc")
   case .people:
     return OpsApiSpec(loads: [], acts: [
       OpsApiAct(label: "Ban device", method: "POST", path: "/api/platform/people/device-ban", body: ["active": true], needsId: true),
-    ], asks: "id")
+      OpsApiAct(label: "Notify", method: "POST", path: "/api/platform/people/notify", body: [:], needsId: true),
+      OpsApiAct(label: "Edit profile", method: "POST", path: "/api/platform/people/profile", body: [:], needsId: true),
+    ], asks: "id|kind|name")
   case .audit:
-    return OpsApiSpec(loads: [("/api/platform/audit-logs", ["page": "1", "pageSize": "50"])], acts: [], asks: nil)
+    return OpsApiSpec(loads: [("/api/platform/audit-logs", ["page": "1", "pageSize": "50"])], acts: [
+      OpsApiAct(label: "CSV", method: "GET", path: "/api/platform/audit-logs/export", body: [:], needsId: false),
+    ], asks: nil)
   case .security:
     return OpsApiSpec(loads: [
       ("/api/platform/security-audit/history", ["page": "1", "pageSize": "30"]),
@@ -144,7 +163,12 @@ private func opsSpec(_ section: OpsDeskSection) -> OpsApiSpec {
       ("/api/platform/security-audit/targets", [:]),
     ], acts: [
       OpsApiAct(label: "Scan self", method: "POST", path: "/api/platform/security-audit/self", body: [:], needsId: false),
-    ], asks: nil)
+      OpsApiAct(label: "Scan URL", method: "POST", path: "/api/platform/security-audit/url", body: [:], needsId: false),
+      OpsApiAct(label: "PDF", method: "GET", path: "/api/platform/security-audit/{id}/pdf", body: [:], needsId: true),
+      OpsApiAct(label: "Diff", method: "GET", path: "/api/platform/security-audit/{id}/diff", body: [:], needsId: true),
+      OpsApiAct(label: "Delete", method: "DELETE", path: "/api/platform/security-audit/{id}", body: [:], needsId: true),
+      OpsApiAct(label: "Rescan", method: "POST", path: "/api/platform/security-audit/{id}/rescan", body: [:], needsId: true),
+    ], asks: "url")
   case .support:
     return OpsApiSpec(loads: [("/api/platform/support-desk/invites", [:])], acts: [
       OpsApiAct(label: "New link", method: "POST", path: "/api/platform/support-desk/invites", body: ["expiresInHours": 24, "maxUses": 5, "oneTime": false], needsId: false),
@@ -160,17 +184,27 @@ private func opsSpec(_ section: OpsDeskSection) -> OpsApiSpec {
       ("/api/platform/settings", [:]),
       ("/api/platform/remote-config", [:]),
       ("/api/platform/marketplace/feature-flags", [:]),
-    ], acts: [], asks: nil)
+    ], acts: [
+      OpsApiAct(label: "Save settings", method: "POST", path: "/api/platform/settings", body: [:], needsId: false),
+      OpsApiAct(label: "Save remote", method: "PUT", path: "/api/platform/remote-config", body: [:], needsId: false),
+    ], asks: "key|value")
   case .monetization:
     return OpsApiSpec(loads: [
       ("/api/platform/monetization/settings", [:]),
       ("/api/platform/monetization/memberships", [:]),
       ("/api/platform/monetization/promotions", [:]),
-    ], acts: [], asks: nil)
+    ], acts: [
+      OpsApiAct(label: "Save", method: "PUT", path: "/api/platform/monetization/settings", body: [:], needsId: false),
+      OpsApiAct(label: "Coupon", method: "POST", path: "/api/platform/coupons", body: [:], needsId: false),
+    ], asks: "code|type|value")
   case .health:
     return OpsApiSpec(loads: [("/api/platform/health-ops", [:])], acts: [], asks: nil)
   case .account:
-    return OpsApiSpec(loads: [("/api/platform/me", [:])], acts: [], asks: nil)
+    return OpsApiSpec(loads: [("/api/platform/me", [:])], acts: [
+      OpsApiAct(label: "TOTP setup", method: "POST", path: "/api/platform/totp/setup", body: [:], needsId: false),
+      OpsApiAct(label: "TOTP confirm", method: "POST", path: "/api/platform/totp/confirm", body: [:], needsId: false),
+      OpsApiAct(label: "TOTP disable", method: "POST", path: "/api/platform/totp/disable", body: [:], needsId: false),
+    ], asks: "code|password")
   case .serviceEvents:
     return OpsApiSpec(loads: [("/api/platform/services/events", ["page": "1", "pageSize": "40"])], acts: [
       OpsApiAct(label: "Resend code", method: "POST", path: "/api/platform/services/otp/resend", body: ["app": "buyer", "purpose": "login", "channel": "whatsapp"], needsId: false),
@@ -197,6 +231,7 @@ private struct OpsApiPage: View {
   @State private var query = ""
   @State private var note = ""
   @State private var busy = false
+  @State private var payloads: [String: Any] = [:]
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private var copy: OpsDeskCopy { OpsDeskCopy.current() }
   private var spec: OpsApiSpec { opsSpec(section) }
@@ -321,6 +356,10 @@ private struct OpsApiPage: View {
       }
     }
     .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78), value: selected?.id)
+    .onChange(of: selected?.id) { id in
+      guard let id, section == .buyers || section == .kyc else { return }
+      Task { await enrich(id) }
+    }
     .task { if section != .people && section != .search { load() } }
   }
 
@@ -328,10 +367,12 @@ private struct OpsApiPage: View {
     phase = .loading
     let asked = query.trimmingCharacters(in: .whitespacesAndNewlines)
     Task {
-      if let key = spec.asks, section == .people || section == .search {
+      if spec.asks != nil, section == .people || section == .search {
         if asked.isEmpty { phase = .ready; metrics = []; rows = []; return }
         let path = section == .people ? "/api/platform/people" : "/api/platform/search"
-        let reply = await OpsHttp.send(path: path, query: [key: asked])
+        let value = section == .people ? String(asked.split(separator: "|").first ?? "") : asked
+        let key = section == .people ? "id" : "q"
+        let reply = await OpsHttp.send(path: path, query: [key: value])
         apply([reply])
         return
       }
@@ -343,9 +384,13 @@ private struct OpsApiPage: View {
         return
       }
       var replies: [OpsHttp.Reply] = []
+      var bag: [String: Any] = [:]
       for load in spec.loads {
-        replies.append(await OpsHttp.send(path: load.0, query: load.1))
+        let reply = await OpsHttp.send(path: load.0, query: load.1)
+        if let json = reply.json { bag[load.0] = json }
+        replies.append(reply)
       }
+      payloads = bag
       apply(replies)
     }
   }
@@ -364,7 +409,8 @@ private struct OpsApiPage: View {
     var metrics: [DeskFact] = []
     var rows: [DeskRow] = []
     for reply in replies where (200...299).contains(reply.code) {
-      let collected = opsCollect(reply.json)
+      let source: Any? = reply.json is [Any] ? ["items": reply.json as Any] : reply.json
+      let collected = opsCollect(source)
       metrics.append(contentsOf: collected.metrics)
       rows.append(contentsOf: collected.rows)
     }
@@ -373,26 +419,147 @@ private struct OpsApiPage: View {
     phase = .ready
   }
 
+  private func enrich(_ id: String) async {
+    if section == .buyers {
+      let reply = await OpsHttp.send(path: "/api/platform/buyers/\(id)")
+      guard (200...299).contains(reply.code), let root = opsMap(reply.json), let row = selected, row.id == id else { return }
+      let buyer = opsMap(root["buyer"]) ?? root
+      selected = DeskRow(id: row.id, title: row.title, subtitle: row.subtitle, trailing: row.trailing, facts: row.facts + opsScalarFacts(buyer, prefix: "buyer"))
+    }
+    if section == .kyc {
+      let reply = await OpsHttp.send(path: "/api/platform/kyc/sellers/\(id)")
+      guard (200...299).contains(reply.code), let root = opsMap(reply.json), let row = selected, row.id == id else { return }
+      let docs = opsList(root["documents"]).compactMap { opsText($0["id"]) }.joined(separator: ", ")
+      var facts = row.facts + opsScalarFacts(root, prefix: "kyc")
+      if !docs.isEmpty { facts.append(DeskFact(id: "docs", label: "documents", value: docs, numeric: true)) }
+      selected = DeskRow(id: row.id, title: row.title, subtitle: row.subtitle, trailing: row.trailing, facts: facts)
+    }
+  }
+
+  private func bits() -> [String] {
+    query.split(separator: "|").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+  }
+
   private func run(_ act: OpsApiAct, row: DeskRow?) {
     guard !busy else { return }
     let id = row?.facts.first { $0.id == "rowId" }?.value ?? ""
     if act.needsId && id.isEmpty { return }
-    var body = act.body
+    let filled = opsActionBody(act: act, id: id, bits: bits(), payloads: payloads)
+    if filled == nil { note = copy.t("sign_in_failed"); return }
+    var body = filled ?? [:]
     if section == .people && !id.isEmpty { body["id"] = id }
-    if section == .serviceEvents && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      let phone = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    if section == .serviceEvents, let phone = bits().first {
       body["phone"] = phone
       body["raw"] = phone
     }
     busy = true
     note = ""
-    let path = act.path.replacingOccurrences(of: "{id}", with: id)
+    var path = act.path.replacingOccurrences(of: "{id}", with: id)
+    if path.contains("{doc}") {
+      let doc = bits().first ?? row?.facts.first { $0.label == "id" && $0.id != "rowId" }?.value ?? ""
+      if doc.isEmpty { busy = false; note = copy.t("sign_in_failed"); return }
+      path = path.replacingOccurrences(of: "{doc}", with: doc)
+    }
     Task {
-      let reply = await OpsHttp.send(path: path, method: act.method, body: body)
+      if act.method == "GET" && (path.contains("/file") || path.contains("/pdf") || path.contains("/export")) {
+        let counted = await OpsHttp.byteCount(path: path)
+        busy = false
+        if counted.0 == 401 || counted.0 == 403 { phase = .notLoaded; return }
+        note = (200...299).contains(counted.0) ? "\(counted.1)" : copy.t("sign_in_failed")
+        return
+      }
+      let reply = await OpsHttp.send(path: path, method: act.method, body: act.method == "GET" || act.method == "DELETE" ? nil : body)
       busy = false
       if reply.code == 401 || reply.code == 403 { phase = .notLoaded; return }
-      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
-      if (200...299).contains(reply.code) { load() }
+      if path.contains("/diff") || path.hasSuffix("/attributes"), var current = selected {
+        let shown = opsMap(reply.json) ?? ((reply.json as? [Any]).map { ["items": $0] })
+        if let shown {
+          current = DeskRow(id: current.id, title: current.title, subtitle: current.subtitle, trailing: current.trailing, facts: current.facts + opsScalarFacts(shown, prefix: "detail"))
+          selected = current
+        }
+      }
+      if path.hasSuffix("/setup"), let map = opsMap(reply.json) {
+        let shown = [opsText(map["otpauthUrl"]), opsText(map["secret"])].filter { !$0.isEmpty }.joined(separator: "\n")
+        if !shown.isEmpty { note = shown }
+      }
+      if note.isEmpty { note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed") }
+      if (200...299).contains(reply.code) && !path.hasSuffix("/setup") && !path.contains("/diff") && !path.hasSuffix("/attributes") { load() }
     }
+  }
+}
+
+private func opsActionBody(act: OpsApiAct, id: String, bits: [String], payloads: [String: Any]) -> [String: Any]? {
+  if act.method == "GET" || act.method == "DELETE" { return act.body }
+  switch act.path {
+  case "/api/platform/bank/adjust":
+    guard bits.count >= 5, let amount = Int(bits[3]) else { return nil }
+    var body: [String: Any] = ["kind": bits[0], "id": bits[1], "direction": bits[2], "amountIqd": amount, "provider": bits[4]]
+    if bits.count >= 6 { body["note"] = bits[5] }
+    return body
+  case "/api/platform/dropship/explore":
+    guard let query = bits.first else { return nil }
+    return ["query": query, "limit": 8]
+  case "/api/platform/dropship/add-from-url":
+    guard let url = bits.first else { return nil }
+    return ["url": url]
+  case "/api/platform/dropship/products":
+    guard bits.count >= 2, let price = Int(bits[1]) else { return nil }
+    var body: [String: Any] = ["name": bits[0], "retailPriceIqd": price, "sourceStore": "manual", "dropshipStatus": "READY"]
+    if bits.count >= 3 { body["sourceUrl"] = bits[2] }
+    return body
+  case "/api/platform/dropship/repair-titles-bulk":
+    guard bits.count >= 2 else { return nil }
+    return ["titles": [bits[0]: bits[1]], "dryRun": false]
+  case "/api/platform/owners":
+    guard bits.count >= 3 else { return nil }
+    return ["name": bits[0], "email": bits[1], "password": bits[2], "role": "STAFF"]
+  case "/api/platform/categories":
+    guard let name = bits.first else { return nil }
+    return ["name": name, "nameEn": name, "nameCkb": name, "nameAr": name, "skipAiLocalize": true]
+  case "/api/platform/categories/{id}":
+    guard let name = bits.first else { return nil }
+    return ["name": name, "nameEn": name, "nameCkb": name, "nameAr": name]
+  case "/api/platform/categories/{id}/attributes":
+    guard let name = bits.first else { return nil }
+    return ["attributeName": name, "attributeType": bits.count > 1 ? bits[1] : "text", "isRequired": false, "sortOrder": 0]
+  case "/api/platform/supplier-applications/{id}/provision":
+    guard bits.count >= 2 else { return nil }
+    var body: [String: Any] = ["ownerEmail": bits[0], "ownerPassword": bits[1]]
+    if bits.count >= 3 { body["ownerName"] = bits[2] }
+    return body
+  case "/api/platform/kyc/sellers/{id}/reject":
+    return ["rejectionReason": bits.first ?? "incomplete"]
+  case "/api/platform/people/notify":
+    let rest = bits.first == id ? Array(bits.dropFirst()) : bits
+    guard rest.count >= 2 else { return nil }
+    return ["audience": "buyer", "id": id, "kind": rest[0], "title": rest[1], "body": rest.count > 2 ? rest[2] : rest[1]]
+  case "/api/platform/people/profile":
+    let rest = bits.first == id ? Array(bits.dropFirst()) : bits
+    guard rest.count >= 2 else { return nil }
+    return ["id": id, "kind": rest[0], "name": rest[1]]
+  case "/api/platform/security-audit/url":
+    guard let url = bits.first else { return nil }
+    return ["url": url]
+  case "/api/platform/settings":
+    guard var settings = opsMap(opsMap(payloads["/api/platform/settings"])?["settings"]) else { return nil }
+    if bits.count >= 2 { settings[bits[0]] = bits[1] }
+    return ["settings": settings]
+  case "/api/platform/remote-config":
+    guard var remote = opsMap(payloads["/api/platform/remote-config"]) else { return nil }
+    if bits.count >= 2 { remote[bits[0]] = bits[1] }
+    return remote
+  case "/api/platform/monetization/settings":
+    return opsMap(payloads["/api/platform/monetization/settings"])
+  case "/api/platform/coupons":
+    guard bits.count >= 3, let value = Double(bits[2]) else { return nil }
+    return ["code": bits[0], "type": bits[1], "value": value, "minOrderIqd": bits.count > 3 ? Int(bits[3]) ?? 0 : 0]
+  case "/api/platform/totp/confirm":
+    guard let code = bits.first else { return nil }
+    return ["code": code]
+  case "/api/platform/totp/disable":
+    guard let password = bits.first else { return nil }
+    return ["password": password]
+  default:
+    return act.body
   }
 }

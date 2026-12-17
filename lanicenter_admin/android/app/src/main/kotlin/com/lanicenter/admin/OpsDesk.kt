@@ -483,6 +483,18 @@ private fun DashboardPage() {
                     addMoney("feeRevenueIqd", copy.t("fee_revenue"), true)
                     addMoney("pendingPayoutIqd", copy.t("pending_payout"), true)
                 }
+                val queues = DeskHttp.send(context, "/api/platform/queues")
+                if (queues.code in 200..299 && queues.json != null) {
+                    val bag = queues.json.optJSONObject("queues") ?: queues.json
+                    val keys = bag.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = bag.opt(key)
+                        if (value is JSONObject || value is org.json.JSONArray) continue
+                        val text = jsonText(value)
+                        if (text.isNotEmpty()) facts.add(DeskFact("queues.$key", key, text))
+                    }
+                }
                 nextMetrics = facts
                 nextRows = jsonList(dash.opt("topSellers")).mapNotNull { item ->
                     val name = jsonText(item.opt("name")).ifEmpty { jsonText(item.opt("sellerName")) }
@@ -542,6 +554,7 @@ private fun SellersPage() {
     var verifiedOnly by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<DeskRow?>(null) }
     var note by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
     fun load() {
         phase = DeskPhase.Loading
         Thread {
@@ -566,24 +579,47 @@ private fun SellersPage() {
             }
         }.start()
     }
+    fun post(path: String, body: JSONObject?) {
+        Thread {
+            val reply = DeskHttp.send(context, path, "POST", body = body)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (reply.code == 401 || reply.code == 403) phase = DeskPhase.NotLoaded
+                else if (reply.code !in 200..299) note = copy.t("sign_in_failed")
+                else { note = ""; load() }
+            }
+        }.start()
+    }
     androidx.compose.runtime.LaunchedEffect(Unit) { load() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(copy.t("verified"), modifier = Modifier.weight(1f))
             Switch(checked = verifiedOnly, onCheckedChange = { verifiedOnly = it })
         }
+        TextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), singleLine = true)
         ListBody(copy, query, { query = it }, ::load, phase, if (verifiedOnly) rows.filter { it.facts.any { fact -> fact.id == "verified" && fact.value == "true" } } else rows, selected, { selected = it }, note) { row ->
+            val bits = draft.split("|").map { it.trim() }.filter { it.isNotEmpty() }
             Button(onClick = {
                 val current = row.facts.any { it.id == "verified" && it.value == "true" }
-                Thread {
-                    val reply = DeskHttp.send(context, "/api/platform/suppliers/${row.id}/flags", "POST", body = JSONObject().put("verified", !current))
-                    android.os.Handler(android.os.Looper.getMainLooper()).post {
-                        if (reply.code == 401 || reply.code == 403) phase = DeskPhase.NotLoaded
-                        else if (reply.code !in 200..299) note = copy.t("sign_in_failed")
-                        else load()
-                    }
-                }.start()
+                post("/api/platform/suppliers/${row.id}/flags", JSONObject().put("verified", !current))
             }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text(copy.t("verified")) }
+            Button(onClick = {
+                if (bits.size < 2) note = copy.t("sign_in_failed")
+                else post("/api/platform/organizations/${row.id}/owners", JSONObject().put("email", bits[0]).put("password", bits[1]).put("name", if (bits.size > 2) bits[2] else "Owner").put("storeRole", "OWNER"))
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Team") }
+            Button(onClick = {
+                val amount = bits.firstOrNull()?.toIntOrNull()
+                if (amount == null || amount <= 0) note = copy.t("sign_in_failed")
+                else post("/api/platform/payouts", JSONObject().put("sellerId", row.id).put("amountIqd", amount).put("provider", "manual"))
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Payout") }
+            Button(onClick = {
+                val id = if (bits.size == 1) bits[0] else ""
+                if (id.isEmpty()) note = copy.t("sign_in_failed")
+                else post("/api/platform/settlements/$id/release", null)
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Release") }
+            Button(onClick = {
+                if (bits.size < 2) note = copy.t("sign_in_failed")
+                else post("/api/platform/organizations/${row.id}/store-settings", JSONObject().put("settings", JSONObject().put("companyName", bits[0]).put("sysSupportPhone", bits[1]).put("publicVerified", "true")).put("verified", true))
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Store") }
         }
     }
 }
@@ -644,6 +680,7 @@ private fun OrdersPage() {
     var queue by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<DeskRow?>(null) }
     var note by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
     val queues = listOf("" to copy.t("all"), "stuck_payment" to copy.t("stuck_payment"), "undelivered" to copy.t("undelivered"), "cod_risk" to copy.t("cod_risk"), "returns" to copy.t("returns"))
     fun load() {
         phase = DeskPhase.Loading
@@ -670,20 +707,71 @@ private fun OrdersPage() {
         }.start()
     }
     androidx.compose.runtime.LaunchedEffect(queue) { load() }
+    androidx.compose.runtime.LaunchedEffect(selected?.id) {
+        val id = selected?.id ?: return@LaunchedEffect
+        val current = selected ?: return@LaunchedEffect
+        Thread {
+            val reply = DeskHttp.send(context, "/api/platform/orders/$id")
+            val order = reply.json?.optJSONObject("order") ?: reply.json
+            val buyerId = jsonText(order?.optJSONObject("buyer")?.opt("id"))
+            val sellerId = jsonText(order?.optJSONObject("seller")?.opt("id"))
+            val lines = order?.optJSONArray("lines")
+            var productId = ""
+            if (lines != null) {
+                for (index in 0 until lines.length()) {
+                    val line = lines.optJSONObject(index) ?: continue
+                    val direct = jsonText(line.opt("productId"))
+                    val nested = jsonText(line.optJSONObject("product")?.opt("id"))
+                    productId = direct.ifEmpty { nested }
+                    if (productId.isNotEmpty()) break
+                }
+            }
+            val extra = listOf(
+                DeskFact("buyerId", "buyerId", buyerId),
+                DeskFact("sellerId", "sellerId", sellerId),
+                DeskFact("productId", "productId", productId),
+            ).filter { it.value.isNotEmpty() }
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (reply.code in 200..299 && selected?.id == id) selected = current.copy(facts = current.facts + extra)
+            }
+        }.start()
+    }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             queues.forEach { (value, label) -> DeskChip(label, queue == value) { queue = value } }
         }
+        TextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), singleLine = true)
         ListBody(copy, query, { query = it }, ::load, phase, rows, selected, { selected = it }, note) { row ->
-            Button(onClick = {
+            fun act(path: String, body: JSONObject?) {
                 Thread {
-                    val reply = DeskHttp.send(context, "/api/platform/orders/${row.id}/not-received", "POST")
+                    val reply = DeskHttp.send(context, path, "POST", body = body)
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         if (reply.code == 401 || reply.code == 403) phase = DeskPhase.NotLoaded
-                        else if (reply.code !in 200..299) note = copy.t("sign_in_failed")
+                        else note = if (reply.code in 200..299) "" else copy.t("sign_in_failed")
                     }
                 }.start()
-            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text(copy.t("not_received")) }
+            }
+            Button(onClick = { act("/api/platform/orders/${row.id}/not-received", null) }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text(copy.t("not_received")) }
+            listOf("note", "payment_exception", "mark_return", "force_cancel", "delete").forEach { name ->
+                Button(onClick = { act("/api/platform/orders/${row.id}/action", JSONObject().put("action", name)) }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text(name) }
+            }
+            Button(onClick = {
+                val buyer = row.facts.firstOrNull { it.id == "buyerId" }?.value.orEmpty()
+                val reason = draft.trim()
+                if (buyer.isEmpty() || reason.isEmpty()) note = copy.t("sign_in_failed")
+                else act("/api/platform/buyers/$buyer/active", JSONObject().put("isActive", false).put("reason", reason))
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Ban buyer") }
+            Button(onClick = {
+                val seller = row.facts.firstOrNull { it.id == "sellerId" }?.value.orEmpty()
+                val reason = draft.trim()
+                if (seller.isEmpty() || reason.isEmpty()) note = copy.t("sign_in_failed")
+                else act("/api/platform/organizations/$seller/active", JSONObject().put("isActive", false).put("reason", reason))
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Block supplier") }
+            Button(onClick = {
+                val product = row.facts.firstOrNull { it.id == "productId" }?.value.orEmpty()
+                if (product.isEmpty()) note = copy.t("sign_in_failed")
+                else act("/api/platform/products/$product/hide", JSONObject().put("hide", true))
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Hide line") }
         }
     }
 }
@@ -696,12 +784,16 @@ private fun FinancePage() {
     var metrics by remember { mutableStateOf<List<DeskFact>>(emptyList()) }
     var rows by remember { mutableStateOf<List<DeskRow>>(emptyList()) }
     var selected by remember { mutableStateOf<DeskRow?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
     fun load() {
         phase = DeskPhase.Loading
         Thread {
             val summary = DeskHttp.send(context, "/api/platform/finance/summary")
             val settlements = DeskHttp.send(context, "/api/platform/settlements", query = mapOf("page" to "1", "pageSize" to "40", "status" to "OPEN"))
+            val ready = DeskHttp.send(context, "/api/platform/settlements", query = mapOf("page" to "1", "pageSize" to "40", "status" to "RELEASABLE"))
             val payouts = DeskHttp.send(context, "/api/platform/payouts")
+            val ledger = DeskHttp.send(context, "/api/platform/ledger", query = mapOf("page" to "1", "pageSize" to "40"))
             val handler = android.os.Handler(android.os.Looper.getMainLooper())
             if (summary.code == 401 || summary.code == 403) {
                 handler.post { phase = DeskPhase.NotLoaded }
@@ -731,6 +823,14 @@ private fun FinancePage() {
                     list.add(DeskRow("s-$id", jsonText(item.opt("sellerName")).ifEmpty { id }, jsonText(item.opt("status")), net, listOf(DeskFact("net", "IQD", net)).filter { it.value.isNotEmpty() }))
                 }
             }
+            ready.json?.let { root ->
+                jsonList(root.opt("items")).forEach { item ->
+                    val id = jsonText(item.opt("id"))
+                    if (id.isEmpty() || list.any { it.id == "s-$id" }) return@forEach
+                    val net = money(item.opt("netIqd")).ifEmpty { money(item.opt("amountIqd")) }
+                    list.add(DeskRow("s-$id", jsonText(item.opt("sellerName")).ifEmpty { id }, "RELEASABLE", net, listOf(DeskFact("net", "IQD", net)).filter { it.value.isNotEmpty() }))
+                }
+            }
             payouts.json?.let { root ->
                 jsonList(root.opt("items")).forEach { item ->
                     val status = jsonText(item.opt("status"))
@@ -741,11 +841,49 @@ private fun FinancePage() {
                     list.add(DeskRow("p-$id", id, status, amount, listOf(DeskFact("amount", "IQD", amount), DeskFact("status", copy.t("status"), status)).filter { it.value.isNotEmpty() }))
                 }
             }
+            ledger.json?.let { root ->
+                jsonList(root.opt("items")).forEach { item ->
+                    val id = jsonText(item.opt("id"))
+                    if (id.isEmpty()) return@forEach
+                    val amount = money(item.opt("amountIqd"))
+                    list.add(DeskRow("l-$id", jsonText(item.opt("accountType")).ifEmpty { id }, jsonText(item.opt("sellerId")), amount, emptyList()))
+                }
+            }
             handler.post { metrics = facts; rows = list; phase = DeskPhase.Ready }
         }.start()
     }
     androidx.compose.runtime.LaunchedEffect(Unit) { load() }
+    fun moneyAct(path: String, body: JSONObject?) {
+        Thread {
+            val reply = DeskHttp.send(context, path, "POST", body = body)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (reply.code == 401 || reply.code == 403) phase = DeskPhase.NotLoaded
+                else if (reply.code !in 200..299) note = copy.t("sign_in_failed")
+                else { note = ""; load() }
+            }
+        }.start()
+    }
     Column(Modifier.fillMaxSize()) {
+        TextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(), singleLine = true)
+        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                val ids = org.json.JSONArray()
+                rows.filter { it.id.startsWith("s-") && it.subtitle == "RELEASABLE" }.forEach { ids.put(it.id.removePrefix("s-")) }
+                if (ids.length() == 0) note = copy.t("empty")
+                else moneyAct("/api/platform/settlements/bulk-release", JSONObject().put("ids", ids))
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Release ready") }
+            Button(onClick = {
+                val bits = draft.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+                val amount = bits.getOrNull(1)?.toIntOrNull()
+                if (bits.size < 2 || amount == null || amount <= 0) note = copy.t("sign_in_failed")
+                else {
+                    val body = JSONObject().put("sellerId", bits[0]).put("amountIqd", amount).put("provider", "manual")
+                    if (bits.size >= 3) body.put("note", bits[2])
+                    moneyAct("/api/platform/payouts", body)
+                }
+            }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Create payout") }
+        }
+        if (note.isNotEmpty()) Text(note, color = DeskRose, modifier = Modifier.padding(horizontal = 20.dp))
         MetricBody(phase, metrics, emptyList(), copy, ::load)
         if (phase == DeskPhase.Ready) {
             rows.forEach { row ->
@@ -760,7 +898,14 @@ private fun FinancePage() {
         }
     }
     selected?.let { row ->
-        InspectorSheet(row, { selected = null }) {}
+        InspectorSheet(row, { selected = null }, note) {
+            if (row.id.startsWith("s-")) {
+                Button(onClick = { moneyAct("/api/platform/settlements/${row.id.removePrefix("s-")}/release", JSONObject()) }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Release") }
+            }
+            if (row.id.startsWith("p-")) {
+                Button(onClick = { moneyAct("/api/platform/payouts/${row.id.removePrefix("p-")}/mark-paid", JSONObject()) }, colors = ButtonDefaults.buttonColors(containerColor = DeskRose)) { Text("Mark paid") }
+            }
+        }
     }
 }
 
