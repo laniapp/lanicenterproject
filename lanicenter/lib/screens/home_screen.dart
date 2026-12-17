@@ -907,7 +907,7 @@ class _VerticalSwap extends StatelessWidget {
             curve: Curves.easeOutCubic,
             reverseCurve: Curves.easeInCubic,
           );
-          return FadeTransition(
+          return _GlassSafeFade(
             opacity: curved,
             child: SlideTransition(
               position: Tween<Offset>(
@@ -920,6 +920,33 @@ class _VerticalSwap extends StatelessWidget {
         },
         child: KeyedSubtree(key: ValueKey<Object>(swapKey), child: child),
       ),
+    );
+  }
+}
+
+/// Fades only while the vertical switch is moving. A settled [FadeTransition]
+/// keeps an opacity layer, and that layer snapshots `lani/native_glass` into
+/// a flat fill.
+class _GlassSafeFade extends StatelessWidget {
+  const _GlassSafeFade({required this.opacity, required this.child});
+
+  final Animation<double> opacity;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: opacity,
+      builder: (context, child) {
+        final settled = child;
+        if (settled == null) return const SizedBox.shrink();
+        final t = opacity.value;
+        if (opacity.status == AnimationStatus.completed || t >= 0.999) {
+          return settled;
+        }
+        return Opacity(opacity: t.clamp(0, 1), child: settled);
+      },
+      child: child,
     );
   }
 }

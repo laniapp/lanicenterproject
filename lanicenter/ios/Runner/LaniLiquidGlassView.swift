@@ -6,7 +6,8 @@ import UIKit
 ///
 /// Before iOS 26 this is a `UIVisualEffectView` with system thin material in
 /// light chrome and system chrome material in dark chrome. On iOS 26 the same
-/// view uses `UIGlassEffect`, and SwiftUI `glassEffect` fills its content.
+/// view uses `UIGlassEffect`. SwiftUI `glassEffect` stays compiled in
+/// `LaniSdkGlassSurface` and is not stacked on top of that effect.
 final class LaniLiquidGlassView: NSObject, FlutterPlatformView {
   private let host: LaniGlassContainer
   let viewId: Int64
@@ -103,11 +104,19 @@ final class LaniGlassContainer: UIView {
     effectView.layer.cornerCurve = .continuous
     effectView.overrideUserInterfaceStyle = dark ? .dark : .light
     effectView.semanticContentAttribute = semanticContentAttribute
+    effectView.isOpaque = false
+    effectView.backgroundColor = .clear
+    effectView.contentView.isOpaque = false
+    effectView.contentView.backgroundColor = .clear
+    isOpaque = false
+    backgroundColor = .clear
 
     if #available(iOS 26.0, *) {
       let glass = UIGlassEffect(style: .regular)
       effectView.effect = glass
-      installSwiftUIGlass(radius: radius, dark: dark, rtl: rtl)
+      // Nothing sits in contentView or behind the effect. A second glass
+      // (or its hosting view) is what the blur samples, so the pill goes flat.
+      removeSwiftUIGlass()
     } else {
       removeSwiftUIGlass()
       let style: UIBlurEffect.Style = dark ? .systemChromeMaterialDark : .systemThinMaterial
@@ -116,32 +125,20 @@ final class LaniGlassContainer: UIView {
     setNeedsLayout()
   }
 
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    guard window != nil, !appliedInWindow else { return }
+    appliedInWindow = true
+    apply(radius: radius, brightness: brightness, direction: direction)
+  }
+
   override func layoutSubviews() {
     super.layoutSubviews()
     effectView.frame = bounds
     effectView.layer.cornerRadius = radius
-    glassController?.view.frame = effectView.contentView.bounds
   }
 
-  @available(iOS 26.0, *)
-  private func installSwiftUIGlass(radius: CGFloat, dark: Bool, rtl: Bool) {
-    let surface = LaniSdkGlassSurface(radius: radius, dark: dark, rtl: rtl)
-    if let controller = glassController as? UIHostingController<LaniSdkGlassSurface> {
-      controller.rootView = surface
-      controller.overrideUserInterfaceStyle = dark ? .dark : .light
-      controller.view.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
-      return
-    }
-    let controller = UIHostingController(rootView: surface)
-    controller.view.backgroundColor = .clear
-    controller.view.isUserInteractionEnabled = false
-    controller.view.isAccessibilityElement = false
-    controller.view.overrideUserInterfaceStyle = dark ? .dark : .light
-    controller.view.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
-    controller.safeAreaRegions = []
-    effectView.contentView.addSubview(controller.view)
-    glassController = controller
-  }
+  private var appliedInWindow = false
 
   private func removeSwiftUIGlass() {
     glassController?.view.removeFromSuperview()

@@ -107,11 +107,12 @@ class _LaniNativeGlassState extends State<LaniNativeGlass> {
         cornerRadius: widget.cornerRadius,
       );
     }
+    // No clip, opacity, or scale around the UiKitView. Those snapshot
+    // UIGlassEffect into a flat white pill. The native view clips itself.
     return Semantics(
       button: true,
-      child: LaniLiquidPress(
-        haptic: false,
-        pressedScale: 0.96,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () {
           if (_hostCanBuildNativeGlass) _haptic();
           widget.onTap();
@@ -119,15 +120,13 @@ class _LaniNativeGlassState extends State<LaniNativeGlass> {
         child: SizedBox(
           width: widget.width,
           height: widget.height,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(widget.cornerRadius),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(child: surface),
-                widget.child,
-              ],
-            ),
+          child: Stack(
+            fit: StackFit.expand,
+            alignment: Alignment.center,
+            children: [
+              surface,
+              widget.child,
+            ],
           ),
         ),
       ),
