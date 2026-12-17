@@ -30,7 +30,7 @@ class VerticalSwitcher extends ConsumerWidget {
       (AppVertical.shop, s.softMin('vertical_shop', 'Lani')),
       (AppVertical.cars, s.softMin('vertical_cars', 'ئۆتۆمبێل')),
       (AppVertical.realEstate, s.softMin('vertical_real_estate', 'خانووبەرە')),
-      (AppVertical.marketplace, s.softMin('vertical_marketplace', 'مارکێت پڵەیس')),
+      (AppVertical.marketplace, s.softMin('vertical_marketplace', 'بازاڕ')),
     ];
 
     return Padding(
@@ -111,13 +111,18 @@ class _VerticalChip extends StatelessWidget {
               child: content,
             )
           : AnimatedContainer(
-              duration: LaniMotion.fast,
-              curve: LaniCurves.easeOutQuint,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
                 color: fill,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: dark ? 0.16 : 0.96),
+                  width: 1,
+                ),
+                boxShadow: LaniSurfaces.elevationSoft,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: labelText,

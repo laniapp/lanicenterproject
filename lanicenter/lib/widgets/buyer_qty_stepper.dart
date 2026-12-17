@@ -37,11 +37,21 @@ class BuyerQtyStepper extends StatelessWidget {
       }
     }
     final scheme = Theme.of(context).colorScheme;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final move = reduced
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Directionality(
       textDirection: TextDirection.ltr,
       child: DecoratedBox(
-        decoration: LaniSurfaces.chipM3(scheme),
+        decoration: LaniSurfaces.chipM3(scheme).copyWith(
+          border: Border.all(
+            color: const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.16 : 0.96),
+            width: 1,
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: Row(
@@ -56,7 +66,8 @@ class BuyerQtyStepper extends StatelessWidget {
                   height: 32,
                   child: ClipRect(
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 180),
+                      duration: move,
+                      reverseDuration: move,
                       switchInCurve: Curves.easeOutCubic,
                       switchOutCurve: Curves.easeInCubic,
                       layoutBuilder: (current, previous) => Stack(

@@ -288,6 +288,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                 child: Row(
                                   children: [
                                     NativeGlassIconButton(
+                                      blur: true,
                                       icon:
                                           LaniDirectionalIcons.arrowBackDataOf(
                                             context,

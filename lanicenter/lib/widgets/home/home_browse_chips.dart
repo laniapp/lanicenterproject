@@ -114,11 +114,19 @@ class _BrowseChip extends StatelessWidget {
       scale: 0.97,
       onTap: onTap,
       child: AnimatedContainer(
-        duration: LaniMotion.fast,
-        curve: LaniMotion.easeOut,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: Colors.white.withValues(
+              alpha: Theme.of(context).brightness == Brightness.dark
+                  ? 0.16
+                  : 0.96,
+            ),
+            width: 1,
+          ),
           boxShadow: LaniSurfaces.elevationSoft,
         ),
         padding: const EdgeInsetsDirectional.symmetric(

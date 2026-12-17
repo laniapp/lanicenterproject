@@ -13,6 +13,7 @@ import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/cart_models.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
+import 'package:lanicenter/widgets/buyer_frost_pane.dart';
 import 'package:lanicenter/widgets/buyer_qty_stepper.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
@@ -240,30 +241,49 @@ class CartScreen extends ConsumerWidget {
                                         ),
                                       ],
                                       const SizedBox(height: 6),
-                                      PriceText(
-                                        line.effectiveUnit,
-                                        tight: true,
-                                        style: TextStyle(
-                                          color: Theme.of(context).colorScheme.primary,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 15,
+                                      BuyerSwap(
+                                        swapKey:
+                                            '${line.effectiveUnit}-${line.effectiveTier}',
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            PriceText(
+                                              line.effectiveUnit,
+                                              tight: true,
+                                              style: TextStyle(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                            if (line.effectiveTier !=
+                                                'retail') ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                s.tr(
+                                                  line.effectiveTier ==
+                                                          'divider'
+                                                      ? 'tier_divider'
+                                                      : 'tier_wholesale',
+                                                ),
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         ),
                                       ),
-                                      if (line.effectiveTier != 'retail') ...[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          s.tr(
-                                            line.effectiveTier == 'divider'
-                                                ? 'tier_divider'
-                                                : 'tier_wholesale',
-                                          ),
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
                                       if (maxQty <= 0) ...[
                                         const SizedBox(height: 6),
                                         Text(

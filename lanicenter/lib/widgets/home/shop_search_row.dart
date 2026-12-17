@@ -8,6 +8,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/buyer_frost_pane.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_icon_button.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_search.dart';
 
@@ -31,7 +32,7 @@ class ShopSearchRow extends ConsumerWidget {
 
     final prefix = s.softMin('search_type_prefix', 'بگەڕێ بۆ ');
     final suggestions = <String>[
-      s.softMin('search_type_products', 'بەرھەم، براند…'),
+      s.softMin('search_type_products', 'بەرھەم و براند'),
       s.softMin('search_type_phone', 'مۆبایل و تابلێت'),
       s.softMin('search_type_laptop', 'لابتۆپ'),
       s.softMin('search_type_fashion', 'جل و بەرگ'),
@@ -46,7 +47,7 @@ class ShopSearchRow extends ConsumerWidget {
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 4, padding, 8),
+      padding: EdgeInsetsDirectional.fromSTEB(padding, 4, padding, 8),
       // Search at start (right in RTL / left in LTR); actions at end.
       child: Row(
         children: [
@@ -94,6 +95,7 @@ class ShopSearchRow extends ConsumerWidget {
             icon: FLucideIcons.bell,
             symbol: 'bell.fill',
             size: 48,
+            blur: true,
             onTap: () => context.push('/notifications'),
           ),
           if (showChat) ...[
@@ -154,6 +156,17 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick)..start();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced) {
+      if (_ticker.isActive) _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _ticker.start();
+    }
   }
 
   @override
@@ -254,12 +267,15 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
 
   @override
   Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final word = _current;
-    final shown = word.isEmpty
-        ? ''
-        : word.characters
-              .take(_chars.clamp(0, word.characters.length))
-              .toString();
+    final shown = reduced
+        ? word
+        : (word.isEmpty
+              ? ''
+              : word.characters
+                    .take(_chars.clamp(0, word.characters.length))
+                    .toString());
 
     return Text.rich(
       TextSpan(
@@ -279,7 +295,7 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
             ),
           ),
           TextSpan(
-            text: _cursorOn ? '|' : ' ',
+            text: reduced || !_cursorOn ? ' ' : '|',
             style: TextStyle(
               color: LaniColors.primary.withValues(alpha: _cursorOn ? 1 : 0.15),
               fontWeight: FontWeight.w800,
@@ -313,13 +329,8 @@ class _SearchFieldChrome extends StatelessWidget {
         child: child,
       );
     }
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: LaniSurfaces.elevationSoft,
-      ),
+    return BuyerFrostPane(
+      borderRadius: BorderRadius.circular(999),
       child: child,
     );
   }

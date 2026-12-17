@@ -75,6 +75,7 @@ Widget _homeChrome({
   return Builder(
     builder: (context) {
       final canvas = LaniColors.canvasOf(context);
+      final dark = Theme.of(context).brightness == Brightness.dark;
       return DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -88,6 +89,13 @@ Widget _homeChrome({
               canvas,
             ],
           ),
+          border: Border(
+            bottom: BorderSide(
+              color: const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.14 : 0.92),
+              width: 1,
+            ),
+          ),
+          boxShadow: LaniSurfaces.elevationSoft,
         ),
         child: column,
       );
@@ -386,13 +394,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final vertical = ref.watch(appVerticalProvider);
     if (!vertical.isShop) {
-      return Scaffold(
+      return _VerticalSwap(
+        swapKey: vertical,
+        child: Scaffold(
         backgroundColor: LaniColors.canvasOf(context),
         body: SafeArea(
           top: false,
           bottom: false,
           child: ClassifiedHomeShell(vertical: vertical),
         ),
+      ),
       );
     }
 
@@ -433,7 +444,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Do not leave category tiles and a stray product under a retry card.
     if (!online || _unreachable(chrome)) {
       if (online) _scheduleShopRecover();
-      return Scaffold(
+      return _VerticalSwap(
+        swapKey: vertical,
+        child: Scaffold(
         resizeToAvoidBottomInset: false,
         backgroundColor: LaniColors.canvasOf(context),
         body: Column(
@@ -463,6 +476,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ),
+      ),
       );
     }
 
@@ -473,7 +487,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         chrome.hasError &&
         (catalog.hasError || discovery.hasError);
     if (pageBroken) {
-      return Scaffold(
+      return _VerticalSwap(
+        swapKey: vertical,
+        child: Scaffold(
         backgroundColor: LaniColors.canvasOf(context),
         body: SafeArea(
           child: AppErrorView(
@@ -485,13 +501,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onRetry: () => unawaited(_fixWholeHome()),
           ),
         ),
+      ),
       );
     }
 
     // Chrome stays OUTSIDE the scroll view. Putting NativeGlass UiKitViews /
     // Fresnel chips inside a bouncing sliver re-layers them after scroll-down
     // then scroll-up (market tabs paint over search).
-    return Scaffold(
+    return _VerticalSwap(
+      swapKey: vertical,
+      child: Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: LaniColors.canvasOf(context),
       body: Column(
@@ -851,6 +870,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
+      ),
+    );
+  }
+}
+
+/// Crossfades the shop and the other verticals. Same key skips the fade.
+class _VerticalSwap extends StatelessWidget {
+  const _VerticalSwap({required this.swapKey, required this.child});
+
+  final Object swapKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = LaniMotion.reduced(context);
+    final duration = reduced
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    final reverse = reduced
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
+    return SizedBox.expand(
+      child: AnimatedSwitcher(
+        duration: duration,
+        reverseDuration: reverse,
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (current, previous) => Stack(
+          fit: StackFit.expand,
+          children: [...previous, ?current],
+        ),
+        transitionBuilder: (child, animation) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.03),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+        child: KeyedSubtree(key: ValueKey<Object>(swapKey), child: child),
+      ),
     );
   }
 }
@@ -987,17 +1056,22 @@ class _ActiveFilterChips extends StatelessWidget {
       );
     }
 
-    if (chips.isEmpty) return const SizedBox.shrink();
-
-    return SizedBox(
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: AlignmentDirectional.topStart,
+      child: chips.isEmpty
+          ? const SizedBox(width: double.infinity, height: 0)
+          : SizedBox(
       height: 52,
       child: ListView.separated(
-        padding: EdgeInsets.symmetric(horizontal: padding, vertical: 6),
+        padding: EdgeInsetsDirectional.symmetric(horizontal: padding, vertical: 6),
         scrollDirection: Axis.horizontal,
         itemCount: chips.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (_, i) => chips[i],
       ),
+    ),
     );
   }
 }
