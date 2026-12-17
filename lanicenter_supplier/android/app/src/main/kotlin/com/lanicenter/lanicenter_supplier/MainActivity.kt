@@ -60,6 +60,29 @@ class MainActivity : FlutterFragmentActivity() {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lani/store_update"),
         )
 
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "lani/native_glass",
+            LaniNativeGlassFactory(),
+        )
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lani/native_glass")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setBrightness" -> {
+                        LaniNativeGlassHub.setBrightness(call.arguments)
+                        result.success(null)
+                    }
+                    "setDirection" -> {
+                        LaniNativeGlassHub.setDirection(call.arguments)
+                        result.success(null)
+                    }
+                    "haptic" -> {
+                        LaniNativeGlassHub.haptic()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lanicenter/device_compat")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

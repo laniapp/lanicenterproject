@@ -9,6 +9,7 @@ import 'package:lanicenter_supplier/features/counter/sale/pay_sheet.dart';
 import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/screens/barcode_scanner_screen.dart';
+import 'package:lanicenter_supplier/widgets/lani_native_glass.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
 import 'package:lanicenter_supplier/widgets/supplier_counter_motion.dart';
 import 'package:lani_design/lani_design.dart';
@@ -152,8 +153,9 @@ class _StartPane extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: LaniTextField(
+                child: SupplierGlassSearchField(
                   label: strings.tr('counter_search'),
+                  localeCode: lang,
                   onChanged: ref.read(counterProvider.notifier).setQuery,
                 ),
               ),
