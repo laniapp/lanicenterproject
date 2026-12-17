@@ -33,10 +33,7 @@ final class LaniSceneDelegate: UIResponder, UIWindowSceneDelegate {
   ) {
     guard let windowScene = scene as? UIWindowScene else { return }
     let window = UIWindow(windowScene: windowScene)
-    let root = LaniShellView()
-      .environment(\.layoutDirection, LaniLocale.rtl ? .rightToLeft : .leftToRight)
-      .environment(\.colorScheme, .light)
-      .tint(LaniChrome.ocean)
+    let root = LaniRoot()
     let host = UIHostingController(rootView: root)
     let canvas = UIColor(red: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1)
     host.view.backgroundColor = canvas
@@ -46,6 +43,24 @@ final class LaniSceneDelegate: UIResponder, UIWindowSceneDelegate {
     window.overrideUserInterfaceStyle = .light
     window.makeKeyAndVisible()
     self.window = window
+  }
+}
+
+struct LaniRoot: View {
+  @AppStorage("flutter.sysLang") private var lang = ""
+
+  private var rtl: Bool {
+    let stored = lang.lowercased()
+    if stored == "en" || stored == "kmr" { return false }
+    if stored == "ckb" || stored == "ar" || stored == "bad" { return true }
+    return LaniLocale.rtl
+  }
+
+  var body: some View {
+    LaniShellView()
+      .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+      .environment(\.colorScheme, .light)
+      .tint(LaniChrome.ocean)
   }
 }
 

@@ -183,6 +183,9 @@ struct LaniHomeScreen: View {
             ScrollView(.horizontal, showsIndicators: false) {
               HStack(spacing: 12) {
                 ForEach(suppliers) { shop in
+                  NavigationLink {
+                    LaniSupplierScreen(id: shop.id)
+                  } label: {
                   VStack(alignment: .leading, spacing: 0) {
                     LaniRemoteImage(url: shop.imageURL, letter: shop.name)
                       .frame(height: 88)
@@ -196,6 +199,7 @@ struct LaniHomeScreen: View {
                   }
                   .frame(width: 148)
                   .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                  }
                 }
               }
             }
@@ -412,6 +416,7 @@ struct LaniProductScreen: View {
               Text(product.title.isEmpty ? product.id : product.title)
                 .font(.system(size: 22, weight: .bold))
               LaniPriceBlock(product: product)
+              LaniWishButton(productId: product.id)
               if !product.summary.isEmpty {
                 Text(product.summary)
                   .font(.system(size: 16))
@@ -570,6 +575,7 @@ struct LaniProfileScreen: View {
       case .loading:
         LaniSkeleton()
       case .needsSignIn:
+        ScrollView {
         VStack(spacing: 12) {
           Text("بەخێربێیت، میوان")
             .font(.system(size: 22, weight: .bold))
@@ -577,23 +583,28 @@ struct LaniProfileScreen: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
           NavigationLink("چوونەژوورەوە") { LaniLoginScreen() }
-          NavigationLink("شار") { LaniCityScreen() }
+          LaniMoreLinks()
         }
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        }
       case .failed:
         LaniRetry(message: "نەتوانرا بەرھەمەکان باربکرێن.") { await load() }
       case .ready:
+        ScrollView {
         VStack(spacing: 16) {
           Text(name ?? "Lani").font(.system(size: 22, weight: .bold))
           NavigationLink("داواکارییەکان") { LaniOrdersScreen() }
-          NavigationLink("شار") { LaniCityScreen() }
+          LaniMoreLinks()
           Button("دەرچوون") {
             LaniSession.token = nil
             phase = .needsSignIn
           }
+          .buttonStyle(LaniSpringButtonStyle())
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        }
       }
     }
     .background(LaniChrome.canvas)
