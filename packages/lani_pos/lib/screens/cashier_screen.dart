@@ -37,6 +37,7 @@ import '../helpers/debt_invoice_helper.dart';
 import '../helpers/currency_helper.dart';
 import '../providers/return_invoice_provider.dart';
 import '../providers/category_provider.dart';
+import '../models/category.dart';
 
 class CashierScreen extends StatefulWidget {
   static const String routeName = '/cashier';
@@ -285,43 +286,79 @@ class _CashierScreenState extends State<CashierScreen> {
     final paths = product.imagePaths;
     return showPosEaseDialog<String>(
       context: context,
+      sheet: true,
       builder: (ctx) {
-        return AlertDialog(
-          title: Text(loc?.translate('select_photo') ?? 'Select photo / color'),
-          content: SizedBox(
-            width: 360,
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (var i = 0; i < paths.length; i++)
-                  PosEaseIn(
-                    delay: Duration(milliseconds: (i > 6 ? 6 : i) * 28),
-                    child: LaniTapScale(
-                      onTap: () => Navigator.of(ctx).pop(p.basename(paths[i])),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: ProductImage(
-                          storedPath: paths[i],
-                          width: 100,
-                          height: 100,
-                          placeholder: const Icon(
-                            Icons.broken_image_outlined,
-                            color: LaniOcean.muted,
-                          ),
+        final width = MediaQuery.sizeOf(ctx).width;
+        final sheetWidth = width > 584 ? 560.0 : width - 24;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: SizedBox(
+            width: sheetWidth,
+            child: Material(
+              color: Theme.of(ctx).scaffoldBackgroundColor,
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      loc?.translate('select_photo') ?? 'Select photo / color',
+                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.46),
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            for (var i = 0; i < paths.length; i++)
+                              PosEaseIn(
+                                delay: Duration(milliseconds: (i > 6 ? 6 : i) * 28),
+                                child: LaniTapScale(
+                                  onTap: () => Navigator.of(ctx).pop(p.basename(paths[i])),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: LaniSurfaces.raisedOf(ctx),
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: LaniSurfaces.elevationSoft,
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: ProductImage(
+                                        storedPath: paths[i],
+                                        width: 100,
+                                        height: 100,
+                                        placeholder: const Icon(
+                                          Icons.broken_image_outlined,
+                                          color: LaniOcean.muted,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                  ),
-              ],
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: Text(loc?.cancel ?? 'Cancel'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(loc?.cancel ?? 'Cancel'),
-            ),
-          ],
         );
       },
     );
@@ -359,30 +396,47 @@ class _CashierScreenState extends State<CashierScreen> {
     );
   }
 
-  void _showPhoneProductBrowser() {
-    final productProvider = Provider.of<ProductProvider>(context, listen: false);
+  Widget _catalog({required bool embedded, bool listen = true}) {
+    final productProvider = Provider.of<ProductProvider>(context, listen: listen);
     final invoiceProvider = Provider.of<InvoiceProvider>(context, listen: false);
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final settings = Provider.of<SettingsProvider>(context, listen: listen);
     final cart = Provider.of<CartProvider>(context, listen: false);
     final loc = AppLocalizations.of(context);
+    return _PosCatalogDialog(
+      embedded: embedded,
+      products: productProvider,
+      settings: settings,
+      priceOf: (product) => _resolveProductPrice(product, invoiceProvider),
+      formatPrice: (amount) => CurrencyHelper.formatAmount(context, amount),
+      onMissingPrice: () {
+        _showErrorSnackBar(
+          loc?.translate('selected_price_mode_not_set') ??
+              'The selected price for this mode is not set',
+          isWarning: true,
+        );
+      },
+      onPicked: (product, price) => _addProductToCart(product, price, cart, settings),
+    );
+  }
 
+  void _showPhoneProductBrowser() {
     showPosEaseDialog(
       context: context,
       sheet: true,
       builder: (ctx) {
-        return _PosCatalogDialog(
-          products: productProvider,
-          settings: settings,
-          priceOf: (product) => _resolveProductPrice(product, invoiceProvider),
-          formatPrice: (amount) => CurrencyHelper.formatAmount(context, amount),
-          onMissingPrice: () {
-            _showErrorSnackBar(
-              loc?.translate('selected_price_mode_not_set') ??
-                  'The selected price for this mode is not set',
-              isWarning: true,
-            );
-          },
-          onPicked: (product, price) => _addProductToCart(product, price, cart, settings),
+        final mq = MediaQuery.of(ctx);
+        final inner = mq.size.height - mq.padding.top - mq.padding.bottom;
+        final h = (inner - 28).clamp(280.0, inner);
+        return SizedBox(
+          width: mq.size.width,
+          height: h,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            child: Material(
+              color: Theme.of(ctx).scaffoldBackgroundColor,
+              child: _catalog(embedded: false, listen: false),
+            ),
+          ),
         );
       },
     );
@@ -393,58 +447,22 @@ class _CashierScreenState extends State<CashierScreen> {
     if (cart.items.isEmpty) return;
     showPosEaseDialog(
       context: context,
-      builder: (ctx) {
-        // Focus node to capture Enter immediately.
-        final focusNode = FocusNode();
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (focusNode.canRequestFocus) focusNode.requestFocus();
-        });
-        void triggerCash() {
+      sheet: true,
+      builder: (ctx) => _PosTenderMethodSheet(
+        onCash: () {
           Navigator.of(ctx).pop();
           _showCashPaymentDialog();
-        }
-            return KeyboardListener(
-          focusNode: focusNode,
-              onKeyEvent: (event) {
-                if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.enter) {
-              triggerCash();
-            }
-          },
-          child: AlertDialog(
-            title: Text(AppLocalizations.of(context)?.selectPaymentMethod ?? 'Select Payment Method'),
-            content: Text(AppLocalizations.of(context)?.translate('is_sale_cash_or_credit') ?? AppLocalizations.of(context)?.isSaleCashCredit ?? 'Is this sale cash or credit?\n(Enter = Cash)'),
-            actionsAlignment: MainAxisAlignment.center,
-            actions: [
-              ElevatedButton.icon(
-                icon: const Icon(Icons.money),
-                label: Text(AppLocalizations.of(context)?.cash ?? 'Cash'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: LaniPos.primary,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: triggerCash,
-              ),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.point_of_sale),
-                label: Text(AppLocalizations.of(context)?.credit ?? 'Credit'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: LaniOcean.warning,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () async {
-                  Navigator.of(ctx).pop();
-                  // Prefetch customers if not yet loaded to avoid empty first dialog.
-                  final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
-                  if (customerProvider.customers.isEmpty) {
-                    try { await customerProvider.fetchAndSetCustomers(); } catch (_) {}
-                  }
-                  _showCustomerSelectionForDebtDialog();
-                },
-              ),
-            ],
-          ),
-        );
-      },
+        },
+        onCredit: () async {
+          Navigator.of(ctx).pop();
+          final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
+          if (customerProvider.customers.isEmpty) {
+            try { await customerProvider.fetchAndSetCustomers(); } catch (_) {}
+          }
+          if (!mounted) return;
+          _showCustomerSelectionForDebtDialog();
+        },
+      ),
     );
   }
 
@@ -456,6 +474,7 @@ class _CashierScreenState extends State<CashierScreen> {
     showPosEaseDialog(
       context: context,
       barrierDismissible: false,
+      sheet: true,
       builder: (ctx) => _PaymentDialog(
         totalAmount: cart.totalAmount,
         onPaymentSuccess: (amountPaid, changeDue) async {
@@ -1381,11 +1400,11 @@ class _CashierScreenState extends State<CashierScreen> {
     final cart = Provider.of<CartProvider>(context);
     final sortedItems = _getSortedCartItems(cart.items.values.toList());
     _currentSortedItems = sortedItems;
-    return Column(
+    final wide = MediaQuery.sizeOf(context).width >= 1100 &&
+        !AppResponsive.isCompact(context) &&
+        !Provider.of<SettingsProvider>(context).phoneFriendlyMode;
+    final ticket = Column(
       children: [
-        _buildTopBar(),
-        _buildExchangeRateBar(),
-        const Divider(),
         Expanded(
           child: Column(
             children: [
@@ -1428,6 +1447,36 @@ class _CashierScreenState extends State<CashierScreen> {
           cart.totalAmount,
           _showPaymentOptions,
           AppLocalizations.of(context)?.translate('payment') ?? 'Payment',
+        ),
+      ],
+    );
+    if (!wide) {
+      return Column(
+        children: [
+          _buildTopBar(),
+          _buildExchangeRateBar(),
+          Expanded(child: ticket),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        _buildTopBar(),
+        _buildExchangeRateBar(),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 3,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 8),
+                  child: _catalog(embedded: true),
+                ),
+              ),
+              Expanded(flex: 2, child: ticket),
+            ],
+          ),
         ),
       ],
     );
@@ -1580,17 +1629,17 @@ class _CashierScreenState extends State<CashierScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(
+            const Icon(
               Icons.shopping_cart_outlined,
-              size: 64, // slightly smaller to reduce overflow risk
-              color: Colors.grey.shade400,
+              size: 64,
+              color: LaniOcean.muted,
             ),
             const SizedBox(height: 12),
             Text(
               AppLocalizations.of(context)?.translate('cart_is_empty') ?? 'Cart is empty',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.grey.shade600,
+                color: LaniOcean.muted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1599,7 +1648,7 @@ class _CashierScreenState extends State<CashierScreen> {
               AppLocalizations.of(context)?.translate('scan_or_add_product') ?? 'Scan a barcode or add a product',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Colors.grey.shade500,
+                color: LaniOcean.muted,
               ),
             ),
           ],
@@ -2124,14 +2173,11 @@ class _CashierScreenState extends State<CashierScreen> {
       (_priceMode == _CashierPriceMode.wholesale || _priceMode == _CashierPriceMode.wholesaler) &&
       item.quantity < 12;
 
-    Color? backgroundColor;
-    if (isSelected) {
-      backgroundColor = isDark
-          ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.25)
-          : Theme.of(context).colorScheme.primary.withValues(alpha: 0.12);
-    } else if (isDark) {
-      backgroundColor = Colors.grey.shade900;
-    }
+    final backgroundColor = isSelected
+        ? (isDark
+            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.25)
+            : LaniPos.primarySoft)
+        : LaniSurfaces.raisedOf(context);
 
     final thumbPath = item.selectedImagePath ?? product?.primaryImagePath;
     final showThumb = settings.enableProductImages &&
@@ -2204,7 +2250,7 @@ class _CashierScreenState extends State<CashierScreen> {
               Flexible(
                 child: Text(
                   '${AppLocalizations.of(context)?.translate('barcode_colon') ?? 'Barcode'}: ${product.barcode}',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  style: const TextStyle(fontSize: 12, color: LaniOcean.muted),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -2222,18 +2268,11 @@ class _CashierScreenState extends State<CashierScreen> {
     );
 
     return Container(
-      margin: EdgeInsets.symmetric(vertical: phone ? 4 : 1),
+      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
       decoration: BoxDecoration(
         color: backgroundColor,
-        border: isSelected
-            ? Border.all(color: Theme.of(context).colorScheme.primary, width: 2)
-            : Border(
-                bottom: BorderSide(
-                  color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
-                  width: 0.5,
-                ),
-              ),
-        borderRadius: isSelected || compact ? BorderRadius.circular(8) : null,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: LaniSurfaces.elevationSoft,
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 16, vertical: phone ? 12 : 12),
@@ -2583,98 +2622,170 @@ class __PaymentDialogState extends State<_PaymentDialog> {
   final usdToIqd = settings.usdToIqd ?? 0;
   final changeDue = _amountPaid - widget.totalAmount;
 
-    return AlertDialog(
-      title: Text(AppLocalizations.of(context)?.translate('payment') ?? 'Payment'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${AppLocalizations.of(context)?.translate('total_amount_label') ?? 'Total'}: ${CurrencyHelper.formatForCashier(context, widget.totalAmount)}',
-              style: posTabular(Theme.of(context).textTheme.titleLarge),
-            ),
-            const Divider(),
-            TextField(
-              controller: _amountController,
-              autofocus: true,
-              style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
-              decoration: InputDecoration(labelText: AppLocalizations.of(context)?.translate('amount_received_iqd') ?? AppLocalizations.of(context)?.amountReceived ?? 'Amount Received (IQD)'),
-              keyboardType: TextInputType.number,
-              onChanged: (value) {
-                setState(() {
-                  _amountPaid = double.tryParse(value) ?? 0;
-                });
-              },
-            ),
-            const SizedBox(height: 8),
-            PosCountSwap(
-              value: changeDue < 0 ? 0 : changeDue,
-              child: Text(
-                '${AppLocalizations.of(context)?.translate('change_due_label') ?? 'Change'}: ${CurrencyHelper.formatForCashier(context, changeDue < 0 ? 0 : changeDue)}',
-                style: posTabular(Theme.of(context).textTheme.titleMedium?.copyWith(color: LaniOcean.success)),
+    final loc = AppLocalizations.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final sheetWidth = width > 584 ? 560.0 : width - 24;
+    final changeShown = changeDue < 0 ? 0.0 : changeDue;
+
+    void addAmount(double delta) {
+      setState(() {
+        _amountPaid += delta;
+        _amountController.text = _amountPaid.toStringAsFixed(0);
+      });
+    }
+
+    Widget moneyChip(String label, VoidCallback? onTap, {bool usd = false}) {
+      return LaniTapScale(
+        onTap: onTap,
+        enabled: onTap != null,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: LaniSurfaces.raisedOf(context),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: onTap == null ? null : LaniSurfaces.elevationSoft,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Text(
+              label,
+              style: posTabular(
+                TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: onTap == null
+                      ? LaniOcean.muted
+                      : (usd ? LaniPos.primary : LaniOcean.ink),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
-            Text(AppLocalizations.of(context)?.translate('quick_cash') ?? 'Quick Cash'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                ..._denominations.map((d) => ElevatedButton(
-                  onPressed: () => setState(() {
-                    _amountPaid += d;
-                    _amountController.text = _amountPaid.toStringAsFixed(0);
-                  }),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                    foregroundColor: LaniOcean.ink,
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SizedBox(
+        width: sheetWidth,
+        child: Material(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    loc?.translate('payment') ?? 'Payment',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                  child: Text(
-                    CurrencyHelper.formatAmount(context, d),
-                    style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${loc?.translate('total_amount_label') ?? 'Total'}: ${CurrencyHelper.formatForCashier(context, widget.totalAmount)}',
+                    style: posTabular(Theme.of(context).textTheme.titleLarge),
                   ),
-                )),
-                ..._usdButtons.map((usd) => ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: LaniPos.primarySoft,
-                    foregroundColor: LaniPos.primaryDeep,
+                  const SizedBox(height: 12),
+                  Text(
+                    loc?.translate('amount_received_iqd') ?? loc?.amountReceived ?? 'Amount Received (IQD)',
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  onPressed: usdToIqd > 0 ? () => setState(() {
-                    _amountPaid += usd * usdToIqd;
-                    _amountController.text = _amountPaid.toStringAsFixed(0);
-                  }) : null,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  const SizedBox(height: 8),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: LaniSurfaces.raisedOf(context),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: LaniSurfaces.elevationSoft,
+                    ),
+                    child: TextField(
+                      controller: _amountController,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      style: posTabular(
+                        const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                      ),
+                      decoration: const InputDecoration(
+                        filled: false,
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
+                      onChanged: (value) {
+                        setState(() {
+                          _amountPaid = double.tryParse(value) ?? 0;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  PosCountSwap(
+                    value: changeShown,
+                    child: Text(
+                      '${loc?.translate('change_due_label') ?? 'Change'}: ${CurrencyHelper.formatForCashier(context, changeShown)}',
+                      style: posTabular(
+                        Theme.of(context).textTheme.titleMedium?.copyWith(color: LaniOcean.success),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(loc?.translate('quick_cash') ?? 'Quick Cash'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      Icon(Icons.attach_money, size: 18, color: LaniPos.primary),
-                      Text(
-                        usd.toStringAsFixed(0),
-                        style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+                      for (final d in _denominations)
+                        moneyChip(
+                          CurrencyHelper.formatAmount(context, d),
+                          () => addAmount(d),
+                        ),
+                      for (final usd in _usdButtons)
+                        moneyChip(
+                          '\$${usd.toStringAsFixed(0)}',
+                          usdToIqd > 0 ? () => addAmount(usd * usdToIqd) : null,
+                          usd: true,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _amountPaid = 0;
+                          _amountController.clear();
+                        }),
+                        child: Text(loc?.translate('clear') ?? 'Clear'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(loc?.translate('close') ?? 'Close'),
                       ),
                     ],
                   ),
-                )),
-              ],
+                  LaniPrimaryButton(
+                    key: const Key('cashier_complete_sale'),
+                    label: loc?.translate('complete_sale') ?? 'Complete Sale',
+                    onPress: _amountPaid >= widget.totalAmount
+                        ? () => widget.onPaymentSuccess(_amountPaid, changeDue)
+                        : null,
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(onPressed: () => setState(() {
-          _amountPaid = 0;
-          _amountController.clear();
-        }), child: Text(AppLocalizations.of(context)?.translate('clear') ?? 'Clear')),
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(AppLocalizations.of(context)?.translate('close') ?? 'Close')),
-        LaniPrimaryButton(
-          key: const Key('cashier_complete_sale'),
-          expand: false,
-          label: AppLocalizations.of(context)?.translate('complete_sale') ?? 'Complete Sale',
-          onPress: _amountPaid >= widget.totalAmount ? () => widget.onPaymentSuccess(_amountPaid, changeDue) : null,
-        ),
-      ],
     );
   }
+}
+
+class _PosCatTab {
+  const _PosCatTab(this.id, this.name);
+
+  final String id;
+  final String name;
 }
 
 class _PosCatalogDialog extends StatefulWidget {
@@ -2685,6 +2796,7 @@ class _PosCatalogDialog extends StatefulWidget {
     required this.formatPrice,
     required this.onMissingPrice,
     required this.onPicked,
+    this.embedded = false,
   });
 
   final ProductProvider products;
@@ -2693,6 +2805,7 @@ class _PosCatalogDialog extends StatefulWidget {
   final String Function(double amount) formatPrice;
   final VoidCallback onMissingPrice;
   final Future<void> Function(Product product, double price) onPicked;
+  final bool embedded;
 
   @override
   State<_PosCatalogDialog> createState() => _PosCatalogDialogState();
@@ -2700,90 +2813,244 @@ class _PosCatalogDialog extends StatefulWidget {
 
 class _PosCatalogDialogState extends State<_PosCatalogDialog> {
   String _query = '';
+  String? _categoryId;
   final Set<String> _seen = {};
+  final TextEditingController _search = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.embedded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _searchFocus.requestFocus();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  List<_PosCatTab> _tabs(List<Category> categories) {
+    final tabs = <_PosCatTab>[];
+    final seen = <String>{};
+    for (final category in categories) {
+      if (category.name.trim().isEmpty) continue;
+      if (seen.add(category.id)) {
+        tabs.add(_PosCatTab(category.id, category.name));
+      }
+    }
+    for (final product in widget.products.items) {
+      final raw = product.categoryName.trim();
+      if (raw.isEmpty) continue;
+      final known = tabs.any(
+        (tab) => tab.id == raw || tab.name.toLowerCase() == raw.toLowerCase(),
+      );
+      if (!known && seen.add('name:$raw')) {
+        tabs.add(_PosCatTab(raw, raw));
+      }
+    }
+    return tabs;
+  }
+
+  bool _inCategory(Product product, List<_PosCatTab> tabs) {
+    final selected = _categoryId;
+    if (selected == null) return true;
+    _PosCatTab? tab;
+    for (final candidate in tabs) {
+      if (candidate.id == selected) {
+        tab = candidate;
+        break;
+      }
+    }
+    if (tab == null) return true;
+    final raw = product.categoryName.trim();
+    return raw == tab.id || raw.toLowerCase() == tab.name.toLowerCase();
+  }
 
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    List<Category> categories = const [];
+    try {
+      categories = Provider.of<CategoryProvider>(context).categories;
+    } on ProviderNotFoundException {
+      categories = const [];
+    }
+    final tabs = _tabs(categories);
     final q = _query.trim().toLowerCase();
     final filtered = widget.products.items.where((product) {
+      if (!_inCategory(product, tabs)) return false;
       if (q.isEmpty) return true;
       return product.name.toLowerCase().contains(q) || product.barcode.toLowerCase().contains(q);
     }).toList();
-    final width = MediaQuery.sizeOf(context).width;
-    final cols = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
     final showImages = widget.settings.enableProductImages;
+    final reduced = LaniMotion.reduced(context);
+    final filtering = _categoryId != null || q.isNotEmpty;
 
-    return Dialog.fullscreen(
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(loc?.translate('browse_products') ?? 'Browse products'),
-          leading: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(context).pop(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!widget.embedded)
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    loc?.translate('browse_products') ?? 'Browse products',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
+          child: LaniTextField(
+            controller: _search,
+            focusNode: _searchFocus,
+            hint: loc?.searchForProduct ?? 'Search for Product',
+            prefix: const Icon(Icons.search),
+            onChanged: (value) => setState(() {
+              _query = value;
+              _seen.clear();
+            }),
           ),
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 8),
-              child: TextField(
-                autofocus: true,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: loc?.searchForProduct ?? 'Search for Product',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        if (tabs.isNotEmpty)
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 0),
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: LaniFilterChip(
+                    label: loc?.translate('all') ?? 'All',
+                    selected: _categoryId == null,
+                    onSelected: (_) {
+                      if (_categoryId == null) return;
+                      setState(() {
+                        _categoryId = null;
+                        _seen.clear();
+                      });
+                    },
+                  ),
                 ),
-                onChanged: (value) => setState(() => _query = value),
-              ),
-            ),
-            Expanded(
-              child: filtered.isEmpty
-                  ? PosEaseIn(
-                      child: Center(
-                        child: Text(loc?.translate('no_products_found') ?? 'No products found'),
-                      ),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(12),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: showImages ? 0.78 : 1.05,
-                      ),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, i) {
-                        final product = filtered[i];
-                        return PosEaseIn(
-                          key: ValueKey<String>('catalog-${product.id}'),
-                          skip: _seen.contains(product.id),
-                          delay: Duration(milliseconds: i < 8 ? i * 24 : 0),
-                          onSettled: () => _seen.add(product.id),
-                          child: _PosCatalogTile(
-                            product: product,
-                            showImages: showImages,
-                            priceLabel: _priceLabel(product),
-                            photoCount: showImages && product.hasMultipleImages
-                                ? '${product.imagePaths.length} ${loc?.translate('photos') ?? 'photos'}'
-                                : null,
-                            onTap: () {
-                              final price = widget.priceOf(product);
-                              if (price == null) {
-                                widget.onMissingPrice();
-                                return;
-                              }
-                              Navigator.of(context).pop();
-                              widget.onPicked(product, price);
-                            },
-                          ),
-                        );
+                for (final tab in tabs)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: LaniFilterChip(
+                      label: tab.name,
+                      selected: _categoryId == tab.id,
+                      onSelected: (_) {
+                        if (_categoryId == tab.id) return;
+                        setState(() {
+                          _categoryId = tab.id;
+                          _seen.clear();
+                        });
                       },
                     ),
+                  ),
+              ],
             ),
-          ],
+          ),
+        const SizedBox(height: 8),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: reduced ? const Duration(milliseconds: 1) : LaniMotion.fast,
+            switchInCurve: LaniMotion.easeOut,
+            switchOutCurve: Curves.easeInCubic,
+            child: filtered.isEmpty
+                ? PosEaseIn(
+                    key: ValueKey<String>('empty-${_categoryId ?? 'all'}-$q'),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              loc?.translate('no_products_found') ?? 'No products found',
+                              textAlign: TextAlign.center,
+                            ),
+                            if (filtering) ...[
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _query = '';
+                                  _categoryId = null;
+                                  _search.clear();
+                                  _seen.clear();
+                                }),
+                                child: Text(loc?.translate('all') ?? 'All'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                : LayoutBuilder(
+                    key: ValueKey<String>('grid-${_categoryId ?? 'all'}-$q'),
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth;
+                      final cols = width >= 900 ? 4 : (width >= 520 ? 3 : 2);
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: showImages ? 0.72 : 0.95,
+                        ),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, i) {
+                          final product = filtered[i];
+                          return PosEaseIn(
+                            key: ValueKey<String>('catalog-${product.id}'),
+                            skip: _seen.contains(product.id),
+                            delay: Duration(milliseconds: i < 8 ? i * 24 : 0),
+                            onSettled: () => _seen.add(product.id),
+                            child: _PosCatalogTile(
+                              product: product,
+                              showImages: showImages,
+                              priceLabel: _priceLabel(product),
+                              stockLabel: '${loc?.translate('stock') ?? 'Stock'} ${product.stock}',
+                              outOfStock: product.isOutOfStock,
+                              photoCount: showImages && product.hasMultipleImages
+                                  ? '${product.imagePaths.length} ${loc?.translate('photos') ?? 'photos'}'
+                                  : null,
+                              onTap: () {
+                                final price = widget.priceOf(product);
+                                if (price == null) {
+                                  widget.onMissingPrice();
+                                  return;
+                                }
+                                if (!widget.embedded) {
+                                  Navigator.of(context).pop();
+                                }
+                                widget.onPicked(product, price);
+                              },
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -2799,6 +3066,8 @@ class _PosCatalogTile extends StatelessWidget {
     required this.product,
     required this.showImages,
     required this.priceLabel,
+    required this.stockLabel,
+    required this.outOfStock,
     required this.onTap,
     this.photoCount,
   });
@@ -2806,6 +3075,8 @@ class _PosCatalogTile extends StatelessWidget {
   final Product product;
   final bool showImages;
   final String priceLabel;
+  final String stockLabel;
+  final bool outOfStock;
   final String? photoCount;
   final VoidCallback onTap;
 
@@ -2839,14 +3110,13 @@ class _PosCatalogTile extends StatelessWidget {
                             ? ProductImage(
                                 storedPath: primary,
                                 fit: BoxFit.cover,
-                                placeholder: Icon(
+                                placeholder: const Icon(
                                   Icons.inventory_2_outlined,
                                   size: 40,
                                   color: LaniPos.primary,
                                 ),
                               )
-                            : const ColoredBox(
-                                color: LaniPos.primarySoft,
+                            : const Center(
                                 child: Icon(
                                   Icons.inventory_2_outlined,
                                   size: 40,
@@ -2875,6 +3145,17 @@ class _PosCatalogTile extends StatelessWidget {
                       ),
                     ),
                   ),
+                  Text(
+                    stockLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: posTabular(
+                      TextStyle(
+                        fontSize: 12,
+                        color: outOfStock ? LaniOcean.danger : LaniOcean.muted,
+                      ),
+                    ),
+                  ),
                   if (photoCount case final count?)
                     Text(
                       count,
@@ -2882,6 +3163,96 @@ class _PosCatalogTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 11, color: LaniOcean.muted),
                     ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PosTenderMethodSheet extends StatefulWidget {
+  const _PosTenderMethodSheet({
+    required this.onCash,
+    required this.onCredit,
+  });
+
+  final VoidCallback onCash;
+  final VoidCallback onCredit;
+
+  @override
+  State<_PosTenderMethodSheet> createState() => _PosTenderMethodSheetState();
+}
+
+class _PosTenderMethodSheetState extends State<_PosTenderMethodSheet> {
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focus.canRequestFocus) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final sheetWidth = width > 584 ? 560.0 : width - 24;
+    return KeyboardListener(
+      focusNode: _focus,
+      onKeyEvent: (event) {
+        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.enter) {
+          widget.onCash();
+        }
+      },
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.viewInsetsOf(context).bottom),
+        child: SizedBox(
+          width: sheetWidth,
+          child: Material(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    loc?.selectPaymentMethod ?? 'Select Payment Method',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    loc?.translate('is_sale_cash_or_credit') ??
+                        loc?.isSaleCashCredit ??
+                        'Is this sale cash or credit?\n(Enter = Cash)',
+                  ),
+                  const SizedBox(height: 12),
+                  LaniChoiceCard(
+                    title: loc?.cash ?? 'Cash',
+                    selected: false,
+                    leading: const Icon(Icons.payments_outlined, color: LaniPos.primary),
+                    onTap: widget.onCash,
+                  ),
+                  const SizedBox(height: 8),
+                  LaniChoiceCard(
+                    title: loc?.credit ?? 'Credit',
+                    selected: false,
+                    leading: Icon(Icons.receipt_long_outlined, color: LaniOcean.warning),
+                    onTap: widget.onCredit,
+                  ),
                 ],
               ),
             ),

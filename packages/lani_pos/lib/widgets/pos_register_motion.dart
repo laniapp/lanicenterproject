@@ -59,25 +59,34 @@ class _PosRouteEaseState extends State<_PosRouteEase> {
 
   @override
   Widget build(BuildContext context) {
+    final motion = AnimatedBuilder(
+      animation: _curve,
+      builder: (context, child) {
+        final t = _curve.value;
+        if (widget.sheet) {
+          return Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, (1 - t) * 80),
+              child: child,
+            ),
+          );
+        }
+        return Opacity(
+          opacity: t,
+          child: Transform.scale(
+            scale: 0.96 + (0.04 * t),
+            alignment: Alignment.center,
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
     return SafeArea(
-      child: AnimatedBuilder(
-        animation: _curve,
-        builder: (context, child) {
-          final t = _curve.value;
-          final settled = widget.sheet
-              ? Transform.translate(
-                  offset: Offset(0, (1 - t) * 24),
-                  child: child,
-                )
-              : Transform.scale(
-                  scale: 0.96 + (0.04 * t),
-                  alignment: Alignment.center,
-                  child: child,
-                );
-          return Opacity(opacity: t, child: settled);
-        },
-        child: widget.child,
-      ),
+      child: widget.sheet
+          ? Align(alignment: Alignment.bottomCenter, child: motion)
+          : motion,
     );
   }
 }
