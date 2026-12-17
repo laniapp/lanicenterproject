@@ -1,7 +1,14 @@
 (function () {
   var key = "lani-lang";
   var root = document.documentElement;
-  var allowed = { en: "ltr", ckb: "rtl" };
+  var allowed = { en: "ltr", ckb: "rtl", ar: "rtl" };
+
+  function textFor(el, lang) {
+    var value = el.getAttribute("data-" + lang);
+    if (!value && lang === "ar") value = el.getAttribute("data-en");
+    if (!value) value = el.getAttribute(lang === "en" ? "data-en" : "data-ckb");
+    return value;
+  }
 
   function apply(lang) {
     if (!allowed[lang]) lang = "ckb";
@@ -16,9 +23,19 @@
     document.cookie = "lani_lang=" + lang + "; Path=/; Max-Age=31536000; SameSite=Lax";
     var title = document.querySelector("title");
     if (title) {
-      var titled = title.getAttribute("data-" + (lang === "en" ? "en" : "ckb"));
+      var titled = textFor(title, lang);
       if (titled) title.textContent = titled;
     }
+    document.querySelectorAll("meta[data-en], meta[data-ckb], meta[data-ar]").forEach(function (el) {
+      var next = textFor(el, lang);
+      if (next) el.setAttribute("content", next);
+    });
+    document.querySelectorAll(".t-en").forEach(function (el) {
+      var next = el.nextElementSibling;
+      var prev = el.previousElementSibling;
+      var paired = (next && next.classList.contains("t-ar")) || (prev && prev.classList.contains("t-ar"));
+      el.classList.toggle("lang-fallback", lang === "ar" && !paired);
+    });
     document.querySelectorAll("a[data-lang], button[data-lang]").forEach(function (el) {
       var on = el.getAttribute("data-lang") === lang;
       if (el.tagName === "BUTTON") el.setAttribute("aria-pressed", on ? "true" : "false");
@@ -36,7 +53,7 @@
   } catch (err) {
     saved = null;
   }
-  apply(fromQuery || root.getAttribute("lang") || saved || "ckb");
+  apply(fromQuery || saved || root.getAttribute("lang") || "ckb");
 
   if (fromQuery) {
     params.delete("lang");

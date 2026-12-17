@@ -1,5 +1,5 @@
 :root {
-  --ocean: #2563eb;
+  --ocean: #2563EB;
   --ocean-deep: #1d4ed8;
   --ocean-ink: #1e3a8a;
   --soft: #eff6ff;
@@ -58,6 +58,7 @@ html[lang="en"] body { font-family: var(--font-en); }
 html[lang="ckb"] .t-en,
 html[lang="bad"] .t-en,
 html[lang="ar"] .t-en { display: none; }
+html[lang="ar"] .t-en.lang-fallback { display: revert; }
 html[lang="en"] .t-ckb,
 html[lang="en"] .t-ar,
 html[lang="ckb"] .t-ar,
@@ -590,7 +591,8 @@ html[lang="en"] .hero-echo {
   transform-origin: inline-start bottom;
 }
 html[lang="ckb"] .hero-echo,
-html[lang="bad"] .hero-echo {
+html[lang="bad"] .hero-echo,
+html[lang="ar"] .hero-echo {
   font-style: normal;
   font-synthesis: none;
   font-weight: 500;
@@ -779,6 +781,16 @@ html[lang="ckb"] .feature b { letter-spacing: 0; }
   padding-inline: max(24px, calc((100% - 960px) / 2));
   text-align: start;
   justify-content: stretch;
+}
+.foot-sentence,
+.foot-products { grid-column: 1 / -1; margin: 0; }
+.foot-sentence { max-width: 42em; color: var(--muted); font-weight: 700; }
+.foot-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--ink);
+  font-weight: 800;
 }
 .foot-cols a { display: block; }
 .foot-label { margin: 0 0 10px; font-size: 13px; font-weight: 800; color: var(--ink); }
