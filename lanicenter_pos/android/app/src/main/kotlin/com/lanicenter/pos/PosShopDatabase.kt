@@ -23,6 +23,8 @@ data class PosProduct(
     val wholesale: Double,
     val wholesaler: Double,
     val stock: Int,
+    val imagePaths: List<String> = emptyList(),
+    val unitsPerPack: Int = 1,
 ) {
     val displayName: String
         get() {
@@ -49,22 +51,59 @@ enum class PosPriceMode(val label: String) {
     Wholesaler("Wholesaler"),
 }
 
+data class PosStaff(
+    val id: String,
+    val username: String,
+    val name: String,
+    val role: String,
+    val password: String,
+)
+
+data class PosCustomer(
+    val id: String,
+    val name: String,
+)
+
+data class PosSyncSnapshot(
+    val opened: Boolean,
+    val pending: Int,
+    val lastError: String,
+)
+
 data class PosCatalog(
     val categories: List<PosCategory>,
     val products: List<PosProduct>,
     val opened: Boolean,
+    val users: List<PosStaff> = emptyList(),
+    val customers: List<PosCustomer> = emptyList(),
+    val sync: PosSyncSnapshot = PosSyncSnapshot(false, 0, ""),
 ) {
     companion object {
         fun closed() = PosCatalog(emptyList(), emptyList(), opened = false)
     }
 }
 
+data class PosReceipt(
+    val method: String,
+    val customerName: String,
+    val received: Double,
+    val change: Double,
+    val lines: List<TicketLine>,
+    val subtotal: Double,
+    val discount: Double,
+    val total: Double,
+)
+
 data class TicketLine(
     val productId: String,
     val name: String,
     val unitPrice: Double,
     val quantity: Int,
+    val variant: String = "",
+    val unitsPerPack: Int = 1,
+    val soldAsPack: Boolean = false,
 ) {
+    val id: String get() = "$productId|$variant|$soldAsPack"
     val lineTotal: Double get() = unitPrice * quantity.toDouble()
 }
 
@@ -102,7 +141,14 @@ object PosShopDatabase {
                 PosCatalog.closed()
             } else {
                 val categories = if (hasTable(db, "categories")) readCategories(db) else emptyList()
-                PosCatalog(categories, readProducts(db, productCols), opened = true)
+                PosCatalog(
+                    categories,
+                    readProducts(db, productCols),
+                    opened = true,
+                    users = if (hasTable(db, "users")) readUsers(db) else emptyList(),
+                    customers = if (hasTable(db, "customers")) readCustomers(db) else emptyList(),
+                    sync = if (hasTable(db, "sync_outbox")) readSync(db) else PosSyncSnapshot(false, 0, ""),
+                )
             }
         } catch (_: Exception) {
             PosCatalog.closed()
@@ -128,6 +174,9 @@ object PosShopDatabase {
         val sql = when (name) {
             "products" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products' LIMIT 1"
             "categories" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'categories' LIMIT 1"
+            "users" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users' LIMIT 1"
+            "customers" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers' LIMIT 1"
+            "sync_outbox" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_outbox' LIMIT 1"
             else -> return false
         }
         db.rawQuery(sql, null).use { cursor -> return cursor.moveToFirst() }
@@ -137,6 +186,9 @@ object PosShopDatabase {
         val sql = when (table) {
             "products" -> "PRAGMA table_info(products)"
             "categories" -> "PRAGMA table_info(categories)"
+            "users" -> "PRAGMA table_info(users)"
+            "customers" -> "PRAGMA table_info(customers)"
+            "sync_outbox" -> "PRAGMA table_info(sync_outbox)"
             else -> return emptySet()
         }
         val names = mutableSetOf<String>()
@@ -178,6 +230,9 @@ object PosShopDatabase {
             "wholesalePrice",
             "wholesalerPrice",
             "stock",
+            "imagesJson",
+            "imagePath",
+            "unitsPerPack",
         )
         val sql = "SELECT ${selectList(cols, fields)} FROM products"
         val rows = mutableListOf<PosProduct>()
@@ -196,11 +251,80 @@ object PosShopDatabase {
                         wholesale = cursor.number("wholesalePrice"),
                         wholesaler = cursor.number("wholesalerPrice"),
                         stock = cursor.int("stock"),
+                        imagePaths = imagePaths(cursor.string("imagesJson"), cursor.string("imagePath")),
+                        unitsPerPack = cursor.int("unitsPerPack").coerceAtLeast(1),
                     ),
                 )
             }
         }
         return rows.sortedBy { it.displayName.lowercase() }
+    }
+
+    private fun imagePaths(json: String, single: String): List<String> {
+        val parts = json.split('|').map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.isNotEmpty()) return parts
+        val one = single.trim()
+        return if (one.isEmpty()) emptyList() else listOf(one)
+    }
+
+    private fun readUsers(db: SQLiteDatabase): List<PosStaff> {
+        val cols = columns(db, "users")
+        if (!cols.contains("id") || !cols.contains("username") || !cols.contains("password")) return emptyList()
+        val sql = "SELECT ${selectList(cols, listOf("id", "username", "password", "name", "role", "isHidden"))} FROM users"
+        val rows = mutableListOf<PosStaff>()
+        db.rawQuery(sql, null).use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.int("isHidden") == 1) continue
+                val id = cursor.string("id").trim()
+                val username = cursor.string("username").trim()
+                if (id.isEmpty() || username.isEmpty()) continue
+                rows.add(
+                    PosStaff(
+                        id = id,
+                        username = username,
+                        name = cursor.string("name"),
+                        role = cursor.string("role"),
+                        password = cursor.string("password"),
+                    ),
+                )
+            }
+        }
+        return rows
+    }
+
+    private fun readCustomers(db: SQLiteDatabase): List<PosCustomer> {
+        val cols = columns(db, "customers")
+        if (!cols.contains("id") || !cols.contains("name")) return emptyList()
+        val rows = mutableListOf<PosCustomer>()
+        db.rawQuery("SELECT ${selectList(cols, listOf("id", "name"))} FROM customers", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.string("id").trim()
+                val name = cursor.string("name").trim()
+                if (id.isEmpty() || name.isEmpty()) continue
+                rows.add(PosCustomer(id, name))
+            }
+        }
+        return rows.sortedBy { it.name.lowercase() }
+    }
+
+    private fun readSync(db: SQLiteDatabase): PosSyncSnapshot {
+        val cols = columns(db, "sync_outbox")
+        if (!cols.contains("synced")) return PosSyncSnapshot(false, 0, "")
+        var pending = 0
+        db.rawQuery("SELECT COUNT(*) AS c FROM sync_outbox WHERE synced = 0", null).use { cursor ->
+            if (cursor.moveToFirst()) pending = cursor.int("c")
+        }
+        var lastError = ""
+        if (cols.contains("last_error")) {
+            val order = if (cols.contains("created_at")) " ORDER BY created_at DESC" else ""
+            db.rawQuery(
+                "SELECT last_error FROM sync_outbox WHERE last_error IS NOT NULL AND last_error != ''$order LIMIT 1",
+                null,
+            ).use { cursor ->
+                if (cursor.moveToFirst()) lastError = cursor.string("last_error")
+            }
+        }
+        return PosSyncSnapshot(true, pending, lastError)
     }
 
     private fun selectList(cols: Set<String>, fields: List<String>): String {

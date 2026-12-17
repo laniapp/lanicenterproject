@@ -18,20 +18,46 @@ struct PosTillScreen: View {
 
   var body: some View {
     ZStack {
+      tillBody
+      if model.session == nil { PosLoginView(model: model) }
+      if model.pendingProduct != nil { PosVariantSheet(model: model) }
+      if model.showDiscount { PosDiscountSheet(model: model) }
+      if model.showTenderChoice { PosTenderChoice(model: model) }
+      if model.showCredit { PosCreditSheet(model: model) }
+      if model.receipt != nil { PosReceiptView(model: model) }
+    }
+    .environment(\.layoutDirection, model.language.rtl ? .rightToLeft : .leftToRight)
+    .animation(.spring(response: 0.32, dampingFraction: 0.86), value: model.phase)
+  }
+
+  private var tillBody: some View {
+    ZStack {
       PosInk.canvas.ignoresSafeArea()
       VStack(alignment: .leading, spacing: 12) {
         VStack(alignment: .leading, spacing: 2) {
-          Text("Till")
+          Text(model.say(.till))
             .font(.title2.weight(.semibold))
             .foregroundStyle(PosInk.ink)
-          Text("Catalog and ticket")
+          Text(model.say(.catalogAndTicket))
             .font(.subheadline)
             .foregroundStyle(PosInk.secondary)
+          PosSyncLine(model: model)
+          HStack(spacing: 8) {
+            ForEach(PosLanguage.allCases) { language in
+              PosChip(title: language.title, selected: model.language == language) {
+                model.language = language
+              }
+            }
+            Spacer(minLength: 8)
+            PosTextButton(title: model.say(.signOut), enabled: model.session != nil) {
+              model.signOut()
+            }
+          }
         }
         modeRow
         searchField
-        if let missing = model.missingPrice {
-          Text(missing)
+        if let missing = model.missingName {
+          Text("\(model.say(.noPrice)) \(missing.isEmpty ? model.say(.unnamed) : missing)")
             .font(.footnote)
             .foregroundStyle(PosInk.danger)
         }
@@ -58,7 +84,7 @@ struct PosTillScreen: View {
   private var modeRow: some View {
     HStack(spacing: 8) {
       ForEach(PosPriceMode.allCases) { mode in
-        PosChip(title: mode.label, selected: model.mode == mode) {
+        PosChip(title: model.say(mode.phrase), selected: model.mode == mode) {
           withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
             model.setMode(mode)
           }
@@ -69,7 +95,7 @@ struct PosTillScreen: View {
 
   private var searchField: some View {
     VStack(alignment: .leading, spacing: 6) {
-      TillGlassSearch(text: $model.query) { focused in
+      TillGlassSearch(text: $model.query, placeholder: model.say(.search)) { focused in
         withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
           searchFocused = focused
         }
@@ -86,7 +112,7 @@ struct PosTillScreen: View {
   private var categoryRow: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
-        PosChip(title: "All", selected: model.categoryId == nil) {
+        PosChip(title: model.say(.all), selected: model.categoryId == nil) {
           withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
             model.categoryId = nil
           }
@@ -104,24 +130,24 @@ struct PosTillScreen: View {
 
   private var catalog: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text("Catalog")
+      Text(model.say(.catalog))
         .font(.headline)
         .foregroundStyle(PosInk.ink)
         .padding(12)
       if !model.catalog.opened {
-        emptyCopy("Catalog was not opened. The shop database was not read.")
+        emptyCopy(model.say(.catalogClosed))
       } else if model.filtered.isEmpty {
         VStack(spacing: 8) {
-          emptyCopy("No products found")
+          emptyCopy(model.say(.noProducts))
           if model.filtering {
-            Button("All") { model.showAll() }
+            Button(model.say(.all)) { model.showAll() }
               .foregroundStyle(PosInk.indigo)
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         ScrollView {
-          LazyVStack(spacing: 8) {
+          LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
             ForEach(model.filtered) { product in
               productRow(product)
             }
@@ -146,17 +172,22 @@ struct PosTillScreen: View {
     } label: {
       HStack(alignment: .center, spacing: 12) {
         VStack(alignment: .leading, spacing: 4) {
-          Text(product.displayName)
+          Text(product.needsName ? model.say(.unnamed) : product.displayName)
             .font(.body.weight(.semibold))
             .foregroundStyle(PosInk.ink)
             .multilineTextAlignment(.leading)
             .lineLimit(2)
-          Text("Stock \(product.stock)")
+          Text("\(model.say(.stock)) \(product.stock)")
             .font(.footnote.monospacedDigit())
             .foregroundStyle(product.stock <= 0 ? PosInk.danger : PosInk.secondary)
+          if product.unitsPerPack > 1 {
+            Text("\(model.say(.unitsInPack)) \(product.unitsPerPack)")
+              .font(.footnote.monospacedDigit())
+              .foregroundStyle(PosInk.secondary)
+          }
         }
         Spacer(minLength: 8)
-        Text(price.map { "\(PosMoney.text($0)) IQD" } ?? "No price")
+        Text(price.map { "\(PosMoney.text($0)) IQD" } ?? model.say(.noPrice))
           .font(.body.weight(.semibold).monospacedDigit())
           .foregroundStyle(price == nil ? PosInk.secondary : PosInk.indigo)
       }
@@ -168,12 +199,12 @@ struct PosTillScreen: View {
 
   private var ticket: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text("Ticket")
+      Text(model.say(.ticket))
         .font(.headline)
         .foregroundStyle(PosInk.ink)
         .padding(12)
       if model.lines.isEmpty {
-        emptyCopy("Ticket is empty.")
+        emptyCopy(model.say(.ticketEmpty))
       } else {
         ScrollView {
           LazyVStack(spacing: 8) {
@@ -186,26 +217,32 @@ struct PosTillScreen: View {
         .animation(.spring(response: 0.28, dampingFraction: 0.82), value: model.lines)
       }
       VStack(alignment: .leading, spacing: 8) {
-        amountRow("Subtotal", model.subtotal)
-        amountRow("Total", model.total)
+        amountRow(model.say(.subtotal), model.subtotal)
+        if model.discountAmount > 0 {
+          amountRow(model.say(.discount), model.discountAmount)
+        }
+        Button(model.say(.discount)) { model.showDiscount = true }
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(PosInk.indigo)
+        amountRow(model.say(.total), model.total)
         if model.confirmClear {
           HStack(spacing: 8) {
-            Text("Clear all lines?")
+            Text(model.say(.clearAsk))
               .font(.footnote)
               .foregroundStyle(PosInk.ink)
             Spacer(minLength: 8)
-            Button("No") { model.confirmClear = false }
+            Button(model.say(.no)) { model.confirmClear = false }
               .foregroundStyle(PosInk.secondary)
-            Button("Yes") { model.clearTicket() }
+            Button(model.say(.yes)) { model.clearTicket() }
               .foregroundStyle(PosInk.danger)
           }
         }
         HStack(spacing: 8) {
-          PosTextButton(title: "Clear ticket", enabled: !model.lines.isEmpty) {
+          PosTextButton(title: model.say(.clearTicket), enabled: !model.lines.isEmpty) {
             model.confirmClear = true
           }
-          PosPrimaryButton(title: "Cash", enabled: !model.lines.isEmpty) {
-            model.openTender()
+          PosPrimaryButton(title: model.say(.payment), enabled: !model.lines.isEmpty) {
+            model.openPayment()
           }
         }
       }
@@ -220,31 +257,39 @@ struct PosTillScreen: View {
   private func lineRow(_ line: TicketLine) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Text(line.name)
-          .font(.body.weight(.semibold))
-          .foregroundStyle(PosInk.ink)
-          .lineLimit(2)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(line.name.isEmpty ? model.say(.unnamed) : line.name)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(PosInk.ink)
+            .lineLimit(2)
+          if !line.variant.isEmpty {
+            Text(line.variant)
+              .font(.footnote)
+              .foregroundStyle(PosInk.secondary)
+              .lineLimit(1)
+          }
+        }
         Spacer(minLength: 8)
         Text("\(PosMoney.text(line.lineTotal)) IQD")
           .font(.body.weight(.semibold).monospacedDigit())
           .foregroundStyle(PosInk.indigo)
       }
       HStack(spacing: 8) {
-        qtyButton("−") { model.decrease(line.productId) }
+        qtyButton("−") { model.decrease(line.id) }
         Text("\(line.quantity)")
           .font(.body.weight(.semibold).monospacedDigit())
           .frame(minWidth: 28)
-        qtyButton("+") { model.increase(line.productId) }
+        qtyButton("+") { model.increase(line.id) }
         Spacer(minLength: 8)
-        if model.pendingRemoveId == line.productId {
-          Button("Cancel") { model.pendingRemoveId = nil }
+        if model.pendingRemoveId == line.id {
+          Button(model.say(.cancel)) { model.pendingRemoveId = nil }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(PosInk.secondary)
-          Button("Remove") { model.remove(line.productId) }
+          Button(model.say(.remove)) { model.remove(line.id) }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(PosInk.danger)
         } else {
-          Button("Remove") { model.pendingRemoveId = line.productId }
+          Button(model.say(.remove)) { model.pendingRemoveId = line.id }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(PosInk.danger)
         }
@@ -469,6 +514,16 @@ final class TillGlassSearchView: UIView {
     CGSize(width: UIView.noIntrinsicMetric, height: 48)
   }
 
+  func setPlaceholder(_ value: String) {
+    field.accessibilityLabel = value
+    field.attributedPlaceholder = NSAttributedString(
+      string: value,
+      attributes: [
+        .foregroundColor: UIColor(red: 107.0 / 255.0, green: 107.0 / 255.0, blue: 112.0 / 255.0, alpha: 1),
+      ]
+    )
+  }
+
   func applyDirection(rtl: Bool) {
     let attribute: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
     semanticContentAttribute = attribute
@@ -495,6 +550,7 @@ final class TillGlassSearchView: UIView {
 
 struct TillGlassSearch: UIViewRepresentable {
   @Binding var text: String
+  var placeholder: String
   var onFocus: (Bool) -> Void
 
   func makeCoordinator() -> Coordinator {
@@ -512,6 +568,7 @@ struct TillGlassSearch: UIViewRepresentable {
     if uiView.field.text != text {
       uiView.field.text = text
     }
+    uiView.setPlaceholder(placeholder)
     uiView.applyDirection(rtl: context.environment.layoutDirection == .rightToLeft)
     context.coordinator.text = $text
     context.coordinator.onFocus = onFocus

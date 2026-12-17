@@ -25,12 +25,16 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +45,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +62,7 @@ private val Indigo = Color(0xFF4F46E5)
 private val Danger = Color(0xFFB91C1C)
 private val Good = Color(0xFF15803D)
 
-private class PosTillState(val catalog: PosCatalog) {
+class PosTillState(val catalog: PosCatalog) {
     var query by mutableStateOf("")
     var categoryId by mutableStateOf<String?>(null)
     var mode by mutableStateOf(PosPriceMode.Retail)
@@ -67,6 +73,21 @@ private class PosTillState(val catalog: PosCatalog) {
     var showTender by mutableStateOf(false)
     var receivedText by mutableStateOf("")
     var tenderNote by mutableStateOf<String?>(null)
+    var language by mutableStateOf(PosLanguage.En)
+    var username by mutableStateOf("")
+    var password by mutableStateOf("")
+    var loginError by mutableStateOf<PosPhrase?>(null)
+    var sessionName by mutableStateOf<String?>(null)
+    var showChoice by mutableStateOf(false)
+    var showCredit by mutableStateOf(false)
+    var showDiscount by mutableStateOf(false)
+    var customerId by mutableStateOf<String?>(null)
+    var pendingProduct by mutableStateOf<PosProduct?>(null)
+    var variantPick by mutableStateOf("")
+    var sellPack by mutableStateOf(false)
+    var discountText by mutableStateOf("")
+    var discountIsPercent by mutableStateOf(true)
+    var receipt by mutableStateOf<PosReceipt?>(null)
 
     val quickCash = listOf(250.0, 500.0, 1_000.0, 5_000.0, 10_000.0, 25_000.0, 50_000.0)
 
@@ -106,47 +127,96 @@ private class PosTillState(val catalog: PosCatalog) {
         }
 
     val subtotal: Double get() = lines.sumOf { it.lineTotal }
-    val total: Double get() = PosMoney.roundTotal(subtotal)
+    val discountAmount: Double
+        get() {
+            val raw = discountText.toDoubleOrNull() ?: 0.0
+            return if (discountIsPercent) {
+                (subtotal * raw.coerceAtMost(100.0) / 100.0).coerceAtMost(subtotal)
+            } else {
+                raw.coerceIn(0.0, subtotal)
+            }
+        }
+    val total: Double get() = PosMoney.roundTotal((subtotal - discountAmount).coerceAtLeast(0.0))
     val received: Double get() = receivedText.filter { it.isDigit() }.toDoubleOrNull() ?: 0.0
     val change: Double get() = (received - total).coerceAtLeast(0.0)
     val canFinish: Boolean get() = lines.isNotEmpty() && received + 0.001 >= total
     val filtering: Boolean get() = categoryId != null || query.trim().isNotEmpty()
 
+    fun say(phrase: PosPhrase): String = PosCopy.text(phrase, language)
+
+    fun signIn() {
+        val user = username.trim()
+        if (user.isEmpty() || password.isEmpty()) {
+            loginError = PosPhrase.FillFields
+            return
+        }
+        if (!catalog.opened) {
+            loginError = PosPhrase.DbClosed
+            return
+        }
+        val match = catalog.users.firstOrNull { it.username.equals(user, ignoreCase = true) }
+        if (match == null) {
+            loginError = PosPhrase.BadLogin
+            return
+        }
+        if (match.password.startsWith("\$2a\$") || match.password.startsWith("\$2b\$") || match.password.startsWith("\$2y\$")) {
+            loginError = PosPhrase.HashLogin
+            return
+        }
+        if (match.password != password) {
+            loginError = PosPhrase.BadLogin
+            return
+        }
+        sessionName = match.name.trim().ifEmpty { match.username }
+        password = ""
+        loginError = null
+    }
+
+    fun signOut() {
+        sessionName = null
+        password = ""
+        loginError = null
+        clearTicket()
+    }
+
     fun add(product: PosProduct) {
-        val price = product.unitPrice(mode)
-        if (price == null) {
-            missingPrice = "No price for ${product.displayName}."
+        if (product.unitPrice(mode) == null) {
+            missingPrice = product.displayName
             return
         }
         missingPrice = null
-        val index = lines.indexOfFirst { it.productId == product.id }
-        lines = if (index >= 0) {
-            lines.mapIndexed { i, line ->
-                if (i == index) line.copy(quantity = line.quantity + 1) else line
-            }
-        } else {
-            lines + TicketLine(product.id, product.displayName, price, 1)
+        if (product.imagePaths.size > 1 || product.unitsPerPack > 1) {
+            pendingProduct = product
+            variantPick = product.imagePaths.firstOrNull().orEmpty()
+            sellPack = false
+            return
         }
+        commit(product, product.imagePaths.firstOrNull().orEmpty(), false)
     }
 
-    fun increase(productId: String) {
+    fun confirmVariant() {
+        val product = pendingProduct ?: return
+        commit(product, variantPick, sellPack && product.unitsPerPack > 1)
+        pendingProduct = null
+    }
+
+    fun increase(lineId: String) {
         lines = lines.map { line ->
-            if (line.productId == productId) line.copy(quantity = line.quantity + 1) else line
+            if (line.id != lineId) line
+            else line.copy(quantity = line.quantity + if (line.soldAsPack) line.unitsPerPack.coerceAtLeast(1) else 1)
         }
     }
 
-    fun decrease(productId: String) {
+    fun decrease(lineId: String) {
         lines = lines.map { line ->
-            if (line.productId == productId && line.quantity > 1) {
-                line.copy(quantity = line.quantity - 1)
-            } else {
-                line
-            }
+            if (line.id != lineId) return@map line
+            val step = if (line.soldAsPack) line.unitsPerPack.coerceAtLeast(1) else 1
+            if (line.quantity > step) line.copy(quantity = line.quantity - step) else line
         }
     }
 
-    fun remove(productId: String) {
-        lines = lines.filterNot { it.productId == productId }
+    fun remove(lineId: String) {
+        lines = lines.filterNot { it.id == lineId }
         pendingRemoveId = null
     }
 
@@ -155,6 +225,8 @@ private class PosTillState(val catalog: PosCatalog) {
         pendingRemoveId = null
         confirmClear = false
         tenderNote = null
+        receipt = null
+        discountText = ""
     }
 
     fun showAll() {
@@ -171,10 +243,29 @@ private class PosTillState(val catalog: PosCatalog) {
         }
     }
 
+    fun openPayment() {
+        if (lines.isEmpty()) return
+        showChoice = true
+    }
+
     fun openTender() {
+        showChoice = false
         receivedText = wholeDigits(total)
         tenderNote = null
         showTender = true
+    }
+
+    fun openCredit() {
+        showChoice = false
+        customerId = catalog.customers.firstOrNull()?.id
+        showCredit = true
+    }
+
+    fun confirmCredit() {
+        val customer = catalog.customers.firstOrNull { it.id == customerId } ?: return
+        if (lines.isEmpty()) return
+        receipt = snapshot("credit", customer.name, 0.0, 0.0)
+        showCredit = false
     }
 
     fun setReceived(text: String) {
@@ -194,7 +285,44 @@ private class PosTillState(val catalog: PosCatalog) {
 
     fun confirmTender() {
         if (!canFinish) return
-        tenderNote = "Change ${PosMoney.text(change)} IQD. The sale was not written to the shop database."
+        receipt = snapshot("cash", "", received, change)
+        tenderNote = null
+        showTender = false
+    }
+
+    fun applyDiscount(text: String, percent: Boolean) {
+        discountText = text.filter { it.isDigit() || it == '.' }
+        discountIsPercent = percent
+        showDiscount = false
+    }
+
+    fun clearDiscount() {
+        discountText = ""
+        showDiscount = false
+    }
+
+    private fun commit(product: PosProduct, variant: String, asPack: Boolean) {
+        val price = product.unitPrice(mode) ?: return
+        val qty = if (asPack) product.unitsPerPack.coerceAtLeast(1) else 1
+        val key = "${product.id}|$variant|$asPack"
+        val index = lines.indexOfFirst { it.id == key }
+        lines = if (index >= 0) {
+            lines.mapIndexed { i, line -> if (i == index) line.copy(quantity = line.quantity + qty) else line }
+        } else {
+            lines + TicketLine(
+                productId = product.id,
+                name = product.displayName,
+                unitPrice = price,
+                quantity = qty,
+                variant = variant,
+                unitsPerPack = product.unitsPerPack,
+                soldAsPack = asPack,
+            )
+        }
+    }
+
+    private fun snapshot(method: String, customer: String, paid: Double, changeDue: Double): PosReceipt {
+        return PosReceipt(method, customer, paid, changeDue, lines, subtotal, discountAmount, total)
     }
 
     private fun wholeDigits(value: Double): String {
@@ -213,6 +341,9 @@ private class PosTillState(val catalog: PosCatalog) {
 @Composable
 fun PosTillScreen(catalog: PosCatalog) {
     val state = remember { PosTillState(catalog) }
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (state.language.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+    ) {
     Box(
         Modifier
             .fillMaxSize()
@@ -233,7 +364,9 @@ fun PosTillScreen(catalog: PosCatalog) {
                 }
             }
             SearchField(state.query, { state.query = it })
-            state.missingPrice?.let { TextBlock(it, 13.sp, FontWeight.Normal, Danger) }
+            state.missingPrice?.let {
+                TextBlock("${state.say(PosPhrase.NoPrice)} $it", 13.sp, FontWeight.Normal, Danger)
+            }
             CategoryRow(state)
             BoxWithConstraints(
                 Modifier
@@ -259,6 +392,13 @@ fun PosTillScreen(catalog: PosCatalog) {
         AnimatedVisibility(visible = state.showTender) {
             CashTender(state)
         }
+        if (state.sessionName == null) PosLoginGate(state)
+        if (state.pendingProduct != null) PosVariantGate(state)
+        if (state.showDiscount) PosDiscountGate(state)
+        if (state.showChoice) PosTenderChoiceGate(state)
+        if (state.showCredit) PosCreditGate(state)
+        if (state.receipt != null) PosReceiptGate(state)
+    }
     }
 }
 
@@ -316,7 +456,7 @@ private fun CategoryRow(state: PosTillState) {
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PosChip("All", state.categoryId == null) { state.categoryId = null }
+        PosChip(state.say(PosPhrase.All), state.categoryId == null) { state.categoryId = null }
         state.tabs.forEach { tab ->
             PosChip(tab.name, state.categoryId == tab.id) { state.categoryId = tab.id }
         }
@@ -331,35 +471,76 @@ private fun CatalogPane(state: PosTillState, modifier: Modifier) {
             .background(Color.White)
             .padding(12.dp),
     ) {
-        TextBlock("Catalog", 17.sp, FontWeight.SemiBold, Ink)
+        TextBlock(state.say(PosPhrase.Catalog), 17.sp, FontWeight.SemiBold, Ink)
         Spacer(Modifier.height(8.dp))
         when {
             !state.catalog.opened -> {
-                TextBlock(
-                    "Catalog was not opened. The shop database was not read.",
-                    15.sp,
-                    FontWeight.Normal,
-                    Secondary,
-                )
+                TextBlock(state.say(PosPhrase.CatalogClosed), 15.sp, FontWeight.Normal, Secondary)
             }
             state.filtered.isEmpty() -> {
-                TextBlock("No products found", 15.sp, FontWeight.Normal, Secondary)
+                TextBlock(state.say(PosPhrase.NoProducts), 15.sp, FontWeight.Normal, Secondary)
                 if (state.filtering) {
                     Spacer(Modifier.height(8.dp))
-                    PosTextButton("All", true) { state.showAll() }
+                    PosTextButton(state.say(PosPhrase.All), true) { state.showAll() }
                 }
             }
             else -> {
-                LazyColumn(
-                    Modifier.weight(1f),
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    itemsIndexed(state.filtered, key = { index, product -> "$index:${product.id}" }) { _, product ->
-                        ProductRow(product, state.mode) { state.add(product) }
+                    gridIndexed(state.filtered, key = { index, product -> "$index:${product.id}" }) { _, product ->
+                        ProductTile(state, product) { state.add(product) }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProductTile(state: PosTillState, product: PosProduct, onAdd: () -> Unit) {
+    val price = product.unitPrice(state.mode)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Indigo.copy(alpha = 0.06f))
+            .clickable(onClick = onAdd)
+            .padding(10.dp),
+    ) {
+        TextBlock(
+            if (product.displayName.isBlank()) state.say(PosPhrase.Unnamed) else product.displayName,
+            15.sp,
+            FontWeight.SemiBold,
+            Ink,
+            maxLines = 2,
+        )
+        TextBlock(
+            "${state.say(PosPhrase.Stock)} ${product.stock}",
+            12.sp,
+            FontWeight.Normal,
+            if (product.stock <= 0) Danger else Secondary,
+            tabular = true,
+        )
+        if (product.unitsPerPack > 1) {
+            TextBlock(
+                "${state.say(PosPhrase.UnitsInPack)} ${product.unitsPerPack}",
+                12.sp,
+                FontWeight.Normal,
+                Secondary,
+                tabular = true,
+            )
+        }
+        TextBlock(
+            if (price == null) state.say(PosPhrase.NoPrice) else "${PosMoney.text(price)} IQD",
+            15.sp,
+            FontWeight.SemiBold,
+            if (price == null) Secondary else Indigo,
+            tabular = true,
+        )
     }
 }
 
@@ -405,20 +586,22 @@ private fun TicketPane(state: PosTillState, modifier: Modifier) {
         TextBlock("Ticket", 17.sp, FontWeight.SemiBold, Ink)
         Spacer(Modifier.height(8.dp))
         if (state.lines.isEmpty()) {
-            TextBlock("Ticket is empty.", 15.sp, FontWeight.Normal, Secondary)
+            TextBlock(state.say(PosPhrase.TicketEmpty), 15.sp, FontWeight.Normal, Secondary)
             Spacer(Modifier.weight(1f))
         } else {
             LazyColumn(
                 Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(state.lines, key = { it.productId }) { line ->
+                items(state.lines, key = { it.id }) { line ->
                     LineRow(state, line)
                 }
             }
         }
-        AmountRow("Subtotal", state.subtotal)
-        AmountRow("Total", state.total)
+        AmountRow(state.say(PosPhrase.Subtotal), state.subtotal)
+        if (state.discountAmount > 0) AmountRow(state.say(PosPhrase.Discount), state.discountAmount)
+        PosTextButton(state.say(PosPhrase.Discount), true) { state.showDiscount = true }
+        AmountRow(state.say(PosPhrase.Total), state.total)
         if (state.confirmClear) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextBlock("Clear all lines?", 13.sp, FontWeight.Normal, Ink)
@@ -432,7 +615,7 @@ private fun TicketPane(state: PosTillState, modifier: Modifier) {
                 PosTextButton("Clear ticket", state.lines.isNotEmpty()) { state.confirmClear = true }
             }
             Box(Modifier.weight(1f)) {
-                PosPrimaryButton("Cash", state.lines.isNotEmpty()) { state.openTender() }
+                PosPrimaryButton(state.say(PosPhrase.Payment), state.lines.isNotEmpty()) { state.openPayment() }
             }
         }
     }
@@ -452,7 +635,7 @@ private fun LineRow(state: PosTillState, line: TicketLine) {
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            QtyButton("-") { state.decrease(line.productId) }
+            QtyButton("-") { state.decrease(line.id) }
             TextBlock(
                 line.quantity.toString(),
                 16.sp,
@@ -461,13 +644,13 @@ private fun LineRow(state: PosTillState, line: TicketLine) {
                 tabular = true,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
-            QtyButton("+") { state.increase(line.productId) }
+            QtyButton("+") { state.increase(line.id) }
             Spacer(Modifier.weight(1f))
-            if (state.pendingRemoveId == line.productId) {
-                PosTextButton("Cancel", true) { state.pendingRemoveId = null }
-                PosTextButton("Remove", true) { state.remove(line.productId) }
+            if (state.pendingRemoveId == line.id) {
+                PosTextButton(state.say(PosPhrase.Cancel), true) { state.pendingRemoveId = null }
+                PosTextButton(state.say(PosPhrase.Remove), true) { state.remove(line.id) }
             } else {
-                PosTextButton("Remove", true) { state.pendingRemoveId = line.productId }
+                PosTextButton(state.say(PosPhrase.Remove), true) { state.pendingRemoveId = line.id }
             }
         }
     }

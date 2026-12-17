@@ -1,33 +1,88 @@
 import Combine
 import Foundation
 
+enum PosLoginError {
+  case empty, closed, bad, hashed
+}
+
+struct PosSessionUser {
+  let id: String
+  let username: String
+  let name: String
+  let role: String
+}
+
+struct PosReceipt: Equatable {
+  var method: String
+  var customerName: String
+  var received: Double
+  var change: Double
+  var lines: [TicketLine]
+  var subtotal: Double
+  var discount: Double
+  var total: Double
+}
+
 struct TicketLine: Identifiable, Equatable {
   let productId: String
   var name: String
+  var variant: String
   var unitPrice: Double
   var quantity: Int
+  var unitsPerPack: Int
+  var soldAsPack: Bool
 
-  var id: String { productId }
+  var id: String { "\(productId)|\(variant)|\(soldAsPack)" }
   var lineTotal: Double { unitPrice * Double(quantity) }
 }
 
 final class PosTillModel: ObservableObject {
   let catalog: PosCatalog
+  @Published var language: PosLanguage = .en
+  @Published var username = ""
+  @Published var password = ""
+  @Published var loginError: PosLoginError?
+  @Published var session: PosSessionUser?
   @Published var query = ""
   @Published var categoryId: String?
   @Published var mode: PosPriceMode = .retail
   @Published var lines: [TicketLine] = []
-  @Published var missingPrice: String?
+  @Published var missingName: String?
   @Published var pendingRemoveId: String?
   @Published var confirmClear = false
   @Published var showingTender = false
+  @Published var showTenderChoice = false
+  @Published var showCredit = false
+  @Published var showDiscount = false
+  @Published var customerId: String?
+  @Published var pendingProduct: PosProduct?
+  @Published var variantPick = ""
+  @Published var sellPack = false
+  @Published var discountText = ""
+  @Published var discountIsPercent = true
   @Published var receivedText = ""
   @Published var tenderNote: String?
+  @Published var receipt: PosReceipt?
 
   static let quickCash: [Double] = [250, 500, 1_000, 5_000, 10_000, 25_000, 50_000]
 
   init() {
     catalog = PosShopDatabase.load()
+  }
+
+  func say(_ phrase: PosPhrase) -> String {
+    PosCopy.text(phrase, language)
+  }
+
+  var phase: String {
+    if session == nil { return "login" }
+    if receipt != nil { return "receipt" }
+    if showCredit { return "credit" }
+    if showingTender { return "cash" }
+    if showTenderChoice { return "choice" }
+    if showDiscount { return "discount" }
+    if pendingProduct != nil { return "variant" }
+    return "till"
   }
 
   var tabs: [PosCategory] {
@@ -67,8 +122,16 @@ final class PosTillModel: ObservableObject {
     lines.reduce(0) { $0 + $1.lineTotal }
   }
 
+  var discountAmount: Double {
+    let raw = Double(discountText.filter { $0.isNumber || $0 == "." }) ?? 0
+    if discountIsPercent {
+      return min(subtotal, subtotal * min(raw, 100) / 100)
+    }
+    return min(subtotal, max(0, raw))
+  }
+
   var total: Double {
-    PosMoney.roundTotal(subtotal)
+    PosMoney.roundTotal(max(0, subtotal - discountAmount))
   }
 
   var received: Double {
@@ -87,40 +150,86 @@ final class PosTillModel: ObservableObject {
     categoryId != nil || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
-  func add(_ product: PosProduct) {
-    guard let price = product.unitPrice(for: mode) else {
-      missingPrice = "No price for \(product.displayName)."
+  func signIn() {
+    let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
+    if user.isEmpty || password.isEmpty {
+      loginError = .empty
       return
     }
-    missingPrice = nil
-    if let index = lines.firstIndex(where: { $0.productId == product.id }) {
-      lines[index].quantity += 1
-    } else {
-      lines.append(
-        TicketLine(
-          productId: product.id,
-          name: product.displayName,
-          unitPrice: price,
-          quantity: 1
-        )
-      )
+    guard catalog.opened else {
+      loginError = .closed
+      return
+    }
+    guard let match = catalog.users.first(where: {
+      $0.username.compare(user, options: .caseInsensitive) == .orderedSame
+    }) else {
+      loginError = .bad
+      return
+    }
+    if match.password.hasPrefix("$2a$") || match.password.hasPrefix("$2b$") || match.password.hasPrefix("$2y$") {
+      loginError = .hashed
+      return
+    }
+    if match.password != password {
+      loginError = .bad
+      return
+    }
+    let display = match.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    session = PosSessionUser(
+      id: match.id,
+      username: match.username,
+      name: display.isEmpty ? match.username : display,
+      role: match.role
+    )
+    password = ""
+    loginError = nil
+  }
+
+  func signOut() {
+    session = nil
+    password = ""
+    loginError = nil
+    clearTicket()
+    receipt = nil
+  }
+
+  func add(_ product: PosProduct) {
+    guard product.unitPrice(for: mode) != nil else {
+      missingName = product.needsName ? "" : product.displayName
+      return
+    }
+    missingName = nil
+    if product.imagePaths.count > 1 || product.unitsPerPack > 1 {
+      pendingProduct = product
+      variantPick = product.imagePaths.first ?? ""
+      sellPack = false
+      return
+    }
+    commit(product, variant: product.imagePaths.first ?? "", asPack: false)
+  }
+
+  func confirmVariant() {
+    guard let product = pendingProduct else { return }
+    commit(product, variant: variantPick, asPack: sellPack && product.unitsPerPack > 1)
+    pendingProduct = nil
+  }
+
+  func increase(_ lineId: String) {
+    guard let index = lines.firstIndex(where: { $0.id == lineId }) else { return }
+    let step = lines[index].soldAsPack ? max(1, lines[index].unitsPerPack) : 1
+    lines[index].quantity += step
+  }
+
+  func decrease(_ lineId: String) {
+    guard let index = lines.firstIndex(where: { $0.id == lineId }) else { return }
+    let step = lines[index].soldAsPack ? max(1, lines[index].unitsPerPack) : 1
+    if lines[index].quantity > step {
+      lines[index].quantity -= step
     }
   }
 
-  func increase(_ productId: String) {
-    guard let index = lines.firstIndex(where: { $0.productId == productId }) else { return }
-    lines[index].quantity += 1
-  }
-
-  func decrease(_ productId: String) {
-    guard let index = lines.firstIndex(where: { $0.productId == productId }) else { return }
-    if lines[index].quantity > 1 {
-      lines[index].quantity -= 1
-    }
-  }
-
-  func remove(_ productId: String) {
-    lines.removeAll { $0.productId == productId }
+  func remove(_ lineId: String) {
+    lines.removeAll { $0.id == lineId }
     pendingRemoveId = nil
   }
 
@@ -129,6 +238,8 @@ final class PosTillModel: ObservableObject {
     pendingRemoveId = nil
     confirmClear = false
     tenderNote = nil
+    discountText = ""
+    receipt = nil
   }
 
   func showAll() {
@@ -149,10 +260,22 @@ final class PosTillModel: ObservableObject {
     }
   }
 
+  func openPayment() {
+    guard !lines.isEmpty else { return }
+    showTenderChoice = true
+  }
+
   func openTender() {
+    showTenderChoice = false
     receivedText = String(Int(total.rounded(.toNearestOrAwayFromZero)))
     tenderNote = nil
     showingTender = true
+  }
+
+  func openCredit() {
+    showTenderChoice = false
+    customerId = catalog.customers.first?.id
+    showCredit = true
   }
 
   func setReceived(_ text: String) {
@@ -173,7 +296,64 @@ final class PosTillModel: ObservableObject {
 
   func confirmTender() {
     guard canFinish else { return }
-    tenderNote = "Change \(PosMoney.text(change)) IQD. The sale was not written to the shop database."
+    receipt = makeReceipt(method: "cash", customerName: "", received: received, change: change)
+    tenderNote = nil
+    showingTender = false
+  }
+
+  func confirmCredit() {
+    guard !lines.isEmpty, let id = customerId,
+          let customer = catalog.customers.first(where: { $0.id == id }) else { return }
+    receipt = makeReceipt(method: "credit", customerName: customer.name, received: 0, change: 0)
+    showCredit = false
+  }
+
+  func applyDiscount(_ text: String, percent: Bool) {
+    discountText = text.filter { $0.isNumber || $0 == "." }
+    discountIsPercent = percent
+    showDiscount = false
+  }
+
+  func clearDiscount() {
+    discountText = ""
+    showDiscount = false
+  }
+
+  private func commit(_ product: PosProduct, variant: String, asPack: Bool) {
+    guard let price = product.unitPrice(for: mode) else {
+      missingName = product.displayName
+      return
+    }
+    let qty = asPack ? max(1, product.unitsPerPack) : 1
+    let key = "\(product.id)|\(variant)|\(asPack)"
+    if let index = lines.firstIndex(where: { $0.id == key }) {
+      lines[index].quantity += qty
+    } else {
+      lines.append(
+        TicketLine(
+          productId: product.id,
+          name: product.needsName ? "" : product.displayName,
+          variant: variant,
+          unitPrice: price,
+          quantity: qty,
+          unitsPerPack: product.unitsPerPack,
+          soldAsPack: asPack
+        )
+      )
+    }
+  }
+
+  private func makeReceipt(method: String, customerName: String, received: Double, change: Double) -> PosReceipt {
+    PosReceipt(
+      method: method,
+      customerName: customerName,
+      received: received,
+      change: change,
+      lines: lines,
+      subtotal: subtotal,
+      discount: discountAmount,
+      total: total
+    )
   }
 
   private func matches(_ product: PosProduct, tabs: [PosCategory]) -> Bool {
@@ -182,5 +362,12 @@ final class PosTillModel: ObservableObject {
     let raw = product.categoryName.trimmingCharacters(in: .whitespacesAndNewlines)
     if raw == tab.id || raw.caseInsensitiveCompare(tab.name) == .orderedSame { return true }
     return product.categoryId == tab.id
+  }
+}
+
+extension PosProduct {
+  var needsName: Bool {
+    name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+      barcode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 }
