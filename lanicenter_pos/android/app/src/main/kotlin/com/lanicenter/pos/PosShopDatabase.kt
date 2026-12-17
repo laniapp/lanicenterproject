@@ -896,6 +896,163 @@ object PosShopDatabase {
         return body
     }
 
+    fun officeDevices(context: Context): List<String> {
+        val token = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .getString("flutter.cloudAccessToken", null).orEmpty()
+        if (token.isEmpty()) return listOf("No cloud token. Supplier login stores one.")
+        return try {
+            val connection = (java.net.URL("https://api.lanicenter.com/api/pos/devices").openConnection() as java.net.HttpURLConnection).apply {
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("X-Client", "LaniCenter-POS")
+            }
+            val code = connection.responseCode
+            val text = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) return listOf("HTTP $code")
+            val json = if (text.startsWith("[")) org.json.JSONArray(text) else org.json.JSONObject(text).optJSONArray("devices")
+                ?: org.json.JSONObject(text).optJSONArray("data")
+            if (json == null || json.length() == 0) return listOf("No devices were returned.")
+            (0 until json.length()).map { index ->
+                val row = json.getJSONObject(index)
+                val label = row.optString("name").ifBlank { row.optString("label") }.ifBlank { row.optString("id") }
+                "$label  ${row.optString("status")}"
+            }
+        } catch (_: Exception) {
+            listOf("The device list was not read.")
+        }
+    }
+
+    fun officeServer(): List<String> {
+        fun probe(url: String): String = try {
+            val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 4000
+            val code = connection.responseCode
+            val text = connection.inputStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            "$code ${text.take(80)}"
+        } catch (_: Exception) {
+            "closed"
+        }
+        return listOf(
+            "Local ${probe("http://127.0.0.1:3000/health")}",
+            "Public ${probe("https://api.lanicenter.com/api/pos/health")}",
+        )
+    }
+
+    fun officeLines(context: Context, desk: String): List<String> {
+        val path = existingPath(context) ?: return listOf("The shop database was not read.")
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY)
+        } catch (_: Exception) {
+            return listOf("The shop database was not read.")
+        }
+        db.use { database ->
+            fun count(sql: String): Int = queryInt(database, sql, emptyArray()) ?: 0
+            fun sum(sql: String): Double = queryDouble(database, sql, emptyArray()) ?: 0.0
+            return when (desk) {
+                "dashboard" -> listOf(
+                    "Products ${count("SELECT COUNT(*) FROM products")}",
+                    "Low stock ${count("SELECT COUNT(*) FROM products WHERE stock > 0 AND stock <= COALESCE(lowStockThreshold, 5)")}",
+                    "Sales ${count("SELECT COUNT(*) FROM sale_invoices")}",
+                    "${PosMoney.text(sum("SELECT COALESCE(SUM(totalAmount - discount),0) FROM sale_invoices"))} IQD",
+                )
+                "products" -> rows(database, "SELECT name, price, stock FROM products ORDER BY name LIMIT 200") {
+                    "${it.string("name")}  ${PosMoney.text(it.number("price"))} IQD  stock ${it.int("stock")}"
+                }
+                "inventory" -> listOf(
+                    "SKUs ${count("SELECT COUNT(*) FROM products")}",
+                    "Sellable ${count("SELECT COALESCE(SUM(b.qty),0) FROM stock_balances b INNER JOIN locations l ON l.id = b.locationId WHERE l.isSellable = 1")}",
+                    "${PosMoney.text(sum("SELECT COALESCE(SUM(b.qty * p.currentWac),0) FROM stock_balances b INNER JOIN products p ON p.id = b.productId INNER JOIN locations l ON l.id = b.locationId WHERE l.isSellable = 1"))} IQD",
+                ) + rows(database, "SELECT p.name AS name, b.qty AS qty FROM stock_balances b INNER JOIN products p ON p.id = b.productId WHERE b.qty != 0 ORDER BY p.name LIMIT 100") {
+                    "${it.string("name")}  ${it.int("qty")}"
+                }
+                "categories" -> rows(database, "SELECT name FROM categories ORDER BY orderIndex, name") { it.string("name") }
+                "accountant" -> listOf(
+                    "Sales ${PosMoney.text(sum("SELECT COALESCE(SUM(totalAmount - discount),0) FROM sale_invoices"))} IQD",
+                    "Debt ${PosMoney.text(sum("SELECT COALESCE(SUM(totalDebt),0) FROM customers"))} IQD",
+                    "Expenditures ${PosMoney.text(sum("SELECT COALESCE(SUM(amount),0) FROM expenditures WHERE COALESCE(isDeleted,0) = 0"))} IQD",
+                    "Bank ${PosMoney.text(sum("SELECT COALESCE(SUM(balance),0) FROM bank_accounts"))} IQD",
+                )
+                "users" -> rows(database, "SELECT username, name, role FROM users ORDER BY username") {
+                    "${it.string("username")}  ${it.string("name")}  ${it.string("role")}"
+                }
+                "labels" -> rows(database, "SELECT name, barcode, price FROM products ORDER BY name LIMIT 100") {
+                    "${it.string("name")}\n${it.string("barcode")}\n${PosMoney.text(it.number("price"))} IQD"
+                }
+                "expenditures" -> rows(database, "SELECT vendor, amount FROM expenditures WHERE COALESCE(isDeleted,0) = 0 ORDER BY date DESC LIMIT 100") {
+                    "${it.string("vendor")}  ${PosMoney.text(it.number("amount"))} IQD"
+                }
+                "bank" -> rows(database, "SELECT name, balance FROM bank_accounts ORDER BY name") {
+                    "${it.string("name")}  ${PosMoney.text(it.number("balance"))} IQD"
+                }
+                else -> emptyList()
+            }
+        }
+    }
+
+    fun officeSave(context: Context, desk: String, name: String, extra: String, amount: Double): Boolean {
+        val path = existingPath(context) ?: return false
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
+        } catch (_: Exception) {
+            return false
+        }
+        db.use { database ->
+            val id = isoLocal()
+            when (desk) {
+                "products" -> {
+                    val code = extra.ifBlank { id }
+                    database.execSQL(
+                        "INSERT INTO products (id, barcode, name, price, stock, currentWac, wholesalePrice, wholesalerPrice) VALUES (?, ?, ?, ?, 0, 0, 0, 0)",
+                        arrayOf<Any?>(id, code, name, amount),
+                    )
+                    enqueue(database, "products", id, jsonOf("barcode" to code, "name" to name, "price" to amount, "stock" to 0))
+                }
+                "categories" -> {
+                    val order = queryInt(database, "SELECT COUNT(*) FROM categories", emptyArray()) ?: 0
+                    database.execSQL(
+                        "INSERT INTO categories (id, name, iconCodePoint, colorValue, description, orderIndex) VALUES (?, ?, 0, 0, '', ?)",
+                        arrayOf<Any?>(id, name, order),
+                    )
+                    enqueue(database, "categories", id, jsonOf("name" to name, "orderIndex" to order, "description" to ""))
+                }
+                "expenditures" -> {
+                    database.execSQL(
+                        "INSERT INTO expenditures (id, date, amount, currency, vendor, note, isDeleted) VALUES (?, ?, ?, 'IQD', ?, '', 0)",
+                        arrayOf<Any?>(id, id, amount, extra),
+                    )
+                    enqueue(database, "expenditures", id, jsonOf("date" to id, "amount" to amount, "currency" to "IQD", "vendor" to extra, "isDeleted" to 0))
+                }
+                "bank" -> {
+                    val bankId = UUID.randomUUID().toString()
+                    database.execSQL(
+                        "INSERT INTO bank_accounts (id, name, balance) VALUES (?, ?, ?)",
+                        arrayOf<Any?>(bankId, name, amount),
+                    )
+                    enqueue(database, "bank_accounts", bankId, jsonOf("name" to name, "balance" to amount))
+                }
+                "users" -> {
+                    database.execSQL(
+                        "INSERT INTO users (id, username, password, role, name, phoneNumber, idNumber, isHidden) VALUES (?, ?, ?, 'cashier', ?, '', '', 0)",
+                        arrayOf<Any?>(id, name, extra, name),
+                    )
+                    enqueue(database, "users", id, jsonOf("username" to name, "role" to "cashier", "name" to name, "isHidden" to 0))
+                }
+            }
+        }
+        return true
+    }
+
+    private fun rows(db: SQLiteDatabase, sql: String, map: (Cursor) -> String): List<String> {
+        val lines = mutableListOf<String>()
+        try {
+            db.rawQuery(sql, null).use { cursor ->
+                while (cursor.moveToNext()) lines.add(map(cursor))
+            }
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        return lines
+    }
+
     private fun isoLocal(): String {
         val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US)
         return format.format(java.util.Date())

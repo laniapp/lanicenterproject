@@ -30,7 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-enum class PosDesk { Till, Menu, Customers, Debt, Delivery, Report, Barcodes, Settings }
+enum class PosDesk {
+    Till, Menu, Customers, Debt, Delivery, Report, Barcodes, Settings,
+    Dashboard, Products, Inventory, Categories, Accountant, Users, Devices, Server, Labels, Expenditures, Bank,
+}
 
 @Composable
 fun PosDeskScreen(state: PosTillState) {
@@ -71,6 +74,17 @@ fun PosDeskScreen(state: PosTillState) {
                 deskButton(state, PosDesk.Report, PosPhrase.Report)
                 deskButton(state, PosDesk.Barcodes, PosPhrase.Barcodes)
                 deskButton(state, PosDesk.Settings, PosPhrase.Settings)
+                deskButton(state, PosDesk.Dashboard, PosPhrase.Report)
+                deskButton(state, PosDesk.Products, PosPhrase.Catalog)
+                deskButton(state, PosDesk.Inventory, PosPhrase.Stock)
+                deskButton(state, PosDesk.Categories, PosPhrase.Customers)
+                deskButton(state, PosDesk.Accountant, PosPhrase.Report)
+                deskButton(state, PosDesk.Users, PosPhrase.Cashier)
+                deskButton(state, PosDesk.Devices, PosPhrase.Settings)
+                deskButton(state, PosDesk.Server, PosPhrase.Settings)
+                deskButton(state, PosDesk.Labels, PosPhrase.Barcodes)
+                deskButton(state, PosDesk.Expenditures, PosPhrase.Money)
+                deskButton(state, PosDesk.Bank, PosPhrase.Money)
             }
             PosDesk.Customers -> {
                 deskField(state.say(PosPhrase.Customers), name) { name = it }
@@ -204,7 +218,62 @@ fun PosDeskScreen(state: PosTillState) {
                     BasicText(pushResult, style = TextStyle(color = Color(0xFF6B6B70)))
                 }
             }
+            PosDesk.Dashboard, PosDesk.Products, PosDesk.Inventory, PosDesk.Categories,
+            PosDesk.Accountant, PosDesk.Users, PosDesk.Devices, PosDesk.Server,
+            PosDesk.Labels, PosDesk.Expenditures, PosDesk.Bank -> PosOfficePage(state)
             PosDesk.Till -> Unit
+        }
+    }
+}
+
+@Composable
+fun PosOfficePage(state: PosTillState) {
+    var name by remember { mutableStateOf("") }
+    var extra by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    val kind = state.desk.name.lowercase()
+    val lines = remember(state.desk, state.catalog) {
+        when (state.desk) {
+            PosDesk.Devices -> PosShopDatabase.officeDevices(state.appContext)
+            PosDesk.Server -> PosShopDatabase.officeServer()
+            else -> PosShopDatabase.officeLines(state.appContext, kind)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.desk == PosDesk.Products || state.desk == PosDesk.Categories || state.desk == PosDesk.Users || state.desk == PosDesk.Bank || state.desk == PosDesk.Expenditures) {
+            deskField(if (state.desk == PosDesk.Expenditures) "0" else "Name", if (state.desk == PosDesk.Expenditures) amount else name) {
+                if (state.desk == PosDesk.Expenditures) amount = it else name = it
+            }
+            if (state.desk == PosDesk.Products || state.desk == PosDesk.Users) {
+                deskField(if (state.desk == PosDesk.Users) "Password" else "Barcode", extra) { extra = it }
+            }
+            if (state.desk == PosDesk.Products || state.desk == PosDesk.Bank) {
+                deskField("0", amount) { amount = it.filter { ch -> ch.isDigit() } }
+            }
+            BasicText(
+                state.say(PosPhrase.Save),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF4F46E5))
+                    .clickable {
+                        if (PosShopDatabase.officeSave(state.appContext, kind, name, extra, amount.toDoubleOrNull() ?: 0.0)) {
+                            state.catalog = PosShopDatabase.load(state.appContext)
+                            name = ""
+                            extra = ""
+                            amount = ""
+                        }
+                    }
+                    .padding(14.dp),
+                style = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold),
+            )
+        }
+        lines.forEach { line ->
+            BasicText(
+                line,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp),
+                style = TextStyle(color = Color(0xFF1C1C1E), fontSize = 15.sp, fontFeatureSettings = "tnum"),
+            )
         }
     }
 }

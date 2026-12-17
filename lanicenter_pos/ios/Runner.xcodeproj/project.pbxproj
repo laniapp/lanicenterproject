@@ -22,6 +22,7 @@
 		C4A11E0A2F4B4C5600515817 /* PosCopyCkb.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A11E092F4B4C5600515817 /* PosCopyCkb.swift */; };
 		C4A11E0C2F4B4C5600515818 /* PosFlows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A11E0B2F4B4C5600515818 /* PosFlows.swift */; };
 		C4A11E0E2F4B4C5600515819 /* PosDesk.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A11E0D2F4B4C5600515819 /* PosDesk.swift */; };
+		C4A11E102F4B4C560051581A /* PosOffice.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A11E0F2F4B4C560051581A /* PosOffice.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
@@ -90,6 +91,7 @@
 		C4A11E092F4B4C5600515817 /* PosCopyCkb.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PosCopyCkb.swift; sourceTree = "<group>"; };
 		C4A11E0B2F4B4C5600515818 /* PosFlows.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PosFlows.swift; sourceTree = "<group>"; };
 		C4A11E0D2F4B4C5600515819 /* PosDesk.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PosDesk.swift; sourceTree = "<group>"; };
+		C4A11E0F2F4B4C560051581A /* PosOffice.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PosOffice.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		96AE5800150334D9BBF763D6 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
@@ -210,6 +212,7 @@
 				C4A11E092F4B4C5600515817 /* PosCopyCkb.swift */,
 				C4A11E0B2F4B4C5600515818 /* PosFlows.swift */,
 				C4A11E0D2F4B4C5600515819 /* PosDesk.swift */,
+				C4A11E0F2F4B4C560051581A /* PosOffice.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -471,6 +474,7 @@
 				C4A11E0A2F4B4C5600515817 /* PosCopyCkb.swift in Sources */,
 				C4A11E0C2F4B4C5600515818 /* PosFlows.swift in Sources */,
 				C4A11E0E2F4B4C5600515819 /* PosDesk.swift in Sources */,
+				C4A11E102F4B4C560051581A /* PosOffice.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

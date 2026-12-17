@@ -210,7 +210,7 @@ enum PosShopDatabase {
     return nil
   }
 
-  private static func tableExists(_ db: OpaquePointer, _ name: String) -> Bool {
+  static func tableExists(_ db: OpaquePointer, _ name: String) -> Bool {
     let sql: String
     switch name {
     case "products":
@@ -608,7 +608,7 @@ enum PosShopDatabase {
     return 1500
   }
 
-  private static func enqueue(_ db: OpaquePointer, _ entityType: String, _ entityId: String, _ fields: [String: Any]) {
+  static func enqueue(_ db: OpaquePointer, _ entityType: String, _ entityId: String, _ fields: [String: Any], operation: String = "upsert") {
     var payload = fields
     payload["id"] = entityId
     payload["updatedAt"] = isoUtc()
@@ -622,8 +622,8 @@ enum PosShopDatabase {
     _ = execute(db, """
       INSERT INTO sync_outbox (
         id, entity_type, entity_id, operation, payload_json, row_version, device_id, created_at, synced
-      ) VALUES (?, ?, ?, 'upsert', ?, 1, NULL, ?, 0)
-      """, [outboxId, entityType, entityId, json, isoUtc()])
+      ) VALUES (?, ?, ?, ?, ?, 1, NULL, ?, 0)
+      """, [outboxId, entityType, entityId, operation, json, isoUtc()])
   }
 
   private static func jsonText(_ object: [String: Any]) -> String? {
@@ -632,7 +632,7 @@ enum PosShopDatabase {
     return String(data: data, encoding: .utf8)
   }
 
-  private static func isoLocal(_ date: Date = Date()) -> String {
+  static func isoLocal(_ date: Date = Date()) -> String {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.timeZone = TimeZone.current
@@ -820,7 +820,7 @@ enum PosShopDatabase {
     return body
   }
 
-  private static func openWrite(_ path: String) -> OpaquePointer? {
+  static func openWrite(_ path: String) -> OpaquePointer? {
     var handle: OpaquePointer?
     let opened = path.withCString { sqlite3_open_v2($0, &handle, SQLITE_OPEN_READWRITE, nil) }
     guard opened == SQLITE_OK else {
@@ -831,7 +831,7 @@ enum PosShopDatabase {
     return handle
   }
 
-  private static func openRead(_ path: String) -> OpaquePointer? {
+  static func openRead(_ path: String) -> OpaquePointer? {
     var handle: OpaquePointer?
     let opened = path.withCString { sqlite3_open_v2($0, &handle, SQLITE_OPEN_READONLY, nil) }
     guard opened == SQLITE_OK else {
@@ -843,7 +843,7 @@ enum PosShopDatabase {
 
   private static let transientDestructor = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-  private static func execute(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> Bool {
+  static func execute(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> Bool {
     var stmt: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return false }
     defer { sqlite3_finalize(stmt) }
@@ -853,7 +853,7 @@ enum PosShopDatabase {
     return sqlite3_step(stmt) == SQLITE_DONE
   }
 
-  private static func queryInt(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> Int? {
+  static func queryInt(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> Int? {
     var stmt: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return nil }
     defer { sqlite3_finalize(stmt) }
@@ -862,7 +862,7 @@ enum PosShopDatabase {
     return Int(sqlite3_column_int64(stmt, 0))
   }
 
-  private static func queryDouble(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> Double? {
+  static func queryDouble(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> Double? {
     var stmt: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return nil }
     defer { sqlite3_finalize(stmt) }
@@ -881,7 +881,7 @@ enum PosShopDatabase {
     return value.isEmpty ? nil : value
   }
 
-  private static func queryRows(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> [[String: Any]] {
+  static func queryRows(_ db: OpaquePointer, _ sql: String, _ args: [Any]) -> [[String: Any]] {
     var stmt: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return [] }
     defer { sqlite3_finalize(stmt) }

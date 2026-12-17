@@ -2,6 +2,7 @@ import SwiftUI
 
 enum PosDesk: String {
   case till, menu, customers, debt, delivery, report, barcodes, settings
+  case dashboard, products, inventory, categories, accountant, users, devices, server, labels, expenditures, bank
 }
 
 struct PosDeskView: View {
@@ -45,6 +46,17 @@ struct PosDeskView: View {
     case .report: return model.say(.report)
     case .barcodes: return model.say(.barcodes)
     case .settings: return model.say(.settings)
+    case .dashboard: return "Dashboard"
+    case .products: return "Products"
+    case .inventory: return "Inventory"
+    case .categories: return "Categories"
+    case .accountant: return "Accountant"
+    case .users: return "Users"
+    case .devices: return "Devices"
+    case .server: return "Server"
+    case .labels: return "Price labels"
+    case .expenditures: return "Expenditures"
+    case .bank: return "Bank"
     case .till: return model.say(.till)
     }
   }
@@ -65,6 +77,8 @@ struct PosDeskView: View {
       barcodeView
     case .settings:
       settings
+    case .dashboard, .products, .inventory, .categories, .accountant, .users, .devices, .server, .labels, .expenditures, .bank:
+      PosOfficePage(model: model)
     case .till:
       EmptyView()
     }
@@ -79,6 +93,17 @@ struct PosDeskView: View {
       deskButton(.report, model.say(.report))
       deskButton(.barcodes, model.say(.barcodes))
       deskButton(.settings, model.say(.settings))
+      deskButton(.dashboard, "Dashboard")
+      deskButton(.products, "Products")
+      deskButton(.inventory, "Inventory")
+      deskButton(.categories, "Categories")
+      deskButton(.accountant, "Accountant")
+      deskButton(.users, "Users")
+      deskButton(.devices, "Devices")
+      deskButton(.server, "Server")
+      deskButton(.labels, "Price labels")
+      deskButton(.expenditures, "Expenditures")
+      deskButton(.bank, "Bank")
     }
   }
 
