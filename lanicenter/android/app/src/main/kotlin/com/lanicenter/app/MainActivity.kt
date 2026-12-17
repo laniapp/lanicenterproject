@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         preferHighestRefreshRate()
         setContent {
-            LaniComposeHome()
+            LaniComposeApp()
         }
     }
 

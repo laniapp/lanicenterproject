@@ -411,9 +411,7 @@ struct LaniProductScreen: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
               Text(product.title.isEmpty ? product.id : product.title)
                 .font(.system(size: 22, weight: .bold))
-              Text(LaniJSON.iqd(product.price))
-                .font(.system(size: 18, weight: .bold).monospacedDigit())
-                .foregroundStyle(LaniChrome.ocean)
+              LaniPriceBlock(product: product)
               if !product.summary.isEmpty {
                 Text(product.summary)
                   .font(.system(size: 16))
@@ -464,13 +462,13 @@ struct LaniBagScreen: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-          List(lines) { line in
-            VStack(alignment: .leading, spacing: 4) {
-              Text(line.title.isEmpty ? line.id : line.title)
-              Text("\(line.quantity) · \(LaniJSON.iqd(line.price))")
-                .font(.system(size: 14, weight: .semibold).monospacedDigit())
-                .foregroundStyle(LaniChrome.ocean)
+          List {
+            ForEach(lines) { line in
+              LaniBagRow(line: line) { next in
+                await setQuantity(line, next)
+              }
             }
+            NavigationLink("تەواوکردنی کڕین") { LaniCheckoutScreen() }
           }
           .scrollContentBackground(.hidden)
         }
@@ -493,6 +491,73 @@ struct LaniBagScreen: View {
       phase = .failed
     }
   }
+
+  private func setQuantity(_ line: LaniCartLine, _ next: Int) async {
+    var body: [String: Any] = ["productId": line.productId, "quantity": next]
+    if !line.variantId.isEmpty { body["variantId"] = line.variantId }
+    do {
+      let response = try await LaniAPI.send(path: "api/storefront/cart", method: "PUT", body: body, auth: true)
+      withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
+        lines = LaniJSON.cart(from: response)
+      }
+    } catch {
+      phase = .failed
+    }
+  }
+}
+
+struct LaniBagRow: View {
+  let line: LaniCartLine
+  let change: (Int) async -> Void
+
+  var body: some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(line.title.isEmpty ? line.id : line.title)
+        Text(LaniJSON.iqd(line.price))
+          .font(.system(size: 14, weight: .semibold).monospacedDigit())
+          .foregroundStyle(LaniChrome.ocean)
+      }
+      Spacer()
+      Button { Task { await change(line.quantity - 1) } } label: { Image(systemName: "minus.circle") }
+        .buttonStyle(LaniSpringButtonStyle())
+      Text("\(line.quantity)").font(.system(size: 16, weight: .bold).monospacedDigit()).frame(minWidth: 24)
+      Button { Task { await change(line.quantity + 1) } } label: { Image(systemName: "plus.circle") }
+        .buttonStyle(LaniSpringButtonStyle())
+    }
+  }
+}
+
+struct LaniPriceBlock: View {
+  let product: LaniProduct
+  @State private var wholesale = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      if product.wholesalePrice != nil {
+        Picker("نرخ", selection: $wholesale) {
+          Text("نرخی تاک").tag(false)
+          Text("نرخی کۆ").tag(true)
+        }
+        .pickerStyle(.segmented)
+      }
+      Text(LaniJSON.iqd(shown))
+        .font(.system(size: 18, weight: .bold).monospacedDigit())
+        .foregroundStyle(LaniChrome.ocean)
+      Text("کۆگا: \(product.stock)")
+        .font(.system(size: 14, weight: .semibold).monospacedDigit())
+        .foregroundStyle(.secondary)
+      ForEach(Array(product.tiers.enumerated()), id: \.offset) { _, tier in
+        Text("لە \(tier.minQty) · \(LaniJSON.iqd(tier.unitPrice))")
+          .font(.system(size: 14).monospacedDigit())
+      }
+    }
+  }
+
+  private var shown: Double {
+    if wholesale, let wholesale = product.wholesalePrice { return wholesale }
+    return product.price
+  }
 }
 
 struct LaniProfileScreen: View {
@@ -505,21 +570,30 @@ struct LaniProfileScreen: View {
       case .loading:
         LaniSkeleton()
       case .needsSignIn:
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
           Text("بەخێربێیت، میوان")
             .font(.system(size: 22, weight: .bold))
           Text("بچۆ ژوورەوە بۆ ھاوکاتکردنی داواکاری و لیستی دڵخواز")
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
+          NavigationLink("چوونەژوورەوە") { LaniLoginScreen() }
+          NavigationLink("شار") { LaniCityScreen() }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       case .failed:
         LaniRetry(message: "نەتوانرا بەرھەمەکان باربکرێن.") { await load() }
       case .ready:
-        Text(name ?? "Lani")
-          .font(.system(size: 22, weight: .bold))
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 16) {
+          Text(name ?? "Lani").font(.system(size: 22, weight: .bold))
+          NavigationLink("داواکارییەکان") { LaniOrdersScreen() }
+          NavigationLink("شار") { LaniCityScreen() }
+          Button("دەرچوون") {
+            LaniSession.token = nil
+            phase = .needsSignIn
+          }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
     .background(LaniChrome.canvas)
@@ -671,7 +745,7 @@ struct LaniNotice: View {
   }
 }
 
-private enum Load {
+enum Load {
   case loading
   case ready
   case failed
@@ -684,7 +758,7 @@ private enum BagPhase {
   case failed
 }
 
-private struct LaniSpringButtonStyle: ButtonStyle {
+struct LaniSpringButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .scaleEffect(configuration.isPressed ? 0.94 : 1)

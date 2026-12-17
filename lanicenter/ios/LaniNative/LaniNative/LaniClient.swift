@@ -5,10 +5,38 @@ enum LaniAPIError: Error {
   case failed
 }
 
+enum LaniSession {
+  private static let key = "lani.buyer.access"
+  static var token: String? {
+    get {
+      let value = UserDefaults.standard.string(forKey: key) ?? ""
+      return value.isEmpty ? nil : value
+    }
+    set {
+      if let newValue, !newValue.isEmpty {
+        UserDefaults.standard.set(newValue, forKey: key)
+      } else {
+        UserDefaults.standard.removeObject(forKey: key)
+      }
+    }
+  }
+  static var signedIn: Bool { token != nil }
+}
+
 enum LaniAPI {
   static let base = URL(string: "http://127.0.0.1:3010")!
 
   static func data(path: String, query: [URLQueryItem] = []) async throws -> Any {
+    try await send(path: path, method: "GET", query: query, body: nil, auth: LaniSession.signedIn)
+  }
+
+  static func send(
+    path: String,
+    method: String,
+    query: [URLQueryItem] = [],
+    body: [String: Any]?,
+    auth: Bool
+  ) async throws -> Any {
     guard var parts = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
       throw LaniAPIError.failed
     }
@@ -16,20 +44,37 @@ enum LaniAPI {
     if !query.isEmpty { parts.queryItems = query }
     guard let url = parts.url else { throw LaniAPIError.failed }
     var request = URLRequest(url: url)
+    request.httpMethod = method
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     request.timeoutInterval = 20
-    let (body, response) = try await URLSession.shared.data(for: request)
+    if auth, let token = LaniSession.token {
+      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    }
+    if let body {
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.httpBody = try JSONSerialization.data(withJSONObject: body)
+    }
+    let (data, response) = try await URLSession.shared.data(for: request)
     let code = (response as? HTTPURLResponse)?.statusCode ?? 0
     if code == 401 || code == 403 { throw LaniAPIError.unauthorized }
     guard (200 ... 299).contains(code) else { throw LaniAPIError.failed }
-    return try JSONSerialization.jsonObject(with: body)
+    if data.isEmpty { return [String: Any]() }
+    return try JSONSerialization.jsonObject(with: data)
   }
+}
+
+struct LaniPriceTier: Hashable {
+  let minQty: Int
+  let unitPrice: Double
 }
 
 struct LaniProduct: Identifiable, Hashable {
   let id: String
   let title: String
   let price: Double
+  let wholesalePrice: Double?
+  let tiers: [LaniPriceTier]
+  let stock: Int
   let imageURL: URL?
   let summary: String
 }
@@ -48,9 +93,24 @@ struct LaniCategory: Identifiable, Hashable {
 
 struct LaniCartLine: Identifiable, Hashable {
   let id: String
+  let productId: String
+  let variantId: String
   let title: String
   let quantity: Int
   let price: Double
+}
+
+struct LaniOrder: Identifiable, Hashable {
+  let id: String
+  let status: String
+  let total: Double
+  let steps: [String]
+}
+
+struct LaniPayLink {
+  let orderId: String
+  let url: URL?
+  let appLink: URL?
 }
 
 enum LaniJSON {
@@ -120,11 +180,19 @@ enum LaniJSON {
       guard let obj = row as? [String: Any] else { return nil }
       let product = obj["product"] as? [String: Any] ?? obj
       let id = text(obj["id"]).isEmpty ? text(product["id"]) : text(obj["id"])
-      if id.isEmpty { return nil }
+      let productId = text(obj["productId"]).isEmpty ? text(product["id"]) : text(obj["productId"])
+      if id.isEmpty || productId.isEmpty { return nil }
       let title = first(product, ["nameCkb", "name", "title", "nameEn"])
       let qty = Int(number(obj["quantity"] ?? obj["qty"]))
       let price = number(obj["price"] ?? obj["lineTotal"] ?? product["price"])
-      return LaniCartLine(id: id, title: title, quantity: max(qty, 0), price: price)
+      return LaniCartLine(
+        id: id,
+        productId: productId,
+        variantId: text(obj["variantId"]),
+        title: title,
+        quantity: max(qty, 0),
+        price: price
+      )
     }
   }
 
@@ -147,10 +215,24 @@ enum LaniJSON {
     guard let obj = row as? [String: Any] else { return nil }
     let id = text(obj["id"])
     if id.isEmpty { return nil }
+    var tiers: [LaniPriceTier] = []
+    if let raw = obj["priceTiers"] as? [Any] {
+      for row in raw {
+        guard let tier = row as? [String: Any] else { continue }
+        let qty = Int(number(tier["minQty"] ?? tier["moq"]))
+        let unit = number(tier["unitPrice"] ?? tier["price"])
+        if unit > 0 { tiers.append(LaniPriceTier(minQty: max(qty, 1), unitPrice: unit)) }
+      }
+    }
+    let wholesale = number(obj["wholesalePrice"])
+    let stock = Int(number(obj["stockTotal"] ?? obj["stock"]))
     return LaniProduct(
       id: id,
       title: first(obj, ["nameCkb", "name", "nameAr", "nameEn", "title"]),
       price: number(obj["price"]),
+      wholesalePrice: wholesale > 0 ? wholesale : nil,
+      tiers: tiers,
+      stock: max(stock, 0),
       imageURL: media(obj),
       summary: first(obj, ["summaryCkb", "summary", "summaryAr", "description"])
     )
