@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The window root is a SwiftUI inbox. This scene does not install a Flutter view.
+/// The window root is SwiftUI. This scene does not install a Flutter view.
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
 
@@ -11,7 +11,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     guard let windowScene = scene as? UIWindowScene else { return }
-    let host = UIHostingController(rootView: OpsInboxView())
+    let host = UIHostingController(rootView: OpsRootView())
     let canvas = UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 247.0 / 255.0, alpha: 1)
     host.view.backgroundColor = canvas
     let window = UIWindow(windowScene: windowScene)

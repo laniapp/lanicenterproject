@@ -1,0 +1,1046 @@
+import SwiftUI
+
+private enum OpsDeskLang: String {
+  case en, ckb, bad, ar
+  var rtl: Bool { self != .en }
+  static func current() -> OpsDeskLang {
+    let raw = UserDefaults.standard.string(forKey: "flutter.adminSysLang")?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased() ?? "ckb"
+    switch raw {
+    case "en": return .en
+    case "ar": return .ar
+    case "bad", "badini", "bahdini": return .bad
+    default: return .ckb
+    }
+  }
+}
+
+private struct OpsDeskCopy {
+  let lang: OpsDeskLang
+  var rtl: Bool { lang.rtl }
+  private let table: [String: String]
+  static func current() -> OpsDeskCopy {
+    let lang = OpsDeskLang.current()
+    return OpsDeskCopy(lang: lang, table: tables[lang] ?? tables[.ckb] ?? [:])
+  }
+  func t(_ key: String) -> String { table[key] ?? key }
+  private static let tables: [OpsDeskLang: [String: String]] = [
+    .en: [
+      "sign_in": "Sign in", "email": "Email", "password": "Password", "phone": "Phone",
+      "logout": "Sign out", "dashboard": "Dashboard", "supporters": "Suppliers",
+      "orders": "Orders", "finance": "Finance", "moderation": "Moderation",
+      "ops_inbox": "OPS inbox", "verified": "Verified", "empty": "Nothing here yet.",
+      "hide": "Hide", "unhide": "Show", "all": "All", "search": "Search", "status": "Status",
+      "queues": "Queues", "stuck_payment": "Stuck payment", "undelivered": "Undelivered",
+      "cod_risk": "Cash on delivery risk", "returns": "Returns", "total_orgs": "Suppliers",
+      "active_orgs": "Active", "new_orgs": "New (period)", "suspended_orgs": "Suspended",
+      "orders_period": "Orders (period)", "gmv": "GMV", "fee_revenue": "Fee revenue",
+      "not_loaded": "The list is not loaded.", "sign_in_failed": "Sign-in failed.",
+      "authenticator": "Authenticator code", "code_not_sent": "The code was not sent.",
+      "not_received": "Not received", "active": "Active", "hidden": "Hidden", "retry": "Retry",
+      "held": "Held", "releasable": "Ready to release", "pending_payout": "Pending payout",
+    ],
+    .ckb: [
+      "sign_in": "چوونەژوورەوە", "email": "ئیمەیڵ", "password": "وشەی نھێنی", "phone": "تەلەفۆن",
+      "logout": "دەرچوون", "dashboard": "داشبۆرد", "supporters": "فرۆشیارەکان",
+      "orders": "داواکارییەکان", "finance": "دارایی", "moderation": "چاودێری",
+      "ops_inbox": "سندوقی OPS", "verified": "پشتڕاستکراو", "empty": "لێرە ھێشتا شتێک نییە.",
+      "hide": "شاردنەوە", "unhide": "پیشاندان", "all": "ھەموو", "search": "گەڕان", "status": "دۆخ",
+      "queues": "ڕیزەکان", "stuck_payment": "پارەدانی گیریخواردوو", "undelivered": "نەگەیشتوو",
+      "cod_risk": "مەترسی پارە لە گەیاندن", "returns": "گەڕاوەکان", "total_orgs": "کۆی فرۆشیارەکان",
+      "active_orgs": "چالاک", "new_orgs": "نوێ لەم ماوەیە", "suspended_orgs": "ڕاگیراو",
+      "orders_period": "داواکارییەکان (ماوە)", "gmv": "کۆی فرۆشتن", "fee_revenue": "داھاتی کرێ",
+      "not_loaded": "لیستەکە بار نەکرا.", "sign_in_failed": "چوونەژوورەوە سەرنەکەوت.",
+      "authenticator": "کۆدی پشتڕاستکردنەوە", "code_not_sent": "کۆدەکە نەنێردرا.",
+      "not_received": "نەگەیشتووە", "active": "چالاک", "hidden": "شاراوە", "retry": "ھەوڵبدەرەوە",
+      "held": "گیراو", "releasable": "ئامادەی بەردان", "pending_payout": "پارەدانی چاوەڕوان",
+    ],
+    .bad: [
+      "sign_in": "چوونە ژوورێ", "email": "ئیمەیل", "password": "پەسۆرد", "phone": "تەلەفۆن",
+      "logout": "چوونە دەرێ", "dashboard": "داشبۆرد", "supporters": "فرۆشیار",
+      "orders": "داخوازی", "finance": "دارایی", "moderation": "چاودێری",
+      "ops_inbox": "سندووقا OPS", "verified": "پشتڕاستکراو", "empty": "ل ڤێرێ ھێشتا چ نینە.",
+      "hide": "ڤەشارتن", "unhide": "نیشاندان", "all": "ھەمی", "search": "گەڕیان", "status": "دۆخ",
+      "queues": "ڕیز", "stuck_payment": "پارەدانا گیریخواری", "undelivered": "نەگەھشتی",
+      "cod_risk": "مەترسیا پارەیێ ل گەھاندنێ", "returns": "ڤەگەڕیاو", "total_orgs": "کۆما فرۆشیارا",
+      "active_orgs": "چالاک", "new_orgs": "نوی د ڤێ ماوەیێ دا", "suspended_orgs": "ڕاگیراو",
+      "orders_period": "داخوازی (ماوە)", "gmv": "کۆما فرۆتنێ", "fee_revenue": "داھاتا کرێ",
+      "not_loaded": "لیست بار نەبوو.", "sign_in_failed": "چوونە ژوورێ سەرنەکەفت.",
+      "authenticator": "کۆدا پشتڕاستکرنێ", "code_not_sent": "کۆد نەھاتە ھنارتن.",
+      "not_received": "نەگەھشتی", "active": "چالاک", "hidden": "ڤەشارتی", "retry": "ھەول بدەڤە",
+      "held": "گرتی", "releasable": "ئامادەیە بۆ بەردان", "pending_payout": "پارەدانا چاوەڕوان",
+    ],
+    .ar: [
+      "sign_in": "تسجيل الدخول", "email": "البريد", "password": "كلمة المرور", "phone": "الهاتف",
+      "logout": "تسجيل الخروج", "dashboard": "لوحة التحكم", "supporters": "الموردون",
+      "orders": "الطلبات", "finance": "المالية", "moderation": "الإشراف",
+      "ops_inbox": "صندوق OPS", "verified": "موثّق", "empty": "لا يوجد شيء هنا بعد.",
+      "hide": "إخفاء", "unhide": "إظهار", "all": "الكل", "search": "بحث", "status": "الحالة",
+      "queues": "الطوابير", "stuck_payment": "دفع عالق", "undelivered": "لم يُسلّم",
+      "cod_risk": "مخاطر الدفع عند التسليم", "returns": "المرتجعات", "total_orgs": "الموردون",
+      "active_orgs": "نشط", "new_orgs": "جديد في الفترة", "suspended_orgs": "موقوف",
+      "orders_period": "الطلبات في الفترة", "gmv": "إجمالي المبيعات", "fee_revenue": "إيراد الرسوم",
+      "not_loaded": "القائمة لم تُحمّل.", "sign_in_failed": "فشل تسجيل الدخول.",
+      "authenticator": "رمز المصادقة", "code_not_sent": "لم يُرسل الرمز.",
+      "not_received": "لم يصل", "active": "نشط", "hidden": "مخفي", "retry": "إعادة المحاولة",
+      "held": "محجوز", "releasable": "جاهز للإفراج", "pending_payout": "دفعة معلّقة",
+    ],
+  ]
+}
+
+private struct OpsFact: Identifiable {
+  let id: String
+  let label: String
+  let value: String
+  let numeric: Bool
+}
+
+private struct OpsRow: Identifiable {
+  let id: String
+  let title: String
+  let subtitle: String
+  let trailing: String
+  let facts: [OpsFact]
+}
+
+private enum OpsPhase { case loading, ready, notLoaded, failed }
+
+private enum OpsDeskSection: String, CaseIterable {
+  case inbox, dashboard, sellers, catalog, orders, finance
+  func title(_ copy: OpsDeskCopy) -> String {
+    switch self {
+    case .inbox: return copy.t("ops_inbox")
+    case .dashboard: return copy.t("dashboard")
+    case .sellers: return copy.t("supporters")
+    case .catalog: return copy.t("moderation")
+    case .orders: return copy.t("orders")
+    case .finance: return copy.t("finance")
+    }
+  }
+}
+
+private enum OpsHttp {
+  struct Reply { let code: Int; let json: Any? }
+  static func send(path: String, method: String = "GET", query: [String: String] = [:], body: [String: Any]? = nil) async -> Reply {
+    guard var parts = URLComponents(string: "https://api.lanicenter.com" + path) else {
+      return Reply(code: 0, json: nil)
+    }
+    if !query.isEmpty {
+      parts.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+    }
+    guard let url = parts.url else { return Reply(code: 0, json: nil) }
+    var request = URLRequest(url: url)
+    request.httpMethod = method
+    request.timeoutInterval = 45
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.setValue(OpsDeskCopy.current().lang.rawValue, forHTTPHeaderField: "Accept-Language")
+    if let bearer = OpsSession.bearer(), !bearer.isEmpty {
+      request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+    }
+    if let body {
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+    }
+    do {
+      let (data, response) = try await URLSession.shared.data(for: request)
+      let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+      let json = data.isEmpty ? nil : (try? JSONSerialization.jsonObject(with: data))
+      return Reply(code: code, json: json)
+    } catch {
+      return Reply(code: 0, json: nil)
+    }
+  }
+}
+
+private func opsText(_ value: Any?) -> String {
+  switch value {
+  case let text as String: return text.trimmingCharacters(in: .whitespacesAndNewlines)
+  case let number as NSNumber: return number.stringValue
+  default: return ""
+  }
+}
+
+private func opsMap(_ value: Any?) -> [String: Any]? {
+  value as? [String: Any]
+}
+
+private func opsList(_ value: Any?) -> [[String: Any]] {
+  (value as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+}
+
+private func opsGrouped(_ value: Any?) -> String {
+  guard let number = value as? NSNumber else {
+    let raw = opsText(value)
+    guard let parsed = Double(raw) else { return "" }
+    return OpsDeskFormat.decimal.string(from: NSNumber(value: parsed)) ?? raw
+  }
+  return OpsDeskFormat.decimal.string(from: number) ?? number.stringValue
+}
+
+private func opsBool(_ value: Any?, default defaultValue: Bool) -> Bool {
+  switch value {
+  case let flag as Bool: return flag
+  case let number as NSNumber: return number.boolValue
+  default: return defaultValue
+  }
+}
+
+private func opsMoney(_ value: Any?) -> String {
+  let grouped = opsGrouped(value)
+  return grouped.isEmpty ? "" : grouped + " IQD"
+}
+
+private enum OpsDeskFormat {
+  static let decimal: NumberFormatter = {
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .decimal
+    formatter.maximumFractionDigits = 0
+    return formatter
+  }()
+}
+
+private func opsSafeMessage(_ json: Any?, secret: String, fallback: String) -> String {
+  guard let map = opsMap(json) else { return fallback }
+  let message = opsText(map["error"])
+  if message.isEmpty || message.count > 160 { return fallback }
+  if !secret.isEmpty && message.localizedCaseInsensitiveContains(secret) { return fallback }
+  return message
+}
+
+struct OpsRootView: View {
+  @State private var signedIn = OpsSession.bearer() != nil
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    Group {
+      if signedIn {
+        OpsDeskView {
+          signedIn = false
+        }
+      } else {
+        OpsLoginView {
+          signedIn = true
+        }
+      }
+    }
+    .environment(\.layoutDirection, copy.rtl ? .rightToLeft : .leftToRight)
+    .environment(\.colorScheme, .light)
+  }
+}
+
+private struct OpsLoginView: View {
+  var onSignedIn: () -> Void
+  @State private var email = ""
+  @State private var password = ""
+  @State private var phone = ""
+  @State private var code = ""
+  @State private var totp = ""
+  @State private var phoneMode = false
+  @State private var otpSent = false
+  @State private var needTotp = false
+  @State private var mfaToken = ""
+  @State private var busy = false
+  @State private var error = ""
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    ZStack {
+      Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255).ignoresSafeArea()
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          Text("Lani OPS")
+            .font(.system(size: 28, weight: .bold))
+            .foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+          Text(copy.t("sign_in"))
+            .font(.system(size: 20, weight: .semibold))
+          Picker("", selection: $phoneMode) {
+            Text(copy.t("password")).tag(false)
+            Text(copy.t("phone")).tag(true)
+          }
+          .pickerStyle(.segmented)
+          if phoneMode {
+            field(copy.t("phone"), text: $phone, secure: false)
+            if otpSent {
+              field(copy.t("authenticator"), text: $code, secure: false)
+            }
+          } else {
+            field(copy.t("email"), text: $email, secure: false)
+            field(copy.t("password"), text: $password, secure: true)
+          }
+          if needTotp {
+            field(copy.t("authenticator"), text: $totp, secure: false)
+          }
+          if !error.isEmpty {
+            Text(error).foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+          }
+          Button(action: submit) {
+            Text(copy.t("sign_in"))
+              .font(.system(size: 16, weight: .semibold))
+              .foregroundStyle(Color.white)
+              .frame(maxWidth: .infinity)
+              .padding(.vertical, 12)
+          }
+          .buttonStyle(.plain)
+          .background(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+          .clipShape(Capsule())
+          .disabled(busy)
+          .opacity(busy ? 0.45 : 1)
+        }
+        .padding(24)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(20)
+      }
+    }
+  }
+
+  private func field(_ label: String, text: Binding<String>, secure: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(label).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 87 / 255, green: 83 / 255, blue: 78 / 255))
+      Group {
+        if secure {
+          SecureField(label, text: text)
+        } else {
+          TextField(label, text: text)
+            .textInputAutocapitalization(.never)
+            .disableAutocorrection(true)
+        }
+      }
+      .padding(12)
+      .background(Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255))
+      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+  }
+
+  private func submit() {
+    guard !busy else { return }
+    busy = true
+    error = ""
+    let snapshotEmail = email
+    let snapshotPassword = password
+    let snapshotPhone = phone
+    let snapshotCode = code
+    let snapshotTotp = totp
+    let snapshotMfa = mfaToken
+    let usePhone = phoneMode
+    let sent = otpSent
+    let totpStep = needTotp
+    Task {
+      let outcome = await OpsAuth.submit(
+        phoneMode: usePhone,
+        otpSent: sent,
+        needTotp: totpStep,
+        email: snapshotEmail,
+        password: snapshotPassword,
+        phone: snapshotPhone,
+        code: snapshotCode,
+        totp: snapshotTotp,
+        mfaToken: snapshotMfa
+      )
+      busy = false
+      switch outcome {
+      case .signedIn:
+        onSignedIn()
+      case .needPasswordTotp:
+        needTotp = true
+      case .otpSent:
+        otpSent = true
+      case .needMfa(let token):
+        mfaToken = token
+        needTotp = true
+      case .failed(let message):
+        error = message
+      }
+    }
+  }
+}
+
+private enum OpsAuth {
+  enum Outcome {
+    case signedIn
+    case needPasswordTotp
+    case otpSent
+    case needMfa(String)
+    case failed(String)
+  }
+
+  static func submit(phoneMode: Bool, otpSent: Bool, needTotp: Bool, email: String, password: String, phone: String, code: String, totp: String, mfaToken: String) async -> Outcome {
+    let copy = OpsDeskCopy.current()
+    if phoneMode {
+      if needTotp && !mfaToken.isEmpty {
+        return await finishMfa(token: mfaToken, code: totp, fallback: copy.t("sign_in_failed"))
+      }
+      if otpSent {
+        let reply = await OpsHttp.send(
+          path: "/api/platform/auth/verify-login-otp",
+          method: "POST",
+          body: {
+          var payload: [String: Any] = ["phone": phone, "code": code]
+          if !totp.isEmpty { payload["totpCode"] = totp }
+          return payload
+        }()
+        )
+        return finishLogin(reply, secret: code, fallback: copy.t("sign_in_failed"))
+      }
+      let reply = await OpsHttp.send(
+        path: "/api/platform/auth/send-login-otp",
+        method: "POST",
+        body: ["phoneNumber": phone, "phone": phone, "provider": "whatsapp", "app": "admin"]
+      )
+      if reply.code == 401 || reply.code == 403 { return .failed(copy.t("sign_in_failed")) }
+      if !(200...299).contains(reply.code) { return .failed(copy.t("code_not_sent")) }
+      return .otpSent
+    }
+    var body: [String: Any] = ["email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), "password": password]
+    if needTotp && !totp.isEmpty { body["totpCode"] = totp }
+    let reply = await OpsHttp.send(path: "/api/platform/login", method: "POST", body: body)
+    return finishLogin(reply, secret: password, fallback: copy.t("sign_in_failed"))
+  }
+
+  private static func finishMfa(token: String, code: String, fallback: String) async -> Outcome {
+    let reply = await OpsHttp.send(
+      path: "/api/platform/auth/verify-login-mfa",
+      method: "POST",
+      body: ["mfaToken": token, "code": code]
+    )
+    return finishLogin(reply, secret: code, fallback: fallback)
+  }
+
+  private static func finishLogin(_ reply: OpsHttp.Reply, secret: String, fallback: String) -> Outcome {
+    guard let map = opsMap(reply.json) else {
+      return reply.code == 0 ? .failed(fallback) : .failed(fallback)
+    }
+    let status = opsText(map["status"])
+    let challenge = opsText(map["challenge"])
+    if status == "mfa_required" || challenge == "totp" {
+      let mfa = opsText(map["mfaToken"])
+      if mfa.isEmpty { return .needPasswordTotp }
+      return .needMfa(mfa)
+    }
+    if !(200...299).contains(reply.code) {
+      return .failed(opsSafeMessage(reply.json, secret: secret, fallback: fallback))
+    }
+    let token = opsText(map["token"])
+    if token.isEmpty { return .failed(fallback) }
+    OpsSession.remember(token)
+    return .signedIn
+  }
+}
+
+private struct OpsDeskView: View {
+  var onSignOut: () -> Void
+  @State private var section = OpsDeskSection.inbox
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack {
+        Text(section.title(copy))
+          .font(.system(size: 28, weight: .bold))
+        Spacer()
+        Button(copy.t("logout")) {
+          Task {
+            _ = await OpsHttp.send(path: "/api/platform/logout", method: "POST")
+            OpsSession.clear()
+            onSignOut()
+          }
+        }
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+      }
+      .padding(.horizontal, 20)
+      .padding(.top, 12)
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: 8) {
+          ForEach(OpsDeskSection.allCases, id: \.self) { item in
+            let selected = item == section
+            Button(item.title(copy)) { section = item }
+              .font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(selected ? Color.white : Color(red: 28 / 255, green: 25 / 255, blue: 23 / 255))
+              .padding(.horizontal, 12)
+              .padding(.vertical, 8)
+              .background(selected ? Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255) : Color.white)
+              .clipShape(Capsule())
+          }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+      }
+      Group {
+        switch section {
+        case .inbox: OpsInboxView()
+        case .dashboard: OpsDashboardView()
+        case .sellers: OpsSellersView()
+        case .catalog: OpsCatalogView()
+        case .orders: OpsOrdersView()
+        case .finance: OpsFinanceView()
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+    .background(Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255))
+    .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.78), value: section)
+  }
+}
+
+private struct OpsSheet<Content: View>: View {
+  let title: String
+  let onClose: () -> Void
+  @ViewBuilder var content: () -> Content
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    GeometryReader { geo in
+      let width = min(440, max(280, geo.size.width - 24))
+      ZStack(alignment: .trailing) {
+        Color.black.opacity(0.12).ignoresSafeArea().onTapGesture(perform: onClose)
+        HStack(spacing: 0) {
+          Spacer(minLength: 0)
+          VStack(alignment: .leading, spacing: 12) {
+            HStack {
+              Text(title).font(.system(size: 18, weight: .heavy)).frame(maxWidth: .infinity, alignment: .leading)
+              Button(OpsDeskCopy.current().t("logout")) {}
+                .hidden()
+              Button(action: onClose) {
+                Image(systemName: "xmark").foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+              }
+              .accessibilityLabel(OpsDeskCopy.current().t("all"))
+            }
+            ScrollView { content().frame(maxWidth: .infinity, alignment: .leading) }
+          }
+          .padding(20)
+          .frame(width: width, height: geo.size.height)
+          .background(Color.white)
+        }
+      }
+    }
+    .transition(.move(edge: OpsDeskCopy.current().rtl ? .leading : .trailing).combined(with: .opacity))
+    .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78), value: title)
+  }
+}
+
+private struct OpsDashboardView: View {
+  @State private var phase = OpsPhase.loading
+  @State private var metrics: [OpsFact] = []
+  @State private var rows: [OpsRow] = []
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    OpsStateBody(phase: phase, empty: metrics.isEmpty && rows.isEmpty, onRetry: load) {
+      ScrollView {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+          ForEach(metrics) { fact in
+            VStack(alignment: .leading, spacing: 4) {
+              Text(fact.label).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 87 / 255, green: 83 / 255, blue: 78 / 255))
+              Text(fact.value).font(.system(size: 20, weight: .bold)).monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+          }
+        }
+        .padding(.horizontal, 20)
+        ForEach(rows) { row in
+          VStack(alignment: .leading, spacing: 4) {
+            Text(row.title).font(.system(size: 15, weight: .bold))
+            if !row.trailing.isEmpty {
+              Text(row.trailing).monospacedDigit().foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(16)
+          .background(Color.white)
+          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+          .padding(.horizontal, 20)
+        }
+      }
+    }
+    .task { load() }
+  }
+
+  private func load() {
+    phase = .loading
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/dashboard", query: ["days": "30"])
+      if reply.code == 401 || reply.code == 403 { phase = .notLoaded; return }
+      guard (200...299).contains(reply.code), let root = opsMap(reply.json) else { phase = .failed; return }
+      let dash = opsMap(root["dashboard"]) ?? root
+      var next: [OpsFact] = []
+      func add(_ key: String, _ label: String, money: Bool = false) {
+        let raw = dash[key]
+        let text = money ? opsMoney(raw) : opsGrouped(raw)
+        if text.isEmpty { return }
+        next.append(OpsFact(id: key, label: label, value: text, numeric: true))
+      }
+      add("totalOrgs", copy.t("total_orgs"))
+      add("activeOrgs", copy.t("active_orgs"))
+      add("suspendedOrgs", copy.t("suspended_orgs"))
+      add("newOrgs", copy.t("new_orgs"))
+      add("ordersInPeriod", copy.t("orders_period"))
+      add("gmvIqd", copy.t("gmv"), money: true)
+      if let money = opsMap(dash["money"]) {
+        func addMoney(_ key: String, _ label: String, isMoney: Bool) {
+          let text = isMoney ? opsMoney(money[key]) : opsGrouped(money[key])
+          if text.isEmpty { return }
+          next.append(OpsFact(id: "money." + key, label: label, value: text, numeric: true))
+        }
+        addMoney("heldNetIqd", copy.t("held"), isMoney: true)
+        addMoney("heldCount", copy.t("held"), isMoney: false)
+        addMoney("releasableNetIqd", copy.t("releasable"), isMoney: true)
+        addMoney("feeRevenueIqd", copy.t("fee_revenue"), isMoney: true)
+        addMoney("pendingPayoutIqd", copy.t("pending_payout"), isMoney: true)
+      }
+      let sellers = opsList(dash["topSellers"]).compactMap { item -> OpsRow? in
+        let name = opsText(item["name"]).isEmpty ? opsText(item["sellerName"]) : opsText(item["name"])
+        let id = opsText(item["id"]).isEmpty ? name : opsText(item["id"])
+        if name.isEmpty && id.isEmpty { return nil }
+        let gmv = opsMoney(item["gmvIqd"])
+        return OpsRow(id: id.isEmpty ? name : id, title: name.isEmpty ? id : name, subtitle: "", trailing: gmv, facts: [])
+      }
+      metrics = next
+      rows = sellers
+      phase = .ready
+    }
+  }
+}
+
+private struct OpsSellersView: View {
+  @State private var phase = OpsPhase.loading
+  @State private var rows: [OpsRow] = []
+  @State private var query = ""
+  @State private var verifiedOnly = false
+  @State private var selected: OpsRow?
+  @State private var busy = false
+  @State private var note = ""
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    OpsListChrome(query: $query, onSearch: load, phase: phase, rows: shown, onRetry: load, selected: $selected, note: note) { row in
+      Button(row.facts.first { $0.id == "verified" }?.value == "true" ? copy.t("verified") : copy.t("verified")) {
+        toggleVerified(row)
+      }
+      .disabled(busy)
+    }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      Toggle(copy.t("verified"), isOn: $verifiedOnly)
+        .font(.system(size: 13, weight: .semibold))
+        .tint(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+        .padding(.horizontal, 20)
+        .padding(.bottom, 4)
+    }
+    .task { load() }
+  }
+
+  private var shown: [OpsRow] {
+    verifiedOnly ? rows.filter { $0.facts.contains { $0.id == "verified" && $0.value == "true" } } : rows
+  }
+
+  private func load() {
+    phase = .loading
+    Task {
+      var queryItems = ["page": "1", "pageSize": "50"]
+      let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !q.isEmpty { queryItems["q"] = q }
+      let reply = await OpsHttp.send(path: "/api/platform/organizations", query: queryItems)
+      if reply.code == 401 || reply.code == 403 { phase = .notLoaded; rows = []; return }
+      guard (200...299).contains(reply.code), let root = opsMap(reply.json) else { phase = .failed; rows = []; return }
+      let list = opsList(root["organizations"]).isEmpty ? opsList(root["items"]) : opsList(root["organizations"])
+      rows = list.compactMap(sellerRow)
+      phase = .ready
+    }
+  }
+
+  private func sellerRow(_ item: [String: Any]) -> OpsRow? {
+    let id = opsText(item["id"])
+    if id.isEmpty { return nil }
+    let name = opsText(item["name"])
+    let verified = opsBool(item["verified"], default: false)
+    let facts = [
+      OpsFact(id: "verified", label: copy.t("verified"), value: verified ? "true" : "false", numeric: false),
+      OpsFact(id: "phone", label: copy.t("phone"), value: opsText(item["phone"]), numeric: true),
+      OpsFact(id: "type", label: copy.t("status"), value: opsText(item["businessType"]), numeric: false),
+      OpsFact(id: "products", label: copy.t("moderation"), value: opsGrouped(item["products"]), numeric: true),
+      OpsFact(id: "orders", label: copy.t("orders"), value: opsGrouped(item["orders"]), numeric: true),
+    ].filter { !$0.value.isEmpty }
+    let subtitle = [opsText(item["publicId"]), opsText(item["businessType"]), verified ? copy.t("verified") : ""]
+      .filter { !$0.isEmpty }.joined(separator: " · ")
+    return OpsRow(id: id, title: name.isEmpty ? id : name, subtitle: subtitle, trailing: opsBool(item["isActive"], default: true) ? copy.t("active") : copy.t("suspended_orgs"), facts: facts)
+  }
+
+  private func toggleVerified(_ row: OpsRow) {
+    let current = row.facts.first { $0.id == "verified" }?.value == "true"
+    guard !busy else { return }
+    busy = true
+    note = ""
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/suppliers/\(row.id)/flags", method: "POST", body: ["verified": !current])
+      busy = false
+      if reply.code == 401 || reply.code == 403 { phase = .notLoaded; return }
+      if !(200...299).contains(reply.code) { note = copy.t("sign_in_failed"); return }
+      load()
+    }
+  }
+}
+
+private struct OpsCatalogView: View {
+  @State private var phase = OpsPhase.loading
+  @State private var rows: [OpsRow] = []
+  @State private var query = ""
+  @State private var selected: OpsRow?
+  @State private var busy = false
+  @State private var note = ""
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    OpsListChrome(query: $query, onSearch: load, phase: phase, rows: rows, onRetry: load, selected: $selected, note: note) { row in
+      let hidden = row.trailing == copy.t("hidden")
+      Button(hidden ? copy.t("unhide") : copy.t("hide")) { setHidden(row, hide: !hidden) }
+        .disabled(busy)
+    }
+    .task { load() }
+  }
+
+  private func load() {
+    phase = .loading
+    Task {
+      var queryItems = ["page": "1", "pageSize": "40"]
+      let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !q.isEmpty { queryItems["q"] = q }
+      let reply = await OpsHttp.send(path: "/api/platform/products", query: queryItems)
+      if reply.code == 401 || reply.code == 403 { phase = .notLoaded; rows = []; return }
+      guard (200...299).contains(reply.code), let root = opsMap(reply.json) else { phase = .failed; rows = []; return }
+      rows = opsList(root["items"]).compactMap(productRow)
+      phase = .ready
+    }
+  }
+
+  private func productRow(_ item: [String: Any]) -> OpsRow? {
+    let id = opsText(item["id"])
+    if id.isEmpty { return nil }
+    let name = [opsText(item["nameCkb"]), opsText(item["nameEn"]), opsText(item["brand"])].first { !$0.isEmpty } ?? id
+    let seller = opsText(item["sellerName"]).isEmpty ? opsText(item["sellerId"]) : opsText(item["sellerName"])
+    let available = opsBool(item["isAvailable"], default: true)
+    let price = opsMoney(item["priceIqd"]).isEmpty ? opsMoney(item["minPriceIqd"]) : opsMoney(item["priceIqd"])
+    var facts = [
+      OpsFact(id: "seller", label: copy.t("supporters"), value: seller, numeric: false),
+      OpsFact(id: "price", label: "IQD", value: price, numeric: true),
+    ].filter { !$0.value.isEmpty }
+    if facts.isEmpty { facts = [] }
+    return OpsRow(id: id, title: name, subtitle: seller, trailing: available ? copy.t("active") : copy.t("hidden"), facts: facts)
+  }
+
+  private func setHidden(_ row: OpsRow, hide: Bool) {
+    guard !busy else { return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/products/\(row.id)/hide", method: "POST", body: ["hide": hide])
+      busy = false
+      if reply.code == 401 || reply.code == 403 { phase = .notLoaded; return }
+      if !(200...299).contains(reply.code) { note = copy.t("sign_in_failed"); return }
+      load()
+    }
+  }
+}
+
+private struct OpsOrdersView: View {
+  @State private var phase = OpsPhase.loading
+  @State private var rows: [OpsRow] = []
+  @State private var query = ""
+  @State private var status = ""
+  @State private var queue = ""
+  @State private var selected: OpsRow?
+  @State private var busy = false
+  @State private var note = ""
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+  private let statuses = ["", "PENDING", "AWAITING_PAYMENT", "PROCESSING", "DISPATCHED", "DELIVERED", "RETURNED", "FAILED"]
+  private var queues: [(String, String)] {
+    [("", copy.t("all")), ("stuck_payment", copy.t("stuck_payment")), ("undelivered", copy.t("undelivered")), ("cod_risk", copy.t("cod_risk")), ("returns", copy.t("returns"))]
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack {
+          ForEach(queues, id: \.0) { item in
+            Button(item.1) { queue = item.0; load() }
+              .font(.system(size: 13, weight: .semibold))
+              .padding(.horizontal, 10)
+              .padding(.vertical, 6)
+              .background(queue == item.0 ? Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255) : Color.white)
+              .foregroundStyle(queue == item.0 ? Color.white : Color.black)
+              .clipShape(Capsule())
+          }
+        }
+      }
+      .padding(.horizontal, 20)
+      OpsListChrome(query: $query, onSearch: load, phase: phase, rows: rows, onRetry: load, selected: $selected, note: note) { row in
+        Button(copy.t("not_received")) { flag(row) }.disabled(busy)
+      }
+    }
+    .task { load() }
+  }
+
+  private func load() {
+    phase = .loading
+    Task {
+      var queryItems = ["page": "1", "pageSize": "40"]
+      let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !q.isEmpty { queryItems["q"] = q }
+      if !status.isEmpty { queryItems["status"] = status }
+      if !queue.isEmpty { queryItems["filter"] = queue }
+      let reply = await OpsHttp.send(path: "/api/platform/orders", query: queryItems)
+      if reply.code == 401 || reply.code == 403 { phase = .notLoaded; rows = []; return }
+      guard (200...299).contains(reply.code), let root = opsMap(reply.json) else { phase = .failed; rows = []; return }
+      rows = opsList(root["items"]).compactMap(orderRow)
+      phase = .ready
+    }
+  }
+
+  private func orderRow(_ item: [String: Any]) -> OpsRow? {
+    let id = opsText(item["id"])
+    if id.isEmpty { return nil }
+    let customer = opsText(item["customerName"])
+    let seller = opsText(item["sellerName"])
+    let statusText = opsText(item["status"])
+    let pay = [opsText(item["paymentMethod"]), opsText(item["paymentStatus"])].filter { !$0.isEmpty }.joined(separator: " · ")
+    let total = opsMoney(item["totalIqd"])
+    let facts = [
+      OpsFact(id: "seller", label: copy.t("supporters"), value: seller, numeric: false),
+      OpsFact(id: "status", label: copy.t("status"), value: statusText, numeric: false),
+      OpsFact(id: "pay", label: copy.t("queues"), value: pay, numeric: false),
+      OpsFact(id: "total", label: "IQD", value: total, numeric: true),
+    ].filter { !$0.value.isEmpty }
+    return OpsRow(id: id, title: customer.isEmpty ? id : customer, subtitle: [seller, statusText].filter { !$0.isEmpty }.joined(separator: " · "), trailing: total, facts: facts)
+  }
+
+  private func flag(_ row: OpsRow) {
+    guard !busy else { return }
+    busy = true
+    Task {
+      let reply = await OpsHttp.send(path: "/api/platform/orders/\(row.id)/not-received", method: "POST")
+      busy = false
+      if reply.code == 401 || reply.code == 403 { phase = .notLoaded; return }
+      note = (200...299).contains(reply.code) ? "" : copy.t("sign_in_failed")
+    }
+  }
+}
+
+private struct OpsFinanceView: View {
+  @State private var phase = OpsPhase.loading
+  @State private var metrics: [OpsFact] = []
+  @State private var rows: [OpsRow] = []
+  @State private var selected: OpsRow?
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    OpsStateBody(phase: phase, empty: metrics.isEmpty && rows.isEmpty, onRetry: load) {
+      ScrollView {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+          ForEach(metrics) { fact in
+            VStack(alignment: .leading, spacing: 4) {
+              Text(fact.label).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 87 / 255, green: 83 / 255, blue: 78 / 255))
+              Text(fact.value).font(.system(size: 18, weight: .bold)).monospacedDigit()
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+          }
+        }
+        .padding(.horizontal, 20)
+        ForEach(rows) { row in
+          Button { selected = row } label: {
+            VStack(alignment: .leading) {
+              Text(row.title).font(.system(size: 15, weight: .bold)).foregroundStyle(Color(red: 28 / 255, green: 25 / 255, blue: 23 / 255))
+              Text(row.subtitle).font(.system(size: 12)).foregroundStyle(Color(red: 87 / 255, green: 83 / 255, blue: 78 / 255))
+              if !row.trailing.isEmpty { Text(row.trailing).monospacedDigit() }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+          }
+          .buttonStyle(.plain)
+          .padding(.horizontal, 20)
+        }
+      }
+    }
+    .overlay {
+      if let selected {
+        OpsSheet(title: selected.title, onClose: { self.selected = nil }) {
+          ForEach(selected.facts) { fact in
+            VStack(alignment: .leading, spacing: 2) {
+              Text(fact.label).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 87 / 255, green: 83 / 255, blue: 78 / 255))
+              Text(fact.value).monospacedDigit()
+            }
+            .padding(.bottom, 8)
+          }
+        }
+      }
+    }
+    .task { load() }
+  }
+
+  private func load() {
+    phase = .loading
+    Task {
+      let summary = await OpsHttp.send(path: "/api/platform/finance/summary")
+      let settlements = await OpsHttp.send(path: "/api/platform/settlements", query: ["page": "1", "pageSize": "40", "status": "OPEN"])
+      let payouts = await OpsHttp.send(path: "/api/platform/payouts")
+      if summary.code == 401 || summary.code == 403 { phase = .notLoaded; return }
+      guard (200...299).contains(summary.code), let sum = opsMap(summary.json) else { phase = .failed; return }
+      var next: [OpsFact] = []
+      func add(_ key: String, _ label: String, money: Bool) {
+        let text = money ? opsMoney(sum[key]) : opsGrouped(sum[key])
+        if text.isEmpty { return }
+        next.append(OpsFact(id: key, label: label, value: text, numeric: true))
+      }
+      add("heldNetIqd", copy.t("held"), money: true)
+      add("heldCount", copy.t("held"), money: false)
+      add("releasableNetIqd", copy.t("releasable"), money: true)
+      add("releasableCount", copy.t("releasable"), money: false)
+      add("feeRevenueIqd", copy.t("fee_revenue"), money: true)
+      add("pendingPayoutIqd", copy.t("pending_payout"), money: true)
+      add("pendingPayoutCount", copy.t("pending_payout"), money: false)
+      metrics = next
+      var list: [OpsRow] = []
+      if (200...299).contains(settlements.code), let root = opsMap(settlements.json) {
+        list += opsList(root["items"]).compactMap { item in
+          let id = opsText(item["id"])
+          if id.isEmpty { return nil }
+          let net = opsMoney(item["netIqd"]).isEmpty ? opsMoney(item["amountIqd"]) : opsMoney(item["netIqd"])
+          return OpsRow(id: "s-" + id, title: opsText(item["sellerName"]).isEmpty ? id : opsText(item["sellerName"]), subtitle: opsText(item["status"]), trailing: net, facts: [
+            OpsFact(id: "id", label: "id", value: id, numeric: true),
+            OpsFact(id: "net", label: "IQD", value: net, numeric: true),
+          ].filter { !$0.value.isEmpty })
+        }
+      }
+      if (200...299).contains(payouts.code), let root = opsMap(payouts.json) {
+        list += opsList(root["items"]).compactMap { item in
+          let status = opsText(item["status"])
+          if status != "PENDING" && status != "PROCESSING" { return nil }
+          let id = opsText(item["id"])
+          if id.isEmpty { return nil }
+          let amount = opsMoney(item["amountIqd"])
+          return OpsRow(id: "p-" + id, title: id, subtitle: status, trailing: amount, facts: [
+            OpsFact(id: "amount", label: "IQD", value: amount, numeric: true),
+            OpsFact(id: "status", label: copy.t("status"), value: status, numeric: false),
+          ].filter { !$0.value.isEmpty })
+        }
+      }
+      rows = list
+      phase = .ready
+    }
+  }
+}
+
+private struct OpsListChrome<Actions: View>: View {
+  @Binding var query: String
+  var onSearch: () -> Void
+  var phase: OpsPhase
+  var rows: [OpsRow]
+  var onRetry: () -> Void
+  @Binding var selected: OpsRow?
+  var note: String
+  @ViewBuilder var actions: (OpsRow) -> Actions
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    ZStack {
+      VStack(spacing: 8) {
+        HStack {
+          TextField(copy.t("search"), text: $query)
+            .textInputAutocapitalization(.never)
+            .padding(12)
+            .background(Color.white)
+            .clipShape(Capsule())
+            .onSubmit(onSearch)
+          Button(copy.t("search"), action: onSearch)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+            .clipShape(Capsule())
+        }
+        .padding(.horizontal, 20)
+        OpsStateBody(phase: phase, empty: rows.isEmpty, onRetry: onRetry) {
+          ScrollView {
+            LazyVStack(spacing: 8) {
+              ForEach(rows) { row in
+                Button { selected = row } label: {
+                  HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                      Text(row.title).font(.system(size: 15, weight: .bold)).foregroundStyle(Color(red: 28 / 255, green: 25 / 255, blue: 23 / 255))
+                      if !row.subtitle.isEmpty {
+                        Text(row.subtitle).font(.system(size: 12)).foregroundStyle(Color(red: 87 / 255, green: 83 / 255, blue: 78 / 255))
+                      }
+                    }
+                    Spacer()
+                    if !row.trailing.isEmpty {
+                      Text(row.trailing).font(.system(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+                    }
+                  }
+                  .padding(16)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .background(Color.white)
+                  .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+              }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+          }
+        }
+      }
+      if let selected {
+        OpsSheet(title: selected.title, onClose: { self.selected = nil }) {
+          if !selected.subtitle.isEmpty { Text(selected.subtitle) }
+          ForEach(selected.facts) { fact in
+            VStack(alignment: .leading, spacing: 2) {
+              Text(fact.label).font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 87 / 255, green: 83 / 255, blue: 78 / 255))
+              Text(fact.value).monospacedDigit()
+            }
+          }
+          actions(selected)
+          if !note.isEmpty {
+            Text(note).foregroundStyle(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255))
+          }
+        }
+      }
+    }
+  }
+}
+
+private struct OpsStateBody<Content: View>: View {
+  var phase: OpsPhase
+  var empty: Bool
+  var onRetry: () -> Void
+  @ViewBuilder var content: () -> Content
+  private var copy: OpsDeskCopy { OpsDeskCopy.current() }
+
+  var body: some View {
+    switch phase {
+    case .loading:
+      ProgressView().tint(Color(red: 225 / 255, green: 29 / 255, blue: 72 / 255)).frame(maxWidth: .infinity, maxHeight: .infinity)
+    case .notLoaded:
+      Text(copy.t("not_loaded")).padding(20)
+    case .failed:
+      VStack(alignment: .leading, spacing: 12) {
+        Text(copy.t("not_loaded"))
+        Button(copy.t("retry"), action: onRetry)
+      }
+      .padding(20)
+    case .ready:
+      if empty {
+        Text(copy.t("empty")).padding(20)
+      } else {
+        content()
+      }
+    }
+  }
+}

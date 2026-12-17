@@ -348,6 +348,44 @@ internal object OpsSession {
         if (trimmed.isNotEmpty()) launchBearer = trimmed
     }
 
+    fun store(context: Context, token: String) {
+        val trimmed = token.trim()
+        if (trimmed.isEmpty()) return
+        rememberLaunch(trimmed)
+        secure(context) { clazz, storage ->
+            val key = clazz.getMethod("addPrefixToKey", String::class.java)
+                .invoke(storage, "lani_admin_access") as String
+            clazz.getMethod("write", String::class.java, String::class.java)
+                .invoke(storage, key, trimmed)
+        }
+    }
+
+    fun clear(context: Context) {
+        launchBearer = null
+        secure(context) { clazz, storage ->
+            val key = clazz.getMethod("addPrefixToKey", String::class.java)
+                .invoke(storage, "lani_admin_access") as String
+            clazz.getMethod("delete", String::class.java).invoke(storage, key)
+        }
+        context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .edit()
+            .remove("flutter.lani_admin_access")
+            .apply()
+    }
+
+    private fun secure(context: Context, body: (Class<*>, Any) -> Unit) {
+        try {
+            val clazz = Class.forName("com.it_nomads.fluttersecurestorage.FlutterSecureStorage")
+            val storage = clazz.getConstructor(Context::class.java, Map::class.java).newInstance(
+                context.applicationContext,
+                mapOf("encryptedSharedPreferences" to "true"),
+            )
+            body(clazz, storage)
+        } catch (_: Throwable) {
+            return
+        }
+    }
+
     fun bearer(context: Context): String? {
         val launch = launchBearer?.trim().orEmpty()
         if (launch.isNotEmpty()) return launch
@@ -727,24 +765,15 @@ private class OpsInboxModel(private val app: Context) {
 }
 
 @Composable
-fun OpsInboxApp() {
+internal fun OpsInboxPage() {
     val context = LocalContext.current.applicationContext
     val model = remember { OpsInboxModel(context) }
-    CompositionLocalProvider(
-        LocalLayoutDirection provides if (model.copy.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-    ) {
-        MaterialTheme(
-            colorScheme = lightColorScheme(
-                primary = Rose,
-                onPrimary = Color.White,
-                background = CanvasColor,
-                surface = Color.White,
-                onSurface = Ink,
-            ),
-        ) {
-            OpsInboxScreen(model)
-        }
-    }
+    OpsInboxScreen(model)
+}
+
+@Composable
+fun OpsInboxApp() {
+    OpsRoot()
 }
 
 @Composable

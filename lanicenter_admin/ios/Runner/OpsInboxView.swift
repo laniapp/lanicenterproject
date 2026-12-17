@@ -293,8 +293,42 @@ private enum OpsWhen {
   }()
 }
 
-private enum OpsSession {
+enum OpsSession {
+  private static var memory: String?
+
+  static func remember(_ token: String) {
+    let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+    memory = trimmed
+    let base: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrAccount as String: "lani_admin_access",
+    ]
+    let data = Data(trimmed.utf8)
+    if SecItemCopyMatching(base as CFDictionary, nil) == errSecSuccess {
+      SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+    } else {
+      var add = base
+      add[kSecValueData as String] = data
+      SecItemAdd(add as CFDictionary, nil)
+    }
+  }
+
+  static func clear() {
+    memory = nil
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrAccount as String: "lani_admin_access",
+    ]
+    SecItemDelete(query as CFDictionary)
+    UserDefaults.standard.removeObject(forKey: "flutter.lani_admin_access")
+  }
+
   static func bearer() -> String? {
+    if let memory {
+      let trimmed = memory.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !trimmed.isEmpty { return trimmed }
+    }
     let query: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrAccount as String: "lani_admin_access",
