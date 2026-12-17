@@ -39,6 +39,10 @@ struct TicketLine: Identifiable, Equatable {
 final class PosTillModel: ObservableObject {
   @Published var catalog: PosCatalog
   @Published var saveError: String?
+  @Published var desk: PosDesk = .till
+  @Published var supplierMode = false
+  @Published var challengeId = ""
+  @Published var authCode = ""
   @Published var language: PosLanguage = .en
   @Published var username = ""
   @Published var password = ""
@@ -152,6 +156,10 @@ final class PosTillModel: ObservableObject {
   }
 
   func signIn() {
+    if supplierMode {
+      signInSupplier()
+      return
+    }
     let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
     if user.isEmpty || password.isEmpty {
       loginError = .empty
@@ -186,7 +194,43 @@ final class PosTillModel: ObservableObject {
     loginError = nil
   }
 
+  func signInSupplier() {
+    let ident = username.trimmingCharacters(in: .whitespacesAndNewlines)
+    if ident.isEmpty || (challengeId.isEmpty && password.isEmpty) || (!challengeId.isEmpty && authCode.isEmpty) {
+      loginError = .empty
+      return
+    }
+    let body = PosShopDatabase.supplierLogin(
+      identifier: ident,
+      password: password,
+      code: challengeId.isEmpty ? nil : authCode,
+      challengeId: challengeId.isEmpty ? nil : challengeId
+    )
+    if body["requires2FA"] as? Bool == true {
+      challengeId = "\(body["challengeId"] ?? "")"
+      loginError = nil
+      return
+    }
+    let ok = (body["_ok"] as? Bool) == true && body["accessToken"] != nil
+    if !ok {
+      loginError = .bad
+      return
+    }
+    let user = body["user"] as? [String: Any]
+    let name = (user?["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    session = PosSessionUser(
+      id: (user?["id"] as? String) ?? ident,
+      username: ident,
+      name: (name?.isEmpty == false ? name! : ident),
+      role: "admin"
+    )
+    password = ""
+    authCode = ""
+    loginError = nil
+  }
+
   func signOut() {
+    desk = .till
     session = nil
     password = ""
     loginError = nil

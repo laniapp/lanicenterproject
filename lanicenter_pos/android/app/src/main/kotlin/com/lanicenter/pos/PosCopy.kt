@@ -9,7 +9,8 @@ enum class PosPhrase {
     SaleSaved, CashCustomer,
     DbClosed, SyncWaiting, SyncEmpty, SyncClosed, Photo, Piece, Pack, UnitsInPack, Add,
     Percent, Money, Apply, ClearDiscount, Customer, NoCustomers, NewTicket, Cashier,
-    Unnamed, LanguageName,
+    Unnamed, LanguageName, Menu, Customers, Delivery, Report, Barcodes, Settings,
+    AddCustomer, Save, Phone, Address, PaymentReceived, NewDebt, PushSync, Supplier, AuthCode, Back,
 }
 
 enum class PosLanguage {
@@ -95,6 +96,22 @@ object PosCopy {
         PosPhrase.Cashier -> "Cashier"
         PosPhrase.Unnamed -> "Unnamed"
         PosPhrase.LanguageName -> "English"
+        PosPhrase.Menu -> "Menu"
+        PosPhrase.Customers -> "Customers"
+        PosPhrase.Delivery -> "Delivery"
+        PosPhrase.Report -> "Report"
+        PosPhrase.Barcodes -> "Barcodes"
+        PosPhrase.Settings -> "Settings"
+        PosPhrase.AddCustomer -> "Add customer"
+        PosPhrase.Save -> "Save"
+        PosPhrase.Phone -> "Phone"
+        PosPhrase.Address -> "Address"
+        PosPhrase.PaymentReceived -> "Payment received"
+        PosPhrase.NewDebt -> "New debt"
+        PosPhrase.PushSync -> "Push waiting changes"
+        PosPhrase.Supplier -> "Supplier"
+        PosPhrase.AuthCode -> "Authenticator code"
+        PosPhrase.Back -> "Back"
     }
 
     private fun arabic(phrase: PosPhrase): String = when (phrase) {
@@ -161,5 +178,21 @@ object PosCopy {
         PosPhrase.Cashier -> "الكاشير"
         PosPhrase.Unnamed -> "بدون اسم"
         PosPhrase.LanguageName -> "العربية"
+        PosPhrase.Menu -> "القائمة"
+        PosPhrase.Customers -> "الزبائن"
+        PosPhrase.Delivery -> "التوصيل"
+        PosPhrase.Report -> "التقرير"
+        PosPhrase.Barcodes -> "الباركود"
+        PosPhrase.Settings -> "الإعدادات"
+        PosPhrase.AddCustomer -> "زبون جديد"
+        PosPhrase.Save -> "حفظ"
+        PosPhrase.Phone -> "الهاتف"
+        PosPhrase.Address -> "العنوان"
+        PosPhrase.PaymentReceived -> "تم استلام الدفعة"
+        PosPhrase.NewDebt -> "دين جديد"
+        PosPhrase.PushSync -> "إرسال التغييرات المنتظرة"
+        PosPhrase.Supplier -> "المورد"
+        PosPhrase.AuthCode -> "رمز التحقق"
+        PosPhrase.Back -> "رجوع"
     }
 }

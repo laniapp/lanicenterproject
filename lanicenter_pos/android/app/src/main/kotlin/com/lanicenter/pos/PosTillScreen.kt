@@ -62,7 +62,7 @@ private val Indigo = Color(0xFF4F46E5)
 private val Danger = Color(0xFFB91C1C)
 private val Good = Color(0xFF15803D)
 
-class PosTillState(initialCatalog: PosCatalog, private val appContext: android.content.Context) {
+class PosTillState(initialCatalog: PosCatalog, val appContext: android.content.Context) {
     var catalog by mutableStateOf(initialCatalog)
     var query by mutableStateOf("")
     var categoryId by mutableStateOf<String?>(null)
@@ -82,6 +82,10 @@ class PosTillState(initialCatalog: PosCatalog, private val appContext: android.c
     var sessionUserId by mutableStateOf<String?>(null)
     var sessionRole by mutableStateOf("")
     var saveError by mutableStateOf<String?>(null)
+    var desk by mutableStateOf(PosDesk.Till)
+    var supplierMode by mutableStateOf(false)
+    var challengeId by mutableStateOf("")
+    var authCode by mutableStateOf("")
     var showChoice by mutableStateOf(false)
     var showCredit by mutableStateOf(false)
     var showDiscount by mutableStateOf(false)
@@ -149,6 +153,10 @@ class PosTillState(initialCatalog: PosCatalog, private val appContext: android.c
     fun say(phrase: PosPhrase): String = PosCopy.text(phrase, language)
 
     fun signIn() {
+        if (supplierMode) {
+            signInSupplier()
+            return
+        }
         val user = username.trim()
         if (user.isEmpty() || password.isEmpty()) {
             loginError = PosPhrase.FillFields
@@ -178,7 +186,44 @@ class PosTillState(initialCatalog: PosCatalog, private val appContext: android.c
         loginError = null
     }
 
+    fun signInSupplier() {
+        val ident = username.trim()
+        if (ident.isEmpty() || (challengeId.isEmpty() && password.isEmpty()) || (challengeId.isNotEmpty() && authCode.isEmpty())) {
+            loginError = PosPhrase.FillFields
+            return
+        }
+        val body = PosShopDatabase.supplierLogin(
+            ident,
+            password,
+            if (challengeId.isEmpty()) null else authCode,
+            if (challengeId.isEmpty()) null else challengeId,
+        )
+        if (body.optBoolean("requires2FA")) {
+            challengeId = body.optString("challengeId")
+            loginError = null
+            return
+        }
+        if (!body.optBoolean("_ok") || !body.has("accessToken")) {
+            loginError = PosPhrase.BadLogin
+            return
+        }
+        val user = body.optJSONObject("user")
+        val token = body.optString("accessToken")
+        appContext.getSharedPreferences("FlutterSharedPreferences", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString("flutter.cloudAccessToken", token)
+            .putString("flutter.cloudRefreshToken", body.optString("refreshToken"))
+            .apply()
+        sessionName = user?.optString("name").orEmpty().ifBlank { ident }
+        sessionUserId = user?.optString("id").orEmpty().ifBlank { ident }
+        sessionRole = "admin"
+        password = ""
+        authCode = ""
+        loginError = null
+    }
+
     fun signOut() {
+        desk = PosDesk.Till
         sessionName = null
         sessionUserId = null
         sessionRole = ""
@@ -414,14 +459,19 @@ fun PosTillScreen(catalog: PosCatalog) {
             .fillMaxSize()
             .background(Canvas),
     ) {
-        Column(
+        if (state.desk != PosDesk.Till) {
+            PosDeskScreen(state)
+        } else Column(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TextBlock("Till", 22.sp, FontWeight.SemiBold, Ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosTextButton(state.say(PosPhrase.Menu), true) { state.desk = PosDesk.Menu }
+            }
+            TextBlock(state.say(PosPhrase.Till), 22.sp, FontWeight.SemiBold, Ink)
             TextBlock("Catalog and ticket", 14.sp, FontWeight.Normal, Secondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPriceMode.entries.forEach { mode ->

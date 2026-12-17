@@ -18,7 +18,11 @@ struct PosTillScreen: View {
 
   var body: some View {
     ZStack {
-      tillBody
+      if model.desk == .till {
+        tillBody
+      } else {
+        PosDeskView(model: model)
+      }
       if model.session == nil { PosLoginView(model: model) }
       if model.pendingProduct != nil { PosVariantSheet(model: model) }
       if model.showDiscount { PosDiscountSheet(model: model) }
@@ -49,6 +53,7 @@ struct PosTillScreen: View {
               }
             }
             Spacer(minLength: 8)
+            PosTextButton(title: model.say(.menu), enabled: true) { model.desk = .menu }
             PosTextButton(title: model.say(.signOut), enabled: model.session != nil) {
               model.signOut()
             }

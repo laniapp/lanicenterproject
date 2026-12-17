@@ -66,6 +66,22 @@ enum PosCopyCkb {
     case .cashier: return "کاشێر"
     case .unnamed: return "بێ ناو"
     case .languageName: return "کوردی"
+    case .menu: return "لیست"
+    case .customers: return "کڕیارەکان"
+    case .delivery: return "گەیاندن"
+    case .report: return "ڕاپۆرت"
+    case .barcodes: return "بارکۆد"
+    case .settings: return "ڕێکخستن"
+    case .addCustomer: return "کڕیاری نوێ"
+    case .save: return "پاشەکەوت"
+    case .phone: return "ژمارەی مۆبایل"
+    case .address: return "ناونیشان"
+    case .paymentReceived: return "پارە وەرگیرا"
+    case .newDebt: return "قەرزی نوێ"
+    case .pushSync: return "ناردنی هاوکاتکردن"
+    case .supplier: return "دابینکەر"
+    case .authCode: return "کۆدی پشتڕاستکردنەوە"
+    case .back: return "گەڕانەوە"
     }
   }
 }

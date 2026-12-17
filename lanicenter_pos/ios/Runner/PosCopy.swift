@@ -18,7 +18,8 @@ enum PosPhrase: String {
   case receipt, close, signIn, username, password, signOut, fillFields, badLogin, hashLogin
   case dbClosed, syncWaiting, syncEmpty, syncClosed, photo, piece, pack, unitsInPack, add
   case percent, money, apply, clearDiscount, customer, noCustomers, newTicket, cashier
-  case unnamed, languageName
+  case unnamed, languageName, menu, customers, delivery, report, barcodes, settings
+  case addCustomer, save, phone, address, paymentReceived, newDebt, pushSync, supplier, authCode, back
 }
 
 enum PosLanguage: String, CaseIterable, Identifiable {
@@ -113,6 +114,22 @@ enum PosCopy {
     case .cashier: return "Cashier"
     case .unnamed: return "Unnamed"
     case .languageName: return "English"
+    case .menu: return "Menu"
+    case .customers: return "Customers"
+    case .delivery: return "Delivery"
+    case .report: return "Report"
+    case .barcodes: return "Barcodes"
+    case .settings: return "Settings"
+    case .addCustomer: return "Add customer"
+    case .save: return "Save"
+    case .phone: return "Phone"
+    case .address: return "Address"
+    case .paymentReceived: return "Payment received"
+    case .newDebt: return "New debt"
+    case .pushSync: return "Push waiting changes"
+    case .supplier: return "Supplier"
+    case .authCode: return "Authenticator code"
+    case .back: return "Back"
     }
   }
 
@@ -181,6 +198,22 @@ enum PosCopy {
     case .cashier: return "الكاشير"
     case .unnamed: return "بدون اسم"
     case .languageName: return "العربية"
+    case .menu: return "القائمة"
+    case .customers: return "الزبائن"
+    case .delivery: return "التوصيل"
+    case .report: return "التقرير"
+    case .barcodes: return "الباركود"
+    case .settings: return "الإعدادات"
+    case .addCustomer: return "زبون جديد"
+    case .save: return "حفظ"
+    case .phone: return "الهاتف"
+    case .address: return "العنوان"
+    case .paymentReceived: return "تم استلام الدفعة"
+    case .newDebt: return "دين جديد"
+    case .pushSync: return "إرسال التغييرات المنتظرة"
+    case .supplier: return "المورد"
+    case .authCode: return "رمز التحقق"
+    case .back: return "رجوع"
     }
   }
 }

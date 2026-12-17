@@ -68,6 +68,28 @@ data class PosStaff(
 data class PosCustomer(
     val id: String,
     val name: String,
+    val phone: String = "",
+    val address: String = "",
+    val totalDebt: Double = 0.0,
+)
+
+data class PosDelivery(
+    val id: String,
+    val customerName: String,
+    val status: String,
+    val total: Double,
+)
+
+data class PosSaleReport(
+    val count: Int,
+    val cash: Double,
+    val credit: Double,
+)
+
+data class PosBarcodeRow(
+    val id: String,
+    val name: String,
+    val barcode: String,
 )
 
 data class PosSyncSnapshot(
@@ -205,6 +227,8 @@ object PosShopDatabase {
             "users" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users' LIMIT 1"
             "customers" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers' LIMIT 1"
             "sync_outbox" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_outbox' LIMIT 1"
+            "deliveries" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'deliveries' LIMIT 1"
+            "sale_invoices" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sale_invoices' LIMIT 1"
             else -> return false
         }
         db.rawQuery(sql, null).use { cursor -> return cursor.moveToFirst() }
@@ -324,12 +348,12 @@ object PosShopDatabase {
         val cols = columns(db, "customers")
         if (!cols.contains("id") || !cols.contains("name")) return emptyList()
         val rows = mutableListOf<PosCustomer>()
-        db.rawQuery("SELECT ${selectList(cols, listOf("id", "name"))} FROM customers", null).use { cursor ->
+        db.rawQuery("SELECT ${selectList(cols, listOf("id", "name", "phone", "address", "totalDebt"))} FROM customers", null).use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.string("id").trim()
                 val name = cursor.string("name").trim()
                 if (id.isEmpty() || name.isEmpty()) continue
-                rows.add(PosCustomer(id, name))
+                rows.add(PosCustomer(id, name, cursor.string("phone"), cursor.string("address"), cursor.number("totalDebt")))
             }
         }
         return rows.sortedBy { it.name.lowercase() }
@@ -646,6 +670,230 @@ object PosShopDatabase {
             if (!cursor.moveToFirst() || cursor.isNull(0)) return null
             return cursor.getString(0)
         }
+    }
+
+    fun saveCustomer(context: Context, id: String?, name: String, phone: String, address: String, totalDebt: Double): Boolean {
+        val path = existingPath(context) ?: return false
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
+        } catch (_: Exception) {
+            return false
+        }
+        db.use { database ->
+            if (!hasTable(database, "customers")) return false
+            val customerId = id ?: isoLocal()
+            if (id == null) {
+                database.execSQL(
+                    "INSERT INTO customers (id, name, phone, address, totalDebt) VALUES (?, ?, ?, ?, ?)",
+                    arrayOf<Any?>(customerId, name, phone, address, totalDebt),
+                )
+            } else {
+                database.execSQL(
+                    "UPDATE customers SET name = ?, phone = ?, address = ? WHERE id = ?",
+                    arrayOf<Any?>(name, phone, address, customerId),
+                )
+            }
+            enqueue(database, "customers", customerId, jsonOf(
+                "name" to name, "phone" to phone, "address" to address, "totalDebt" to totalDebt,
+            ))
+        }
+        return true
+    }
+
+    fun adjustDebt(context: Context, customerId: String, amount: Double, payment: Boolean): Boolean {
+        if (amount <= 0) return false
+        val path = existingPath(context) ?: return false
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
+        } catch (_: Exception) {
+            return false
+        }
+        db.use { database ->
+            if (!hasTable(database, "customers") || !hasTable(database, "debt_transactions")) return false
+            val rate = exchangeRate(context)
+            val usd = if (rate > 0) amount / rate else amount
+            val debtId = isoLocal()
+            val whenAt = isoLocal()
+            val type = if (payment) "TransactionType.payment" else "TransactionType.debt"
+            val description = if (payment) "Payment received" else "New debt added"
+            val current = queryDouble(database, "SELECT totalDebt FROM customers WHERE id = ?", arrayOf(customerId)) ?: 0.0
+            val next = (if (payment) current - amount else current + amount).coerceAtLeast(0.0)
+            database.beginTransaction()
+            try {
+                database.execSQL(
+                    "INSERT INTO debt_transactions (id, customerId, description, amountIqd, amountUsd, exchangeRate, type, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    arrayOf<Any?>(debtId, customerId, description, amount, usd, rate, type, whenAt),
+                )
+                database.execSQL("UPDATE customers SET totalDebt = ? WHERE id = ?", arrayOf<Any?>(next, customerId))
+                database.setTransactionSuccessful()
+            } finally {
+                database.endTransaction()
+            }
+            enqueue(database, "debt_transactions", debtId, jsonOf(
+                "customerId" to customerId, "description" to description, "amountIqd" to amount,
+                "amountUsd" to usd, "exchangeRate" to rate, "type" to type, "date" to whenAt,
+            ))
+            val name = queryText(database, "SELECT name FROM customers WHERE id = ?", arrayOf(customerId)).orEmpty()
+            val phone = queryText(database, "SELECT phone FROM customers WHERE id = ?", arrayOf(customerId)).orEmpty()
+            val address = queryText(database, "SELECT address FROM customers WHERE id = ?", arrayOf(customerId)).orEmpty()
+            enqueue(database, "customers", customerId, jsonOf(
+                "name" to name, "phone" to phone, "address" to address, "totalDebt" to next,
+            ))
+        }
+        return true
+    }
+
+    fun loadDeliveries(context: Context): List<PosDelivery> {
+        val path = existingPath(context) ?: return emptyList()
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY)
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        db.use { database ->
+            if (!hasTable(database, "deliveries")) return emptyList()
+            val rows = mutableListOf<PosDelivery>()
+            database.rawQuery("SELECT id, customerName, status, total FROM deliveries", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.string("id")
+                    if (id.isBlank()) continue
+                    rows.add(PosDelivery(id, cursor.string("customerName"), cursor.string("status"), cursor.number("total")))
+                }
+            }
+            return rows
+        }
+    }
+
+    fun loadReport(context: Context): PosSaleReport {
+        val path = existingPath(context) ?: return PosSaleReport(0, 0.0, 0.0)
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY)
+        } catch (_: Exception) {
+            return PosSaleReport(0, 0.0, 0.0)
+        }
+        db.use { database ->
+            if (!hasTable(database, "sale_invoices")) return PosSaleReport(0, 0.0, 0.0)
+            var count = 0
+            var cash = 0.0
+            var credit = 0.0
+            database.rawQuery("SELECT paymentMethod, totalAmount, discount FROM sale_invoices", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    count += 1
+                    val net = (cursor.number("totalAmount") - cursor.number("discount")).coerceAtLeast(0.0)
+                    if (cursor.string("paymentMethod") == "debt") credit += net else cash += net
+                }
+            }
+            return PosSaleReport(count, cash, credit)
+        }
+    }
+
+    fun loadBarcodes(context: Context): List<PosBarcodeRow> {
+        val path = existingPath(context) ?: return emptyList()
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY)
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        db.use { database ->
+            if (!hasTable(database, "products")) return emptyList()
+            val rows = mutableListOf<PosBarcodeRow>()
+            database.rawQuery("SELECT id, name, barcode FROM products ORDER BY name", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.string("id")
+                    if (id.isBlank()) continue
+                    rows.add(PosBarcodeRow(id, cursor.string("name"), cursor.string("barcode")))
+                }
+            }
+            return rows
+        }
+    }
+
+    fun pushOutbox(context: Context): String {
+        val path = existingPath(context) ?: return "closed"
+        val token = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            .getString("flutter.cloudAccessToken", null).orEmpty()
+        if (token.isEmpty()) return "no-token"
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
+        } catch (_: Exception) {
+            return "closed"
+        }
+        db.use { database ->
+            if (!hasTable(database, "sync_outbox")) return "closed"
+            val pending = mutableListOf<JSONObject>()
+            val ids = mutableListOf<Triple<String, String, String>>()
+            database.rawQuery(
+                "SELECT id, entity_type, entity_id, operation, payload_json, row_version FROM sync_outbox WHERE synced = 0 ORDER BY created_at ASC LIMIT 200",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val payload = JSONObject(cursor.string("payload_json").ifBlank { "{}" })
+                    val change = JSONObject()
+                    change.put("entityType", cursor.string("entity_type"))
+                    change.put("entityId", cursor.string("entity_id"))
+                    change.put("operation", cursor.string("operation"))
+                    change.put("payload", payload)
+                    change.put("rowVersion", cursor.int("row_version"))
+                    if (payload.has("updatedAt")) change.put("updatedAt", payload.get("updatedAt"))
+                    pending.add(change)
+                    ids.add(Triple(cursor.string("id"), cursor.string("entity_type"), cursor.string("entity_id")))
+                }
+            }
+            if (pending.isEmpty()) return "empty"
+            val body = JSONObject().put("changes", org.json.JSONArray(pending))
+            val url = java.net.URL("https://api.lanicenter.com/api/pos/sync/push")
+            val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("X-Client", "LaniCenter-POS")
+                setRequestProperty("Authorization", "Bearer $token")
+                doOutput = true
+            }
+            connection.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = connection.responseCode
+            val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) return "http"
+            val acked = JSONObject(text.ifBlank { "{}" }).optJSONArray("acked")
+            val ackedSet = mutableSetOf<String>()
+            if (acked != null) {
+                for (i in 0 until acked.length()) ackedSet.add(acked.getString(i))
+            }
+            for ((outboxId, type, entityId) in ids) {
+                if (ackedSet.contains("$type:$entityId")) {
+                    database.execSQL("UPDATE sync_outbox SET synced = 1, last_error = NULL WHERE id = ?", arrayOf<Any?>(outboxId))
+                }
+            }
+            return "pushed"
+        }
+    }
+
+    fun supplierLogin(identifier: String, password: String, code: String?, challengeId: String?): JSONObject {
+        val path = if (code == null) "/api/auth/pos-login" else "/api/auth/2fa/verify"
+        val url = java.net.URL("https://api.lanicenter.com$path")
+        val payload = JSONObject()
+        if (code != null && challengeId != null) {
+            payload.put("challengeId", challengeId)
+            payload.put("code", code)
+            payload.put("method", "totp")
+        } else {
+            payload.put("identifier", identifier)
+            payload.put("password", password)
+        }
+        val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "POST"
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("X-Client", "lani-pos")
+            doOutput = true
+        }
+        connection.outputStream.use { it.write(payload.toString().toByteArray()) }
+        val status = connection.responseCode
+        val text = (if (status in 200..299) connection.inputStream else connection.errorStream)
+            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val body = if (text.startsWith("{")) JSONObject(text) else JSONObject()
+        body.put("_ok", status in 200..299)
+        return body
     }
 
     private fun isoLocal(): String {

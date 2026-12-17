@@ -14,8 +14,16 @@ struct PosLoginView: View {
           .font(.title3.weight(.semibold))
           .foregroundStyle(PosInk.ink)
         languageRow
+        HStack(spacing: 8) {
+          PosChip(title: model.say(.signIn), selected: !model.supplierMode) { model.supplierMode = false }
+          PosChip(title: model.say(.supplier), selected: model.supplierMode) { model.supplierMode = true }
+        }
         field(model.say(.username), text: $model.username, secure: false)
-        field(model.say(.password), text: $model.password, secure: true)
+        if model.challengeId.isEmpty {
+          field(model.say(.password), text: $model.password, secure: true)
+        } else {
+          field(model.say(.authCode), text: $model.authCode, secure: false)
+        }
         if let loginError = model.loginError {
           Text(message(loginError))
             .font(.footnote)

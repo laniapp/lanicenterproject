@@ -45,12 +45,20 @@ fun PosLoginGate(state: PosTillState) {
         GateText(state.say(PosPhrase.Till), 28.sp, FontWeight.SemiBold, GateInk)
         GateText(state.say(PosPhrase.SignIn), 20.sp, FontWeight.SemiBold, GateInk)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GateChip(state.say(PosPhrase.SignIn), !state.supplierMode) { state.supplierMode = false }
+            GateChip(state.say(PosPhrase.Supplier), state.supplierMode) { state.supplierMode = true }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PosLanguage.entries.forEach { language ->
                 GateChip(language.title(), state.language == language) { state.language = language }
             }
         }
         GateField(state.say(PosPhrase.Username), state.username, false) { state.username = it }
-        GateField(state.say(PosPhrase.Password), state.password, true) { state.password = it }
+        if (state.challengeId.isEmpty()) {
+            GateField(state.say(PosPhrase.Password), state.password, true) { state.password = it }
+        } else {
+            GateField(state.say(PosPhrase.AuthCode), state.authCode, false) { state.authCode = it }
+        }
         state.loginError?.let { GateText(state.say(it), 13.sp, FontWeight.Normal, GateDanger) }
         GateButton(state.say(PosPhrase.SignIn), true) { state.signIn() }
     }

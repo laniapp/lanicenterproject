@@ -72,6 +72,28 @@ struct PosStaff {
 struct PosCustomer: Identifiable, Equatable {
   let id: String
   let name: String
+  var phone: String = ""
+  var address: String = ""
+  var totalDebt: Double = 0
+}
+
+struct PosDelivery: Identifiable, Equatable {
+  let id: String
+  let customerName: String
+  let status: String
+  let total: Double
+}
+
+struct PosSaleReport {
+  var count: Int
+  var cash: Double
+  var credit: Double
+}
+
+struct PosBarcodeRow: Identifiable, Equatable {
+  let id: String
+  let name: String
+  let barcode: String
 }
 
 struct PosSyncSnapshot {
@@ -201,6 +223,10 @@ enum PosShopDatabase {
       sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers' LIMIT 1"
     case "sync_outbox":
       sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_outbox' LIMIT 1"
+    case "deliveries":
+      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'deliveries' LIMIT 1"
+    case "sale_invoices":
+      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sale_invoices' LIMIT 1"
     default:
       return false
     }
@@ -319,7 +345,7 @@ enum PosShopDatabase {
   private static func readCustomers(_ db: OpaquePointer) -> [PosCustomer] {
     let cols = columns(db, "customers")
     guard cols.contains("id"), cols.contains("name") else { return [] }
-    let sql = "SELECT \(selectList(cols, ["id", "name"])) FROM customers"
+    let sql = "SELECT \(selectList(cols, ["id", "name", "phone", "address", "totalDebt"])) FROM customers"
     var stmt: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return [] }
     defer { sqlite3_finalize(stmt) }
@@ -328,7 +354,7 @@ enum PosShopDatabase {
       let id = text(stmt, 0).trimmingCharacters(in: .whitespacesAndNewlines)
       let name = text(stmt, 1).trimmingCharacters(in: .whitespacesAndNewlines)
       if id.isEmpty || name.isEmpty { continue }
-      rows.append(PosCustomer(id: id, name: name))
+      rows.append(PosCustomer(id: id, name: name, phone: text(stmt, 2), address: text(stmt, 3), totalDebt: number(stmt, 4)))
     }
     return rows.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
   }
@@ -620,6 +646,199 @@ enum PosShopDatabase {
     formatter.timeZone = TimeZone(identifier: "UTC")
     formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
     return formatter.string(from: date)
+  }
+
+  static func saveCustomer(id: String?, name: String, phone: String, address: String, totalDebt: Double) -> Bool {
+    guard let path = existingPath() else { return false }
+    guard let db = openWrite(path) else { return false }
+    defer { sqlite3_close(db) }
+    guard tableExists(db, "customers") else { return false }
+    let customerId = id ?? isoLocal()
+    let ok: Bool
+    if id == nil {
+      ok = execute(db, "INSERT INTO customers (id, name, phone, address, totalDebt) VALUES (?, ?, ?, ?, ?)", [customerId, name, phone, address, totalDebt])
+    } else {
+      ok = execute(db, "UPDATE customers SET name = ?, phone = ?, address = ? WHERE id = ?", [name, phone, address, customerId])
+    }
+    if ok {
+      enqueue(db, "customers", customerId, ["name": name, "phone": phone, "address": address, "totalDebt": totalDebt])
+    }
+    return ok
+  }
+
+  static func adjustDebt(customerId: String, amount: Double, payment: Bool) -> Bool {
+    guard amount > 0, let path = existingPath(), let db = openWrite(path) else { return false }
+    defer { sqlite3_close(db) }
+    guard tableExists(db, "debt_transactions"), tableExists(db, "customers") else { return false }
+    let rate = exchangeRate()
+    let usd = rate > 0 ? amount / rate : amount
+    let debtId = isoLocal()
+    let when = isoLocal()
+    let type = payment ? "TransactionType.payment" : "TransactionType.debt"
+    let description = payment ? "Payment received" : "New debt added"
+    guard sqlite3_exec(db, "BEGIN IMMEDIATE", nil, nil, nil) == SQLITE_OK else { return false }
+    let inserted = execute(db, "INSERT INTO debt_transactions (id, customerId, description, amountIqd, amountUsd, exchangeRate, type, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [debtId, customerId, description, amount, usd, rate, type, when])
+    let current = queryDouble(db, "SELECT totalDebt FROM customers WHERE id = ?", [customerId]) ?? 0
+    var next = payment ? current - amount : current + amount
+    if next < 0 { next = 0 }
+    let updated = execute(db, "UPDATE customers SET totalDebt = ? WHERE id = ?", [next, customerId])
+    guard inserted, updated, sqlite3_exec(db, "COMMIT", nil, nil, nil) == SQLITE_OK else {
+      sqlite3_exec(db, "ROLLBACK", nil, nil, nil)
+      return false
+    }
+    enqueue(db, "debt_transactions", debtId, ["customerId": customerId, "description": description, "amountIqd": amount, "amountUsd": usd, "exchangeRate": rate, "type": type, "date": when])
+    let row = queryRows(db, "SELECT name, phone, address FROM customers WHERE id = ?", [customerId]).first
+    enqueue(db, "customers", customerId, ["name": row?["name"] as Any, "phone": row?["phone"] as Any, "address": row?["address"] as Any, "totalDebt": next])
+    return true
+  }
+
+  static func loadDeliveries() -> [PosDelivery] {
+    guard let path = existingPath(), let db = openRead(path) else { return [] }
+    defer { sqlite3_close(db) }
+    guard tableExists(db, "deliveries") else { return [] }
+    let rows = queryRows(db, "SELECT id, customerName, status, total FROM deliveries ORDER BY deliveredDate DESC", [])
+    return rows.compactMap { row in
+      let id = (row["id"] as? String) ?? ""
+      if id.isEmpty { return nil }
+      return PosDelivery(id: id, customerName: (row["customerName"] as? String) ?? "", status: (row["status"] as? String) ?? "", total: (row["total"] as? Double) ?? Double(row["total"] as? Int ?? 0))
+    }
+  }
+
+  static func loadReport() -> PosSaleReport {
+    guard let path = existingPath(), let db = openRead(path), tableExists(db, "sale_invoices") else {
+      return PosSaleReport(count: 0, cash: 0, credit: 0)
+    }
+    defer { sqlite3_close(db) }
+    let rows = queryRows(db, "SELECT paymentMethod, totalAmount, discount FROM sale_invoices", [])
+    var cash = 0.0
+    var credit = 0.0
+    for row in rows {
+      let method = (row["paymentMethod"] as? String) ?? ""
+      let total = (row["totalAmount"] as? Double) ?? Double(row["totalAmount"] as? Int ?? 0)
+      let discount = (row["discount"] as? Double) ?? Double(row["discount"] as? Int ?? 0)
+      let net = max(0, total - discount)
+      if method == "debt" { credit += net } else { cash += net }
+    }
+    return PosSaleReport(count: rows.count, cash: cash, credit: credit)
+  }
+
+  static func loadBarcodes() -> [PosBarcodeRow] {
+    guard let path = existingPath(), let db = openRead(path), tableExists(db, "products") else { return [] }
+    defer { sqlite3_close(db) }
+    let rows = queryRows(db, "SELECT id, name, barcode FROM products ORDER BY name COLLATE NOCASE", [])
+    return rows.compactMap { row in
+      let id = (row["id"] as? String) ?? ""
+      if id.isEmpty { return nil }
+      return PosBarcodeRow(id: id, name: (row["name"] as? String) ?? "", barcode: (row["barcode"] as? String) ?? "")
+    }
+  }
+
+  static func pushOutbox() -> String {
+    guard let path = existingPath(), let db = openWrite(path), tableExists(db, "sync_outbox") else {
+      return "closed"
+    }
+    defer { sqlite3_close(db) }
+    let rows = queryRows(db, "SELECT id, entity_type, entity_id, operation, payload_json, row_version FROM sync_outbox WHERE synced = 0 ORDER BY created_at ASC LIMIT 200", [])
+    if rows.isEmpty { return "empty" }
+    let token = UserDefaults.standard.string(forKey: "flutter.cloudAccessToken") ?? ""
+    if token.isEmpty { return "no-token" }
+    var changes: [[String: Any]] = []
+    for row in rows {
+      let payloadText = (row["payload_json"] as? String) ?? "{}"
+      let payload = (try? JSONSerialization.jsonObject(with: Data(payloadText.utf8))) as? [String: Any] ?? [:]
+      changes.append([
+        "entityType": row["entity_type"] as Any,
+        "entityId": row["entity_id"] as Any,
+        "operation": row["operation"] as Any,
+        "payload": payload,
+        "rowVersion": row["row_version"] as Any,
+        "updatedAt": payload["updatedAt"] as Any,
+      ])
+    }
+    guard let body = jsonText(["changes": changes]) else { return "error" }
+    let url = URL(string: "https://api.lanicenter.com/api/pos/sync/push")!
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.setValue("LaniCenter-POS", forHTTPHeaderField: "X-Client")
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    request.httpBody = Data(body.utf8)
+    let semaphore = DispatchSemaphore(value: 0)
+    var result = "error"
+    URLSession.shared.dataTask(with: request) { data, response, _ in
+      let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+      if code >= 200 && code < 300, let data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+        let acked = Set((json["acked"] as? [String]) ?? [])
+        for row in rows {
+          let key = "\(row["entity_type"] ?? ""):\(row["entity_id"] ?? "")"
+          if acked.contains(key), let outboxId = row["id"] as? String {
+            _ = execute(db, "UPDATE sync_outbox SET synced = 1, last_error = NULL WHERE id = ?", [outboxId])
+          }
+        }
+        result = "pushed"
+      } else {
+        result = "http"
+      }
+      semaphore.signal()
+    }.resume()
+    semaphore.wait()
+    return result
+  }
+
+  static func supplierLogin(identifier: String, password: String, code: String?, challengeId: String?) -> [String: Any] {
+    let path = (code == nil) ? "/api/auth/pos-login" : "/api/auth/2fa/verify"
+    let url = URL(string: "https://api.lanicenter.com\(path)")!
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.setValue("lani-pos", forHTTPHeaderField: "X-Client")
+    let payload: [String: Any]
+    if let code, let challengeId {
+      payload = ["challengeId": challengeId, "code": code, "method": "totp"]
+    } else {
+      payload = ["identifier": identifier, "password": password]
+    }
+    request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+    let semaphore = DispatchSemaphore(value: 0)
+    var body: [String: Any] = [:]
+    URLSession.shared.dataTask(with: request) { data, response, _ in
+      let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+      if let data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+        body = json
+      }
+      body["_ok"] = code >= 200 && code < 300
+      semaphore.signal()
+    }.resume()
+    semaphore.wait()
+    if let token = body["accessToken"] as? String, !token.isEmpty {
+      UserDefaults.standard.set(token, forKey: "flutter.cloudAccessToken")
+      if let refresh = body["refreshToken"] as? String {
+        UserDefaults.standard.set(refresh, forKey: "flutter.cloudRefreshToken")
+      }
+    }
+    return body
+  }
+
+  private static func openWrite(_ path: String) -> OpaquePointer? {
+    var handle: OpaquePointer?
+    let opened = path.withCString { sqlite3_open_v2($0, &handle, SQLITE_OPEN_READWRITE, nil) }
+    guard opened == SQLITE_OK else {
+      sqlite3_close(handle)
+      return nil
+    }
+    sqlite3_busy_timeout(handle, 2000)
+    return handle
+  }
+
+  private static func openRead(_ path: String) -> OpaquePointer? {
+    var handle: OpaquePointer?
+    let opened = path.withCString { sqlite3_open_v2($0, &handle, SQLITE_OPEN_READONLY, nil) }
+    guard opened == SQLITE_OK else {
+      sqlite3_close(handle)
+      return nil
+    }
+    return handle
   }
 
   private static let transientDestructor = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
