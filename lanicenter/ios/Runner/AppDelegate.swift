@@ -10,39 +10,7 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     _ = FontBootstrap.ensureRegistered
-    let ok = super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    if let scene = window?.windowScene { installLaniHome(on: scene) }
-    return ok
-  }
-
-  @discardableResult
-  func installLaniHome(on windowScene: UIWindowScene) -> UIWindow {
-    let window = self.window ?? UIWindow(windowScene: windowScene)
-    window.backgroundColor = UIColor(red: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1)
-    if !(window.rootViewController is LaniHomeHost) {
-      window.rootViewController = LaniHomeHost()
-    }
-    window.makeKeyAndVisible()
-    self.window = window
-    return window
-  }
-
-  override func applicationDidBecomeActive(_ application: UIApplication) {
-    super.applicationDidBecomeActive(application)
-    for scene in application.connectedScenes {
-      if let windowScene = scene as? UIWindowScene { installLaniHome(on: windowScene) }
-    }
-  }
-
-  override func application(
-    _ application: UIApplication,
-    configurationForConnecting connectingSceneSession: UISceneSession,
-    options: UIScene.ConnectionOptions
-  ) -> UISceneConfiguration {
-    let config = UISceneConfiguration(name: "flutter", sessionRole: connectingSceneSession.role)
-    config.delegateClass = SceneDelegate.self
-    config.storyboard = nil
-    return config
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
