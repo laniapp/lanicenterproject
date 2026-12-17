@@ -396,10 +396,12 @@ struct CashTenderSheet: View {
             model.confirmTender()
           }
           .accessibilityIdentifier("cashier_complete_sale")
-          Text("Recording a sale is not available from this till.")
-            .font(.footnote)
-            .foregroundStyle(PosInk.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+          if let saveError = model.saveError {
+            Text(saveError)
+              .font(.footnote)
+              .foregroundStyle(PosInk.danger)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
         .padding(16)
       }

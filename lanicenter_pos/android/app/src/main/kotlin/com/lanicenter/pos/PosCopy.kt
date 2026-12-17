@@ -6,6 +6,7 @@ enum class PosPhrase {
     ClearTicket, ClearAsk, Yes, No, Remove, Cancel, Cash, Credit, Payment, CashOrCredit,
     AmountReceived, Change, QuickCash, CompleteSale, NotRecorded, RecordingUnavailable,
     Receipt, Close, SignIn, Username, Password, SignOut, FillFields, BadLogin, HashLogin,
+    SaleSaved, CashCustomer,
     DbClosed, SyncWaiting, SyncEmpty, SyncClosed, Photo, Piece, Pack, UnitsInPack, Add,
     Percent, Money, Apply, ClearDiscount, Customer, NoCustomers, NewTicket, Cashier,
     Unnamed, LanguageName,
@@ -64,6 +65,8 @@ object PosCopy {
         PosPhrase.CompleteSale -> "Complete sale"
         PosPhrase.NotRecorded -> "The sale was not written to the shop database."
         PosPhrase.RecordingUnavailable -> "Recording a sale is not available from this till."
+        PosPhrase.SaleSaved -> "The sale was saved. It is waiting to sync."
+        PosPhrase.CashCustomer -> "Cash customer"
         PosPhrase.Receipt -> "Receipt"
         PosPhrase.Close -> "Close"
         PosPhrase.SignIn -> "Sign in"
@@ -128,6 +131,8 @@ object PosCopy {
         PosPhrase.CompleteSale -> "إتمام البيع"
         PosPhrase.NotRecorded -> "لم يُكتب البيع في قاعدة المتجر."
         PosPhrase.RecordingUnavailable -> "تسجيل البيع غير متاح من هذا الصندوق."
+        PosPhrase.SaleSaved -> "تم حفظ البيع وهو بانتظار المزامنة."
+        PosPhrase.CashCustomer -> "عميل نقدي"
         PosPhrase.Receipt -> "الوصل"
         PosPhrase.Close -> "إغلاق"
         PosPhrase.SignIn -> "دخول"

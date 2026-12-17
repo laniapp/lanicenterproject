@@ -14,7 +14,7 @@ enum PosPhrase: String {
   case till, catalog, ticket, catalogAndTicket, search, all, retail, wholesale, wholesaler
   case stock, noPrice, noProducts, catalogClosed, ticketEmpty, subtotal, discount, total
   case clearTicket, clearAsk, yes, no, remove, cancel, cash, credit, payment, cashOrCredit
-  case amountReceived, change, quickCash, completeSale, notRecorded, recordingUnavailable
+  case amountReceived, change, quickCash, completeSale, notRecorded, recordingUnavailable, saleSaved, cashCustomer
   case receipt, close, signIn, username, password, signOut, fillFields, badLogin, hashLogin
   case dbClosed, syncWaiting, syncEmpty, syncClosed, photo, piece, pack, unitsInPack, add
   case percent, money, apply, clearDiscount, customer, noCustomers, newTicket, cashier
@@ -83,6 +83,8 @@ enum PosCopy {
     case .completeSale: return "Complete sale"
     case .notRecorded: return "The sale was not written to the shop database."
     case .recordingUnavailable: return "Recording a sale is not available from this till."
+    case .saleSaved: return "The sale was saved. It is waiting to sync."
+    case .cashCustomer: return "Cash customer"
     case .receipt: return "Receipt"
     case .close: return "Close"
     case .signIn: return "Sign in"
@@ -149,6 +151,8 @@ enum PosCopy {
     case .completeSale: return "إتمام البيع"
     case .notRecorded: return "لم يُكتب البيع في قاعدة المتجر."
     case .recordingUnavailable: return "تسجيل البيع غير متاح من هذا الصندوق."
+    case .saleSaved: return "تم حفظ البيع وهو بانتظار المزامنة."
+    case .cashCustomer: return "عميل نقدي"
     case .receipt: return "الوصل"
     case .close: return "إغلاق"
     case .signIn: return "دخول"

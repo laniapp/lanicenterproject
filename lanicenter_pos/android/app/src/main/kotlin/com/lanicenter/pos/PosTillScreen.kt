@@ -62,7 +62,8 @@ private val Indigo = Color(0xFF4F46E5)
 private val Danger = Color(0xFFB91C1C)
 private val Good = Color(0xFF15803D)
 
-class PosTillState(val catalog: PosCatalog) {
+class PosTillState(initialCatalog: PosCatalog, private val appContext: android.content.Context) {
+    var catalog by mutableStateOf(initialCatalog)
     var query by mutableStateOf("")
     var categoryId by mutableStateOf<String?>(null)
     var mode by mutableStateOf(PosPriceMode.Retail)
@@ -78,6 +79,9 @@ class PosTillState(val catalog: PosCatalog) {
     var password by mutableStateOf("")
     var loginError by mutableStateOf<PosPhrase?>(null)
     var sessionName by mutableStateOf<String?>(null)
+    var sessionUserId by mutableStateOf<String?>(null)
+    var sessionRole by mutableStateOf("")
+    var saveError by mutableStateOf<String?>(null)
     var showChoice by mutableStateOf(false)
     var showCredit by mutableStateOf(false)
     var showDiscount by mutableStateOf(false)
@@ -168,12 +172,16 @@ class PosTillState(val catalog: PosCatalog) {
             return
         }
         sessionName = match.name.trim().ifEmpty { match.username }
+        sessionUserId = match.id
+        sessionRole = match.role
         password = ""
         loginError = null
     }
 
     fun signOut() {
         sessionName = null
+        sessionUserId = null
+        sessionRole = ""
         password = ""
         loginError = null
         clearTicket()
@@ -264,8 +272,13 @@ class PosTillState(val catalog: PosCatalog) {
     fun confirmCredit() {
         val customer = catalog.customers.firstOrNull { it.id == customerId } ?: return
         if (lines.isEmpty()) return
-        receipt = snapshot("credit", customer.name, 0.0, 0.0)
-        showCredit = false
+        val saved = PosShopDatabase.saveSale(appContext, saleInput("debt", customer.id, customer.name, 0.0, 0.0))
+        if (saved == null) {
+            saveError = say(PosPhrase.NotRecorded)
+            return
+        }
+        val built = snapshot("credit", customer.name, 0.0, 0.0)
+        finishSavedSale(built)
     }
 
     fun setReceived(text: String) {
@@ -285,9 +298,60 @@ class PosTillState(val catalog: PosCatalog) {
 
     fun confirmTender() {
         if (!canFinish) return
-        receipt = snapshot("cash", "", received, change)
+        val saved = PosShopDatabase.saveSale(
+            appContext,
+            saleInput("cash", null, say(PosPhrase.CashCustomer), received, change),
+        )
+        if (saved == null) {
+            saveError = say(PosPhrase.NotRecorded)
+            return
+        }
+        val built = snapshot("cash", say(PosPhrase.CashCustomer), received, change)
+        finishSavedSale(built)
+    }
+
+    private fun saleInput(
+        method: String,
+        customer: String?,
+        customerName: String,
+        paid: Double,
+        changeDue: Double,
+    ): PosSaleInput {
+        return PosSaleInput(
+            method = method,
+            customerId = customer,
+            customerName = customerName,
+            userId = sessionUserId ?: "unknown",
+            lines = lines.map {
+                PosSaleLineInput(
+                    productId = it.productId,
+                    name = it.name.ifBlank { it.productId },
+                    quantity = it.quantity,
+                    unitPrice = it.unitPrice,
+                    variant = it.variant,
+                )
+            },
+            subtotal = subtotal,
+            discount = discountAmount,
+            amountPaid = paid,
+            changeDue = changeDue,
+            debtAmount = total,
+            allowOversell = sessionRole == "admin",
+        )
+    }
+
+    private fun finishSavedSale(built: PosReceipt) {
+        lines = emptyList()
+        discountText = ""
+        pendingRemoveId = null
+        confirmClear = false
         tenderNote = null
         showTender = false
+        showCredit = false
+        showChoice = false
+        saveError = null
+        catalog = PosShopDatabase.load(appContext)
+        receipt = built
     }
 
     fun applyDiscount(text: String, percent: Boolean) {
@@ -340,7 +404,8 @@ class PosTillState(val catalog: PosCatalog) {
 
 @Composable
 fun PosTillScreen(catalog: PosCatalog) {
-    val state = remember { PosTillState(catalog) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val state = remember { PosTillState(catalog, appContext) }
     CompositionLocalProvider(
         LocalLayoutDirection provides if (state.language.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
@@ -723,12 +788,7 @@ private fun CashTender(state: PosTillState) {
             Box(Modifier.weight(1f)) { PosTextButton("Close", true) { state.showTender = false } }
         }
         PosPrimaryButton("Complete sale", state.canFinish) { state.confirmTender() }
-        TextBlock(
-            "Recording a sale is not available from this till.",
-            13.sp,
-            FontWeight.Normal,
-            Secondary,
-        )
+        state.saveError?.let { TextBlock(it, 13.sp, FontWeight.Normal, Danger) }
     }
 }
 

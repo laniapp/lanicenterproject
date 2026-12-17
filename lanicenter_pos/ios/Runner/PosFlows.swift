@@ -194,9 +194,11 @@ struct PosCreditSheet: View {
       PosPrimaryButton(title: model.say(.completeSale), enabled: model.customerId != nil) {
         model.confirmCredit()
       }
-      Text(model.say(.recordingUnavailable))
-        .font(.footnote)
-        .foregroundStyle(PosInk.secondary)
+      if let saveError = model.saveError {
+        Text(saveError)
+          .font(.footnote)
+          .foregroundStyle(PosInk.danger)
+      }
       PosTextButton(title: model.say(.close), enabled: true) { model.showCredit = false }
     }
   }
@@ -251,8 +253,9 @@ struct PosReceiptView: View {
               amount(model.say(.amountReceived), receipt.received)
               amount(model.say(.change), receipt.change)
             }
-            Text(model.say(.notRecorded))
+            Text(model.say(.saleSaved))
               .foregroundStyle(PosInk.ink)
+            PosSyncLine(model: model)
             PosTextButton(title: model.say(.close), enabled: true) { model.receipt = nil }
             PosPrimaryButton(title: model.say(.newTicket), enabled: true) { model.clearTicket() }
           }

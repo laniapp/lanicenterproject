@@ -148,7 +148,7 @@ fun PosCreditGate(state: PosTillState) {
             }
         }
         GateButton(state.say(PosPhrase.CompleteSale), state.customerId != null) { state.confirmCredit() }
-        GateText(state.say(PosPhrase.RecordingUnavailable), 13.sp, FontWeight.Normal, GateSecondary)
+        state.saveError?.let { GateText(it, 13.sp, FontWeight.Normal, GateDanger) }
         GateButton(state.say(PosPhrase.Close), true) { state.showCredit = false }
     }
 }
@@ -193,10 +193,18 @@ fun PosReceiptGate(state: PosTillState) {
             GateAmount(state.say(PosPhrase.AmountReceived), receipt.received)
             GateAmount(state.say(PosPhrase.Change), receipt.change)
         }
-        GateText(state.say(PosPhrase.NotRecorded), 15.sp, FontWeight.Normal, GateInk)
+        GateText(state.say(PosPhrase.SaleSaved), 15.sp, FontWeight.Normal, GateInk)
+        GateText(syncLine(state), 13.sp, FontWeight.Normal, GateSecondary, tabular = true)
         GateButton(state.say(PosPhrase.Close), true) { state.receipt = null }
         GateButton(state.say(PosPhrase.NewTicket), true) { state.clearTicket() }
     }
+}
+
+private fun syncLine(state: PosTillState): String {
+    val sync = state.catalog.sync
+    if (!sync.opened) return state.say(PosPhrase.SyncClosed)
+    if (sync.pending == 0) return state.say(PosPhrase.SyncEmpty)
+    return "${state.say(PosPhrase.SyncWaiting)} ${sync.pending}"
 }
 
 @Composable

@@ -35,6 +35,8 @@ object PosCopyCkb {
         PosPhrase.CompleteSale -> "فرۆشتن تەواو بکە"
         PosPhrase.NotRecorded -> "فرۆشتنەکە لە بنکەی فرۆشگا تۆمار نەکرا."
         PosPhrase.RecordingUnavailable -> "تۆمارکردنی فرۆشتن لێرە بەردەست نییە."
+        PosPhrase.SaleSaved -> "فرۆشتنەکە تۆمار کرا و چاوەڕوانی هاوکاتکردنە."
+        PosPhrase.CashCustomer -> "کڕیاری نەقدی"
         PosPhrase.Receipt -> "پسوولە"
         PosPhrase.Close -> "داخستن"
         PosPhrase.SignIn -> "بچۆ ژوورەوە"

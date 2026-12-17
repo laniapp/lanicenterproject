@@ -36,6 +36,8 @@ enum PosCopyCkb {
     case .completeSale: return "فرۆشتن تەواو بکە"
     case .notRecorded: return "فرۆشتنەکە لە بنکەی فرۆشگا تۆمار نەکرا."
     case .recordingUnavailable: return "تۆمارکردنی فرۆشتن لێرە بەردەست نییە."
+    case .saleSaved: return "فرۆشتنەکە تۆمار کرا و چاوەڕوانی هاوکاتکردنە."
+    case .cashCustomer: return "کڕیاری نەقدی"
     case .receipt: return "پسوولە"
     case .close: return "داخستن"
     case .signIn: return "بچۆ ژوورەوە"

@@ -1,9 +1,15 @@
 package com.lanicenter.pos
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -125,6 +131,28 @@ object PosMoney {
 }
 
 /** Read-only open of the cashier SQLite file. No migrations and no writes. */
+data class PosSaleLineInput(
+    val productId: String,
+    val name: String,
+    val quantity: Int,
+    val unitPrice: Double,
+    val variant: String,
+)
+
+data class PosSaleInput(
+    val method: String,
+    val customerId: String?,
+    val customerName: String,
+    val userId: String,
+    val lines: List<PosSaleLineInput>,
+    val subtotal: Double,
+    val discount: Double,
+    val amountPaid: Double,
+    val changeDue: Double,
+    val debtAmount: Double,
+    val allowOversell: Boolean,
+)
+
 object PosShopDatabase {
     fun load(context: Context): PosCatalog {
         val path = existingPath(context) ?: return PosCatalog.closed()
@@ -349,5 +377,285 @@ object PosShopDatabase {
         val index = getColumnIndex(name)
         if (index < 0 || isNull(index)) return 0
         return getInt(index)
+    }
+
+    /** Same local write as SaleInvoiceProvider.addSaleInvoice, then the outbox rows it queues. */
+    fun saveSale(context: Context, input: PosSaleInput): String? {
+        if (input.lines.isEmpty()) return null
+        if (input.lines.any { it.productId.isBlank() || it.name.isBlank() || it.quantity <= 0 }) return null
+        val path = existingPath(context) ?: return null
+        return try {
+            val writable = SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
+            writable.use { database ->
+                database.rawQuery("PRAGMA foreign_keys = ON", null).close()
+                database.rawQuery("PRAGMA busy_timeout = 2000", null).close()
+                if (!hasTable(database, "sale_invoices") || !hasTable(database, "sale_invoice_items") ||
+                    !hasTable(database, "products") || !hasTable(database, "counters") ||
+                    !hasTable(database, "sync_outbox") || !hasTable(database, "stock_movements") ||
+                    !hasTable(database, "stock_balances") || !hasTable(database, "locations")
+                ) {
+                    return null
+                }
+                if (input.method == "debt" && (!hasTable(database, "customers") || !hasTable(database, "debt_transactions") || input.customerId == null)) {
+                    return null
+                }
+                val locationId = saleLocation(database)
+                if (!input.allowOversell) {
+                    val need = mutableMapOf<String, Int>()
+                    for (line in input.lines) need[line.productId] = (need[line.productId] ?: 0) + line.quantity
+                    for ((productId, qty) in need) {
+                        if (qty > availableQty(database, productId)) return null
+                    }
+                }
+                val invoiceId = UUID.randomUUID().toString()
+                val nowLocal = isoLocal()
+                val itemPayloads = mutableListOf<JSONObject>()
+                val movements = mutableListOf<JSONObject>()
+                val balances = mutableListOf<JSONObject>()
+                database.beginTransaction()
+                try {
+                    val counter = queryInt(database, "SELECT value FROM counters WHERE key = ?", arrayOf("sale_invoice_id"))
+                    val next = (counter ?: 0) + 1
+                    if (counter == null) {
+                        database.execSQL("INSERT INTO counters (key, value) VALUES (?, ?)", arrayOf<Any?>("sale_invoice_id", next))
+                    } else {
+                        database.execSQL("UPDATE counters SET value = ? WHERE key = ?", arrayOf<Any?>(next, "sale_invoice_id"))
+                    }
+                    database.execSQL(
+                        """
+                        INSERT INTO sale_invoices (
+                          id, customerId, customerName, paymentMethod, totalAmount, totalAmountUsd,
+                          discount, discountUsd, amountPaid, amountPaidUsd, changeDue, changeDueUsd,
+                          date, userId, status, accountantNotes
+                        ) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?, 0, ?, 0, ?, ?, 'normal', '')
+                        """.trimIndent(),
+                        arrayOf<Any?>(
+                            invoiceId, input.customerId, input.customerName, input.method,
+                            input.subtotal, input.discount, input.amountPaid, input.changeDue, nowLocal, input.userId,
+                        ),
+                    )
+                    input.lines.forEachIndexed { index, line ->
+                        val itemId = UUID.randomUUID().toString()
+                        val wac = queryDouble(database, "SELECT currentWac FROM products WHERE id = ?", arrayOf(line.productId)) ?: 0.0
+                        val image = line.variant.ifBlank { null }
+                        database.execSQL(
+                            """
+                            INSERT INTO sale_invoice_items (
+                              invoiceId, remoteId, productId, productName, quantity, purchasePrice, salePrice,
+                              note, wacAtSale, selectedImagePath, purchasePriceUsd, purchasePriceIqd,
+                              salePriceUsd, salePriceIqd
+                            ) VALUES (?, ?, ?, ?, ?, 0, ?, NULL, ?, ?, 0, 0, 0, ?)
+                            """.trimIndent(),
+                            arrayOf<Any?>(invoiceId, itemId, line.productId, line.name, line.quantity, line.unitPrice, wac, image, line.unitPrice),
+                        )
+                        val moveId = "${System.currentTimeMillis() * 1000 + index}_${line.productId}"
+                        val created = isoLocal()
+                        database.execSQL(
+                            """
+                            INSERT INTO stock_movements (
+                              id, productId, locationId, toLocationId, lotId, qty, type, refType, refId, userId, note, createdAt, unitCost
+                            ) VALUES (?, ?, ?, NULL, NULL, ?, 'sale', 'sale', ?, ?, NULL, ?, ?)
+                            """.trimIndent(),
+                            arrayOf<Any?>(moveId, line.productId, locationId, -line.quantity, invoiceId, input.userId, created, wac),
+                        )
+                        val currentQty = queryInt(
+                            database,
+                            "SELECT qty FROM stock_balances WHERE productId = ? AND locationId = ?",
+                            arrayOf(line.productId, locationId),
+                        ) ?: 0
+                        val nextQty = (currentQty - line.quantity).coerceAtLeast(0)
+                        database.execSQL(
+                            "INSERT OR REPLACE INTO stock_balances (productId, locationId, qty, updatedAt) VALUES (?, ?, ?, ?)",
+                            arrayOf<Any?>(line.productId, locationId, nextQty, created),
+                        )
+                        val sellable = sellableQty(database, line.productId)
+                        database.execSQL(
+                            "UPDATE products SET stock = ?, currentWac = ? WHERE id = ?",
+                            arrayOf<Any?>(sellable, wac, line.productId),
+                        )
+                        itemPayloads.add(jsonOf(
+                            "invoiceId" to invoiceId, "productId" to line.productId, "productName" to line.name,
+                            "quantity" to line.quantity, "purchasePrice" to 0, "salePrice" to line.unitPrice,
+                            "wacAtSale" to wac, "selectedImagePath" to image, "purchasePriceUsd" to 0,
+                            "purchasePriceIqd" to 0, "salePriceUsd" to 0, "salePriceIqd" to line.unitPrice,
+                            "entity" to itemId,
+                        ))
+                        movements.add(jsonOf(
+                            "id" to moveId, "productId" to line.productId, "locationId" to locationId,
+                            "qty" to -line.quantity, "type" to "sale", "refType" to "sale", "refId" to invoiceId,
+                            "userId" to input.userId, "createdAt" to created, "unitCost" to wac,
+                        ))
+                        balances.add(jsonOf(
+                            "id" to "$line.productId|$locationId", "productId" to line.productId,
+                            "locationId" to locationId, "qty" to nextQty, "updatedAt" to created,
+                        ))
+                    }
+                    database.setTransactionSuccessful()
+                } finally {
+                    database.endTransaction()
+                }
+                val counterValue = queryInt(database, "SELECT value FROM counters WHERE key = ?", arrayOf("sale_invoice_id")) ?: 0
+                enqueue(database, "counters", "sale_invoice_id", jsonOf("key" to "sale_invoice_id", "value" to counterValue))
+                enqueue(database, "sale_invoices", invoiceId, jsonOf(
+                    "customerId" to input.customerId, "customerName" to input.customerName,
+                    "paymentMethod" to input.method, "totalAmount" to input.subtotal, "totalAmountUsd" to 0,
+                    "discount" to input.discount, "discountUsd" to 0, "amountPaid" to input.amountPaid,
+                    "amountPaidUsd" to 0, "changeDue" to input.changeDue, "changeDueUsd" to 0,
+                    "date" to nowLocal, "userId" to input.userId, "status" to "normal", "accountantNotes" to "",
+                ))
+                for (payload in itemPayloads) {
+                    val itemId = payload.getString("entity")
+                    payload.remove("entity")
+                    enqueue(database, "sale_invoice_items", itemId, payload)
+                }
+                for (row in movements) enqueue(database, "stock_movements", row.getString("id"), row)
+                for (row in balances) enqueue(database, "stock_balances", row.getString("id"), row)
+                if (input.method == "debt" && input.customerId != null && input.debtAmount > 0) {
+                    try {
+                        recordDebt(context, database, input.customerId, invoiceId, input.debtAmount)
+                    } catch (_: Exception) {
+                    }
+                }
+                invoiceId
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun recordDebt(context: Context, db: SQLiteDatabase, customerId: String, invoiceId: String, amountIqd: Double) {
+        val rate = exchangeRate(context)
+        val amountUsd = if (rate > 0) amountIqd / rate else amountIqd
+        val debtId = isoLocal()
+        val whenAt = isoLocal()
+        val current = queryDouble(db, "SELECT totalDebt FROM customers WHERE id = ?", arrayOf(customerId)) ?: 0.0
+        val nextDebt = (current + amountIqd).coerceAtLeast(0.0)
+        db.beginTransaction()
+        try {
+            db.execSQL(
+                """
+                INSERT INTO debt_transactions (
+                  id, customerId, description, amountIqd, amountUsd, exchangeRate, type, date
+                ) VALUES (?, ?, ?, ?, ?, ?, 'TransactionType.debt', ?)
+                """.trimIndent(),
+                arrayOf<Any?>(debtId, customerId, "Sale #$invoiceId", amountIqd, amountUsd, rate, whenAt),
+            )
+            db.execSQL("UPDATE customers SET totalDebt = ? WHERE id = ?", arrayOf<Any?>(nextDebt, customerId))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        enqueue(db, "debt_transactions", debtId, jsonOf(
+            "customerId" to customerId, "description" to "Sale #$invoiceId", "amountIqd" to amountIqd,
+            "amountUsd" to amountUsd, "exchangeRate" to rate, "type" to "TransactionType.debt", "date" to whenAt,
+        ))
+        val name = queryText(db, "SELECT name FROM customers WHERE id = ?", arrayOf(customerId)).orEmpty()
+        val phone = queryText(db, "SELECT phone FROM customers WHERE id = ?", arrayOf(customerId)).orEmpty()
+        val address = queryText(db, "SELECT address FROM customers WHERE id = ?", arrayOf(customerId)).orEmpty()
+        enqueue(db, "customers", customerId, jsonOf(
+            "name" to name, "phone" to phone, "address" to address, "totalDebt" to nextDebt,
+        ))
+    }
+
+    private fun saleLocation(db: SQLiteDatabase): String {
+        return queryText(
+            db,
+            "SELECT id FROM locations WHERE isDefaultSale = 1 AND isActive = 1 ORDER BY sortOrder ASC LIMIT 1",
+            emptyArray(),
+        ) ?: "loc_main_store"
+    }
+
+    private fun availableQty(db: SQLiteDatabase, productId: String): Int {
+        val sellable = sellableQty(db, productId)
+        val reserved = if (hasTable(db, "stock_reservations")) {
+            queryInt(db, "SELECT COALESCE(SUM(qty), 0) FROM stock_reservations WHERE productId = ? AND status = 'active'", arrayOf(productId)) ?: 0
+        } else {
+            0
+        }
+        return (sellable - reserved).coerceAtLeast(0)
+    }
+
+    private fun sellableQty(db: SQLiteDatabase, productId: String): Int {
+        return queryInt(
+            db,
+            """
+            SELECT COALESCE(SUM(b.qty), 0) FROM stock_balances b
+            INNER JOIN locations l ON l.id = b.locationId
+            WHERE b.productId = ? AND l.isSellable = 1 AND l.isActive = 1
+            """.trimIndent(),
+            arrayOf(productId),
+        ) ?: 0
+    }
+
+    private fun enqueue(db: SQLiteDatabase, entityType: String, entityId: String, fields: JSONObject) {
+        fields.put("id", entityId)
+        fields.put("updatedAt", isoUtc())
+        fields.put("rowVersion", 1)
+        val values = ContentValues()
+        values.put("id", UUID.randomUUID().toString())
+        values.put("entity_type", entityType)
+        values.put("entity_id", entityId)
+        values.put("operation", "upsert")
+        values.put("payload_json", fields.toString())
+        values.put("row_version", 1)
+        values.putNull("device_id")
+        values.put("created_at", isoUtc())
+        values.put("synced", 0)
+        db.insert("sync_outbox", null, values)
+    }
+
+    private fun jsonOf(vararg pairs: Pair<String, Any?>): JSONObject {
+        val objectJson = JSONObject()
+        for ((key, value) in pairs) {
+            if (value == null) objectJson.put(key, JSONObject.NULL) else objectJson.put(key, value)
+        }
+        return objectJson
+    }
+
+    private fun exchangeRate(context: Context): Double {
+        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val raw = prefs.all["flutter.usdToIqd"]
+        val number = when (raw) {
+            is Double -> raw
+            is Float -> raw.toDouble()
+            is Int -> raw.toDouble()
+            is Long -> raw.toDouble()
+            is String -> raw.substringAfter("Double.", raw).toDoubleOrNull()
+                ?: raw.filter { it.isDigit() || it == '.' }.toDoubleOrNull()
+            else -> null
+        }
+        return if (number != null && number > 0) number else 1500.0
+    }
+
+    private fun queryInt(db: SQLiteDatabase, sql: String, args: Array<String>): Int? {
+        db.rawQuery(sql, args).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0)) return null
+            return cursor.getInt(0)
+        }
+    }
+
+    private fun queryDouble(db: SQLiteDatabase, sql: String, args: Array<String>): Double? {
+        db.rawQuery(sql, args).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0)) return null
+            return cursor.getDouble(0)
+        }
+    }
+
+    private fun queryText(db: SQLiteDatabase, sql: String, args: Array<String>): String? {
+        db.rawQuery(sql, args).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0)) return null
+            return cursor.getString(0)
+        }
+    }
+
+    private fun isoLocal(): String {
+        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US)
+        return format.format(java.util.Date())
+    }
+
+    private fun isoUtc(): String {
+        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        format.timeZone = TimeZone.getTimeZone("UTC")
+        return format.format(java.util.Date())
     }
 }

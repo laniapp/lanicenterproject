@@ -37,7 +37,8 @@ struct TicketLine: Identifiable, Equatable {
 }
 
 final class PosTillModel: ObservableObject {
-  let catalog: PosCatalog
+  @Published var catalog: PosCatalog
+  @Published var saveError: String?
   @Published var language: PosLanguage = .en
   @Published var username = ""
   @Published var password = ""
@@ -296,16 +297,75 @@ final class PosTillModel: ObservableObject {
 
   func confirmTender() {
     guard canFinish else { return }
-    receipt = makeReceipt(method: "cash", customerName: "", received: received, change: change)
-    tenderNote = nil
-    showingTender = false
+    let input = saleInput(
+      method: "cash",
+      customerId: nil,
+      customerName: say(.cashCustomer),
+      paid: received,
+      change: change
+    )
+    guard PosShopDatabase.saveSale(input) != nil else {
+      saveError = say(.notRecorded)
+      return
+    }
+    let built = makeReceipt(method: "cash", customerName: say(.cashCustomer), received: received, change: change)
+    finishSavedSale(built)
   }
 
   func confirmCredit() {
     guard !lines.isEmpty, let id = customerId,
           let customer = catalog.customers.first(where: { $0.id == id }) else { return }
-    receipt = makeReceipt(method: "credit", customerName: customer.name, received: 0, change: 0)
+    let input = saleInput(
+      method: "debt",
+      customerId: customer.id,
+      customerName: customer.name,
+      paid: 0,
+      change: 0
+    )
+    guard PosShopDatabase.saveSale(input) != nil else {
+      saveError = say(.notRecorded)
+      return
+    }
+    let built = makeReceipt(method: "credit", customerName: customer.name, received: 0, change: 0)
+    finishSavedSale(built)
+  }
+
+  private func saleInput(method: String, customerId: String?, customerName: String, paid: Double, change: Double) -> PosSaleInput {
+    PosSaleInput(
+      method: method,
+      customerId: customerId,
+      customerName: customerName,
+      userId: session?.id ?? "unknown",
+      lines: lines.map {
+        PosSaleLineInput(
+          productId: $0.productId,
+          name: $0.name.isEmpty ? $0.productId : $0.name,
+          quantity: $0.quantity,
+          unitPrice: $0.unitPrice,
+          variant: $0.variant
+        )
+      },
+      subtotal: subtotal,
+      discount: discountAmount,
+      amountPaid: paid,
+      changeDue: change,
+      debtAmount: total,
+      allowOversell: session?.role == "admin"
+    )
+  }
+
+  private func finishSavedSale(_ built: PosReceipt) {
+    lines = []
+    discountText = ""
+    pendingRemoveId = nil
+    confirmClear = false
+    tenderNote = nil
+    showingTender = false
     showCredit = false
+    showTenderChoice = false
+    saveError = nil
+    catalog = PosShopDatabase.load()
+    receipt = built
   }
 
   func applyDiscount(_ text: String, percent: Bool) {
