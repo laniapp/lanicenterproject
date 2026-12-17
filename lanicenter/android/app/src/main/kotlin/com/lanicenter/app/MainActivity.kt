@@ -10,6 +10,7 @@ import android.view.WindowManager
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import com.lanicenter.app.appfunctions.AppFunctionsSession
+import com.lanicenter.app.nativeglass.LaniNativeGlass
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -171,6 +172,8 @@ class MainActivity : FlutterFragmentActivity() {
                     flutterEngine.dartExecutor.binaryMessenger,
                 ),
             )
+
+        LaniNativeGlass.register(flutterEngine)
     }
 
     private fun hasGooglePlayServices(): Boolean {

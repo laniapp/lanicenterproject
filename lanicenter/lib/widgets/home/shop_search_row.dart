@@ -8,9 +8,8 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
-import 'package:lanicenter/widgets/buyer_frost_pane.dart';
+import 'package:lanicenter/widgets/native_glass/lani_native_glass.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_icon_button.dart';
-import 'package:lanicenter/widgets/native_glass/native_glass_search.dart';
 
 /// Search field + notification bell with live typewriter placeholder.
 class ShopSearchRow extends ConsumerWidget {
@@ -52,51 +51,44 @@ class ShopSearchRow extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: NativeGlassSearchField(
-              placeholder: unique.isEmpty
-                  ? s.tr('search_hint_products')
-                  : '$prefix${unique.first}',
+            child: LaniNativeGlass(
+              cornerRadius: 24,
+              height: 48,
               onTap: () => context.push('/search'),
-              fallback: LaniLiquidPress(
-                onTap: () => context.push('/search'),
-                child: _SearchFieldChrome(
-                  child: SizedBox(
-                    height: 48,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(
-                        children: [
-                          Icon(
-                            FLucideIcons.search,
-                            size: 20,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _LiveSearchTypewriter(
-                              prefix: prefix,
-                              suggestions: unique.isEmpty
-                                  ? [s.tr('search_hint_products')]
-                                  : unique,
-                            ),
-                          ),
-                        ],
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+                child: Row(
+                  children: [
+                    Icon(
+                      FLucideIcons.search,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _LiveSearchTypewriter(
+                        prefix: prefix,
+                        suggestions: unique.isEmpty
+                            ? [s.tr('search_hint_products')]
+                            : unique,
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          NativeGlassIconButton(
-            icon: FLucideIcons.bell,
-            symbol: 'bell.fill',
-            size: 48,
-            blur: true,
+          LaniNativeGlass(
+            cornerRadius: 24,
+            width: 48,
+            height: 48,
             onTap: () => context.push('/notifications'),
+            child: Icon(
+              FLucideIcons.bell,
+              size: 22,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
           if (showChat) ...[
             const SizedBox(width: 8),
@@ -310,28 +302,6 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.start,
-    );
-  }
-}
-
-/// Search pill — Fresnel Apple glass → solid Lani (WNM glass is dock-only).
-class _SearchFieldChrome extends StatelessWidget {
-  const _SearchFieldChrome({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (LaniAppleGlass.paneAllowed(context)) {
-      return LaniAppleGlassPane(
-        borderRadius: LaniAppleGlass.capsule,
-        interactive: true,
-        child: child,
-      );
-    }
-    return BuyerFrostPane(
-      borderRadius: BorderRadius.circular(999),
-      child: child,
     );
   }
 }

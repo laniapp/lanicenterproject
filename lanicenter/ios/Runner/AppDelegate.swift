@@ -32,6 +32,8 @@ import UIKit
     }
     let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LaniGlassChrome")!
     GlassChromePlugin.register(with: registrar)
+    let nativeGlass = engineBridge.pluginRegistry.registrar(forPlugin: "LaniNativeGlass")!
+    LaniNativeBridge.register(with: nativeGlass)
     let audio = engineBridge.pluginRegistry.registrar(forPlugin: "LaniPlayback")!
     let playback = FlutterMethodChannel(name: "lanicenter/playback", binaryMessenger: audio.messenger())
     playback.setMethodCallHandler { call, result in
