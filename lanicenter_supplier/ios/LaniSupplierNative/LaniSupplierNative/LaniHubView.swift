@@ -38,6 +38,7 @@ struct LaniHubView: View {
           flowButton("nav_products", "catalog")
           flowButton("earnings", "finance")
           flowButton("account", "profile")
+          flowButton("more", "more")
           if model.pending > 0 || model.queuedNotice {
             HStack(spacing: 8) {
               Text("\(model.pending)")

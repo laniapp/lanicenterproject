@@ -73,6 +73,29 @@ enum LaniCopy {
       "wallet_topup": "Add money",
       "wallet_amount": "Amount in IQD",
       "wallet_pending": "Waiting for payment",
+      "categories": "Categories",
+      "coupons": "Coupons",
+      "inquiries": "Inquiries",
+      "counter_close": "Close the day",
+      "counter_expected": "Cash expected",
+      "counter_owner_only": "Only the owner can close the day.",
+      "counter_day_closed": "This day is already closed. Open a new day before selling.",
+      "counter_shelf": "Shelf count",
+      "counter_driver": "Driver",
+      "counter_driver_only": "This screen is for the driver.",
+      "counter_driver_empty": "Nothing is ready for delivery.",
+      "notifications": "Notifications",
+      "promote": "Promote",
+      "reviews": "Reviews",
+      "settings": "Settings",
+      "staff": "Staff",
+      "report_bug_title": "Report a problem",
+      "delete": "Delete",
+      "more": "More",
+      "kyc_title": "Seller verification",
+      "audit_logs": "Activity log",
+      "reports": "Reports",
+      "counter_online": "Online orders",
     ],
     "ckb": [
       "nav_dashboard": "سەرەکی",
@@ -138,6 +161,29 @@ enum LaniCopy {
       "wallet_topup": "پارە بخەرە ناو",
       "wallet_amount": "بڕ بە IQD",
       "wallet_pending": "چاوەڕوانی پارەدان",
+      "categories": "پۆلەکان",
+      "coupons": "کۆپۆنەکان",
+      "inquiries": "پرسیارەکان",
+      "counter_close": "ڕۆژەکە دابخە",
+      "counter_expected": "پارەی چاوەڕوانکراو",
+      "counter_owner_only": "تەنھا خاوەن دەتوانێت ڕۆژەکە دابخات.",
+      "counter_day_closed": "ئەم ڕۆژە داخراوە. پێش فرۆشتن ڕۆژێکی نوێ بکەرەوە.",
+      "counter_shelf": "ژماردنی ڕەفە",
+      "counter_driver": "شۆفێر",
+      "counter_driver_only": "ئەم پەڕەیە بۆ شۆفێرە.",
+      "counter_driver_empty": "ھیچ شتێک ئامادە نییە بۆ گەیاندن.",
+      "notifications": "ئاگادارییەکان",
+      "promote": "پرۆمۆت",
+      "reviews": "ھەڵسەنگاندنەکان",
+      "settings": "ڕێکخستنەکان",
+      "staff": "ستاف",
+      "report_bug_title": "ڕاپۆرتی کێشە",
+      "delete": "سڕینەوە",
+      "more": "زیاتر",
+      "kyc_title": "پشتڕاستکردنەوەی فرۆشیار",
+      "audit_logs": "تۆماری چالاکی",
+      "reports": "ڕاپۆرتەکان",
+      "counter_online": "داواکاریی ئەپ",
     ],
     "bad": [
       "nav_dashboard": "داشبۆرد",
@@ -421,7 +467,9 @@ enum LaniApi {
       phone: laniString(user["phoneNumber"]).trimmingCharacters(in: .whitespacesAndNewlines),
       email: laniString(user["email"]).trimmingCharacters(in: .whitespacesAndNewlines),
       username: laniString(user["username"]).trimmingCharacters(in: .whitespacesAndNewlines),
-      businessType: laniString(user["businessType"]).trimmingCharacters(in: .whitespacesAndNewlines)
+      businessType: laniString(user["businessType"]).trimmingCharacters(in: .whitespacesAndNewlines),
+      role: role,
+      owner: fullAccess || role == "SUPER_ADMIN" || role == "ADMIN"
     )
   }
 
@@ -539,6 +587,33 @@ enum LaniApi {
 
   static func put(_ path: String, body: [String: Any], token: String, lang: String) async throws -> Any {
     try await send(path, method: "PUT", body: body, token: token, lang: lang)
+  }
+
+  static func patch(_ path: String, body: [String: Any], token: String, lang: String) async throws -> Any {
+    try await send(path, method: "PATCH", body: body, token: token, lang: lang)
+  }
+
+  static func delete(_ path: String, token: String, lang: String) async throws {
+    guard let url = URL(string: "https://api.lanicenter.com\(path)") else {
+      throw LaniApiError(key: "err_generic")
+    }
+    var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
+    request.httpMethod = "DELETE"
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    request.setValue(lang, forHTTPHeaderField: "Accept-Language")
+    request.setValue("lanicenter-supplier-flutter", forHTTPHeaderField: "X-Client")
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    let data: Data
+    let response: URLResponse
+    do {
+      (data, response) = try await URLSession.shared.data(for: request)
+    } catch let error as URLError {
+      if error.code == .timedOut { throw LaniApiError(key: "err_timeout") }
+      throw LaniApiError(key: "err_network")
+    } catch {
+      throw LaniApiError(key: "err_network")
+    }
+    _ = try decode(data, response)
   }
 
   private static func send(
@@ -686,6 +761,8 @@ struct LaniStaff {
   var email: String
   var username: String
   var businessType: String
+  var role: String
+  var owner: Bool
 }
 
 struct LaniStats {
@@ -840,6 +917,74 @@ enum LaniOutbox {
     save(sellerId, root)
   }
 
+  static func expectedCash(_ sellerId: String) -> Int {
+    let root = load(sellerId)
+    guard let day = root["day"] as? [String: Any] else { return 0 }
+    if let closed = day["closedAt"] as? String, !closed.isEmpty { return 0 }
+    let dayId = laniString(day["id"])
+    var taken = laniInt(day["cashOpenIqd"])
+    let sales = root["sales"] as? [Any] ?? []
+    for item in sales {
+      guard let sale = item as? [String: Any] else { continue }
+      let status = laniString(sale["status"])
+      if status == "rejected" { continue }
+      if laniString(sale["dayId"]) != dayId { continue }
+      if laniString(sale["method"]) != "cash" { continue }
+      taken += laniInt(sale["totalIqd"])
+    }
+    return taken
+  }
+
+  static func closeDay(sellerId: String, counted: Int, reason: String) -> String? {
+    var root = load(sellerId)
+    guard var day = root["day"] as? [String: Any] else { return "closed" }
+    if let closed = day["closedAt"] as? String, !closed.isEmpty { return "closed" }
+    let expected = expectedCash(sellerId)
+    let words = reason.split(whereSeparator: { $0.isWhitespace }).filter { !$0.isEmpty }
+    if counted != expected && words.count < 3 { return "reason" }
+    day["closedAt"] = isoNow()
+    day["cashCloseIqd"] = counted
+    day["reason"] = reason
+    root["lastClosed"] = day
+    root.removeValue(forKey: "day")
+    save(sellerId, root)
+    return nil
+  }
+
+  static func onlineOrders(_ sellerId: String) -> [[String: Any]] {
+    let raw = load(sellerId)["onlineOrders"] as? [Any] ?? []
+    return raw.compactMap { $0 as? [String: Any] }
+  }
+
+  static func setOnlineStatus(sellerId: String, id: String, status: String) {
+    var root = load(sellerId)
+    var orders = onlineOrders(sellerId)
+    for index in orders.indices where laniString(orders[index]["id"]) == id {
+      orders[index]["status"] = status
+    }
+    root["onlineOrders"] = orders
+    save(sellerId, root)
+  }
+
+  static func recordCount(sellerId: String, productId: String, name: String, previous: Int, counted: Int) {
+    var root = load(sellerId)
+    var movements = root["movements"] as? [[String: Any]] ?? []
+    if root["movements"] != nil && movements.isEmpty, let raw = root["movements"] as? [Any] {
+      movements = raw.compactMap { $0 as? [String: Any] }
+    }
+    movements.append([
+      "id": String(Int(Date().timeIntervalSince1970 * 1_000_000)),
+      "productId": productId,
+      "name": name,
+      "previous": previous,
+      "counted": counted,
+      "at": isoNow(),
+      "status": "queued",
+    ])
+    root["movements"] = movements
+    save(sellerId, root)
+  }
+
   private static func isoNow() -> String {
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -881,6 +1026,8 @@ final class LaniSupplierModel: ObservableObject {
   @Published var email = ""
   @Published var username = ""
   @Published var businessType = ""
+  @Published var role = ""
+  @Published var owner = false
 
   var rtl: Bool { lang == "ckb" || lang == "ar" || lang == "bad" }
 
@@ -934,6 +1081,8 @@ final class LaniSupplierModel: ObservableObject {
       email = staff.email
       username = staff.username
       businessType = staff.businessType
+      role = staff.role
+      owner = staff.owner
       if openPerson.isEmpty { openPerson = staff.name }
       stats = try await LaniApi.dashboard(token: token, lang: lang)
       do {

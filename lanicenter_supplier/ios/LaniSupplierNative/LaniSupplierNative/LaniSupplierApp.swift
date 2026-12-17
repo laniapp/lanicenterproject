@@ -30,12 +30,14 @@ struct LaniRootView: View {
         LaniFinanceView()
       case "profile":
         LaniProfileView()
-      default:
+      case "hub":
         if model.showCounter {
           LaniCounterView()
         } else {
           LaniHubView()
         }
+      default:
+        LaniDeskView()
       }
     }
     .background(LaniColor.canvas.ignoresSafeArea())

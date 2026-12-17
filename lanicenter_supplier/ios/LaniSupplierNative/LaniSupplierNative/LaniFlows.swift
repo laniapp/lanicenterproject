@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-private struct LaniBack: View {
+struct LaniBack: View {
   @EnvironmentObject private var model: LaniSupplierModel
   var title: String
 
@@ -204,6 +204,8 @@ struct LaniOrdersView: View {
   @State private var detail: [String: Any]?
   @State private var loading = true
   @State private var errorKey = ""
+  @State private var chat = ""
+  @State private var messages: [[String: Any]] = []
 
   var body: some View {
     ScrollView {
@@ -265,6 +267,20 @@ struct LaniOrdersView: View {
           Text("\(laniString(line["name"] ?? line["productName"])) × \(laniInt(line["qty"] ?? line["quantity"]))")
         }
       }
+      ForEach(["PENDING", "PROCESSING", "DISPATCHED", "DELIVERED", "RETURNED", "FAILED"], id: \.self) { status in
+        Button(status) { Task { await setStatus(laniString(row["id"]), status) } }
+          .foregroundStyle(LaniColor.emerald)
+      }
+      ForEach(Array(messages.enumerated()), id: \.offset) { _, message in
+        Text(laniString(message["body"] ?? message["text"]))
+      }
+      TextField(model.t("counter_note"), text: $chat)
+        .padding(12)
+        .background(LaniColor.canvas)
+      Button(model.t("saved")) { Task { await sendChat(laniString(row["id"])) } }
+        .foregroundStyle(LaniColor.emerald)
+      Button(model.t("delete")) { Task { await removeOrder(laniString(row["id"])) } }
+        .foregroundStyle(LaniColor.danger)
     }
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -294,6 +310,29 @@ struct LaniOrdersView: View {
     }
   }
 
+  private func setStatus(_ id: String, _ status: String) async {
+    guard let token = LaniSession.token() else { return }
+    let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+    _ = try? await LaniApi.patch("/api/orders/\(encoded)/status", body: ["status": status], token: token, lang: model.lang)
+    await loadDetail(id)
+  }
+
+  private func sendChat(_ id: String) async {
+    guard let token = LaniSession.token(), !chat.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+    let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+    _ = try? await LaniApi.post("/api/orders/\(encoded)/messages", body: ["body": chat], token: token, lang: model.lang)
+    chat = ""
+    await loadDetail(id)
+  }
+
+  private func removeOrder(_ id: String) async {
+    guard let token = LaniSession.token() else { return }
+    let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+    try? await LaniApi.delete("/api/orders/\(encoded)", token: token, lang: model.lang)
+    detail = nil
+    await load()
+  }
+
   private func loadDetail(_ id: String) async {
     let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty, let token = LaniSession.token() else { return }
@@ -302,6 +341,10 @@ struct LaniOrdersView: View {
       let json = try await LaniApi.get("/api/orders/\(encoded)", query: [:], token: token, lang: model.lang)
       if let map = json as? [String: Any] {
         detail = (map["order"] as? [String: Any]) ?? map
+      }
+      if let chatJson = try? await LaniApi.get("/api/orders/\(encoded)/messages", query: [:], token: token, lang: model.lang),
+        let map = chatJson as? [String: Any] {
+        messages = (map["messages"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
       }
     } catch {
       return
@@ -355,6 +398,8 @@ struct LaniCatalogView: View {
                 .font(.system(size: 13, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(LaniColor.emerald)
+              Button(model.t("delete")) { Task { await remove(product) } }
+                .foregroundStyle(LaniColor.danger)
               if editing == product.id {
                 TextField(model.t("price_retail"), text: $retail).textFieldStyle(.plain)
                 TextField(model.t("price_wholesale"), text: $wholesale).textFieldStyle(.plain)
@@ -407,6 +452,19 @@ struct LaniCatalogView: View {
     } catch {
       errorKey = "err_generic"
       loading = false
+    }
+  }
+
+  private func remove(_ product: LaniProduct) async {
+    guard let token = LaniSession.token() else { return }
+    let encoded = product.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? product.id
+    do {
+      try await LaniApi.delete("/api/products/\(encoded)", token: token, lang: model.lang)
+      await load()
+    } catch let error as LaniApiError {
+      errorKey = error.key
+    } catch {
+      errorKey = "err_generic"
     }
   }
 

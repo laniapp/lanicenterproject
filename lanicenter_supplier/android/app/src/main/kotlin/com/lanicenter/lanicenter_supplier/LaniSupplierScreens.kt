@@ -78,7 +78,8 @@ fun LaniSupplierRoot(model: LaniSupplierModel) {
                     "catalog" -> LaniCatalogScreen(model)
                     "finance" -> LaniFinanceScreen(model)
                     "profile" -> LaniProfileScreen(model)
-                    else -> if (model.showCounter) LaniCounterScreen(model) else LaniHubScreen(model)
+                    "hub" -> if (model.showCounter) LaniCounterScreen(model) else LaniHubScreen(model)
+                    else -> LaniDeskScreen(model)
                 }
                 if (model.payOpen) {
                     LaniPaySheet(model)
@@ -125,6 +126,7 @@ private fun LaniHubScreen(model: LaniSupplierModel) {
             EmeraldButton(model.t("nav_products"), enabled = true) { model.flow = "catalog" }
             EmeraldButton(model.t("earnings"), enabled = true) { model.flow = "finance" }
             EmeraldButton(model.t("account"), enabled = true) { model.flow = "profile" }
+            EmeraldButton(model.t("more"), enabled = true) { model.flow = "more" }
             if (model.pending > 0 || model.queuedNotice) {
                 SyncLine(model)
             }

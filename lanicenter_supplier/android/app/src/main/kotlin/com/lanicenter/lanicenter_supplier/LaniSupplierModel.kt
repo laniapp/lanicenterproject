@@ -56,6 +56,8 @@ class LaniSupplierModel(context: Context) {
     var email by mutableStateOf("")
     var username by mutableStateOf("")
     var businessType by mutableStateOf("")
+    var role by mutableStateOf("")
+    var owner by mutableStateOf(false)
 
     val rtl: Boolean get() = lang == "ckb" || lang == "ar" || lang == "bad"
     val totalIqd: Int get() = lines.sumOf { it.lineIqd }
@@ -97,6 +99,8 @@ class LaniSupplierModel(context: Context) {
             email = staff.email
             username = staff.username
             businessType = staff.businessType
+            role = staff.role
+            owner = staff.owner
             if (openPerson.isEmpty()) openPerson = staff.name
             stats = withContext(Dispatchers.IO) { LaniApi.dashboard(token, lang) }
             try {
@@ -351,6 +355,8 @@ internal object LaniApi {
             email = user.optString("email").trim(),
             username = user.optString("username").trim(),
             businessType = user.optString("businessType").trim(),
+            role = role,
+            owner = fullAccess || role == "SUPER_ADMIN" || role == "ADMIN",
         )
     }
 
@@ -421,6 +427,26 @@ internal object LaniApi {
 
     internal fun put(path: String, body: JSONObject, token: String, lang: String): Any {
         return send(path, "PUT", body, token, lang)
+    }
+
+    internal fun patch(path: String, body: JSONObject, token: String, lang: String): Any {
+        return send(path, "PATCH", body, token, lang)
+    }
+
+    internal fun delete(path: String, token: String, lang: String) {
+        val connection = (URL("https://api.lanicenter.com$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "DELETE"
+            connectTimeout = 45_000
+            readTimeout = 60_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Accept-Language", lang)
+            setRequestProperty("Authorization", "Bearer $token")
+        }
+        try {
+            readResponse(connection)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun send(path: String, method: String, body: JSONObject, token: String?, lang: String): Any {
@@ -604,9 +630,11 @@ internal data class LaniStaff(
     val email: String = "",
     val username: String = "",
     val businessType: String = "",
+    val role: String = "",
+    val owner: Boolean = false,
 )
 
-private object LaniOutbox {
+internal object LaniOutbox {
     fun openDayId(context: Context, sellerId: String): String? {
         val root = load(context, sellerId)
         if (!root.has("day") || root.isNull("day")) return null
@@ -635,6 +663,70 @@ private object LaniOutbox {
             .put("personName", person)
             .put("note", note)
         root.put("day", day)
+        save(context, sellerId, root)
+    }
+
+    fun expectedCash(context: Context, sellerId: String): Int {
+        val root = load(context, sellerId)
+        val day = root.optJSONObject("day") ?: return 0
+        if (day.has("closedAt") && !day.isNull("closedAt") && day.optString("closedAt").isNotEmpty()) return 0
+        val dayId = day.optString("id")
+        var taken = day.optInt("cashOpenIqd")
+        val sales = root.optJSONArray("sales") ?: return taken
+        for (index in 0 until sales.length()) {
+            val sale = sales.optJSONObject(index) ?: continue
+            if (sale.optString("status") == "rejected") continue
+            if (sale.optString("dayId") != dayId) continue
+            if (sale.optString("method") != "cash") continue
+            taken += sale.optInt("totalIqd")
+        }
+        return taken
+    }
+
+    fun closeDay(context: Context, sellerId: String, counted: Int, reason: String): String? {
+        val root = load(context, sellerId)
+        val day = root.optJSONObject("day") ?: return "closed"
+        val expected = expectedCash(context, sellerId)
+        val words = reason.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+        if (counted != expected && words < 3) return "reason"
+        day.put("closedAt", java.time.Instant.now().toString())
+        day.put("cashCloseIqd", counted)
+        day.put("reason", reason)
+        root.put("lastClosed", day)
+        root.remove("day")
+        save(context, sellerId, root)
+        return null
+    }
+
+    fun onlineOrders(context: Context, sellerId: String): JSONArray {
+        return load(context, sellerId).optJSONArray("onlineOrders") ?: JSONArray()
+    }
+
+    fun setOnlineStatus(context: Context, sellerId: String, id: String, status: String) {
+        val root = load(context, sellerId)
+        val orders = root.optJSONArray("onlineOrders") ?: JSONArray()
+        for (index in 0 until orders.length()) {
+            val order = orders.optJSONObject(index) ?: continue
+            if (order.optString("id") == id) order.put("status", status)
+        }
+        root.put("onlineOrders", orders)
+        save(context, sellerId, root)
+    }
+
+    fun recordCount(context: Context, sellerId: String, productId: String, name: String, previous: Int, counted: Int) {
+        val root = load(context, sellerId)
+        val movements = root.optJSONArray("movements") ?: JSONArray()
+        movements.put(
+            JSONObject()
+                .put("id", "${System.currentTimeMillis() * 1000}")
+                .put("productId", productId)
+                .put("name", name)
+                .put("previous", previous)
+                .put("counted", counted)
+                .put("at", java.time.Instant.now().toString())
+                .put("status", "queued"),
+        )
+        root.put("movements", movements)
         save(context, sellerId, root)
     }
 
@@ -755,6 +847,29 @@ object LaniCopy {
     private val more: Map<String, Map<String, String>> = mapOf(
         "en" to mapOf(
             "sign_in" to "Sign in",
+            "categories" to "Categories",
+            "coupons" to "Coupons",
+            "inquiries" to "Inquiries",
+            "counter_close" to "Close the day",
+            "counter_expected" to "Cash expected",
+            "counter_owner_only" to "Only the owner can close the day.",
+            "counter_day_closed" to "This day is already closed. Open a new day before selling.",
+            "counter_shelf" to "Shelf count",
+            "counter_driver" to "Driver",
+            "counter_driver_only" to "This screen is for the driver.",
+            "counter_driver_empty" to "Nothing is ready for delivery.",
+            "notifications" to "Notifications",
+            "promote" to "Promote",
+            "reviews" to "Reviews",
+            "settings" to "Settings",
+            "staff" to "Staff",
+            "report_bug_title" to "Report a problem",
+            "delete" to "Delete",
+            "more" to "More",
+            "kyc_title" to "Seller verification",
+            "audit_logs" to "Activity log",
+            "reports" to "Reports",
+            "counter_online" to "Online orders",
             "identifier" to "Email or phone",
             "password" to "Password",
             "otp_code" to "Verification code",
@@ -785,6 +900,29 @@ object LaniCopy {
         ),
         "ckb" to mapOf(
             "sign_in" to "چوونەژوورەوە",
+            "categories" to "پۆلەکان",
+            "coupons" to "کۆپۆنەکان",
+            "inquiries" to "پرسیارەکان",
+            "counter_close" to "ڕۆژەکە دابخە",
+            "counter_expected" to "پارەی چاوەڕوانکراو",
+            "counter_owner_only" to "تەنھا خاوەن دەتوانێت ڕۆژەکە دابخات.",
+            "counter_day_closed" to "ئەم ڕۆژە داخراوە. پێش فرۆشتن ڕۆژێکی نوێ بکەرەوە.",
+            "counter_shelf" to "ژماردنی ڕەفە",
+            "counter_driver" to "شۆفێر",
+            "counter_driver_only" to "ئەم پەڕەیە بۆ شۆفێرە.",
+            "counter_driver_empty" to "ھیچ شتێک ئامادە نییە بۆ گەیاندن.",
+            "notifications" to "ئاگادارییەکان",
+            "promote" to "پرۆمۆت",
+            "reviews" to "ھەڵسەنگاندنەکان",
+            "settings" to "ڕێکخستنەکان",
+            "staff" to "ستاف",
+            "report_bug_title" to "ڕاپۆرتی کێشە",
+            "delete" to "سڕینەوە",
+            "more" to "زیاتر",
+            "kyc_title" to "پشتڕاستکردنەوەی فرۆشیار",
+            "audit_logs" to "تۆماری چالاکی",
+            "reports" to "ڕاپۆرتەکان",
+            "counter_online" to "داواکاریی ئەپ",
             "identifier" to "ئیمەیڵ یان مۆبایل",
             "password" to "وشەی نھێنی",
             "otp_code" to "کۆدی دڵنیاکردنەوە",
