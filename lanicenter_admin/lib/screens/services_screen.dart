@@ -31,10 +31,16 @@ class _EventsFilter {
 }
 
 class _TicketsFilter {
-  const _TicketsFilter({this.q = '', this.status = '', this.page = 1});
+  const _TicketsFilter({
+    this.q = '',
+    this.status = '',
+    this.source = '',
+    this.page = 1,
+  });
 
   final String q;
   final String status;
+  final String source;
   final int page;
 
   @override
@@ -42,10 +48,36 @@ class _TicketsFilter {
       other is _TicketsFilter &&
       other.q == q &&
       other.status == status &&
+      other.source == source &&
       other.page == page;
 
   @override
-  int get hashCode => Object.hash(q, status, page);
+  int get hashCode => Object.hash(q, status, source, page);
+}
+
+List<String> _crumbLines(Object? raw) {
+  if (raw is List) {
+    return [
+      for (final item in raw)
+        if (_crumbText(item).isNotEmpty) _crumbText(item),
+    ].take(8).toList();
+  }
+  if (raw is Map) {
+    final text = _crumbText(raw);
+    if (text.isNotEmpty) return [text];
+  }
+  if (raw is String && raw.trim().isNotEmpty) return [raw.trim()];
+  return const [];
+}
+
+String _crumbText(Object? item) {
+  if (item is Map) {
+    final msg = item['message'] ?? item['msg'] ?? item['text'] ?? item['raw'];
+    if (msg != null && '$msg'.trim().isNotEmpty) return '$msg'.trim();
+    final route = item['route'] ?? item['screen'] ?? item['path'];
+    if (route != null && '$route'.trim().isNotEmpty) return '$route'.trim();
+  }
+  return '$item'.trim();
 }
 
 final _eventsProvider = FutureProvider.autoDispose
@@ -68,6 +100,7 @@ final _ticketsProvider = FutureProvider.autoDispose
         pageSize: 40,
         q: f.q.isEmpty ? null : f.q,
         status: f.status.isEmpty ? null : f.status,
+        source: f.source.isEmpty ? null : f.source,
       );
 });
 
@@ -86,6 +119,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   String _appliedQ = '';
   String _kind = '';
   String _ticketStatus = 'OPEN';
+  String _ticketSource = '';
   String _sendApp = 'buyer';
   String _sendChannel = 'whatsapp';
   int _eventsPage = 1;
@@ -132,6 +166,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   _TicketsFilter get _tf => _TicketsFilter(
         q: _appliedQ,
         status: _ticketStatus,
+        source: _ticketSource,
         page: _ticketsPage,
       );
 
@@ -148,26 +183,26 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
 
   String _kindLabel(String kind) {
     return switch (kind) {
-      'otp.send' => _svc('svc_kind_otp_send', 'ناردنی کۆد', 'ھنارتنا کۆدی', 'إرسال الرمز', 'Code sent'),
-      'otp.fail' => _svc('svc_kind_otp_fail', 'نەناردنی کۆد', 'نەھنارتنا کۆدی', 'فشل الإرسال', 'Code failed'),
+      'otp.send' => _svc('svc_kind_otp_send', 'کۆد نێردرا', 'ھنارتنا کۆدی', 'إرسال الرمز', 'Code sent'),
+      'otp.fail' => _svc('svc_kind_otp_fail', 'کۆد نەنێردرا', 'نەھنارتنا کۆدی', 'فشل الإرسال', 'Code failed'),
       'otp.abuse' => _svc('svc_kind_otp_abuse', 'سنووری ڕۆژانە', 'سنوورێ ڕۆژانە', 'حد اليوم', 'Daily limit'),
       'otp.verify_ok' => _svc('svc_kind_otp_verify_ok', 'کۆدەکە ڕاست بوو', 'کۆد ڕاست بوو', 'الرمز صحيح', 'Code matched'),
       'otp.verify_fail' => _svc('svc_kind_otp_verify_fail', 'کۆدەکە ھەڵە بوو', 'کۆد خەلەت بوو', 'الرمز خاطئ', 'Code was wrong'),
-      'ai.unavailable' => _svc('svc_kind_ai_unavailable', 'زیرەکی بەردەست نییە', 'زیرەکی بەردەست نینە', 'الذكاء غير متاح', 'Assistant unavailable'),
+      'ai.unavailable' => _svc('svc_kind_ai_unavailable', 'یاریدەدەر بەردەست نییە', 'زیرەکی بەردەست نینە', 'الذكاء غير متاح', 'Assistant unavailable'),
       'client.incident' => _svc('svc_kind_client_incident', 'کێشەی ئەپ', 'کێشەیا ئەپی', 'مشكلة في التطبيق', 'App problem'),
       'client.repair' => _svc('svc_kind_client_repair', 'چاککردنەوەی ئەپ', 'چاککرنا ئەپی', 'إصلاح التطبيق', 'App repair'),
-      'payment.webhook_fail' => _svc('svc_kind_payment_webhook_fail', 'شکستی پارەدان', 'سەرنەکەفتنا پارەدانێ', 'فشل الدفع', 'Payment failed'),
-      'kyc.upload_fail' => _svc('svc_kind_kyc_upload_fail', 'شکستی بەڵگە', 'سەرنەکەفتنا بەڵگەیێ', 'فشل المستند', 'Document failed'),
-      'push.fail' => _svc('svc_kind_push_fail', 'شکستی ئاگاداری', 'سەرنەکەفتنا ئاگاداریێ', 'فشل الإشعار', 'Notification failed'),
+      'payment.webhook_fail' => _svc('svc_kind_payment_webhook_fail', 'پارەدانەکە سەرکەوتوو نەبوو', 'سەرنەکەفتنا پارەدانێ', 'فشل الدفع', 'Payment failed'),
+      'kyc.upload_fail' => _svc('svc_kind_kyc_upload_fail', 'بەڵگەکە بار نەکرا', 'سەرنەکەفتنا بەڵگەیێ', 'فشل المستند', 'Document failed'),
+      'push.fail' => _svc('svc_kind_push_fail', 'ئاگادارییەکە نەنێردرا', 'سەرنەکەفتنا ئاگاداریێ', 'فشل الإشعار', 'Notification failed'),
       _ => kind,
     };
   }
 
   String _channelLabel(String channel) {
     return switch (channel) {
-      'whatsapp' => _svc('svc_channel_whatsapp', 'واتسئاپ', 'واتسئاپ', 'واتساب', 'WhatsApp'),
+      'whatsapp' => _svc('svc_channel_whatsapp', 'واتساپ', 'واتسئاپ', 'واتساب', 'WhatsApp'),
       'sms' => _svc('svc_channel_sms', 'کورتەنامە', 'نامەیا کورت', 'رسالة قصيرة', 'SMS'),
-      'whatsapp-sms' => _svc('svc_channel_whatsapp_sms', 'واتسئاپ و کورتەنامە', 'واتسئاپ و نامەیا کورت', 'واتساب ثم رسالة', 'WhatsApp then SMS'),
+      'whatsapp-sms' => _svc('svc_channel_whatsapp_sms', 'واتساپ و کورتەنامە', 'واتسئاپ و نامەیا کورت', 'واتساب ثم رسالة', 'WhatsApp then SMS'),
       _ => channel,
     };
   }
@@ -175,9 +210,9 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   String _statusLabel(String status) {
     return switch (status) {
       'OPEN' => _svc('svc_status_open', 'کراوە', 'ڤەکری', 'مفتوح', 'Open'),
-      'TRIAGED' => _svc('svc_status_triaged', 'پێداچوونەوە', 'پشکنین', 'قيد المراجعة', 'In review'),
-      'RESOLVED' => _svc('svc_status_resolved', 'چارەسەر کرا', 'چارەسەرکری', 'تم الحل', 'Resolved'),
-      'CLOSED' => _svc('svc_status_closed', 'داخرا', 'گرتی', 'مغلق', 'Closed'),
+      'TRIAGED' => _svc('svc_status_triaged', 'لە پشکنیندایە', 'پشکنین', 'قيد المراجعة', 'In review'),
+      'RESOLVED' => _svc('svc_status_resolved', 'چارەسەر کراوە', 'چارەسەرکری', 'تم الحل', 'Resolved'),
+      'CLOSED' => _svc('svc_status_closed', 'داخراوە', 'گرتی', 'مغلق', 'Closed'),
       _ => status,
     };
   }
@@ -237,16 +272,152 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await ref.read(platformApiProvider).patchOpsTicket(
+      final res = await ref.read(platformApiProvider).patchOpsTicket(
             id: id,
             status: status,
           );
+      if (!mounted) return;
+      if (_inspectId == id) {
+        final snap = Map<String, dynamic>.from(_inspectSnapshot ?? {});
+        snap['id'] = id;
+        snap['status'] = status;
+        final ticket = res['ticket'];
+        if (ticket is Map) {
+          if (ticket['resolvedAt'] != null) {
+            snap['resolvedAt'] = ticket['resolvedAt'];
+          }
+          if (ticket['assigneeId'] != null) {
+            snap['assigneeId'] = ticket['assigneeId'];
+          }
+        }
+        _inspectSnapshot = snap;
+      }
       ref.invalidate(_ticketsProvider(_tf));
     } catch (e) {
       if (mounted) ApiErrors.showSnack(context, ref, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Duration _motion(BuildContext context) =>
+      LaniMotion.reduced(context) ? Duration.zero : LaniMotion.fast;
+
+  String _sourceLabel(String source) {
+    return switch (source) {
+      'BUYER' => _svc(
+          'svc_source_buyer',
+          'کڕیار',
+          'کڕیار',
+          'المشتري',
+          'Buyer',
+        ),
+      'SUPPLIER' => _svc(
+          'svc_source_supplier',
+          'فرۆشیار',
+          'فرۆشیار',
+          'البائع',
+          'Seller',
+        ),
+      'SYSTEM' => _svc(
+          'svc_source_system',
+          'سیستەم',
+          'سیستەم',
+          'النظام',
+          'System',
+        ),
+      'OPERATOR' => _svc(
+          'svc_source_operator',
+          'کارمەند',
+          'کارمەند',
+          'الموظف',
+          'Operator',
+        ),
+      _ => source,
+    };
+  }
+
+  Widget _choiceChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onSelect,
+  }) {
+    return LaniFilterChip(
+      label: label,
+      selected: selected,
+      onSelected: (_) => onSelect(),
+    );
+  }
+
+  void _showAllEvents() {
+    setState(() {
+      _kind = '';
+      _appliedQ = '';
+      _search.clear();
+      _eventsPage = 1;
+      _ticketsPage = 1;
+    });
+  }
+
+  void _showAllTickets() {
+    setState(() {
+      _ticketStatus = '';
+      _ticketSource = '';
+      _appliedQ = '';
+      _search.clear();
+      _eventsPage = 1;
+      _ticketsPage = 1;
+    });
+  }
+
+  Widget _statusActions(String id, String current) {
+    Widget button(String status, {bool filled = false}) {
+      final same = current == status;
+      return AdminPillButton(
+        label: _statusLabel(status),
+        filled: filled,
+        onPress: _busy || same ? null : () => _setTicketStatus(id, status),
+      );
+    }
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        button('TRIAGED'),
+        button('RESOLVED', filled: true),
+        button('CLOSED'),
+      ],
+    );
+  }
+
+  List<_InspectFact> _ticketFacts(Map<String, dynamic> ticket, DateFormat df) {
+    final strings = ref.watch(stringsProvider);
+    final facts = <_InspectFact>[];
+    void add(String label, Object? raw, {bool numeric = false}) {
+      if (raw == null) return;
+      final value = '$raw'.trim();
+      if (value.isEmpty || value == 'null') return;
+      facts.add(_InspectFact(label, value, numeric: numeric));
+    }
+
+    add(strings.tr('svc_field_error'), ticket['errorKey']);
+    add(strings.tr('phone'), ticket['phoneMask'], numeric: true);
+    add(strings.tr('svc_field_platform'), ticket['platform']);
+    add(strings.tr('svc_field_version'), ticket['appVersion'], numeric: true);
+    add(strings.tr('svc_field_device'), ticket['deviceInfo']);
+    add(strings.tr('buyer_field_id'), ticket['buyerId'], numeric: true);
+    add(strings.tr('seller_id'), ticket['sellerId'], numeric: true);
+    add(strings.tr('people_staff'), ticket['staffId'], numeric: true);
+    final resolved = DateTime.tryParse('${ticket['resolvedAt'] ?? ''}');
+    if (resolved != null) {
+      add(
+        strings.tr('svc_field_resolved'),
+        df.format(resolved.toLocal()),
+        numeric: true,
+      );
+    }
+    return facts;
   }
 
   @override
@@ -340,25 +511,39 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        AdminPillButton(
-                          label: _svc('svc_app_buyer', 'کڕیار', 'کڕیار', 'المشتري', 'Buyer'),
-                          filled: _sendApp == 'buyer',
-                          onPress: () => setState(() => _sendApp = 'buyer'),
+                        _choiceChip(
+                          label: _svc(
+                            'svc_app_buyer',
+                            'کڕیار',
+                            'کڕیار',
+                            'المشتري',
+                            'Buyer',
+                          ),
+                          selected: _sendApp == 'buyer',
+                          onSelect: () => setState(() => _sendApp = 'buyer'),
                         ),
-                        AdminPillButton(
-                          label: _svc('svc_app_supplier', 'فرۆشیار', 'فرۆشیار', 'البائع', 'Seller'),
-                          filled: _sendApp == 'supplier',
-                          onPress: () => setState(() => _sendApp = 'supplier'),
+                        _choiceChip(
+                          label: _svc(
+                            'svc_app_supplier',
+                            'فرۆشیار',
+                            'فرۆشیار',
+                            'البائع',
+                            'Seller',
+                          ),
+                          selected: _sendApp == 'supplier',
+                          onSelect: () =>
+                              setState(() => _sendApp = 'supplier'),
                         ),
-                        AdminPillButton(
+                        _choiceChip(
                           label: _channelLabel('whatsapp'),
-                          filled: _sendChannel == 'whatsapp',
-                          onPress: () => setState(() => _sendChannel = 'whatsapp'),
+                          selected: _sendChannel == 'whatsapp',
+                          onSelect: () =>
+                              setState(() => _sendChannel = 'whatsapp'),
                         ),
-                        AdminPillButton(
+                        _choiceChip(
                           label: _channelLabel('sms'),
-                          filled: _sendChannel == 'sms',
-                          onPress: () => setState(() => _sendChannel = 'sms'),
+                          selected: _sendChannel == 'sms',
+                          onSelect: () => setState(() => _sendChannel = 'sms'),
                         ),
                         AdminPillButton(
                           label: strings.tr('resend_otp'),
@@ -425,39 +610,61 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                         .map((e) => Map<String, dynamic>.from(e))
                         .toList();
                     final total = data['total'] as int? ?? items.length;
-                    if (items.isEmpty) {
-                      return LaniEmptyBody(
-                        message: strings.tr('empty'),
-                        lottie: LaniLottieAsset.document,
-                      );
-                    }
+                    final eventsFiltered =
+                        _kind.isNotEmpty || _appliedQ.isNotEmpty;
+                    final motion = _motion(context);
                     return Column(
                       children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final k in [
-                              '',
-                              'otp.send',
-                              'otp.fail',
-                              'otp.abuse',
-                              'otp.verify_fail',
-                              'ai.unavailable',
-                              'client.incident',
-                              'payment.webhook_fail',
-                            ])
-                              AdminPillButton(
-                                filled: _kind == k,
-                                label: k.isEmpty ? strings.tr('all') : _kindLabel(k),
-                                onPress: () => setState(() {
-                                  _kind = k;
-                                  _eventsPage = 1;
-                                }),
-                              ),
-                          ],
+                        AnimatedSize(
+                          duration: motion,
+                          reverseDuration: motion,
+                          curve: LaniMotion.easeOut,
+                          alignment: AlignmentDirectional.topStart,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final k in [
+                                '',
+                                'otp.send',
+                                'otp.fail',
+                                'otp.abuse',
+                                'otp.verify_fail',
+                                'ai.unavailable',
+                                'client.incident',
+                                'payment.webhook_fail',
+                              ])
+                                _choiceChip(
+                                  label: k.isEmpty
+                                      ? strings.tr('all')
+                                      : _kindLabel(k),
+                                  selected: _kind == k,
+                                  onSelect: () => setState(() {
+                                    _kind = k;
+                                    _eventsPage = 1;
+                                  }),
+                                ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 12),
+                        if (items.isEmpty)
+                          Expanded(
+                            child: LaniEmptyBody(
+                              message: strings.tr(
+                                eventsFiltered
+                                    ? 'ops_events_empty_filtered'
+                                    : 'ops_events_empty',
+                              ),
+                              lottie: LaniLottieAsset.document,
+                              actionLabel: eventsFiltered
+                                  ? strings.tr('ops_events_show_all')
+                                  : null,
+                              onAction:
+                                  eventsFiltered ? _showAllEvents : null,
+                            ),
+                          )
+                        else ...[
                         Expanded(
                           child: AdminDeskTable(
                             columns: [
@@ -508,8 +715,8 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                     ),
                                     adminDeskText(
                                       row['success'] == true
-                                          ? _svc('svc_ok', 'سەرکەوتوو', 'سەرکەفت', 'تم', 'OK')
-                                          : _svc('svc_fail', 'سەرنەکەوت', 'سەرنەکەفت', 'فشل', 'Failed'),
+          ? _svc('svc_ok', 'سەرکەوتوو', 'سەرکەفت', 'تم', 'OK')
+          : _svc('svc_fail', 'سەرنەکەوتوو', 'سەرنەکەفت', 'فشل', 'Failed'),
                                     ),
                                   ],
                                 ),
@@ -544,6 +751,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                           ],
                         ),
                       ],
+                      ],
                     );
                   },
                 ),
@@ -556,33 +764,97 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                         .map((e) => Map<String, dynamic>.from(e))
                         .toList();
                     final total = data['total'] as int? ?? items.length;
+                    final ticketsFiltered = _ticketStatus.isNotEmpty ||
+                        _ticketSource.isNotEmpty ||
+                        _appliedQ.isNotEmpty;
+                    final motion = _motion(context);
                     return Column(
                       children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final s in [
-                              '',
-                              'OPEN',
-                              'TRIAGED',
-                              'RESOLVED',
-                              'CLOSED',
-                            ])
-                              AdminPillButton(
-                                filled: _ticketStatus == s,
-                                label: s.isEmpty ? strings.tr('all') : _statusLabel(s),
-                                onPress: () => setState(() {
-                                  _ticketStatus = s;
-                                  _ticketsPage = 1;
-                                }),
+                        AnimatedSize(
+                          duration: motion,
+                          reverseDuration: motion,
+                          curve: LaniMotion.easeOut,
+                          alignment: AlignmentDirectional.topStart,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                strings.tr('status'),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                          ],
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final s in [
+                                    '',
+                                    'OPEN',
+                                    'TRIAGED',
+                                    'RESOLVED',
+                                    'CLOSED',
+                                  ])
+                                    _choiceChip(
+                                      label: s.isEmpty
+                                          ? strings.tr('all')
+                                          : _statusLabel(s),
+                                      selected: _ticketStatus == s,
+                                      onSelect: () => setState(() {
+                                        _ticketStatus = s;
+                                        _ticketsPage = 1;
+                                      }),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                strings.tr('svc_field_source'),
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final s in [
+                                    '',
+                                    'BUYER',
+                                    'SUPPLIER',
+                                    'SYSTEM',
+                                    'OPERATOR',
+                                  ])
+                                    _choiceChip(
+                                      label: s.isEmpty
+                                          ? strings.tr('all')
+                                          : _sourceLabel(s),
+                                      selected: _ticketSource == s,
+                                      onSelect: () => setState(() {
+                                        _ticketSource = s;
+                                        _ticketsPage = 1;
+                                      }),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Expanded(
                           child: AnimatedSwitcher(
-                            duration: LaniMotion.fast,
+                            duration: motion,
+                            reverseDuration: motion,
                             switchInCurve: LaniMotion.easeOut,
                             switchOutCurve: LaniMotion.easeOut,
                             layoutBuilder: (current, previous) => Stack(
@@ -594,12 +866,26 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                             ),
                             child: items.isEmpty
                                 ? LaniEmptyBody(
-                                    key: ValueKey('empty-$_ticketStatus'),
-                                    message: strings.tr('ops_inbox_empty'),
+                                    key: ValueKey(
+                                      'empty-$_ticketStatus-$_ticketSource-$_appliedQ',
+                                    ),
+                                    message: strings.tr(
+                                      ticketsFiltered
+                                          ? 'ops_inbox_empty_filtered'
+                                          : 'ops_inbox_empty',
+                                    ),
                                     lottie: LaniLottieAsset.document,
+                                    actionLabel: ticketsFiltered
+                                        ? strings.tr('ops_inbox_show_all')
+                                        : null,
+                                    onAction: ticketsFiltered
+                                        ? _showAllTickets
+                                        : null,
                                   )
                                 : ListView.separated(
-                            key: ValueKey('$_ticketStatus-$_ticketsPage'),
+                            key: ValueKey(
+                              '$_ticketStatus-$_ticketSource-$_ticketsPage',
+                            ),
                             itemCount: items.length,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 10),
@@ -622,6 +908,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                 duration: LaniMotion.fast,
                                 offset: 0.014,
                                 child: LaniPanel(
+                                selected: _inspectId == '${t['id']}',
                                 padding: const EdgeInsets.fromLTRB(
                                   16,
                                   14,
@@ -650,7 +937,8 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                           ),
                                         ),
                                         AnimatedSwitcher(
-                                          duration: LaniMotion.fast,
+                                          duration: motion,
+                                          reverseDuration: motion,
                                           switchInCurve: LaniMotion.easeOut,
                                           switchOutCurve: LaniMotion.easeOut,
                                           child: Text(
@@ -670,7 +958,7 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                         children: [
                                           TextSpan(
                                             text:
-                                                '${t['source'] ?? ''} · ${t['category'] ?? ''} · ',
+                                                '${_sourceLabel('${t['source'] ?? ''}')} · ${t['category'] ?? ''} · ',
                                           ),
                                           TextSpan(
                                             text: when,
@@ -707,32 +995,9 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                                       ),
                                     ),
                                     const SizedBox(height: 12),
-                                    Wrap(
-                                      spacing: 8,
-                                      children: [
-                                        AdminPillButton(
-                                          label: _statusLabel('TRIAGED'),
-                                          onPress: () => _setTicketStatus(
-                                            '${t['id']}',
-                                            'TRIAGED',
-                                          ),
-                                        ),
-                                        AdminPillButton(
-                                          label: _statusLabel('RESOLVED'),
-                                          filled: true,
-                                          onPress: () => _setTicketStatus(
-                                            '${t['id']}',
-                                            'RESOLVED',
-                                          ),
-                                        ),
-                                        AdminPillButton(
-                                          label: _statusLabel('CLOSED'),
-                                          onPress: () => _setTicketStatus(
-                                            '${t['id']}',
-                                            'CLOSED',
-                                          ),
-                                        ),
-                                      ],
+                                    _statusActions(
+                                      '${t['id']}',
+                                      '${t['status'] ?? ''}',
                                     ),
                                   ],
                                 ),
@@ -796,12 +1061,18 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
                           .toLocal()),
                     ),
                     statusLabel: _statusLabel('${inspected['status'] ?? ''}'),
+                    sourceLabel: _sourceLabel('${inspected['source'] ?? ''}'),
                     backLabel: strings.tr('back'),
-                    triagedLabel: _statusLabel('TRIAGED'),
-                    resolvedLabel: _statusLabel('RESOLVED'),
-                    closedLabel: _statusLabel('CLOSED'),
+                    reportLabel: strings.tr('svc_field_report'),
+                    stepsLabel: strings.tr('svc_field_steps'),
+                    beforeLabel: strings.tr('svc_field_before'),
+                    facts: _ticketFacts(inspected, df),
+                    crumbs: _crumbLines(inspected['breadcrumbs']),
+                    actions: _statusActions(
+                      '${inspected['id']}',
+                      '${inspected['status'] ?? ''}',
+                    ),
                     onClose: _closeTicket,
-                    onStatus: _setTicketStatus,
                   ),
           ),
         ],
@@ -810,33 +1081,63 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
   }
 }
 
+class _InspectFact {
+  const _InspectFact(this.label, this.value, {this.numeric = false});
+
+  final String label;
+  final String value;
+  final bool numeric;
+}
+
 class _TicketInspector extends StatelessWidget {
   const _TicketInspector({
     required this.ticket,
     required this.createdLabel,
     required this.statusLabel,
+    required this.sourceLabel,
     required this.backLabel,
-    required this.triagedLabel,
-    required this.resolvedLabel,
-    required this.closedLabel,
+    required this.reportLabel,
+    required this.stepsLabel,
+    required this.beforeLabel,
+    required this.facts,
+    required this.crumbs,
+    required this.actions,
     required this.onClose,
-    required this.onStatus,
   });
 
   final Map<String, dynamic> ticket;
   final String createdLabel;
   final String statusLabel;
+  final String sourceLabel;
   final String backLabel;
-  final String triagedLabel;
-  final String resolvedLabel;
-  final String closedLabel;
+  final String reportLabel;
+  final String stepsLabel;
+  final String beforeLabel;
+  final List<_InspectFact> facts;
+  final List<String> crumbs;
+  final Widget actions;
   final VoidCallback onClose;
-  final Future<void> Function(String id, String status) onStatus;
 
   @override
   Widget build(BuildContext context) {
     final muted = context.theme.colors.mutedForeground;
-    final steps = '${ticket['steps'] ?? ''}';
+    final motion = LaniMotion.reduced(context)
+        ? Duration.zero
+        : LaniMotion.fast;
+    final steps = '${ticket['steps'] ?? ''}'.trim();
+    final summary = '${ticket['summary'] ?? ''}'.trim();
+    final original = '${ticket['originalText'] ?? ''}'.trim();
+    final locale = '${ticket['originalLocale'] ?? ''}'.trim();
+    final showReport = original.isNotEmpty && original != summary;
+    final reportTitle = locale.isEmpty ? reportLabel : '$reportLabel · $locale';
+    final labelStyle = TextStyle(
+      color: muted,
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      height: 1.35,
+    );
+    final bodyStyle = const TextStyle(height: 1.45, fontSize: 15);
+
     return SafeArea(
       child: LaniFadeRise(
         key: ValueKey('${ticket['id']}'),
@@ -855,6 +1156,7 @@ class _TicketInspector extends StatelessWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 18,
+                        height: 1.3,
                       ),
                     ),
                   ),
@@ -878,10 +1180,11 @@ class _TicketInspector extends StatelessWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 24),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 16),
                 children: [
                   AnimatedSwitcher(
-                    duration: LaniMotion.fast,
+                    duration: motion,
+                    reverseDuration: motion,
                     switchInCurve: LaniMotion.easeOut,
                     switchOutCurve: LaniMotion.easeOut,
                     child: Text(
@@ -899,7 +1202,7 @@ class _TicketInspector extends StatelessWidget {
                       children: [
                         TextSpan(
                           text:
-                              '${ticket['source'] ?? ''} · ${ticket['category'] ?? ''} · ',
+                              '$sourceLabel · ${ticket['category'] ?? ''} · ',
                         ),
                         TextSpan(
                           text: createdLabel,
@@ -915,40 +1218,71 @@ class _TicketInspector extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    '${ticket['summary'] ?? ''}',
-                    style: const TextStyle(height: 1.35),
-                  ),
+                  if (summary.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(summary, style: bodyStyle),
+                  ],
+                  if (showReport) ...[
+                    const SizedBox(height: 16),
+                    Text(reportTitle, style: labelStyle),
+                    const SizedBox(height: 4),
+                    Text(original, style: bodyStyle),
+                  ],
                   if (steps.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+                    Text(stepsLabel, style: labelStyle),
+                    const SizedBox(height: 4),
                     Text(
                       steps,
-                      style: TextStyle(color: muted, height: 1.35, fontSize: 13),
+                      style: TextStyle(
+                        color: muted,
+                        height: 1.45,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      AdminPillButton(
-                        label: triagedLabel,
-                        onPress: () => onStatus('${ticket['id']}', 'TRIAGED'),
+                  if (facts.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    for (final fact in facts) ...[
+                      Text(fact.label, style: labelStyle),
+                      const SizedBox(height: 2),
+                      Text(
+                        fact.value,
+                        style: TextStyle(
+                          height: 1.4,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: fact.numeric
+                              ? const [FontFeature.tabularFigures()]
+                              : null,
+                        ),
                       ),
-                      AdminPillButton(
-                        label: resolvedLabel,
-                        filled: true,
-                        onPress: () => onStatus('${ticket['id']}', 'RESOLVED'),
-                      ),
-                      AdminPillButton(
-                        label: closedLabel,
-                        onPress: () => onStatus('${ticket['id']}', 'CLOSED'),
-                      ),
+                      const SizedBox(height: 10),
                     ],
-                  ),
+                  ],
+                  if (crumbs.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(beforeLabel, style: labelStyle),
+                    const SizedBox(height: 4),
+                    for (final line in crumbs)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          line,
+                          style: TextStyle(
+                            color: muted,
+                            height: 1.4,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                  ],
                 ],
               ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 16),
+              child: actions,
             ),
           ],
         ),
