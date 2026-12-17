@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:lanicenter_admin/widgets/admin_desk_table.dart';
 import 'package:lanicenter_admin/widgets/admin_ease_drawer.dart';
 import 'package:lanicenter_admin/widgets/admin_page.dart';
 import 'package:lanicenter_admin/widgets/async_body.dart';
+import 'package:lanicenter_admin/widgets/lani_native_glass.dart';
 
 class _EventsFilter {
   const _EventsFilter({this.q = '', this.kind = '', this.page = 1});
@@ -420,6 +422,15 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
     return facts;
   }
 
+  void _applySearch(String value) {
+    unawaited(LaniNativeGlass.haptic());
+    setState(() {
+      _appliedQ = value.trim();
+      _eventsPage = 1;
+      _ticketsPage = 1;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
@@ -459,25 +470,17 @@ class _ServicesScreenState extends ConsumerState<ServicesScreen>
         ref.invalidate(_ticketsProvider(_tf));
       },
       toolbar: AdminToolbar(
-        search: LaniSearchField(
+        search: LaniOpsGlassSearch(
           controller: _search,
           hint: strings.tr('services_search_hint'),
-          onChanged: (_) {},
-          onSubmitted: (value) => setState(() {
-            _appliedQ = value.trim();
-            _eventsPage = 1;
-            _ticketsPage = 1;
-          }),
+          localeCode: ref.watch(localeProvider).code,
+          onSubmitted: _applySearch,
         ),
         actions: [
           AdminPillButton(
             label: strings.tr('search'),
             filled: true,
-            onPress: () => setState(() {
-              _appliedQ = _search.text.trim();
-              _eventsPage = 1;
-              _ticketsPage = 1;
-            }),
+            onPress: () => _applySearch(_search.text),
           ),
         ],
       ),

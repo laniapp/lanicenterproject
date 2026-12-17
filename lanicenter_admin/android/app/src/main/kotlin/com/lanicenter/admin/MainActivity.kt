@@ -18,6 +18,10 @@ class MainActivity : FlutterFragmentActivity() {
             this,
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lani/store_update"),
         )
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "lani/native_glass",
+            LaniNativeGlassFactory(flutterEngine.dartExecutor.binaryMessenger),
+        )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
