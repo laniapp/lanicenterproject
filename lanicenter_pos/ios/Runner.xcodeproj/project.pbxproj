@@ -15,6 +15,9 @@
 		A8E4C1B22F4A4C5600515811 /* LaniLiquidGlassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E4C1B12F4A4C5600515811 /* LaniLiquidGlassView.swift */; };
 		A8E4C1B42F4A4C5600515812 /* LaniNativeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E4C1B32F4A4C5600515812 /* LaniNativeBridge.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
+		C4A11E022F4B4C5600515813 /* PosShopDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A11E012F4B4C5600515813 /* PosShopDatabase.swift */; };
+		C4A11E042F4B4C5600515814 /* PosTillModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A11E032F4B4C5600515814 /* PosTillModel.swift */; };
+		C4A11E062F4B4C5600515815 /* PosTillScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A11E052F4B4C5600515815 /* PosTillScreen.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
@@ -76,6 +79,9 @@
 		A8E4C1B12F4A4C5600515811 /* LaniLiquidGlassView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LaniLiquidGlassView.swift; sourceTree = "<group>"; };
 		A8E4C1B32F4A4C5600515812 /* LaniNativeBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LaniNativeBridge.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		C4A11E012F4B4C5600515813 /* PosShopDatabase.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PosShopDatabase.swift; sourceTree = "<group>"; };
+		C4A11E032F4B4C5600515814 /* PosTillModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PosTillModel.swift; sourceTree = "<group>"; };
+		C4A11E052F4B4C5600515815 /* PosTillScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PosTillScreen.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		96AE5800150334D9BBF763D6 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
@@ -189,6 +195,9 @@
 				A8E4C1B12F4A4C5600515811 /* LaniLiquidGlassView.swift */,
 				A8E4C1B32F4A4C5600515812 /* LaniNativeBridge.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
+				C4A11E012F4B4C5600515813 /* PosShopDatabase.swift */,
+				C4A11E032F4B4C5600515814 /* PosTillModel.swift */,
+				C4A11E052F4B4C5600515815 /* PosTillScreen.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -443,6 +452,9 @@
 				A8E4C1B42F4A4C5600515812 /* LaniNativeBridge.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				C4A11E022F4B4C5600515813 /* PosShopDatabase.swift in Sources */,
+				C4A11E042F4B4C5600515814 /* PosTillModel.swift in Sources */,
+				C4A11E062F4B4C5600515815 /* PosTillScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -547,6 +559,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.lanicenter.pos;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -733,6 +749,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lsqlite3",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.lanicenter.pos;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -755,6 +775,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.lanicenter.pos;
 				PRODUCT_NAME = "$(TARGET_NAME)";

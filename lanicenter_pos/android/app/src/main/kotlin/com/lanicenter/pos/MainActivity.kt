@@ -1,14 +1,18 @@
 package com.lanicenter.pos
 
-import io.flutter.embedding.android.FlutterFragmentActivity
-import io.flutter.embedding.engine.FlutterEngine
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 
-class MainActivity : FlutterFragmentActivity() {
-    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        super.configureFlutterEngine(flutterEngine)
-        flutterEngine.platformViewsController.registry.registerViewFactory(
-            LaniNativeGlassFactory.VIEW_TYPE,
-            LaniNativeGlassFactory(flutterEngine.dartExecutor.binaryMessenger),
-        )
+/** Till activity. This class does not start a Flutter engine. */
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val catalog = PosShopDatabase.load(this)
+        setContent {
+            PosTillScreen(catalog)
+        }
     }
 }
