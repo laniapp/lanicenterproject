@@ -38,6 +38,7 @@ import '../helpers/currency_helper.dart';
 import '../providers/return_invoice_provider.dart';
 import '../providers/category_provider.dart';
 import '../models/category.dart';
+import '../native_glass_slot.dart';
 
 class CashierScreen extends StatefulWidget {
   static const String routeName = '/cashier';
@@ -211,6 +212,7 @@ class _CashierScreenState extends State<CashierScreen> {
       _barcodeFocusNode.requestFocus();
       return;
     }
+    PosNativeGlassSlot.haptic?.call();
     if (input.startsWith('*')) {
       _changeSelectedItemQuantity(input);
     } else {
@@ -1959,52 +1961,56 @@ class _CashierScreenState extends State<CashierScreen> {
   Widget _buildTopBar() {
     final loc = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final fieldRow = Row(
+      children: [
+        const Icon(Icons.barcode_reader, color: Colors.grey),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            controller: _barcodeController,
+            focusNode: _barcodeFocusNode,
+            autofocus: true,
+            maxLines: 1,
+            cursorColor: const Color(0xFF4F46E5),
+            decoration: InputDecoration.collapsed(
+              hintText: loc?.translate('enter_barcode_hint') ?? 'Enter barcode or * to change quantity',
+            ),
+            onSubmitted: _onBarcodeSubmitted,
+          ),
+        ),
+        IconButton(
+          icon: Icon(
+            Icons.search,
+            color: Colors.grey,
+            size: Provider.of<SettingsProvider>(context).phoneFriendlyMode ? 28 : 24,
+          ),
+          iconSize: Provider.of<SettingsProvider>(context).phoneFriendlyMode ? 36 : 24,
+          onPressed: _showProductSearchDialog,
+          tooltip: loc?.translate('browse_products') ?? loc?.searchForProduct ?? 'Search for Product',
+        ),
+        IconButton(
+          icon: Icon(Icons.info_outline, color: LaniPos.primary),
+          onPressed: _showItemResearchDialog,
+          tooltip: loc?.translate('product_information') ?? loc?.productInfoTitle ?? 'Product Information',
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.20)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.barcode_reader, color: Colors.grey),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _barcodeController,
-                    focusNode: _barcodeFocusNode,
-                    autofocus: true,
-                    maxLines: 1,
-                    decoration: InputDecoration.collapsed(
-                      hintText: loc?.translate('enter_barcode_hint') ?? 'Enter barcode or * to change quantity',
-                    ),
-                    onSubmitted: (value) {
-                      _onBarcodeSubmitted(value);
-                    },
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.search,
-                    color: Colors.grey,
-                    size: Provider.of<SettingsProvider>(context).phoneFriendlyMode ? 28 : 24,
-                  ),
-                  iconSize: Provider.of<SettingsProvider>(context).phoneFriendlyMode ? 36 : 24,
-                  onPressed: _showProductSearchDialog,
-                  tooltip: loc?.translate('browse_products') ?? loc?.searchForProduct ?? 'Search for Product',
-                ),
-                IconButton(
-                  icon: Icon(Icons.info_outline, color: LaniPos.primary),
-                  onPressed: _showItemResearchDialog,
-                  tooltip: loc?.translate('product_information') ?? loc?.productInfoTitle ?? 'Product Information',
-                ),
-              ],
+          posTillGlass(
+            context: context,
+            child: fieldRow,
+            fallback: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.20)),
+              ),
+              child: fieldRow,
             ),
           ),
           const SizedBox(height: 6),
@@ -2835,6 +2841,44 @@ class _PosCatalogDialogState extends State<_PosCatalogDialog> {
     super.dispose();
   }
 
+  void _onQuery(String value) {
+    setState(() {
+      _query = value;
+      _seen.clear();
+    });
+  }
+
+  Widget _catalogSearchField(AppLocalizations? loc) {
+    final hint = loc?.searchForProduct ?? 'Search for Product';
+    final fallback = LaniTextField(
+      controller: _search,
+      focusNode: _searchFocus,
+      hint: hint,
+      prefix: const Icon(Icons.search),
+      onChanged: _onQuery,
+    );
+    return posTillGlass(
+      context: context,
+      fallback: fallback,
+      child: Row(
+        children: [
+          const Icon(Icons.search, color: Color(0xFF4F46E5)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _search,
+              focusNode: _searchFocus,
+              maxLines: 1,
+              cursorColor: const Color(0xFF4F46E5),
+              onChanged: _onQuery,
+              decoration: InputDecoration.collapsed(hintText: hint),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<_PosCatTab> _tabs(List<Category> categories) {
     final tabs = <_PosCatTab>[];
     final seen = <String>{};
@@ -2915,16 +2959,7 @@ class _PosCatalogDialogState extends State<_PosCatalogDialog> {
           ),
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
-          child: LaniTextField(
-            controller: _search,
-            focusNode: _searchFocus,
-            hint: loc?.searchForProduct ?? 'Search for Product',
-            prefix: const Icon(Icons.search),
-            onChanged: (value) => setState(() {
-              _query = value;
-              _seen.clear();
-            }),
-          ),
+          child: _catalogSearchField(loc),
         ),
         if (tabs.isNotEmpty)
           SizedBox(

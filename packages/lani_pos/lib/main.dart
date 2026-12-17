@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'helpers/database_helper.dart';
 import 'helpers/google_drive_helper.dart';
 import 'helpers/platform_capabilities.dart';
@@ -124,13 +123,7 @@ Future<void> main(List<String> args) async {
   }
 
   if (serverManagerOnly) {
-    runApp(
-      LiquidGlassWidgets.wrap(
-        brightnessResolver: Theme.maybeBrightnessOf,
-        adaptiveQuality: false,
-        child: const ServerManagerApp(),
-      ),
-    );
+    runApp(const ServerManagerApp());
     return;
   }
   
@@ -155,13 +148,7 @@ Future<void> main(List<String> args) async {
   GoogleDriveHelper().initialize();
   // Windows AXTree spam is a known Flutter engine bug. Keep a simple runApp;
   // ExcludeSemantics + TooltipVisibility are applied in MaterialApp.builder.
-  runApp(
-    LiquidGlassWidgets.wrap(
-      brightnessResolver: Theme.maybeBrightnessOf,
-      adaptiveQuality: false,
-      child: const MyApp(),
-    ),
-  );
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
