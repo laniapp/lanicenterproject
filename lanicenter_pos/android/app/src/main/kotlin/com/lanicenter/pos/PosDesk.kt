@@ -231,42 +231,109 @@ fun PosOfficePage(state: PosTillState) {
     var name by remember { mutableStateOf("") }
     var extra by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
+    var csv by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var tick by remember { mutableStateOf(0) }
     val kind = state.desk.name.lowercase()
-    val lines = remember(state.desk, state.catalog) {
+    val lines = remember(state.desk, tick) {
         when (state.desk) {
             PosDesk.Devices -> PosShopDatabase.officeDevices(state.appContext)
             PosDesk.Server -> PosShopDatabase.officeServer()
             else -> PosShopDatabase.officeLines(state.appContext, kind)
         }
     }
+    fun act(action: String) {
+        message = PosShopDatabase.officeAct(state.appContext, action, name, extra, amount, state.sessionUserId)
+        tick += 1
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.desk == PosDesk.Products || state.desk == PosDesk.Categories || state.desk == PosDesk.Users || state.desk == PosDesk.Bank || state.desk == PosDesk.Expenditures) {
-            deskField(if (state.desk == PosDesk.Expenditures) "0" else "Name", if (state.desk == PosDesk.Expenditures) amount else name) {
+        if (message.isNotEmpty()) {
+            BasicText(message, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp), style = TextStyle(color = Color(0xFF1C1C1E), fontSize = 15.sp))
+        }
+        val showFields = state.desk == PosDesk.Products || state.desk == PosDesk.Categories || state.desk == PosDesk.Users || state.desk == PosDesk.Bank || state.desk == PosDesk.Expenditures || state.desk == PosDesk.Inventory || state.desk == PosDesk.Devices || state.desk == PosDesk.Labels
+        if (showFields) {
+            val firstLabel = when (state.desk) {
+                PosDesk.Expenditures -> "Amount"
+                PosDesk.Inventory -> "Barcode or name"
+                PosDesk.Devices -> "Device id"
+                PosDesk.Labels -> "Barcode"
+                PosDesk.Bank -> "Account name or id"
+                else -> "Name"
+            }
+            deskField(firstLabel, if (state.desk == PosDesk.Expenditures) amount else name) {
                 if (state.desk == PosDesk.Expenditures) amount = it else name = it
             }
-            if (state.desk == PosDesk.Products || state.desk == PosDesk.Users) {
-                deskField(if (state.desk == PosDesk.Users) "Password" else "Barcode", extra) { extra = it }
+            if (state.desk == PosDesk.Products || state.desk == PosDesk.Users || state.desk == PosDesk.Inventory || state.desk == PosDesk.Bank || state.desk == PosDesk.Expenditures) {
+                val second = when (state.desk) {
+                    PosDesk.Products -> "Barcode"
+                    PosDesk.Users -> "Password"
+                    PosDesk.Inventory -> "damage, loss, found, or correction"
+                    PosDesk.Bank -> "Note"
+                    else -> "Vendor"
+                }
+                deskField(second, extra) { extra = it }
             }
-            if (state.desk == PosDesk.Products || state.desk == PosDesk.Bank) {
-                deskField("0", amount) { amount = it.filter { ch -> ch.isDigit() } }
+            if (state.desk == PosDesk.Products || state.desk == PosDesk.Bank || state.desk == PosDesk.Inventory) {
+                deskField(if (state.desk == PosDesk.Inventory) "Qty change" else "0", amount) { amount = it }
             }
-            BasicText(
-                state.say(PosPhrase.Save),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF4F46E5))
-                    .clickable {
-                        if (PosShopDatabase.officeSave(state.appContext, kind, name, extra, amount.toDoubleOrNull() ?: 0.0)) {
-                            state.catalog = PosShopDatabase.load(state.appContext)
-                            name = ""
-                            extra = ""
-                            amount = ""
-                        }
+            if (state.desk == PosDesk.Expenditures) deskField("Expenditure id", name) { name = it }
+            if (state.desk == PosDesk.Products) deskField("CSV", csv) { csv = it }
+        }
+        when (state.desk) {
+            PosDesk.Products -> {
+                officeButton(state.say(PosPhrase.Save), name.isNotBlank()) {
+                    if (PosShopDatabase.officeSave(state.appContext, kind, name, extra, amount.toDoubleOrNull() ?: 0.0)) {
+                        message = "Saved."
+                        tick += 1
                     }
-                    .padding(14.dp),
-                style = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold),
-            )
+                }
+                officeButton("Edit", extra.isNotBlank() && name.isNotBlank()) { act("edit") }
+                officeButton("Delete", extra.isNotBlank()) { act("delete-product") }
+                officeButton("Import CSV", csv.isNotBlank()) {
+                    message = PosShopDatabase.officeAct(state.appContext, "csv", csv, "", "", state.sessionUserId)
+                    tick += 1
+                }
+            }
+            PosDesk.Inventory -> officeButton("Post", name.isNotBlank() && amount.trim().toIntOrNull() != null) { act("adjust") }
+            PosDesk.Categories -> {
+                officeButton(state.say(PosPhrase.Save), name.isNotBlank()) {
+                    if (PosShopDatabase.officeSave(state.appContext, kind, name, extra, 0.0)) {
+                        message = "Saved."
+                        tick += 1
+                    }
+                }
+                officeButton("Delete", name.isNotBlank()) { act("delete-category") }
+                officeButton("Clear unused", true) { act("clear-categories") }
+            }
+            PosDesk.Users -> officeButton(state.say(PosPhrase.Save), name.isNotBlank() && extra.isNotBlank()) {
+                message = PosShopDatabase.officeNotice("users") ?: "The password hash is not available."
+            }
+            PosDesk.Devices -> {
+                officeButton("Wipe", name.isNotBlank()) { act("wipe") }
+                officeButton("Resync", name.isNotBlank()) { act("resync") }
+                officeButton("Block", name.isNotBlank()) { act("block") }
+            }
+            PosDesk.Labels -> officeButton("Print", name.isNotBlank()) { act("print") }
+            PosDesk.Expenditures -> {
+                officeButton(state.say(PosPhrase.Save), (amount.toDoubleOrNull() ?: 0.0) > 0) {
+                    if (PosShopDatabase.officeSave(state.appContext, kind, name, extra, amount.toDoubleOrNull() ?: 0.0)) {
+                        message = "Saved."
+                        tick += 1
+                    }
+                }
+                officeButton("Delete", name.isNotBlank()) { act("delete-expenditure") }
+            }
+            PosDesk.Bank -> {
+                officeButton(state.say(PosPhrase.Save), name.isNotBlank()) {
+                    if (PosShopDatabase.officeSave(state.appContext, kind, name, extra, amount.toDoubleOrNull() ?: 0.0)) {
+                        message = "Saved."
+                        tick += 1
+                    }
+                }
+                officeButton("Receive", name.isNotBlank() && (amount.toDoubleOrNull() ?: 0.0) > 0) { act("receive") }
+                officeButton("Send", name.isNotBlank() && (amount.toDoubleOrNull() ?: 0.0) > 0) { act("send") }
+            }
+            else -> Unit
         }
         lines.forEach { line ->
             BasicText(
@@ -276,6 +343,20 @@ fun PosOfficePage(state: PosTillState) {
             )
         }
     }
+}
+
+@Composable
+private fun officeButton(title: String, enabled: Boolean, onClick: () -> Unit) {
+    BasicText(
+        title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF4F46E5).copy(alpha = if (enabled) 1f else 0.35f))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(14.dp),
+        style = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold),
+    )
 }
 
 @Composable

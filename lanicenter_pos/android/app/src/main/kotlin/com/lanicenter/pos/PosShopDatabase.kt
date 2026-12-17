@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -221,17 +222,10 @@ object PosShopDatabase {
     }
 
     private fun hasTable(db: SQLiteDatabase, name: String): Boolean {
-        val sql = when (name) {
-            "products" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products' LIMIT 1"
-            "categories" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'categories' LIMIT 1"
-            "users" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users' LIMIT 1"
-            "customers" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers' LIMIT 1"
-            "sync_outbox" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_outbox' LIMIT 1"
-            "deliveries" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'deliveries' LIMIT 1"
-            "sale_invoices" -> "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sale_invoices' LIMIT 1"
-            else -> return false
-        }
-        db.rawQuery(sql, null).use { cursor -> return cursor.moveToFirst() }
+        db.rawQuery(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
+            arrayOf(name),
+        ).use { cursor -> return cursor.moveToFirst() }
     }
 
     private fun columns(db: SQLiteDatabase, table: String): Set<String> {
@@ -611,7 +605,7 @@ object PosShopDatabase {
         ) ?: 0
     }
 
-    private fun enqueue(db: SQLiteDatabase, entityType: String, entityId: String, fields: JSONObject) {
+    private fun enqueue(db: SQLiteDatabase, entityType: String, entityId: String, fields: JSONObject, operation: String = "upsert") {
         fields.put("id", entityId)
         fields.put("updatedAt", isoUtc())
         fields.put("rowVersion", 1)
@@ -619,7 +613,7 @@ object PosShopDatabase {
         values.put("id", UUID.randomUUID().toString())
         values.put("entity_type", entityType)
         values.put("entity_id", entityId)
-        values.put("operation", "upsert")
+        values.put("operation", operation)
         values.put("payload_json", fields.toString())
         values.put("row_version", 1)
         values.putNull("device_id")
@@ -914,7 +908,7 @@ object PosShopDatabase {
             (0 until json.length()).map { index ->
                 val row = json.getJSONObject(index)
                 val label = row.optString("name").ifBlank { row.optString("label") }.ifBlank { row.optString("id") }
-                "$label  ${row.optString("status")}"
+                "${row.optString("id")}  $label  ${row.optString("status")}"
             }
         } catch (_: Exception) {
             listOf("The device list was not read.")
@@ -954,8 +948,8 @@ object PosShopDatabase {
                     "Sales ${count("SELECT COUNT(*) FROM sale_invoices")}",
                     "${PosMoney.text(sum("SELECT COALESCE(SUM(totalAmount - discount),0) FROM sale_invoices"))} IQD",
                 )
-                "products" -> rows(database, "SELECT name, price, stock FROM products ORDER BY name LIMIT 200") {
-                    "${it.string("name")}  ${PosMoney.text(it.number("price"))} IQD  stock ${it.int("stock")}"
+                "products" -> rows(database, "SELECT id, barcode, name, price, stock FROM products ORDER BY name LIMIT 200") {
+                    "${it.string("id")}  ${it.string("barcode")}  ${it.string("name")}  ${PosMoney.text(it.number("price"))} IQD  stock ${it.int("stock")}"
                 }
                 "inventory" -> listOf(
                     "SKUs ${count("SELECT COUNT(*) FROM products")}",
@@ -964,31 +958,40 @@ object PosShopDatabase {
                 ) + rows(database, "SELECT p.name AS name, b.qty AS qty FROM stock_balances b INNER JOIN products p ON p.id = b.productId WHERE b.qty != 0 ORDER BY p.name LIMIT 100") {
                     "${it.string("name")}  ${it.int("qty")}"
                 }
-                "categories" -> rows(database, "SELECT name FROM categories ORDER BY orderIndex, name") { it.string("name") }
-                "accountant" -> listOf(
-                    "Sales ${PosMoney.text(sum("SELECT COALESCE(SUM(totalAmount - discount),0) FROM sale_invoices"))} IQD",
-                    "Debt ${PosMoney.text(sum("SELECT COALESCE(SUM(totalDebt),0) FROM customers"))} IQD",
-                    "Expenditures ${PosMoney.text(sum("SELECT COALESCE(SUM(amount),0) FROM expenditures WHERE COALESCE(isDeleted,0) = 0"))} IQD",
-                    "Bank ${PosMoney.text(sum("SELECT COALESCE(SUM(balance),0) FROM bank_accounts"))} IQD",
-                )
+                "categories" -> rows(database, "SELECT id, name FROM categories ORDER BY orderIndex, name") {
+                    "${it.string("id")}  ${it.string("name")}"
+                }
+                "accountant" -> accountantLines(database)
                 "users" -> rows(database, "SELECT username, name, role FROM users ORDER BY username") {
                     "${it.string("username")}  ${it.string("name")}  ${it.string("role")}"
                 }
                 "labels" -> rows(database, "SELECT name, barcode, price FROM products ORDER BY name LIMIT 100") {
                     "${it.string("name")}\n${it.string("barcode")}\n${PosMoney.text(it.number("price"))} IQD"
                 }
-                "expenditures" -> rows(database, "SELECT vendor, amount FROM expenditures WHERE COALESCE(isDeleted,0) = 0 ORDER BY date DESC LIMIT 100") {
-                    "${it.string("vendor")}  ${PosMoney.text(it.number("amount"))} IQD"
+                "expenditures" -> rows(database, "SELECT id, vendor, amount FROM expenditures WHERE COALESCE(isDeleted,0) = 0 ORDER BY date DESC LIMIT 100") {
+                    "${it.string("id")}  ${it.string("vendor")}  ${PosMoney.text(it.number("amount"))} IQD"
                 }
-                "bank" -> rows(database, "SELECT name, balance FROM bank_accounts ORDER BY name") {
-                    "${it.string("name")}  ${PosMoney.text(it.number("balance"))} IQD"
+                "bank" -> rows(database, "SELECT id, name, balance FROM bank_accounts ORDER BY name") {
+                    "${it.string("id")}  ${it.string("name")}  ${PosMoney.text(it.number("balance"))} IQD"
+                } + if (hasTable(database, "bank_transactions")) {
+                    rows(database, "SELECT accountId, type, amount, note FROM bank_transactions ORDER BY date DESC LIMIT 40") {
+                        "${it.string("accountId")}  ${it.string("type")}  ${PosMoney.text(it.number("amount"))} IQD  ${it.string("note")}"
+                    }
+                } else {
+                    emptyList()
                 }
                 else -> emptyList()
             }
         }
     }
 
+    fun officeNotice(desk: String): String? {
+        if (desk == "users") return "The password hash is not available."
+        return null
+    }
+
     fun officeSave(context: Context, desk: String, name: String, extra: String, amount: Double): Boolean {
+        if (desk == "users") return false
         val path = existingPath(context) ?: return false
         val db = try {
             SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
@@ -1029,16 +1032,562 @@ object PosShopDatabase {
                     )
                     enqueue(database, "bank_accounts", bankId, jsonOf("name" to name, "balance" to amount))
                 }
-                "users" -> {
-                    database.execSQL(
-                        "INSERT INTO users (id, username, password, role, name, phoneNumber, idNumber, isHidden) VALUES (?, ?, ?, 'cashier', ?, '', '', 0)",
-                        arrayOf<Any?>(id, name, extra, name),
-                    )
-                    enqueue(database, "users", id, jsonOf("username" to name, "role" to "cashier", "name" to name, "isHidden" to 0))
-                }
             }
         }
         return true
+    }
+
+    fun officeAct(context: Context, action: String, name: String, extra: String, amountText: String, userId: String?): String {
+        if (action == "wipe" || action == "resync" || action == "block") return deviceCommand(context, name, action)
+        if (action == "print") return printLabel(context, name)
+        val path = existingPath(context) ?: return "The shop database was not read."
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READWRITE)
+        } catch (_: Exception) {
+            return "The shop database was not read."
+        }
+        return db.use { database ->
+            try {
+                when (action) {
+                    "edit" -> editProduct(database, extra, name, amountText)
+                    "delete-product" -> deleteProduct(database, extra)
+                    "csv" -> importCsv(database, name)
+                    "adjust" -> postAdjustment(database, name, amountText, extra, userId)
+                    "delete-category" -> deleteCategoryIfUnused(database, name)
+                    "clear-categories" -> deleteUnusedCategories(database)
+                    "delete-expenditure" -> deleteExpenditure(database, name)
+                    "receive" -> bankTransfer(database, name, amountText.toDoubleOrNull() ?: 0.0, "receive", extra)
+                    "send" -> bankTransfer(database, name, amountText.toDoubleOrNull() ?: 0.0, "send", extra)
+                    else -> "That did not save."
+                }
+            } catch (_: Exception) {
+                "That did not save."
+            }
+        }
+    }
+
+    private fun editProduct(db: SQLiteDatabase, barcode: String, name: String, priceText: String): String {
+        val code = barcode.trim()
+        val nextName = name.trim()
+        if (code.isEmpty() || nextName.isEmpty()) return "Name and barcode are required."
+        val id = queryText(db, "SELECT id FROM products WHERE lower(trim(barcode)) = lower(trim(?)) LIMIT 1", arrayOf(code))
+            ?: return "That barcode was not found."
+        val price = priceText.filter { it.isDigit() || it == '.' }.toDoubleOrNull()
+            ?: queryDouble(db, "SELECT price FROM products WHERE id = ?", arrayOf(id))
+            ?: 0.0
+        db.execSQL("UPDATE products SET name = ?, price = ? WHERE id = ?", arrayOf<Any?>(nextName, price, id))
+        val row = queryMaps(db, "SELECT barcode, name, categoryName, summary, size, stock, currentWac, price, wholesalePrice, wholesalerPrice, imagePath, imagesJson, lowStockThreshold, unitsPerPack, trackLots, reorderPoint, reorderQty FROM products WHERE id = ?", arrayOf(id)).firstOrNull()
+            ?: return "That did not save."
+        enqueue(db, "products", id, typedPayload(row))
+        return "Saved."
+    }
+
+    private fun deleteProduct(db: SQLiteDatabase, barcode: String): String {
+        val code = barcode.trim()
+        if (code.isEmpty()) return "Barcode is required."
+        val id = queryText(db, "SELECT id FROM products WHERE lower(trim(barcode)) = lower(trim(?)) LIMIT 1", arrayOf(code))
+            ?: return "That barcode was not found."
+        db.execSQL("DELETE FROM products WHERE id = ?", arrayOf<Any?>(id))
+        if (hasTable(db, "stock_balances")) {
+            db.execSQL("DELETE FROM stock_balances WHERE productId = ?", arrayOf<Any?>(id))
+            enqueue(db, "stock_balances", "$id|loc_main_store", jsonOf("id" to "$id|loc_main_store"), "delete")
+        }
+        enqueue(db, "products", id, jsonOf("id" to id), "delete")
+        return "Deleted."
+    }
+
+    private fun importCsv(db: SQLiteDatabase, text: String): String {
+        val table = parseCsv(text)
+        if (table.size < 2) return "Error: CSV file is empty or has no data rows."
+        val headers = table.first().map { it.lowercase().trim().replace("_", "").replace(" ", "") }
+        for (required in listOf("name", "categoryname", "price", "wholesaleprice", "wholesalerprice")) {
+            if (required !in headers) return "Error: Missing required column header '$required'."
+        }
+        if (!hasTable(db, "products") || !hasTable(db, "categories")) return "The product table was not read."
+        val categories = queryMaps(db, "SELECT name FROM categories").map { it["name"].orEmpty().trim().lowercase() }.toSet()
+        val existing = queryMaps(db, "SELECT barcode FROM products").map { it["barcode"].orEmpty().trim().lowercase() }.filter { it.isNotEmpty() }.toMutableSet()
+        val failed = mutableListOf<String>()
+        val ready = mutableListOf<Map<String, Any>>()
+        fun cell(row: List<String>, header: String): String {
+            val index = headers.indexOf(header)
+            return if (index < 0 || index >= row.size) "" else row[index].trim()
+        }
+        table.drop(1).forEachIndexed { offset, row ->
+            val rowNum = offset + 2
+            val productName = cell(row, "name")
+            var barcode = cell(row, "barcode")
+            val category = cell(row, "categoryname")
+            if (productName.isEmpty() || category.isEmpty()) {
+                failed.add("Row $rowNum: Missing required values (name/categoryname).")
+                return@forEachIndexed
+            }
+            if (barcode.isEmpty()) {
+                barcode = nextBarcode(db, existing) ?: run {
+                    failed.add("Row $rowNum: The barcode counter was not read.")
+                    return@forEachIndexed
+                }
+            }
+            val key = barcode.lowercase()
+            if (key in existing) {
+                failed.add("Row $rowNum (Barcode: $barcode): Barcode already exists.")
+                return@forEachIndexed
+            }
+            if (category.lowercase() !in categories) {
+                failed.add("Row $rowNum (Barcode: $barcode): Invalid categoryName \"$category\"")
+                return@forEachIndexed
+            }
+            val price = cell(row, "price").replace(",", "").toDoubleOrNull()
+            val wholesale = cell(row, "wholesaleprice").replace(",", "").toDoubleOrNull()
+            val wholesaler = cell(row, "wholesalerprice").replace(",", "").toDoubleOrNull()
+            if (price == null || wholesale == null || wholesaler == null) {
+                failed.add("Row $rowNum (Barcode: $barcode): Invalid price value(s).")
+                return@forEachIndexed
+            }
+            val id = "${System.currentTimeMillis()}${offset + 1}"
+            ready.add(mapOf(
+                "id" to id, "name" to productName, "barcode" to barcode, "categoryName" to category,
+                "size" to cell(row, "size"), "summary" to cell(row, "summary"),
+                "stock" to (cell(row, "stock").toIntOrNull() ?: 0),
+                "currentWac" to (cell(row, "currentwac").replace(",", "").toDoubleOrNull() ?: 0.0),
+                "price" to price,
+                "wholesalePrice" to if (wholesale > 0) wholesale / 12.0 else 0.0,
+                "wholesalerPrice" to if (wholesaler > 0) wholesaler / 12.0 else 0.0,
+            ))
+            existing.add(key)
+        }
+        if (ready.isEmpty()) return "Error: No products imported. ${failed.firstOrNull() ?: "Please check your CSV data."}"
+        db.beginTransaction()
+        try {
+            for (item in ready) {
+                val id = item["id"] as String
+                db.execSQL(
+                    "INSERT INTO products (id, barcode, name, categoryName, summary, size, stock, currentWac, price, wholesalePrice, wholesalerPrice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    arrayOf<Any?>(id, item["barcode"], item["name"], item["categoryName"], item["summary"], item["size"], item["stock"], item["currentWac"], item["price"], item["wholesalePrice"], item["wholesalerPrice"]),
+                )
+                val stock = item["stock"] as Int
+                if (stock > 0 && hasTable(db, "stock_balances")) {
+                    db.execSQL(
+                        "INSERT OR REPLACE INTO stock_balances (productId, locationId, qty, updatedAt) VALUES (?, 'loc_main_store', ?, ?)",
+                        arrayOf<Any?>(id, stock, isoLocal()),
+                    )
+                }
+            }
+            db.setTransactionSuccessful()
+        } catch (_: Exception) {
+            return "That did not save."
+        } finally {
+            db.endTransaction()
+        }
+        for (item in ready) {
+            val id = item["id"] as String
+            enqueue(db, "products", id, typedPayload(item.mapValues { it.value.toString() }))
+            val stock = item["stock"] as Int
+            if (stock > 0) {
+                enqueue(db, "stock_balances", "$id|loc_main_store", jsonOf("id" to "$id|loc_main_store", "productId" to id, "locationId" to "loc_main_store", "qty" to stock))
+            }
+        }
+        return if (failed.isEmpty()) "Success: Imported ${ready.size} products." else "Success: Imported ${ready.size} products.\nSkipped ${failed.size} row(s)."
+    }
+
+    private fun postAdjustment(db: SQLiteDatabase, query: String, qtyText: String, reason: String, userId: String?): String {
+        val qty = qtyText.trim().toIntOrNull() ?: return "Enter a quantity change."
+        if (qty == 0) return "Enter a quantity change."
+        val reasonName = reason.trim().lowercase().takeIf { it in setOf("damage", "loss", "found", "correction") } ?: "correction"
+        if (!hasTable(db, "products") || !hasTable(db, "stock_adjustments") || !hasTable(db, "stock_adjustment_lines") || !hasTable(db, "stock_movements") || !hasTable(db, "stock_balances") || !hasTable(db, "locations")) {
+            return "The stock tables were not read."
+        }
+        val needle = query.trim()
+        if (needle.isEmpty()) return "Barcode or name is required."
+        val productId = queryText(db, "SELECT id FROM products WHERE lower(trim(barcode)) = lower(trim(?)) LIMIT 1", arrayOf(needle))
+            ?: queryText(db, "SELECT id FROM products WHERE lower(name) LIKE '%' || lower(?) || '%' ORDER BY name LIMIT 1", arrayOf(needle))
+            ?: return "That product was not found."
+        val wac = queryDouble(db, "SELECT currentWac FROM products WHERE id = ?", arrayOf(productId)) ?: 0.0
+        val location = queryText(db, "SELECT id FROM locations WHERE isDefaultSale = 1 AND isActive = 1 ORDER BY sortOrder ASC LIMIT 1", emptyArray()) ?: "loc_main_store"
+        val id = isoLocal()
+        val now = isoLocal()
+        val toQuarantine = reasonName == "damage" && qty < 0
+        val quarantine = if (toQuarantine) {
+            queryText(db, "SELECT id FROM locations WHERE type = 'quarantine' AND isActive = 1 ORDER BY sortOrder ASC LIMIT 1", emptyArray())
+                ?: queryText(db, "SELECT id FROM locations WHERE id = 'loc_quarantine' LIMIT 1", emptyArray())
+                ?: return "The quarantine location was not read."
+        } else {
+            null
+        }
+        if (quarantine != null) {
+            val available = queryInt(db, "SELECT qty FROM stock_balances WHERE productId = ? AND locationId = ?", arrayOf(productId, location)) ?: 0
+            if (abs(qty) > available) return "Not enough stock at source."
+        }
+        db.beginTransaction()
+        try {
+            db.execSQL(
+                "INSERT INTO stock_adjustments (id, locationId, reason, status, userId, note, photoPath, createdAt, postedAt) VALUES (?, ?, ?, 'posted', ?, '', NULL, ?, ?)",
+                arrayOf<Any?>(id, location, reasonName, userId, now, now),
+            )
+            db.execSQL("INSERT INTO stock_adjustment_lines (adjustmentId, productId, qtyChange) VALUES (?, ?, ?)", arrayOf<Any?>(id, productId, qty))
+            if (quarantine != null) {
+                if (!moveStock(db, productId, location, -abs(qty), "quarantineOut", "transfer", quarantine, id, userId, "", wac, now, 0)) return "That did not save."
+                if (!moveStock(db, productId, quarantine, abs(qty), "quarantineIn", "transfer", location, id, userId, "", wac, now, 1)) return "That did not save."
+            } else if (!moveStock(db, productId, location, qty, "adjustment", "adjustment", null, id, userId, "$reasonName: ", wac, now, 0)) {
+                return "That did not save."
+            }
+            db.setTransactionSuccessful()
+        } catch (_: Exception) {
+            return "That did not save."
+        } finally {
+            db.endTransaction()
+        }
+        val lines = JSONArray().put(JSONObject().put("adjustmentId", id).put("productId", productId).put("qtyChange", qty)).toString()
+        enqueue(db, "stock_adjustments", id, jsonOf(
+            "locationId" to location, "reason" to reasonName, "status" to "posted", "userId" to userId,
+            "note" to "", "photoPath" to null, "createdAt" to now, "postedAt" to now, "linesJson" to lines,
+        ))
+        return "Saved."
+    }
+
+    private fun deleteCategoryIfUnused(db: SQLiteDatabase, name: String): String {
+        val needle = name.trim()
+        if (needle.isEmpty()) return "Name is required."
+        val row = queryMaps(db, "SELECT id, name FROM categories WHERE id = ? OR lower(name) = lower(?) LIMIT 1", arrayOf(needle, needle)).firstOrNull()
+            ?: return "That category was not found."
+        val id = row["id"].orEmpty()
+        if (id.isEmpty()) return "That category was not found."
+        val used = if (hasTable(db, "products")) {
+            (queryInt(db, "SELECT COUNT(*) FROM products WHERE lower(trim(categoryName)) = lower(?) OR lower(trim(categoryName)) = lower(?)", arrayOf(id, row["name"].orEmpty())) ?: 0) > 0
+        } else {
+            false
+        }
+        if (used) return "Cannot delete category because it is used by a product"
+        db.execSQL("DELETE FROM categories WHERE id = ?", arrayOf<Any?>(id))
+        enqueue(db, "categories", id, jsonOf("id" to id), "delete")
+        queryMaps(db, "SELECT id, orderIndex FROM categories ORDER BY orderIndex, name").forEachIndexed { index, item ->
+            val categoryId = item["id"].orEmpty()
+            if (categoryId.isNotEmpty() && item["orderIndex"] != index.toString()) {
+                db.execSQL("UPDATE categories SET orderIndex = ? WHERE id = ?", arrayOf<Any?>(index, categoryId))
+            }
+        }
+        return "Deleted."
+    }
+
+    private fun deleteUnusedCategories(db: SQLiteDatabase): String {
+        if (!hasTable(db, "categories")) return "The category table was not read."
+        val used = if (hasTable(db, "products")) {
+            queryMaps(db, "SELECT DISTINCT categoryName FROM products WHERE categoryName IS NOT NULL AND trim(categoryName) != ''")
+                .map { it["categoryName"].orEmpty().trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        } else {
+            emptySet()
+        }
+        var deleted = 0
+        for (row in queryMaps(db, "SELECT id, name FROM categories")) {
+            val id = row["id"].orEmpty().trim()
+            val categoryName = row["name"].orEmpty().trim()
+            if (id.isEmpty()) continue
+            if (id.lowercase() in used || (categoryName.isNotEmpty() && categoryName.lowercase() in used)) continue
+            db.execSQL("DELETE FROM categories WHERE id = ?", arrayOf<Any?>(id))
+            enqueue(db, "categories", id, jsonOf("id" to id), "delete")
+            deleted += 1
+        }
+        return if (deleted == 0) "No unused categories found." else "Unused categories cleared."
+    }
+
+    private fun deleteExpenditure(db: SQLiteDatabase, id: String): String {
+        val key = id.trim()
+        if (key.isEmpty()) return "Expenditure id is required."
+        if (!hasTable(db, "expenditures")) return "The expenditure table was not read."
+        val found = queryInt(db, "SELECT COUNT(*) FROM expenditures WHERE id = ?", arrayOf(key)) ?: 0
+        if (found == 0) return "That expenditure was not found."
+        db.execSQL("UPDATE expenditures SET isDeleted = 1 WHERE id = ?", arrayOf<Any?>(key))
+        enqueue(db, "expenditures", key, jsonOf("id" to key), "delete")
+        return "Deleted."
+    }
+
+    private fun bankTransfer(db: SQLiteDatabase, accountKey: String, value: Double, type: String, note: String): String {
+        if (value <= 0) return "Transaction amount must be greater than zero."
+        if (type != "receive" && type != "send") return "Transaction type must be either receive or send."
+        val key = accountKey.trim()
+        if (key.isEmpty()) return "Account is required."
+        if (!hasTable(db, "bank_accounts") || !hasTable(db, "bank_transactions")) return "The bank transaction table was not read."
+        val account = queryMaps(db, "SELECT id, name, balance FROM bank_accounts WHERE id = ? OR lower(name) = lower(?) LIMIT 1", arrayOf(key, key)).firstOrNull()
+            ?: return "Bank account not found for transaction."
+        val id = account["id"].orEmpty()
+        if (id.isEmpty()) return "Bank account not found for transaction."
+        val current = account["balance"].orEmpty().toDoubleOrNull() ?: 0.0
+        val next = if (type == "receive") current + value else current - value
+        val txId = UUID.randomUUID().toString()
+        val whenAt = isoLocal()
+        db.beginTransaction()
+        try {
+            db.execSQL(
+                "INSERT INTO bank_transactions (id, accountId, date, amount, type, note) VALUES (?, ?, ?, ?, ?, ?)",
+                arrayOf<Any?>(txId, id, whenAt, value, type, note.ifBlank { null }),
+            )
+            db.execSQL("UPDATE bank_accounts SET balance = ? WHERE id = ?", arrayOf<Any?>(next, id))
+            db.setTransactionSuccessful()
+        } catch (_: Exception) {
+            return "That did not save."
+        } finally {
+            db.endTransaction()
+        }
+        enqueue(db, "bank_accounts", id, jsonOf("name" to account["name"].orEmpty(), "balance" to next))
+        enqueue(db, "bank_transactions", txId, jsonOf("accountId" to id, "date" to whenAt, "amount" to value, "type" to type, "note" to note.ifBlank { null }))
+        return "Saved."
+    }
+
+    private fun accountantLines(db: SQLiteDatabase): List<String> {
+        val lines = mutableListOf("Overview")
+        val month = SimpleDateFormat("yyyy-MM", Locale.US).format(java.util.Date())
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+        if (hasTable(db, "sale_invoices")) {
+            val monthRows = queryMaps(db, "SELECT paymentMethod, totalAmount, discount FROM sale_invoices WHERE date LIKE ?", arrayOf("$month%"))
+            val cash = monthRows.filter { it["paymentMethod"].orEmpty().lowercase() == "cash" }.sumOf { num(it["totalAmount"]) - num(it["discount"]) }
+            lines.add("Overview cash ${PosMoney.text(cash)} IQD")
+            lines.add("Overview sales ${monthRows.size}")
+        } else {
+            lines.add("Sales were not read.")
+        }
+        if (hasTable(db, "debt_transactions")) {
+            val paid = queryDouble(db, "SELECT COALESCE(SUM(amountIqd),0) FROM debt_transactions WHERE type = 'TransactionType.payment' AND date LIKE ?", arrayOf("$month%")) ?: 0.0
+            lines.add("Overview payments ${PosMoney.text(paid)} IQD")
+        }
+        if (hasTable(db, "customers")) {
+            val debt = queryDouble(db, "SELECT COALESCE(SUM(CASE WHEN totalDebt > 0 THEN totalDebt ELSE 0 END),0) FROM customers", emptyArray()) ?: 0.0
+            lines.add("Overview debt ${PosMoney.text(debt)} IQD")
+        }
+        if (hasTable(db, "bank_accounts")) {
+            val bank = queryDouble(db, "SELECT COALESCE(SUM(balance),0) FROM bank_accounts", emptyArray()) ?: 0.0
+            lines.add("Overview bank ${PosMoney.text(bank)} IQD")
+        }
+        if (hasTable(db, "expenditures")) {
+            val spend = queryDouble(db, "SELECT COALESCE(SUM(amount),0) FROM expenditures WHERE COALESCE(isDeleted,0) = 0 AND date LIKE ?", arrayOf("$month%")) ?: 0.0
+            lines.add("Overview spend ${PosMoney.text(spend)} IQD")
+        }
+        lines.add("Day report")
+        if (hasTable(db, "sale_invoices")) {
+            val rows = queryMaps(db, "SELECT paymentMethod, totalAmount, discount FROM sale_invoices WHERE date LIKE ?", arrayOf("$day%"))
+            var cash = 0.0
+            var debt = 0.0
+            var discount = 0.0
+            for (row in rows) {
+                val net = num(row["totalAmount"]) - num(row["discount"])
+                discount += num(row["discount"])
+                val method = row["paymentMethod"].orEmpty().lowercase()
+                if ("debt" in method || "credit" in method) debt += net else cash += net
+            }
+            lines.add("Day count ${rows.size}")
+            lines.add("Day cash ${PosMoney.text(cash)} IQD")
+            lines.add("Day debt ${PosMoney.text(debt)} IQD")
+            lines.add("Day discount ${PosMoney.text(discount)} IQD")
+            lines.add("Day total ${PosMoney.text(cash + debt)} IQD")
+            lines.add("Invoices")
+            lines.addAll(queryMaps(db, "SELECT id, customerName, totalAmount, discount FROM sale_invoices ORDER BY date DESC LIMIT 40").map {
+                "Sale  ${it["id"]}  ${it["customerName"]}  ${PosMoney.text(num(it["totalAmount"]) - num(it["discount"]))} IQD"
+            }.ifEmpty { listOf("No sales invoices.") })
+            lines.add("Sales")
+            lines.addAll(queryMaps(db, "SELECT date, customerName, totalAmount, discount FROM sale_invoices ORDER BY date DESC LIMIT 40").map {
+                "${it["date"]}  ${it["customerName"]}  ${PosMoney.text(num(it["totalAmount"]) - num(it["discount"]))} IQD"
+            })
+        } else {
+            lines.add("The day report was not read.")
+        }
+        if (hasTable(db, "return_invoices")) {
+            lines.addAll(queryMaps(db, "SELECT id, originalSaleInvoiceId, date FROM return_invoices ORDER BY date DESC LIMIT 40").map {
+                "Return  ${it["id"]}  ${it["originalSaleInvoiceId"]}  ${it["date"]}"
+            })
+        }
+        lines.add("Products")
+        if (hasTable(db, "sale_invoice_items")) {
+            val returned = if (hasTable(db, "return_invoice_items")) {
+                queryMaps(db, "SELECT productId, SUM(quantity) AS units FROM return_invoice_items GROUP BY productId").associate { it["productId"].orEmpty() to (it["units"].orEmpty().toDoubleOrNull()?.toInt() ?: 0) }
+            } else {
+                emptyMap()
+            }
+            val sold = queryMaps(db, "SELECT productId, productName, SUM(quantity) AS units, SUM(quantity * salePrice) AS revenue FROM sale_invoice_items GROUP BY productId, productName ORDER BY units DESC LIMIT 40")
+            if (sold.isEmpty()) lines.add("No product sales.")
+            lines.addAll(sold.map {
+                val units = it["units"].orEmpty().toDoubleOrNull()?.toInt() ?: 0
+                val net = units - (returned[it["productId"].orEmpty()] ?: 0)
+                "${it["productName"]}  $net  ${PosMoney.text(num(it["revenue"]))} IQD"
+            })
+        } else {
+            lines.add("Product sales were not read.")
+        }
+        lines.add("Debt")
+        if (hasTable(db, "customers")) {
+            val owed = queryMaps(db, "SELECT name, totalDebt FROM customers WHERE totalDebt > 0 ORDER BY totalDebt DESC LIMIT 40")
+            if (owed.isEmpty()) lines.add("No open debt.")
+            lines.addAll(owed.map { "${it["name"]}  ${PosMoney.text(num(it["totalDebt"]))} IQD" })
+        }
+        if (hasTable(db, "debt_transactions")) {
+            lines.addAll(queryMaps(db, "SELECT type, amountIqd, description FROM debt_transactions ORDER BY date DESC LIMIT 30").map {
+                "${it["type"]}  ${PosMoney.text(num(it["amountIqd"]))} IQD  ${it["description"]}"
+            })
+        }
+        lines.add("Finance")
+        if (hasTable(db, "sale_invoices")) {
+            val cash = queryDouble(db, "SELECT COALESCE(SUM(totalAmount - discount),0) FROM sale_invoices WHERE paymentMethod = 'cash'", emptyArray()) ?: 0.0
+            val payments = if (hasTable(db, "debt_transactions")) queryDouble(db, "SELECT COALESCE(SUM(amountIqd),0) FROM debt_transactions WHERE type = 'TransactionType.payment'", emptyArray()) ?: 0.0 else 0.0
+            val debts = if (hasTable(db, "debt_transactions")) queryDouble(db, "SELECT COALESCE(SUM(amountIqd),0) FROM debt_transactions WHERE type = 'TransactionType.debt'", emptyArray()) ?: 0.0 else 0.0
+            val sales = cash + payments - debts
+            val totalDebt = if (hasTable(db, "customers")) queryDouble(db, "SELECT COALESCE(SUM(totalDebt),0) FROM customers", emptyArray()) ?: 0.0 else 0.0
+            val spend = if (hasTable(db, "expenditures")) queryDouble(db, "SELECT COALESCE(SUM(amount),0) FROM expenditures WHERE COALESCE(isDeleted,0) = 0", emptyArray()) ?: 0.0 else 0.0
+            val bank = if (hasTable(db, "bank_accounts")) queryDouble(db, "SELECT COALESCE(SUM(balance),0) FROM bank_accounts", emptyArray()) ?: 0.0 else 0.0
+            lines.add("Finance sales ${PosMoney.text(sales)} IQD")
+            lines.add("Finance debt ${PosMoney.text(totalDebt)} IQD")
+            if (hasTable(db, "bank_transactions")) {
+                val received = queryDouble(db, "SELECT COALESCE(SUM(amount),0) FROM bank_transactions WHERE type = 'receive'", emptyArray()) ?: 0.0
+                val sent = queryDouble(db, "SELECT COALESCE(SUM(amount),0) FROM bank_transactions WHERE type = 'send'", emptyArray()) ?: 0.0
+                lines.add("Finance received ${PosMoney.text(received)} IQD")
+                lines.add("Finance sent ${PosMoney.text(sent)} IQD")
+            } else {
+                lines.add("Bank transfers were not read.")
+            }
+            lines.add("Finance spend ${PosMoney.text(spend)} IQD")
+            lines.add("Finance bank ${PosMoney.text(bank + sales - spend)} IQD")
+        } else {
+            lines.add("Finance was not read.")
+        }
+        return lines
+    }
+
+    private fun moveStock(db: SQLiteDatabase, productId: String, locationId: String, qtyChange: Int, type: String, refType: String, toLocationId: String?, refId: String, userId: String?, note: String, wac: Double, created: String, salt: Int): Boolean {
+        val moveId = "${System.currentTimeMillis() * 1000 + salt}_$productId"
+        db.execSQL(
+            "INSERT INTO stock_movements (id, productId, locationId, toLocationId, lotId, qty, type, refType, refId, userId, note, createdAt, unitCost) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)",
+            arrayOf<Any?>(moveId, productId, locationId, toLocationId, qtyChange, type, refType, refId, userId, note, created, wac),
+        )
+        val current = queryInt(db, "SELECT qty FROM stock_balances WHERE productId = ? AND locationId = ?", arrayOf(productId, locationId)) ?: 0
+        val next = (current + qtyChange).coerceAtLeast(0)
+        db.execSQL("INSERT OR REPLACE INTO stock_balances (productId, locationId, qty, updatedAt) VALUES (?, ?, ?, ?)", arrayOf<Any?>(productId, locationId, next, created))
+        val sellable = queryInt(db, "SELECT COALESCE(SUM(b.qty), 0) FROM stock_balances b INNER JOIN locations l ON l.id = b.locationId WHERE b.productId = ? AND l.isSellable = 1 AND l.isActive = 1", arrayOf(productId)) ?: 0
+        db.execSQL("UPDATE products SET stock = ?, currentWac = ? WHERE id = ?", arrayOf<Any?>(sellable, wac, productId))
+        return true
+    }
+
+    private fun deviceCommand(context: Context, id: String, command: String): String {
+        val token = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).getString("flutter.cloudAccessToken", null).orEmpty()
+        if (token.isEmpty()) return "No cloud token. Supplier login stores one."
+        val device = id.trim()
+        if (device.isEmpty()) return "Enter a device id."
+        val encoded = java.net.URLEncoder.encode(device, "UTF-8")
+        val (url, body) = when (command) {
+            "wipe" -> "https://api.lanicenter.com/api/pos/devices/$encoded/commands" to JSONObject().put("command", "wipe_data").put("payload", JSONObject().put("removeAppHint", true))
+            "resync" -> "https://api.lanicenter.com/api/pos/devices/$encoded/commands" to JSONObject().put("command", "force_full_resync")
+            "block" -> "https://api.lanicenter.com/api/pos/devices/$encoded/update" to JSONObject().put("status", "blocked")
+            else -> return "That did not save."
+        }
+        return try {
+            val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("X-Client", "LaniCenter-POS")
+                setRequestProperty("Content-Type", "application/json")
+                doOutput = true
+                connectTimeout = 8000
+            }
+            connection.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = connection.responseCode
+            if (code in 200..299) "Sent." else "HTTP $code"
+        } catch (_: Exception) {
+            "That did not save."
+        }
+    }
+
+    private fun printLabel(context: Context, barcode: String): String {
+        val code = barcode.trim()
+        if (code.isEmpty()) return "Add products to print"
+        val path = existingPath(context) ?: return "The shop database was not read."
+        val db = try {
+            SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY)
+        } catch (_: Exception) {
+            return "The shop database was not read."
+        }
+        val row = db.use { queryMaps(it, "SELECT name, barcode, price FROM products WHERE lower(trim(barcode)) = lower(trim(?)) LIMIT 1", arrayOf(code)).firstOrNull() }
+            ?: return "That barcode was not found."
+        return PosLabelPrint.printOne(context, row["name"].orEmpty(), row["barcode"].orEmpty(), PosMoney.text(num(row["price"])))
+    }
+
+    private fun nextBarcode(db: SQLiteDatabase, existing: MutableSet<String>): String? {
+        if (!hasTable(db, "counters")) return null
+        repeat(20) {
+            val current = queryInt(db, "SELECT value FROM counters WHERE key = 'internal_barcode'", emptyArray())
+            val next = (current ?: 0) + 1
+            if (current == null) {
+                db.execSQL("INSERT INTO counters (key, value) VALUES ('internal_barcode', ?)", arrayOf<Any?>(next))
+            } else {
+                db.execSQL("UPDATE counters SET value = ? WHERE key = 'internal_barcode'", arrayOf<Any?>(next))
+            }
+            enqueue(db, "counters", "internal_barcode", jsonOf("key" to "internal_barcode", "value" to next))
+            val code = "NB-" + next.toString().padStart(6, '0')
+            if (code.lowercase() !in existing) return code
+        }
+        return null
+    }
+
+    private fun queryMaps(db: SQLiteDatabase, sql: String, args: Array<String> = emptyArray()): List<Map<String, String>> {
+        val rows = mutableListOf<Map<String, String>>()
+        db.rawQuery(sql, args).use { cursor ->
+            while (cursor.moveToNext()) {
+                val row = mutableMapOf<String, String>()
+                for (index in 0 until cursor.columnCount) {
+                    row[cursor.getColumnName(index)] = if (cursor.isNull(index)) "" else cursor.getString(index)
+                }
+                rows.add(row)
+            }
+        }
+        return rows
+    }
+
+    private fun typedPayload(row: Map<String, String>): JSONObject {
+        val payload = JSONObject()
+        for ((key, value) in row) {
+            when (key) {
+                "stock", "lowStockThreshold", "unitsPerPack", "trackLots", "reorderPoint", "reorderQty", "orderIndex" -> payload.put(key, value.toIntOrNull() ?: 0)
+                "price", "currentWac", "wholesalePrice", "wholesalerPrice", "balance", "amount" -> payload.put(key, value.toDoubleOrNull() ?: 0.0)
+                else -> if (value.isNotEmpty()) payload.put(key, value)
+            }
+        }
+        return payload
+    }
+
+    private fun num(text: String?): Double = text?.toDoubleOrNull() ?: 0.0
+
+    private fun parseCsv(text: String): List<List<String>> {
+        val rows = mutableListOf<List<String>>()
+        val row = mutableListOf<String>()
+        val cell = StringBuilder()
+        var quoted = false
+        var index = 0
+        while (index < text.length) {
+            val ch = text[index]
+            if (quoted) {
+                if (ch == '"') {
+                    if (index + 1 < text.length && text[index + 1] == '"') {
+                        cell.append('"')
+                        index += 1
+                    } else {
+                        quoted = false
+                    }
+                } else {
+                    cell.append(ch)
+                }
+            } else if (ch == '"') {
+                quoted = true
+            } else if (ch == ',') {
+                row.add(cell.toString())
+                cell.clear()
+            } else if (ch == '\n' || ch == '\r') {
+                if (ch == '\r' && index + 1 < text.length && text[index + 1] == '\n') index += 1
+                row.add(cell.toString())
+                if (row.any { it.isNotBlank() }) rows.add(row.toList())
+                row.clear()
+                cell.clear()
+            } else {
+                cell.append(ch)
+            }
+            index += 1
+        }
+        row.add(cell.toString())
+        if (row.any { it.isNotBlank() }) rows.add(row.toList())
+        return rows
     }
 
     private fun rows(db: SQLiteDatabase, sql: String, map: (Cursor) -> String): List<String> {

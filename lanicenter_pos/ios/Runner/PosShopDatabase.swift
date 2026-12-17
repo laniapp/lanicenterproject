@@ -211,28 +211,10 @@ enum PosShopDatabase {
   }
 
   static func tableExists(_ db: OpaquePointer, _ name: String) -> Bool {
-    let sql: String
-    switch name {
-    case "products":
-      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'products' LIMIT 1"
-    case "categories":
-      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'categories' LIMIT 1"
-    case "users":
-      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users' LIMIT 1"
-    case "customers":
-      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'customers' LIMIT 1"
-    case "sync_outbox":
-      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_outbox' LIMIT 1"
-    case "deliveries":
-      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'deliveries' LIMIT 1"
-    case "sale_invoices":
-      sql = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sale_invoices' LIMIT 1"
-    default:
-      return false
-    }
     var stmt: OpaquePointer?
-    guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else { return false }
+    guard sqlite3_prepare_v2(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1", -1, &stmt, nil) == SQLITE_OK, let stmt else { return false }
     defer { sqlite3_finalize(stmt) }
+    bind(stmt, 1, name)
     return sqlite3_step(stmt) == SQLITE_ROW
   }
 

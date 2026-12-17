@@ -8,33 +8,22 @@ struct PosOfficePage: View {
   @State private var extra = ""
   @State private var amount = ""
   @State private var note = ""
+  @State private var csv = ""
+  @State private var message = ""
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      if model.desk == .products || model.desk == .categories || model.desk == .expenditures || model.desk == .bank || model.desk == .users {
-        TextField(model.desk == .expenditures ? "0" : "Name", text: model.desk == .expenditures ? $amount : $name)
+      if !message.isEmpty {
+        Text(message)
+          .font(.body)
+          .foregroundStyle(PosInk.ink)
+          .frame(maxWidth: .infinity, alignment: .leading)
           .padding(12)
           .background(Color.white)
           .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        if model.desk == .products || model.desk == .expenditures || model.desk == .users {
-          TextField(model.desk == .products ? "Barcode" : (model.desk == .users ? "Password" : "Vendor"), text: $extra)
-            .padding(12)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        if model.desk == .products || model.desk == .bank {
-          TextField("0", text: $amount)
-            .keyboardType(.numberPad)
-            .font(.body.monospacedDigit())
-            .padding(12)
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        }
-        PosPrimaryButton(title: model.say(.save), enabled: canSave) {
-          save()
-          reload()
-        }
       }
+      officeFields
+      officeActions
       ScrollView {
         VStack(alignment: .leading, spacing: 8) {
           ForEach(lines, id: \.self) { line in
@@ -63,24 +52,133 @@ struct PosOfficePage: View {
     }
   }
 
-  private func save() {
+  @ViewBuilder
+  private var officeFields: some View {
+    if model.desk == .products || model.desk == .categories || model.desk == .expenditures || model.desk == .bank || model.desk == .users || model.desk == .inventory || model.desk == .devices || model.desk == .labels {
+      TextField(fieldTitle, text: model.desk == .expenditures ? $amount : $name)
+        .padding(12)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      if model.desk == .products || model.desk == .expenditures || model.desk == .users || model.desk == .inventory || model.desk == .bank {
+        TextField(secondTitle, text: $extra)
+          .padding(12)
+          .background(Color.white)
+          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      }
+      if model.desk == .products || model.desk == .bank || model.desk == .inventory {
+        TextField(model.desk == .inventory ? "Qty change" : "0", text: model.desk == .inventory ? $note : $amount)
+          .keyboardType(model.desk == .inventory ? .numbersAndPunctuation : .numberPad)
+          .font(.body.monospacedDigit())
+          .padding(12)
+          .background(Color.white)
+          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      }
+      if model.desk == .expenditures {
+        TextField("Expenditure id", text: $name)
+          .padding(12)
+          .background(Color.white)
+          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      }
+      if model.desk == .products {
+        TextEditor(text: $csv)
+          .frame(minHeight: 88)
+          .padding(8)
+          .background(Color.white)
+          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      }
+    }
+  }
+
+  private var fieldTitle: String {
+    switch model.desk {
+    case .expenditures: return "Amount"
+    case .inventory: return "Barcode or name"
+    case .devices: return "Device id"
+    case .labels: return "Barcode"
+    case .bank: return "Account name or id"
+    default: return "Name"
+    }
+  }
+
+  private var secondTitle: String {
+    switch model.desk {
+    case .products: return "Barcode"
+    case .users: return "Password"
+    case .inventory: return "damage, loss, found, or correction"
+    case .bank: return "Note"
+    default: return "Vendor"
+    }
+  }
+
+  @ViewBuilder
+  private var officeActions: some View {
     switch model.desk {
     case .products:
-      PosOfficeStore.addProduct(name: name, barcode: extra, price: Double(amount.filter(\.isNumber)) ?? 0)
+      PosPrimaryButton(title: model.say(.save), enabled: canSave) { run { PosOfficeStore.addProduct(name: name, barcode: extra, price: number(amount)); return "Saved." } }
+      PosPrimaryButton(title: "Edit", enabled: !extra.trimmingCharacters(in: .whitespaces).isEmpty && !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.editProduct(barcode: extra, name: name, priceText: amount) }
+      }
+      PosPrimaryButton(title: "Delete", enabled: !extra.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.deleteProduct(barcode: extra) }
+      }
+      PosPrimaryButton(title: "Import CSV", enabled: !csv.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+        run { PosOfficeStore.importCsv(csv) }
+      }
+    case .inventory:
+      PosPrimaryButton(title: "Post", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty && Int(note.trimmingCharacters(in: .whitespaces)) != nil) {
+        run { PosOfficeStore.postAdjustment(query: name, qtyText: note, reason: extra, note: "", userId: model.session?.id) }
+      }
     case .categories:
-      PosOfficeStore.addCategory(name: name)
-    case .expenditures:
-      PosOfficeStore.addExpenditure(amount: Double(amount.filter(\.isNumber)) ?? 0, vendor: extra)
-    case .bank:
-      PosOfficeStore.addBank(name: name, balance: Double(amount.filter(\.isNumber)) ?? 0)
+      PosPrimaryButton(title: model.say(.save), enabled: canSave) { run { PosOfficeStore.addCategory(name: name); return "Saved." } }
+      PosPrimaryButton(title: "Delete", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.deleteCategoryIfUnused(name: name) }
+      }
+      PosPrimaryButton(title: "Clear unused", enabled: true) {
+        run { PosOfficeStore.deleteUnusedCategories() }
+      }
     case .users:
-      PosOfficeStore.addUser(username: name, password: extra)
+      PosPrimaryButton(title: model.say(.save), enabled: canSave) {
+        message = PosOfficeStore.addUser(username: name, password: extra)
+      }
+    case .devices:
+      PosPrimaryButton(title: "Wipe", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.deviceCommand(id: name, command: "wipe") }
+      }
+      PosPrimaryButton(title: "Resync", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.deviceCommand(id: name, command: "resync") }
+      }
+      PosPrimaryButton(title: "Block", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.deviceCommand(id: name, command: "block") }
+      }
+    case .labels:
+      PosPrimaryButton(title: "Print", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.printLabel(barcode: name) }
+      }
+    case .expenditures:
+      PosPrimaryButton(title: model.say(.save), enabled: canSave) { run { PosOfficeStore.addExpenditure(amount: number(amount), vendor: extra); return "Saved." } }
+      PosPrimaryButton(title: "Delete", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty) {
+        run { PosOfficeStore.deleteExpenditure(id: name) }
+      }
+    case .bank:
+      PosPrimaryButton(title: model.say(.save), enabled: canSave) { run { PosOfficeStore.addBank(name: name, balance: number(amount)); return "Saved." } }
+      PosPrimaryButton(title: "Receive", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty && number(amount) > 0) {
+        run { PosOfficeStore.bankTransfer(accountId: name, amount: number(amount), type: "receive", note: extra) }
+      }
+      PosPrimaryButton(title: "Send", enabled: !name.trimmingCharacters(in: .whitespaces).isEmpty && number(amount) > 0) {
+        run { PosOfficeStore.bankTransfer(accountId: name, amount: number(amount), type: "send", note: extra) }
+      }
     default:
-      break
+      EmptyView()
     }
-    name = ""
-    extra = ""
-    amount = ""
+  }
+
+  private func number(_ text: String) -> Double {
+    Double(text.filter { $0.isNumber || $0 == "." }) ?? 0
+  }
+
+  private func run(_ work: () -> String) {
+    message = work()
+    reload()
   }
 
   private func reload() {
@@ -120,11 +218,12 @@ enum PosOfficeStore {
   static func products() -> [String] {
     guard let db = dbRead() else { return [] }
     defer { sqlite3_close(db) }
-    return PosShopDatabase.queryRows(db, "SELECT name, barcode, price, stock FROM products ORDER BY name LIMIT 200", []).map { row in
+    return PosShopDatabase.queryRows(db, "SELECT id, barcode, name, price, stock FROM products ORDER BY name LIMIT 200", []).map { row in
       let name = (row["name"] as? String) ?? ""
+      let code = (row["barcode"] as? String) ?? ""
       let price = (row["price"] as? Double) ?? Double(row["price"] as? Int ?? 0)
       let stock = (row["stock"] as? Int) ?? 0
-      return "\(name)  \(PosMoney.text(price)) IQD  stock \(stock)"
+      return "\((row["id"] as? String) ?? "")  \(code)  \(name)  \(PosMoney.text(price)) IQD  stock \(stock)"
     }
   }
 
@@ -153,7 +252,9 @@ enum PosOfficeStore {
   static func categories() -> [String] {
     guard let db = dbRead() else { return [] }
     defer { sqlite3_close(db) }
-    return PosShopDatabase.queryRows(db, "SELECT name FROM categories ORDER BY orderIndex, name", []).compactMap { $0["name"] as? String }
+    return PosShopDatabase.queryRows(db, "SELECT id, name FROM categories ORDER BY orderIndex, name", []).map { row in
+      "\((row["id"] as? String) ?? "")  \((row["name"] as? String) ?? "")"
+    }
   }
 
   static func addCategory(name: String) {
@@ -167,18 +268,9 @@ enum PosOfficeStore {
   }
 
   static func accountant() -> [String] {
-    guard let db = dbRead() else { return [] }
+    guard let db = dbRead() else { return ["The shop database was not read."] }
     defer { sqlite3_close(db) }
-    let sales = PosShopDatabase.queryDouble(db, "SELECT COALESCE(SUM(totalAmount - discount),0) FROM sale_invoices", []) ?? 0
-    let debt = PosShopDatabase.queryDouble(db, "SELECT COALESCE(SUM(totalDebt),0) FROM customers", []) ?? 0
-    let spend = PosShopDatabase.queryDouble(db, "SELECT COALESCE(SUM(amount),0) FROM expenditures WHERE COALESCE(isDeleted,0) = 0", []) ?? 0
-    let bank = PosShopDatabase.queryDouble(db, "SELECT COALESCE(SUM(balance),0) FROM bank_accounts", []) ?? 0
-    return [
-      "Sales \(PosMoney.text(sales)) IQD",
-      "Debt \(PosMoney.text(debt)) IQD",
-      "Expenditures \(PosMoney.text(spend)) IQD",
-      "Bank \(PosMoney.text(bank)) IQD",
-    ]
+    return accountantLines(db)
   }
 
   static func users() -> [String] {
@@ -189,13 +281,10 @@ enum PosOfficeStore {
     }
   }
 
-  static func addUser(username: String, password: String) {
-    guard let db = dbWrite() else { return }
-    defer { sqlite3_close(db) }
-    let id = PosShopDatabase.isoLocal()
-    if PosShopDatabase.execute(db, "INSERT INTO users (id, username, password, role, name, phoneNumber, idNumber, isHidden) VALUES (?, ?, ?, 'cashier', ?, '', '', 0)", [id, username, password, username]) {
-      PosShopDatabase.enqueue(db, "users", id, ["username": username, "role": "cashier", "name": username, "isHidden": 0])
-    }
+  static func addUser(username: String, password: String) -> String {
+    _ = username
+    _ = password
+    return "The password hash is not available."
   }
 
   static func devices() -> [String] {
@@ -225,9 +314,9 @@ enum PosOfficeStore {
   static func expenditures() -> [String] {
     guard let db = dbRead() else { return [] }
     defer { sqlite3_close(db) }
-    return PosShopDatabase.queryRows(db, "SELECT vendor, amount, date FROM expenditures WHERE COALESCE(isDeleted,0) = 0 ORDER BY date DESC LIMIT 100", []).map { row in
+    return PosShopDatabase.queryRows(db, "SELECT id, vendor, amount, date FROM expenditures WHERE COALESCE(isDeleted,0) = 0 ORDER BY date DESC LIMIT 100", []).map { row in
       let amount = (row["amount"] as? Double) ?? Double(row["amount"] as? Int ?? 0)
-      return "\((row["vendor"] as? String) ?? "")  \(PosMoney.text(amount)) IQD"
+      return "\((row["id"] as? String) ?? "")  \((row["vendor"] as? String) ?? "")  \(PosMoney.text(amount)) IQD"
     }
   }
 
@@ -244,10 +333,19 @@ enum PosOfficeStore {
   static func bank() -> [String] {
     guard let db = dbRead() else { return [] }
     defer { sqlite3_close(db) }
-    return PosShopDatabase.queryRows(db, "SELECT name, balance FROM bank_accounts ORDER BY name", []).map { row in
+    var lines = PosShopDatabase.queryRows(db, "SELECT id, name, balance FROM bank_accounts ORDER BY name", []).map { row in
       let balance = (row["balance"] as? Double) ?? Double(row["balance"] as? Int ?? 0)
-      return "\((row["name"] as? String) ?? "")  \(PosMoney.text(balance)) IQD"
+      return "\((row["id"] as? String) ?? "")  \((row["name"] as? String) ?? "")  \(PosMoney.text(balance)) IQD"
     }
+    guard PosShopDatabase.tableExists(db, "bank_transactions") else { return lines }
+    let txs = PosShopDatabase.queryRows(db, "SELECT accountId, type, amount, note, date FROM bank_transactions ORDER BY date DESC LIMIT 40", [])
+    lines.append(contentsOf: txs.map { row in
+      let amount = (row["amount"] as? Double) ?? Double(row["amount"] as? Int ?? 0)
+      let type = (row["type"] as? String) ?? ""
+      let note = (row["note"] as? String) ?? ""
+      return "\((row["accountId"] as? String) ?? "")  \(type)  \(PosMoney.text(amount)) IQD  \(note)"
+    })
+    return lines
   }
 
   static func addBank(name: String, balance: Double) {
@@ -259,12 +357,12 @@ enum PosOfficeStore {
     }
   }
 
-  private static func dbRead() -> OpaquePointer? {
+  static func dbRead() -> OpaquePointer? {
     guard let path = path() else { return nil }
     return PosShopDatabase.openRead(path)
   }
 
-  private static func dbWrite() -> OpaquePointer? {
+  static func dbWrite() -> OpaquePointer? {
     guard let path = path() else { return nil }
     return PosShopDatabase.openWrite(path)
   }
@@ -322,9 +420,10 @@ enum PosOfficeStore {
     if list.isEmpty { return ["No devices were returned."] }
     return list.compactMap { item in
       guard let row = item as? [String: Any] else { return nil }
-      let name = (row["name"] as? String) ?? (row["label"] as? String) ?? (row["id"] as? String) ?? ""
+      let id = (row["id"] as? String) ?? ""
+      let name = (row["name"] as? String) ?? (row["label"] as? String) ?? id
       let status = (row["status"] as? String) ?? ""
-      return "\(name)  \(status)"
+      return "\(id)  \(name)  \(status)"
     }
   }
 }
