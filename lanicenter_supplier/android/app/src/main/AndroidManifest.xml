@@ -35,7 +35,7 @@
         android:resizeable="true"/>
     <application
         android:label="Lani Supplier"
-        android:name="${applicationName}"
+        android:name="android.app.Application"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:extractNativeLibs="false"
