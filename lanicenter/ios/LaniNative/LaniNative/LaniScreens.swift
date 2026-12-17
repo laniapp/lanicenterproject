@@ -164,7 +164,7 @@ struct LaniHomeScreen: View {
   @ViewBuilder
   private var feed: some View {
     if vertical != "shop" {
-      Text("ئەم بەشە بەم زووانە بە تەواوی چالاک دەبێت، ئێستا دەتوانیت کاتالۆگی Lani بگەڕێیت.")
+      LaniClassifiedPane(vertical: vertical) { vertical = "shop" }
         .font(.system(size: 16, weight: .medium))
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,7 +184,7 @@ struct LaniHomeScreen: View {
               HStack(spacing: 12) {
                 ForEach(suppliers) { shop in
                   NavigationLink {
-                    LaniSupplierScreen(id: shop.id)
+                    LaniSellerHost(id: shop.id)
                   } label: {
                   VStack(alignment: .leading, spacing: 0) {
                     LaniRemoteImage(url: shop.imageURL, letter: shop.name)
@@ -353,36 +353,153 @@ struct LaniCategoriesScreen: View {
 
 struct LaniCategoryProductsScreen: View {
   let category: LaniCategory
+  @State private var activeId: String
+  @State private var activeName: String
+  @State private var chips: [(id: String, title: String)] = []
+  @State private var parentId = ""
+  @State private var parentName = ""
+  @State private var sort = "newest"
   @State private var products: [LaniProduct] = []
   @State private var phase: Load = .loading
+  @State private var note = ""
+
+  init(category: LaniCategory) {
+    self.category = category
+    _activeId = State(initialValue: category.id)
+    _activeName = State(initialValue: category.title)
+  }
 
   var body: some View {
-    Group {
+    VStack(alignment: .leading, spacing: 8) {
+      if !chips.isEmpty {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 8) {
+            chip(parentId.isEmpty ? category.id : parentId, parentName.isEmpty ? category.title : parentName, "ھەموو بەرھەمەکان")
+            ForEach(chips, id: \.id) { item in
+              chip(item.id, item.title, item.title)
+            }
+          }
+        }
+      }
+      HStack(spacing: 8) {
+        sortChip("newest", "نوێترین")
+        sortChip("price_asc", "نرخ: کەم بۆ زۆر")
+        sortChip("price_desc", "نرخ: زۆر بۆ کەم")
+        sortChip("discount", "باشترین داشکاندن")
+      }
       switch phase {
       case .loading:
         LaniSkeleton()
       case .failed:
-        LaniRetry(message: "نەتوانرا بەرھەمەکان باربکرێن.") { await load() }
+        LaniRetry(message: "نەتوانرا بەرھەمەکان باربکرێن.") { await loadProducts() }
       case .ready:
         if products.isEmpty {
-          Text("ھێشتا ھیچ کاڵایەک لێرە دانەنراوە.")
+          Text("ھیچ بەرھەمێک لەگەڵ ئەم فلتەرانە ناگونجێت.")
             .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-          ScrollView { LaniProductGrid(products: products).padding(16) }
+          ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+              ForEach(products) { product in
+                VStack(alignment: .leading, spacing: 6) {
+                  NavigationLink {
+                    LaniProductScreen(id: product.id)
+                  } label: {
+                    HStack {
+                      LaniRemoteImage(url: product.imageURL, letter: product.title).frame(width: 64, height: 64)
+                      VStack(alignment: .leading) {
+                        Text(product.title.isEmpty ? product.id : product.title).foregroundStyle(.primary)
+                        Text(LaniJSON.iqd(product.price)).font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundStyle(LaniChrome.ocean)
+                      }
+                    }
+                  }
+                  .buttonStyle(LaniSpringButtonStyle())
+                  Button("خستنە سەبەتە") { Task { await add(product) } }
+                    .buttonStyle(LaniSpringButtonStyle())
+                }
+                .padding(10)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+              }
+              if !note.isEmpty { Text(note).foregroundStyle(.secondary) }
+            }
+            .padding(.bottom, 16)
+          }
         }
       }
+      Spacer(minLength: 0)
     }
+    .padding(16)
     .background(LaniChrome.canvas)
-    .navigationTitle(category.title)
+    .navigationTitle(activeName)
     .navigationBarTitleDisplayMode(.inline)
-    .task { await load() }
+    .task { await loadTree(); await loadProducts() }
   }
 
-  private func load() async {
+  private func chip(_ id: String, _ name: String, _ label: String) -> some View {
+    let on = activeId == id
+    return Button(label) {
+      activeId = id
+      activeName = name
+      Task { await loadProducts() }
+    }
+    .font(.system(size: 14, weight: .semibold))
+    .padding(.horizontal, 12)
+    .padding(.vertical, 8)
+    .background(on ? LaniChrome.ocean : Color.white, in: Capsule())
+    .foregroundStyle(on ? Color.white : Color.primary)
+    .buttonStyle(LaniSpringButtonStyle())
+  }
+
+  private func sortChip(_ id: String, _ label: String) -> some View {
+    let on = sort == id
+    return Button(label) {
+      sort = id
+      Task { await loadProducts() }
+    }
+    .font(.system(size: 13, weight: .semibold))
+    .padding(.horizontal, 10)
+    .padding(.vertical, 8)
+    .background(on ? LaniChrome.ocean : Color.white, in: Capsule())
+    .foregroundStyle(on ? Color.white : Color.primary)
+    .buttonStyle(LaniSpringButtonStyle())
+  }
+
+  private func loadTree() async {
+    guard let body = try? await LaniAPI.data(path: "api/storefront/categories", query: [URLQueryItem(name: "tree", value: "1")]) else { return }
+    let rows: [Any]
+    if let list = body as? [Any] { rows = list }
+    else if let obj = body as? [String: Any] { rows = obj["items"] as? [Any] ?? obj["categories"] as? [Any] ?? [] }
+    else { return }
+    if let found = findNode(rows, id: category.id) {
+      let kids = (found["children"] as? [Any] ?? []).compactMap { child -> (String, String)? in
+        guard let obj = child as? [String: Any] else { return nil }
+        let id = (obj["id"] as? String) ?? ""
+        if id.isEmpty { return nil }
+        let title = [obj["nameCkb"], obj["name"], obj["nameAr"], obj["nameEn"]].compactMap { $0 as? String }.first { !$0.isEmpty } ?? id
+        return (id, title)
+      }
+      if !kids.isEmpty {
+        parentId = category.id
+        parentName = category.title
+        chips = kids
+      }
+    }
+  }
+
+  private func findNode(_ rows: [Any], id: String) -> [String: Any]? {
+    for row in rows {
+      guard let obj = row as? [String: Any] else { continue }
+      if (obj["id"] as? String) == id { return obj }
+      if let kids = obj["children"] as? [Any], let nested = findNode(kids, id: id) { return nested }
+    }
+    return nil
+  }
+
+  private func loadProducts() async {
+    phase = products.isEmpty ? .loading : phase
     do {
       let body = try await LaniAPI.data(path: "api/storefront/products", query: [
-        URLQueryItem(name: "categoryId", value: category.id),
+        URLQueryItem(name: "categoryId", value: activeId),
+        URLQueryItem(name: "sort", value: sort),
         URLQueryItem(name: "page", value: "1"),
         URLQueryItem(name: "pageSize", value: "24"),
       ])
@@ -392,15 +509,41 @@ struct LaniCategoryProductsScreen: View {
       phase = .failed
     }
   }
+
+  private func add(_ product: LaniProduct) async {
+    do {
+      let body = try await LaniAPI.data(path: "api/storefront/products/\(product.id)")
+      let obj = (body as? [String: Any])?["product"] as? [String: Any] ?? body as? [String: Any]
+      let variants = obj?["variants"] as? [Any] ?? []
+      if variants.count > 1 {
+        note = product.title
+        return
+      }
+      var payload: [String: Any] = ["productId": product.id, "quantity": 1]
+      if let first = variants.first as? [String: Any], let variantId = first["id"] as? String, !variantId.isEmpty {
+        payload["variantId"] = variantId
+      }
+      _ = try await LaniAPI.send(path: "api/storefront/cart", method: "PUT", body: payload, auth: true)
+      note = "خرایە سەبەتەی کڕین"
+    } catch LaniAPIError.unauthorized {
+      note = "بچۆ ژوورەوە بۆ بینینی ھەژمارەکەت"
+    } catch {
+      note = "نەتوانرا بەرھەمەکان باربکرێن."
+    }
+  }
 }
 
 struct LaniProductScreen: View {
   let id: String
   @State private var product: LaniProduct?
   @State private var phase: Load = .loading
+  @State private var missing = false
 
   var body: some View {
     Group {
+      if missing {
+        LaniMissingScreen()
+      } else {
       switch phase {
       case .loading:
         LaniSkeleton()
@@ -422,10 +565,12 @@ struct LaniProductScreen: View {
                   .font(.system(size: 16))
                   .foregroundStyle(.secondary)
               }
+              ProductReviewsSection(productId: id)
             }
             .padding(16)
           }
         }
+      }
       }
     }
     .background(LaniChrome.canvas)
@@ -437,7 +582,10 @@ struct LaniProductScreen: View {
     do {
       let body = try await LaniAPI.data(path: "api/storefront/products/\(id)")
       product = LaniJSON.product(from: body)
+      missing = product == nil
       phase = product == nil ? .failed : .ready
+    } catch LaniAPIError.notFound {
+      missing = true
     } catch {
       phase = .failed
     }

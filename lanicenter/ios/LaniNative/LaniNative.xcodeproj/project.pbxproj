@@ -12,6 +12,19 @@
 		AA0000010000000000000006 /* LaniScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000005 /* LaniScreens.swift */; };
 		AA00000100000000000000F2 /* LaniFlows.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000009F /* LaniFlows.swift */; };
 		AA000001000000000000001B /* LaniMore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000001A /* LaniMore.swift */; };
+		AA000001000000000000B00 /* LaniGaps.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A00 /* LaniGaps.swift */; };
+		AA000001000000000000B01 /* features/seller/SellerPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A01 /* features/seller/SellerPage.swift */; };
+		AA000001000000000000B02 /* features/settings/Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A02 /* features/settings/Settings.swift */; };
+		AA000001000000000000B03 /* features/chat/Chat.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A03 /* features/chat/Chat.swift */; };
+		AA000001000000000000B04 /* features/deals/Deals.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A04 /* features/deals/Deals.swift */; };
+		AA000001000000000000B05 /* features/loyalty/Loyalty.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A05 /* features/loyalty/Loyalty.swift */; };
+		AA000001000000000000B06 /* features/coupons/Coupons.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A06 /* features/coupons/Coupons.swift */; };
+		AA000001000000000000B07 /* features/support/Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A07 /* features/support/Support.swift */; };
+		AA000001000000000000B08 /* features/addresses/Addresses.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A08 /* features/addresses/Addresses.swift */; };
+		AA000001000000000000B09 /* features/returns/Returns.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A09 /* features/returns/Returns.swift */; };
+		AA000001000000000000B0A /* features/notifications/Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A0A /* features/notifications/Notifications.swift */; };
+		AA000001000000000000B0B /* features/wishlist/Wishlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A0B /* features/wishlist/Wishlist.swift */; };
+		AA000001000000000000B0C /* features/reviews/Reviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000001000000000000A0C /* features/reviews/Reviews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -20,6 +33,19 @@
 		AA0000010000000000000005 /* LaniScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniScreens.swift; sourceTree = "<group>"; };
 		AA0000010000000000000009F /* LaniFlows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniFlows.swift; sourceTree = "<group>"; };
 		AA000001000000000000001A /* LaniMore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaniMore.swift; sourceTree = "<group>"; };
+		AA000001000000000000A00 /* LaniGaps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LaniGaps.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A01 /* features/seller/SellerPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/seller/SellerPage.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A02 /* features/settings/Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/settings/Settings.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A03 /* features/chat/Chat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/chat/Chat.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A04 /* features/deals/Deals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/deals/Deals.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A05 /* features/loyalty/Loyalty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/loyalty/Loyalty.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A06 /* features/coupons/Coupons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/coupons/Coupons.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A07 /* features/support/Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/support/Support.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A08 /* features/addresses/Addresses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/addresses/Addresses.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A09 /* features/returns/Returns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/returns/Returns.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A0A /* features/notifications/Notifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/notifications/Notifications.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A0B /* features/wishlist/Wishlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/wishlist/Wishlist.swift"; sourceTree = "<group>"; };
+		AA000001000000000000A0C /* features/reviews/Reviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "features/reviews/Reviews.swift"; sourceTree = "<group>"; };
 		AA0000010000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000010000000000000008 /* Lani.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Lani.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -43,6 +69,19 @@
 				AA0000010000000000000005 /* LaniScreens.swift */,
 				AA0000010000000000000009F /* LaniFlows.swift */,
 				AA000001000000000000001A /* LaniMore.swift */,
+				AA000001000000000000A00 /* LaniGaps.swift */,
+				AA000001000000000000A01 /* features/seller/SellerPage.swift */,
+				AA000001000000000000A02 /* features/settings/Settings.swift */,
+				AA000001000000000000A03 /* features/chat/Chat.swift */,
+				AA000001000000000000A04 /* features/deals/Deals.swift */,
+				AA000001000000000000A05 /* features/loyalty/Loyalty.swift */,
+				AA000001000000000000A06 /* features/coupons/Coupons.swift */,
+				AA000001000000000000A07 /* features/support/Support.swift */,
+				AA000001000000000000A08 /* features/addresses/Addresses.swift */,
+				AA000001000000000000A09 /* features/returns/Returns.swift */,
+				AA000001000000000000A0A /* features/notifications/Notifications.swift */,
+				AA000001000000000000A0B /* features/wishlist/Wishlist.swift */,
+				AA000001000000000000A0C /* features/reviews/Reviews.swift */,
 				AA0000010000000000000007 /* Info.plist */,
 			);
 			path = LaniNative;
@@ -121,6 +160,20 @@
 				AA0000010000000000000006 /* LaniScreens.swift in Sources */,
 				AA00000100000000000000F2 /* LaniFlows.swift in Sources */,
 				AA000001000000000000001B /* LaniMore.swift in Sources */,
+				AA000001000000000000B00 /* LaniGaps.swift in Sources */,
+				AA000001000000000000B01 /* features/seller/SellerPage.swift in Sources */,
+				AA000001000000000000B02 /* features/settings/Settings.swift in Sources */,
+				AA000001000000000000B03 /* features/chat/Chat.swift in Sources */,
+				AA000001000000000000B04 /* features/deals/Deals.swift in Sources */,
+				AA000001000000000000B05 /* features/loyalty/Loyalty.swift in Sources */,
+				AA000001000000000000B06 /* features/coupons/Coupons.swift in Sources */,
+				AA000001000000000000B07 /* features/support/Support.swift in Sources */,
+				AA000001000000000000B08 /* features/addresses/Addresses.swift in Sources */,
+				AA000001000000000000B09 /* features/returns/Returns.swift in Sources */,
+				AA000001000000000000B0A /* features/notifications/Notifications.swift in Sources */,
+				AA000001000000000000B0B /* features/wishlist/Wishlist.swift in Sources */,
+				AA000001000000000000B0C /* features/reviews/Reviews.swift in Sources */,
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

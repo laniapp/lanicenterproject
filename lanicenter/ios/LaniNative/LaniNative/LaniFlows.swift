@@ -163,6 +163,8 @@ struct LaniCheckoutScreen: View {
   @State private var pan = ""
   @State private var expiry = ""
   @State private var cvc = ""
+  @StateObject private var coupon = LaniCouponModel()
+  @State private var webPay: URL?
 
   var body: some View {
     Form {
@@ -173,6 +175,7 @@ struct LaniCheckoutScreen: View {
       }
       TextField("گەڕەک", text: $district)
       TextField("نیشانە", text: $landmark)
+      LaniCouponForm(model: coupon)
       if methods.isEmpty {
         Text("شێوازەکانی پارەدان نەھاتنەوە").foregroundStyle(.secondary)
       } else {
@@ -202,6 +205,11 @@ struct LaniCheckoutScreen: View {
     }
     .navigationTitle("تەواوکردنی کڕین")
     .navigationBarTitleDisplayMode(.inline)
+    .sheet(isPresented: Binding(get: { webPay != nil }, set: { if !$0 { webPay = nil } })) {
+      if let webPay {
+        NavigationStack { LaniPayWebScreen(url: webPay, orderId: orderId) }
+      }
+    }
     .task { await loadMethods() }
   }
 
@@ -236,7 +244,7 @@ struct LaniCheckoutScreen: View {
     busy = true
     note = ""
     defer { busy = false }
-    let payload: [String: Any] = [
+    var payload: [String: Any] = [
       "customerName": name.trimmingCharacters(in: .whitespacesAndNewlines),
       "phone": phone.trimmingCharacters(in: .whitespacesAndNewlines),
       "governorate": LaniCity.selected,
@@ -249,6 +257,9 @@ struct LaniCheckoutScreen: View {
       "qiNative": false,
       "qiInAppCard": method == "QI",
     ]
+    for (key, value) in LaniCouponCheckout.field(for: coupon) {
+      payload[key] = value
+    }
     do {
       let body = try await LaniAPI.send(path: "api/storefront/checkout", method: "POST", body: payload, auth: true)
       guard let obj = body as? [String: Any] else {
@@ -268,7 +279,7 @@ struct LaniCheckoutScreen: View {
         await UIApplication.shared.open(appLink)
         note = "بەستەری پارەدان کرایەوە. پارەدان تەواو نەبووە تا دۆخەکە بگەڕێتەوە."
       } else if let payURL {
-        await UIApplication.shared.open(payURL)
+        webPay = payURL
         note = "بەستەری پارەدان کرایەوە. پارەدان تەواو نەبووە تا دۆخەکە بگەڕێتەوە."
       } else if method == "COD" {
         note = "داواکاری تۆمار کرا"
@@ -391,6 +402,7 @@ struct LaniOrderScreen: View {
           if steps.isEmpty {
             Text("ھێڵی دۆخ لە وەڵامەکەدا نەبوو").foregroundStyle(.secondary)
           }
+          NavigationLink("داوای گەڕاندنەوە") { LaniReturnsScreen(orderId: id) }
         }
       }
     }

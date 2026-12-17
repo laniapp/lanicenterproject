@@ -2,6 +2,7 @@ import Foundation
 
 enum LaniAPIError: Error {
   case unauthorized
+  case notFound
   case failed
 }
 
@@ -57,6 +58,7 @@ enum LaniAPI {
     let (data, response) = try await URLSession.shared.data(for: request)
     let code = (response as? HTTPURLResponse)?.statusCode ?? 0
     if code == 401 || code == 403 { throw LaniAPIError.unauthorized }
+    if code == 404 { throw LaniAPIError.notFound }
     guard (200 ... 299).contains(code) else { throw LaniAPIError.failed }
     if data.isEmpty { return [String: Any]() }
     return try JSONSerialization.jsonObject(with: data)

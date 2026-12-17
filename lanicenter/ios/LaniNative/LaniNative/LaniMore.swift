@@ -11,17 +11,18 @@ private enum Page {
 struct LaniMoreLinks: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
-      NavigationLink("ئۆفەرەکان") { LaniDealsScreen() }
+      NavigationLink("ئۆفەرەکان") { LaniDealsHost() }
       NavigationLink("دڵخوازەکان") { LaniWishlistScreen() }
       NavigationLink("شوێنکەوتن") { LaniFollowingScreen() }
       NavigationLink("خەڵاتی Lani") { LaniLoyaltyScreen() }
       NavigationLink("جزدان") { LaniWalletScreen() }
       NavigationLink("ناونیشانە پاشەکەوتکراوەکان") { LaniAddressesScreen() }
       NavigationLink("دەستکاری ھەژمار") { LaniEditProfileScreen() }
-      NavigationLink("ئاگادارییەکان") { LaniNotesScreen() }
+      NavigationLink("ئاگادارییەکان") { LaniNotificationsScreen() }
       NavigationLink("یاریدەدەر") { LaniAiScreen() }
       NavigationLink("شار") { LaniCityScreen() }
-      NavigationLink("ڕێکخستنەکان") { LaniSettingsScreen() }
+      NavigationLink("ڕێکخستنەکان") { LaniSettingsGate() }
+      NavigationLink("پشتگیری") { LaniSupportChatView() }
       NavigationLink("یاسا و پاراستنی نھێنی") { LaniLegalScreen() }
       NavigationLink("ڕاپۆرتی کێشە") { LaniBugScreen() }
     }
@@ -65,7 +66,7 @@ struct LaniWishButton: View {
   }
 }
 
-struct LaniDealsScreen: View {
+struct LaniStoredDealsScreen: View {
   @State private var rows: [DealRow] = []
   @State private var page: Page = .loading
 
@@ -141,7 +142,7 @@ struct LaniDealsScreen: View {
   }
 }
 
-struct LaniWishlistScreen: View {
+struct LaniStoredWishlistScreen: View {
   @State private var products: [LaniProduct] = []
   @State private var page: Page = .loading
 
@@ -358,7 +359,7 @@ struct LaniFollowingScreen: View {
   }
 }
 
-struct LaniLoyaltyScreen: View {
+struct LaniStoredLoyaltyScreen: View {
   @State private var tier = ""
   @State private var points = 0
   @State private var preview = 0
@@ -551,7 +552,7 @@ struct LaniWalletScreen: View {
   }
 }
 
-struct LaniAddressesScreen: View {
+struct LaniStoredAddressesScreen: View {
   @State private var rows: [[String: Any]] = []
   @State private var page: Page = .loading
   @State private var adding = false
@@ -560,6 +561,8 @@ struct LaniAddressesScreen: View {
   @State private var governorate = "Sulaymaniyah"
   @State private var district = ""
   @State private var landmark = ""
+  @State private var pinLat: Double?
+  @State private var pinLng: Double?
   @State private var note = ""
 
   var body: some View {
@@ -586,6 +589,7 @@ struct LaniAddressesScreen: View {
               }
               TextField("قەزا / ناوچە", text: $district).textFieldStyle(.roundedBorder)
               TextField("نیشانە / تێبینی ناونیشان", text: $landmark).textFieldStyle(.roundedBorder)
+              LaniPinMap(latitude: $pinLat, longitude: $pinLng)
               Button("پاشەکەوتکردنی ناونیشان") { Task { await save() } }
                 .buttonStyle(LaniSpringButtonStyle())
             }
@@ -641,17 +645,22 @@ struct LaniAddressesScreen: View {
       return
     }
     do {
+      var payload: [String: Any] = [
+        "fullName": fullName.trimmingCharacters(in: .whitespaces),
+        "phone": phone.trimmingCharacters(in: .whitespaces),
+        "governorate": governorate,
+        "district": district.trimmingCharacters(in: .whitespaces),
+        "landmark": landmark.trimmingCharacters(in: .whitespaces),
+        "isDefault": false,
+      ]
+      if let pinLat, let pinLng {
+        payload["latitude"] = pinLat
+        payload["longitude"] = pinLng
+      }
       _ = try await LaniAPI.send(
         path: "api/storefront/addresses",
         method: "POST",
-        body: [
-          "fullName": fullName.trimmingCharacters(in: .whitespaces),
-          "phone": phone.trimmingCharacters(in: .whitespaces),
-          "governorate": governorate,
-          "district": district.trimmingCharacters(in: .whitespaces),
-          "landmark": landmark.trimmingCharacters(in: .whitespaces),
-          "isDefault": false,
-        ],
+        body: payload,
         auth: true
       )
       note = "ناونیشان پاشەکەوت کرا"
@@ -678,6 +687,9 @@ struct LaniEditProfileScreen: View {
   @State private var name = ""
   @State private var email = ""
   @State private var phone = ""
+  @State private var currentPassword = ""
+  @State private var newPassword = ""
+  @State private var confirmPassword = ""
   @State private var page: Page = .loading
   @State private var note = ""
 
@@ -695,6 +707,10 @@ struct LaniEditProfileScreen: View {
           TextField("ناوی تەواو", text: $name).textFieldStyle(.roundedBorder)
           TextField("ئیمەیڵ", text: $email).textFieldStyle(.roundedBorder).keyboardType(.emailAddress)
           TextField("ژمارەی مۆبایل", text: $phone).textFieldStyle(.roundedBorder)
+          LaniAvatarButton(name: name, email: email, phone: phone) { note = $0 }
+          SecureField("وشەی نھێنی ئێستا", text: $currentPassword).textFieldStyle(.roundedBorder)
+          SecureField("وشەی نھێنی نوێ", text: $newPassword).textFieldStyle(.roundedBorder)
+          SecureField("پشتڕاستکردنەوەی وشەی نھێنی نوێ", text: $confirmPassword).textFieldStyle(.roundedBorder)
           Button("پاشەکەوتکردنی پڕۆفایل") { Task { await save() } }
             .buttonStyle(LaniSpringButtonStyle())
           if !note.isEmpty { Text(note).foregroundStyle(.secondary) }
@@ -729,15 +745,37 @@ struct LaniEditProfileScreen: View {
       note = "پێویستە"
       return
     }
+    let nextPassword = newPassword.trimmingCharacters(in: .whitespaces)
+    if !nextPassword.isEmpty {
+      if currentPassword.trimmingCharacters(in: .whitespaces).isEmpty {
+        note = "وشەی نھێنی ئێستا"
+        return
+      }
+      let hasLetter = nextPassword.range(of: "[A-Za-z]", options: .regularExpression) != nil
+      let hasDigit = nextPassword.range(of: "[0-9]", options: .regularExpression) != nil
+      if nextPassword.count < 8 || !hasLetter || !hasDigit {
+        note = "وشەی نھێنی دەبێت لانیکەم 8 پیت بێت و پیت و ژمارە لەخۆبگرێت."
+        return
+      }
+      if nextPassword != confirmPassword {
+        note = "وشە نھێنییەکان یەکسان نین."
+        return
+      }
+    }
     do {
+      var payload: [String: Any] = [
+        "name": name.trimmingCharacters(in: .whitespaces),
+        "email": email.trimmingCharacters(in: .whitespaces),
+        "phone": phone.trimmingCharacters(in: .whitespaces),
+      ]
+      if !nextPassword.isEmpty {
+        payload["password"] = nextPassword
+        payload["currentPassword"] = currentPassword
+      }
       let body = try await LaniAPI.send(
         path: "api/storefront/auth/me",
         method: "PATCH",
-        body: [
-          "name": name.trimmingCharacters(in: .whitespaces),
-          "email": email.trimmingCharacters(in: .whitespaces),
-          "phone": phone.trimmingCharacters(in: .whitespaces),
-        ],
+        body: payload,
         auth: true
       )
       if ((body as? [String: Any])?["buyer"] as? [String: Any]) != nil {
@@ -886,7 +924,7 @@ struct LaniAiScreen: View {
   }
 }
 
-struct LaniSettingsScreen: View {
+struct LaniStoredSettingsScreen: View {
   @AppStorage("flutter.sysLang") private var lang = ""
 
   var body: some View {

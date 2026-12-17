@@ -48,6 +48,8 @@ final class LaniSceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 struct LaniRoot: View {
   @AppStorage("flutter.sysLang") private var lang = ""
+  @AppStorage("lani_onboarding_done_v5") private var onboarded = false
+  @AppStorage("lani_onboarding_done_v3") private var onboardedLegacy = false
 
   private var rtl: Bool {
     let stored = lang.lowercased()
@@ -61,6 +63,11 @@ struct LaniRoot: View {
       .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
       .environment(\.colorScheme, .light)
       .tint(LaniChrome.ocean)
+      .overlay {
+        if !onboarded && !onboardedLegacy {
+          LaniOnboardingScreen()
+        }
+      }
   }
 }
 

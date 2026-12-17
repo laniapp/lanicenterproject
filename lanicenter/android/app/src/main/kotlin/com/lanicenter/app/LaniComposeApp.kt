@@ -1,5 +1,11 @@
 package com.lanicenter.app
 
+import com.lanicenter.app.features.coupons.BuyerCouponState
+import com.lanicenter.app.features.loyalty.LoyaltyScreen
+import com.lanicenter.app.features.returns.ReturnsScreen
+import com.lanicenter.app.features.reviews.ProductReviewsSection
+import com.lanicenter.app.features.wishlist.WishlistPage
+
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -91,6 +97,9 @@ private sealed interface Screen {
     data object Settings : Screen
     data object Legal : Screen
     data object Bug : Screen
+    data object Support : Screen
+    data class Pay(val url: String, val orderId: String) : Screen
+    data class Return(val id: String) : Screen
 }
 
 private enum class Tab { Home, Categories, Bag, Profile }
@@ -113,8 +122,19 @@ fun LaniComposeApp() {
             Screen.Home, is Screen.Search, is Screen.Product -> Tab.Home
             Screen.Categories, is Screen.CategoryProducts -> Tab.Categories
             Screen.Bag, Screen.Checkout -> Tab.Bag
-            Screen.Profile, Screen.Login, Screen.City, Screen.Orders, is Screen.Order, Screen.Deals, Screen.Wishlist, is Screen.Supplier, Screen.Following, Screen.Loyalty, Screen.Wallet, Screen.Addresses, Screen.EditProfile, Screen.Notes, Screen.Ai, Screen.Settings, Screen.Legal, Screen.Bug -> Tab.Profile
+            Screen.Profile, Screen.Login, Screen.City, Screen.Orders, is Screen.Order, is Screen.Return, Screen.Deals, Screen.Wishlist, is Screen.Supplier, Screen.Following, Screen.Loyalty, Screen.Wallet, Screen.Addresses, Screen.EditProfile, Screen.Notes, Screen.Ai, Screen.Settings, Screen.Legal, Screen.Bug, Screen.Support, is Screen.Pay -> Tab.Profile
         }
+        var onboarded by remember {
+            mutableStateOf(
+                context.getSharedPreferences("lani_buyer", android.content.Context.MODE_PRIVATE).getBoolean("lani_onboarding_done_v5", false) ||
+                    context.getSharedPreferences("lani_buyer", android.content.Context.MODE_PRIVATE).getBoolean("lani_onboarding_done_v3", false),
+            )
+        }
+        LaunchedEffect(Unit) {
+            DisplayMoney.currency = context.getSharedPreferences("lani_buyer", android.content.Context.MODE_PRIVATE).getString("currency", "IQD") ?: "IQD"
+            withContext(Dispatchers.IO) { DisplayMoney.loadRates() }
+        }
+        Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().background(Canvas)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (val screen = current) {
@@ -142,6 +162,7 @@ fun LaniComposeApp() {
                         onNotes = { stack = stack + Screen.Notes },
                         onAi = { stack = stack + Screen.Ai },
                         onSettings = { stack = stack + Screen.Settings },
+                        onSupport = { stack = stack + Screen.Support },
                     )
                     Screen.Deals -> DealsPage(onProduct = { stack = stack + Screen.Product(it) }, onBack = { stack = stack.dropLast(1) })
                     Screen.Wishlist -> WishlistPage(onProduct = { stack = stack + Screen.Product(it) }, onBack = { stack = stack.dropLast(1) })
@@ -151,7 +172,10 @@ fun LaniComposeApp() {
                         onProduct = { stack = stack + Screen.Product(it) },
                         onBack = { stack = stack.dropLast(1) },
                     )
-                    Screen.Loyalty -> LoyaltyPage(onBack = { stack = stack.dropLast(1) })
+                    Screen.Loyalty -> LoyaltyScreen(onBack = { stack = stack.dropLast(1) }, onSignIn = { stack = stack + Screen.Login })
+                    Screen.Support -> SupportChatPage(onBack = { stack = stack.dropLast(1) })
+                    is Screen.Pay -> PayWebPage(url = screen.url, orderId = screen.orderId, onBack = { stack = stack.dropLast(1) })
+                    is Screen.Return -> ReturnsScreen(orderId = screen.id, onBack = { stack = stack.dropLast(1) })
                     Screen.Wallet -> WalletPage(onBack = { stack = stack.dropLast(1) })
                     Screen.Addresses -> AddressesPage(onBack = { stack = stack.dropLast(1) })
                     Screen.EditProfile -> EditProfilePage(onBack = { stack = stack.dropLast(1) })
@@ -175,9 +199,13 @@ fun LaniComposeApp() {
                     Screen.Bug -> BugPage(onBack = { stack = stack.dropLast(1) })
                     Screen.Login -> LoginPage(onBack = { stack = stack.dropLast(1) })
                     Screen.City -> CityPage(onBack = { stack = stack.dropLast(1) })
-                    Screen.Checkout -> CheckoutPage(onBack = { stack = stack.dropLast(1) }, onOrder = { stack = stack + Screen.Order(it) })
+                    Screen.Checkout -> CheckoutPage(
+                        onBack = { stack = stack.dropLast(1) },
+                        onOrder = { stack = stack + Screen.Order(it) },
+                        onPay = { url, id -> stack = stack + Screen.Pay(url, id) },
+                    )
                     Screen.Orders -> OrdersPage(onOpen = { stack = stack + Screen.Order(it) }, onBack = { stack = stack.dropLast(1) })
-                    is Screen.Order -> OrderPage(id = screen.id, onBack = { stack = stack.dropLast(1) })
+                    is Screen.Order -> OrderPage(id = screen.id, onReturn = { stack = stack + Screen.Return(it) }, onBack = { stack = stack.dropLast(1) })
                 }
             }
             TabBar(tab) { next ->
@@ -190,6 +218,13 @@ fun LaniComposeApp() {
                     },
                 )
             }
+        }
+        if (!onboarded) {
+            OnboardingOverlay {
+                context.getSharedPreferences("lani_buyer", android.content.Context.MODE_PRIVATE).edit().putBoolean("lani_onboarding_done_v5", true).apply()
+                onboarded = true
+            }
+        }
         }
     }
 }
@@ -306,14 +341,7 @@ private fun HomePage(onSearch: () -> Unit, onProduct: (String) -> Unit, onSuppli
             TextLine("چی دەتەوێت بدۆزیتەوە؟", 16, Color(0xFF1C1C1E), FontWeight.SemiBold, Modifier.fillMaxWidth(), TextAlign.Center)
         }
         if (vertical != "shop") {
-            item {
-                TextLine(
-                    "ئەم بەشە بەم زووانە بە تەواوی چالاک دەبێت، ئێستا دەتوانیت کاتالۆگی Lani بگەڕێیت.",
-                    16,
-                    Color(0xFF6B7280),
-                    FontWeight.Medium,
-                )
-            }
+            item { ClassifiedPane(vertical) { vertical = "shop" } }
         } else when (phase) {
             Phase.Loading -> item { TextLine("…", 16, Color(0xFF6B7280), FontWeight.Medium) }
             Phase.Failed -> item { TextLine("نەتوانرا بەرھەمەکان باربکرێن.", 16, Color(0xFF1C1C1E), FontWeight.Medium) }
@@ -464,27 +492,51 @@ private fun CategoriesPage(onOpen: (String, String) -> Unit) {
 
 @Composable
 private fun ProductListPage(title: String, categoryId: String, onProduct: (String) -> Unit, onBack: () -> Unit) {
+    var activeId by remember { mutableStateOf(categoryId) }
+    var sort by remember { mutableStateOf("newest") }
     var products by remember { mutableStateOf<List<NativeProduct>>(emptyList()) }
     var phase by remember { mutableStateOf(Phase.Loading) }
-    LaunchedEffect(categoryId) {
+    var note by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val sorts = listOf("newest" to "نوێترین", "price_asc" to "نرخ: کەم بۆ زۆر", "price_desc" to "نرخ: زۆر بۆ کەم", "discount" to "باشترین داشکاندن")
+    LaunchedEffect(activeId, sort) {
+        phase = Phase.Loading
         val result = withContext(Dispatchers.IO) {
             runCatching {
-                StoreJson.products(getJson("$ApiBase/api/storefront/products?categoryId=${java.net.URLEncoder.encode(categoryId, "UTF-8")}&page=1&pageSize=24"))
+                val id = java.net.URLEncoder.encode(activeId, "UTF-8")
+                StoreJson.products(getJson("$ApiBase/api/storefront/products?categoryId=$id&sort=$sort&page=1&pageSize=24"))
             }
         }
         result.onSuccess { products = it; phase = Phase.Ready }.onFailure { phase = Phase.Failed }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextLine(title, 20, Ocean, FontWeight.Bold, Modifier.clickable(onClick = onBack))
+        TextLine("ھەموو بەرھەمەکان", 14, if (activeId == categoryId) Ocean else Color(0xFF1C1C1E), FontWeight.SemiBold, Modifier.clickable { activeId = categoryId })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            sorts.forEach { (id, label) ->
+                TextLine(label, 13, if (sort == id) Color.White else Color(0xFF1C1C1E), FontWeight.SemiBold, Modifier.clip(RoundedCornerShape(16.dp)).background(if (sort == id) Ocean else Color.White).clickable { sort = id }.padding(horizontal = 10.dp, vertical = 8.dp))
+            }
+        }
         when (phase) {
             Phase.Loading -> TextLine("…", 16, Color(0xFF6B7280), FontWeight.Medium)
             Phase.Failed -> TextLine("نەتوانرا بەرھەمەکان باربکرێن.", 16, Color(0xFF1C1C1E), FontWeight.Medium)
             Phase.Ready -> if (products.isEmpty()) {
-                TextLine("ھێشتا ھیچ کاڵایەک لێرە دانەنراوە.", 16, Color(0xFF6B7280), FontWeight.Medium)
+                TextLine("ھیچ بەرھەمێک لەگەڵ ئەم فلتەرانە ناگونجێت.", 16, Color(0xFF6B7280), FontWeight.Medium)
             } else {
-                LazyVerticalGrid(columns = GridCells.Fixed(2), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(products) { ProductRow(it) { onProduct(it.id) } }
+                products.forEach { product ->
+                    ProductRow(product) { onProduct(product.id) }
+                    TextLine("خستنە سەبەتە", 14, Ocean, FontWeight.SemiBold, Modifier.clickable {
+                        note = ""
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                val body = JSONObject().put("productId", product.id).put("quantity", 1)
+                                requestResult("PUT", "$ApiBase/api/storefront/cart", body)
+                            }
+                            note = if (result.code == 401) "بچۆ ژوورەوە بۆ بینینی ھەژمارەکەت" else if (result.code in 200..299) "خرایە سەبەتەی کڕین" else "نەتوانرا بەرھەمەکان باربکرێن."
+                        }
+                    })
                 }
+                if (note.isNotBlank()) TextLine(note, 14, Color(0xFF6B7280), FontWeight.Medium)
             }
         }
     }
@@ -494,14 +546,29 @@ private fun ProductListPage(title: String, categoryId: String, onProduct: (Strin
 private fun ProductPage(id: String, onBack: () -> Unit) {
     var product by remember { mutableStateOf<NativeProduct?>(null) }
     var phase by remember { mutableStateOf(Phase.Loading) }
+    var missingProduct by remember { mutableStateOf(false) }
     LaunchedEffect(id) {
         val result = withContext(Dispatchers.IO) {
-            runCatching { StoreJson.product(getJson("$ApiBase/api/storefront/products/${java.net.URLEncoder.encode(id, "UTF-8")}")) }
+            getResult("$ApiBase/api/storefront/products/${java.net.URLEncoder.encode(id, "UTF-8")}")
         }
-        result.onSuccess { product = it; phase = if (it == null) Phase.Failed else Phase.Ready }.onFailure { phase = Phase.Failed }
+        if (result.code == 404) {
+            phase = Phase.Failed
+            product = null
+            missingProduct = true
+        } else if (result.code !in 200..299) {
+            phase = Phase.Failed
+        } else {
+            product = StoreJson.product(result.body)
+            phase = if (product == null) Phase.Failed else Phase.Ready
+        }
     }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TextLine("گەڕان", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onBack))
+        if (missingProduct) {
+            TextLine("ئەم بەستەرە شکاوە", 22, Color(0xFF1C1C1E), FontWeight.Bold)
+            TextLine("ئەم بەستەرە دروست نییە. بگەڕێوە بۆ پەڕەی سەرەکی بۆ بەردەوامبوون لە کڕین.", 16, Color(0xFF6B7280), FontWeight.Medium)
+            return@Column
+        }
         when (phase) {
             Phase.Loading -> TextLine("…", 16, Color(0xFF6B7280), FontWeight.Medium)
             Phase.Failed -> TextLine("نەتوانرا بەرھەمەکان باربکرێن.", 16, Color(0xFF1C1C1E), FontWeight.Medium)
@@ -522,6 +589,7 @@ private fun ProductPage(id: String, onBack: () -> Unit) {
                     TextLine("لە $qty · ${iqd(unit)}", 14, Color(0xFF1C1C1E), FontWeight.Medium, tabular = true)
                 }
                 if (item.summary.isNotBlank()) TextLine(item.summary, 16, Color(0xFF6B7280), FontWeight.Normal)
+                ProductReviewsSection(productId = item.id)
             }
         }
     }
@@ -592,6 +660,7 @@ private fun ProfilePage(
     onNotes: () -> Unit,
     onAi: () -> Unit,
     onSettings: () -> Unit,
+    onSupport: () -> Unit,
 ) {
     var phase by remember { mutableStateOf(AuthPhase.Loading) }
     var name by remember { mutableStateOf<String?>(null) }
@@ -624,6 +693,7 @@ private fun ProfilePage(
                 TextLine("ئاگادارییەکان", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onNotes))
                 TextLine("یاریدەدەر", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onAi))
                 TextLine("ڕێکخستن", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onSettings))
+                TextLine("پشتگیری", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onSupport))
             }
             AuthPhase.Failed -> TextLine("نەتوانرا بەرھەمەکان باربکرێن.", 16, Color(0xFF1C1C1E), FontWeight.Medium)
             AuthPhase.Ready -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -640,6 +710,7 @@ private fun ProfilePage(
                 TextLine("ئاگادارییەکان", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onNotes))
                 TextLine("یاریدەدەر", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onAi))
                 TextLine("ڕێکخستن", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onSettings))
+                TextLine("پشتگیری", 16, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onSupport))
                 TextLine("دەرچوون", 16, Color(0xFF1C1C1E), FontWeight.SemiBold, Modifier.clickable {
                     BuyerSession.clear(context)
                     phase = AuthPhase.SignedOut
@@ -849,10 +920,7 @@ internal object StoreJson {
     }
 }
 
-internal fun iqd(value: Double): String {
-    val format = NumberFormat.getIntegerInstance(Locale.US)
-    return "${format.format(value)} دینار"
-}
+internal fun iqd(value: Double): String = DisplayMoney.format(value)
 
 private fun getJson(url: String): Any? = getResult(url).body
 
@@ -1029,7 +1097,7 @@ private fun CityPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun CheckoutPage(onBack: () -> Unit, onOrder: (String) -> Unit) {
+private fun CheckoutPage(onBack: () -> Unit, onOrder: (String) -> Unit, onPay: (String, String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -1063,6 +1131,14 @@ private fun CheckoutPage(onBack: () -> Unit, onOrder: (String) -> Unit) {
         TextLine("شار: ${cities.firstOrNull { it.first == BuyerSession.city(context) }?.second ?: BuyerSession.city(context)}", 16, Ocean, FontWeight.SemiBold)
         field(district) { district = it }
         field(landmark) { landmark = it }
+        val coupon = remember { BuyerCouponState() }
+        TextLine("کۆدی کۆپۆن", 15, Color(0xFF1C1C1E), FontWeight.SemiBold)
+        field(coupon.code) { coupon.edit(it) }
+        TextLine(if (coupon.busy) "…" else "جێبەجێکردن", 16, Ocean, FontWeight.SemiBold, Modifier.clickable {
+            scope.launch { coupon.apply() }
+        })
+        coupon.errorMessage?.let { TextLine(it, 14, Color(0xFF6B7280), FontWeight.Medium) }
+        coupon.quote?.let { TextLine("کۆی نوێ: ${iqd(it.totalIqd.toDouble())}", 15, Color(0xFF1C1C1E), FontWeight.SemiBold, tabular = true) }
         methods.forEach { id ->
             TextLine(payLabel(id), 16, if (method == id) Color.White else Color(0xFF1C1C1E), FontWeight.SemiBold, Modifier.clip(RoundedCornerShape(16.dp)).background(if (method == id) Ocean else Color.White).clickable { method = id }.padding(12.dp))
         }
@@ -1100,6 +1176,7 @@ private fun CheckoutPage(onBack: () -> Unit, onOrder: (String) -> Unit) {
                     .put("vip", false)
                     .put("qiNative", false)
                     .put("qiInAppCard", method == "QI")
+                coupon.checkoutCode?.let { payload.put("couponCode", it) }
                 val result = withContext(Dispatchers.IO) { postResult("$ApiBase/api/storefront/checkout", payload) }
                 val obj = result.body as? JSONObject
                 val order = obj?.optJSONObject("order")
@@ -1115,7 +1192,7 @@ private fun CheckoutPage(onBack: () -> Unit, onOrder: (String) -> Unit) {
                 val open = appLink.takeIf { it.isNotBlank() && !it.startsWith("http") } ?: web
                 if (open.isNotBlank()) {
                     payUrl = open
-                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(open)))
+                    if (open.startsWith("http")) onPay(open, id) else context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(open)))
                     note = "بەستەری پارەدان کرایەوە. پارەدان تەواو نەبووە تا دۆخەکە بگەڕێتەوە."
                 } else if (method == "COD") {
                     note = "داواکاری تۆمار کرا"
@@ -1181,7 +1258,7 @@ private fun OrdersPage(onOpen: (String) -> Unit, onBack: () -> Unit) {
 }
 
 @Composable
-private fun OrderPage(id: String, onBack: () -> Unit) {
+private fun OrderPage(id: String, onReturn: (String) -> Unit, onBack: () -> Unit) {
     var status by remember { mutableStateOf("") }
     var steps by remember { mutableStateOf<List<String>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
@@ -1218,6 +1295,7 @@ private fun OrderPage(id: String, onBack: () -> Unit) {
         if (failed) TextLine("داواکارییەکە نەھاتەوە", 16, Color(0xFF1C1C1E), FontWeight.Medium)
         else {
             TextLine(status.ifBlank { id }, 20, Color(0xFF1C1C1E), FontWeight.Bold)
+            TextLine("داوای گەڕاندنەوە", 16, Ocean, FontWeight.SemiBold, Modifier.clickable { onReturn(id) })
             if (steps.isEmpty()) TextLine("ھێڵی دۆخ لە وەڵامەکەدا نەبوو", 16, Color(0xFF6B7280), FontWeight.Medium)
             steps.forEach { TextLine(it, 16, Color(0xFF1C1C1E), FontWeight.Medium) }
         }

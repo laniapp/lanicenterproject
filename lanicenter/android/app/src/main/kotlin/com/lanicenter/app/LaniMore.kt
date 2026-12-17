@@ -1,5 +1,7 @@
 package com.lanicenter.app
 
+import com.lanicenter.app.features.reviews.SellerReviewsSection
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
@@ -73,7 +75,7 @@ internal fun WishButton(productId: String) {
 }
 
 @Composable
-internal fun DealsPage(onProduct: (String) -> Unit, onBack: () -> Unit) {
+internal fun StoredDealsPage(onProduct: (String) -> Unit, onBack: () -> Unit) {
     var rows by remember { mutableStateOf<List<NativeProduct>>(emptyList()) }
     var discount by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var phase by remember { mutableStateOf(MorePhase.Loading) }
@@ -103,7 +105,7 @@ internal fun DealsPage(onProduct: (String) -> Unit, onBack: () -> Unit) {
 }
 
 @Composable
-internal fun WishlistPage(onProduct: (String) -> Unit, onBack: () -> Unit) {
+internal fun StoredWishlistPage(onProduct: (String) -> Unit, onBack: () -> Unit) {
     var rows by remember { mutableStateOf<List<NativeProduct>>(emptyList()) }
     var phase by remember { mutableStateOf(MorePhase.Loading) }
     var tick by remember { mutableStateOf(0) }
@@ -198,6 +200,7 @@ internal fun SupplierPage(id: String, onProduct: (String) -> Unit, onBack: () ->
                 if (note.isNotBlank()) TextLine(note, 14, Color(0xFF6B7280), FontWeight.Medium)
                 if (products.isEmpty()) TextLine("ھێشتا ھیچ کاڵایەک لێرە دانەنراوە.", 16, Color(0xFF6B7280), FontWeight.Medium)
                 products.forEach { ProductRow(it) { onProduct(it.id) } }
+                SellerReviewsSection(sellerId = id)
             }
         }
     }
@@ -665,6 +668,7 @@ internal fun SettingsPage(
         listOf("ckb" to "کوردی", "bad" to "بادینی", "ar" to "العربية", "en" to "English").forEach { (code, title) ->
             TextLine(title, 17, if (language == code) Ocean else Color(0xFF1C1C1E), FontWeight.SemiBold, Modifier.clickable { onLanguage(code) })
         }
+        SettingsExtras(language)
         TextLine("یاسا و پاراستنی نھێنی", 17, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onLegal))
         TextLine("ڕاپۆرتی کێشە", 17, Ocean, FontWeight.SemiBold, Modifier.clickable(onClick = onBug))
     }

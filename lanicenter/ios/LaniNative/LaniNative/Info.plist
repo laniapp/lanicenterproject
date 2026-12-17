@@ -52,6 +52,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>پشتڕاستی بکەرەوە بۆ چالاککردنی قوفڵی ئەپەکە</string>
 	<key>LANI_API_BASE</key>
 	<string>http://127.0.0.1:3010</string>
 </dict>
