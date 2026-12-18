@@ -203,15 +203,7 @@ export async function listPublicPaymentMethods(
   return methods;
 }
 
-export function isOnlineMethod(method: string): method is Exclude<PaymentMethodId, 'COD'> {
-  return (
-    method === 'FIB' ||
-    method === 'FASTPAY' ||
-    method === 'ZAIN' ||
-    method === 'QI' ||
-    method === 'ASIAPAY'
-  );
-}
+export { isOnlineMethod } from './onlineMethod.js';
 
 export function normalizePaymentMethod(raw: unknown): PaymentMethodId {
   const m = String(raw || 'COD').toUpperCase();

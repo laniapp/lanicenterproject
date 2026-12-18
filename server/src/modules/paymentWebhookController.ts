@@ -597,6 +597,23 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0;f
     }
   }
 
+  /**
+   * Ask the provider before a buyer cancel releases the hold.
+   * When the capture already succeeded, mark the order paid and leave the
+   * reservation for finalizeStock. Provider errors leave the cancel path free.
+   */
+  static async captureIfProviderPaid(order: any): Promise<boolean> {
+    try {
+      if (String(order?.paymentStatus || '').toUpperCase() === 'PAID') return true;
+      if (!isOnlineMethod(String(order?.paymentMethod || ''))) return false;
+      if (!order?.externalPaymentId || !order?.sellerId) return false;
+      const result = await confirmViaProvider(order, { persistFailure: false });
+      return Boolean(result && (result as { ok?: boolean }).ok);
+    } catch {
+      return false;
+    }
+  }
+
   /** Shared confirm helper used by storefront poll. */
   static async confirmOrderPayment(
     order: any,

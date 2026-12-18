@@ -3,6 +3,7 @@ import { quoteCoupon } from './couponService.js';
 import { buyerMembershipTier } from './promotions.js';
 import { appendTimeline } from './orderTracking.js';
 import { releaseStock } from './payments/stock.js';
+import { isOnlineMethod } from './payments/onlineMethod.js';
 import { toIntegerIqd } from './payments/iqd.js';
 import { publicProductId } from '../utils/productVariants.js';
 import type { UiLocale } from './kurdishDialects.js';
@@ -478,7 +479,16 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
       productIds: [],
     };
   }
-  const status = String(order.status || '').toUpperCase();
+  let status = String(order.status || '').toUpperCase();
+  if (
+    (status === 'PENDING' || status === 'AWAITING_PAYMENT') &&
+    String(order.paymentStatus || '').toUpperCase() === 'PENDING' &&
+    isOnlineMethod(String(order.paymentMethod || ''))
+  ) {
+    const { PaymentWebhookController } = await import('../modules/paymentWebhookController.js');
+    const captured = await PaymentWebhookController.captureIfProviderPaid(order);
+    if (captured) status = 'PROCESSING';
+  }
   const state = orderStateLine(locale, status);
   if (status !== 'PENDING' && status !== 'AWAITING_PAYMENT') {
     return {
@@ -493,6 +503,10 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
     };
   }
   const meta = appendTimeline(order.paymentMeta, 'CANCELLED', { by: 'buyer', note: 'Cancelled in assistant' });
+  const lines = Array.isArray(meta?.lines) ? meta.lines : [];
+  if (lines.length && order.paymentStatus === 'PENDING') {
+    await releaseStock(lines).catch(() => undefined);
+  }
   await prisma.order.update({
     where: { id: order.id },
     data: {
@@ -502,10 +516,6 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
       paymentMeta: { ...meta, cancelledAt: new Date().toISOString(), cancelledBy: 'buyer' },
     },
   });
-  const lines = Array.isArray(meta?.lines) ? meta.lines : [];
-  if (lines.length && order.paymentStatus === 'PENDING') {
-    await releaseStock(lines).catch(() => undefined);
-  }
   return {
     reply: say(locale, {
       ckb: 'داواکارییەکە ھەڵوەشایەوە.',

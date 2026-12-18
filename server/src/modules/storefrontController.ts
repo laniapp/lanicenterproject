@@ -3889,6 +3889,15 @@ export class StorefrontController {
 
       const meta = (order.paymentMeta as any) || {};
       const lines = reserveLinesFromMeta(meta);
+      if (isOnlineMethod(order.paymentMethod) && order.paymentStatus === 'PENDING') {
+        const captured = await PaymentWebhookController.captureIfProviderPaid(order);
+        if (captured) {
+          return res.status(400).json({
+            error: 'This order is already paid.',
+            errorKey: 'err_order_cancel_blocked'
+          });
+        }
+      }
       if (lines.length && isOnlineMethod(order.paymentMethod) && order.paymentStatus === 'PENDING') {
         await releaseStock(lines);
       }

@@ -1,7 +1,8 @@
 // File: server/src/services/payments/markPaid.ts
 import { prisma } from '../../db.js';
 import { amountsMatchIqd, toIntegerIqd } from './iqd.js';
-import { finalizeStock, releaseStock, type ReserveLine } from './stock.js';
+import { deductOnHand, finalizeStock, releaseStock, type ReserveLine } from './stock.js';
+import { holdAlreadyReleased, providerPaymentApplies } from './paymentApply.js';
 import type { PaymentMethodId } from './types.js';
 import { appendTimeline } from '../orderTracking.js';
 
@@ -65,8 +66,10 @@ async function creditLedger(
 }
 
 /**
- * Idempotent: only transitions PENDING → PAID once.
+ * Idempotent: only one transition to PAID.
  * Never trust the client — call only after provider confirmation.
+ * CANCELLED online orders are included so a payment that completes after
+ * the buyer cancels is still fulfilled instead of leaving the capture stuck.
  */
 export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number) {
   const order = await (prisma as any).order.findUnique({ where: { id: orderId } });
@@ -75,9 +78,10 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
   if (order.paymentMethod === 'COD') {
     return { ok: false as const, reason: 'cod_order' };
   }
-  if (order.paymentStatus !== 'PENDING' && order.paymentStatus !== 'FAILED') {
+  if (!providerPaymentApplies(String(order.paymentMethod || ''), String(order.paymentStatus || ''))) {
     return { ok: false as const, reason: `status_${order.paymentStatus}` };
   }
+  const releasedHold = holdAlreadyReleased(String(order.paymentStatus || ''));
 
   const expected = toIntegerIqd(order.codAmountIqd);
   if (confirmedAmountIqd != null && !amountsMatchIqd(confirmedAmountIqd, expected)) {
@@ -104,7 +108,8 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
   });
 
   if (lines.length) {
-    await finalizeStock(lines);
+    if (releasedHold) await deductOnHand(lines);
+    else await finalizeStock(lines);
   }
 
   await creditLedger(
