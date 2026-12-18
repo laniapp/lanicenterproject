@@ -83,6 +83,32 @@ export async function releaseStock(lines: ReserveLine[]) {
   }
 }
 
+/**
+ * Deduct on-hand stock after the soft reservation was already released
+ * (buyer cancel, then the provider still captured the payment).
+ * Does not touch stockReserved, so another buyer's hold stays intact.
+ */
+export async function deductOnHand(lines: ReserveLine[]) {
+  for (const line of lines) {
+    const qty = Math.max(1, Number(line.quantity) || 1);
+    const variant = await resolveVariant(line);
+    if (!variant) continue;
+    const product = await (prisma as any).product.findUnique({
+      where: { id: variant.productId },
+      select: { trackInventory: true, fulfillmentMode: true }
+    });
+    const tracks =
+      String(product?.fulfillmentMode || '').toUpperCase() !== 'DROPSHIP' &&
+      product?.trackInventory !== false;
+    if (!tracks) continue;
+    await prisma.$executeRaw`
+      UPDATE product_variants
+      SET stock = GREATEST(0, stock - ${qty})
+      WHERE id = ${variant.id}
+    `;
+  }
+}
+
 /** Finalize: remove reservation and deduct from ProductVariant.stock. */
 export async function finalizeStock(lines: ReserveLine[]) {
   for (const line of lines) {
