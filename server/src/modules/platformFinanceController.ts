@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../db.js';
+import { claimPayoutPaid } from '../services/payoutPaidClaim.js';
 import { releaseSettlement } from '../services/settlement/release.js';
 import {
   requirePlatformOwner,
@@ -377,18 +378,18 @@ export class PlatformFinanceController {
 
       const now = new Date();
       const amount = Number(row.amountIqd);
-      await prisma.$transaction(async (tx: any) => {
-        await tx.payoutRequest.update({
-          where: { id },
-          data: {
-            status: 'PAID',
-            paidAt: now,
-            externalRef: externalRef || row.externalRef,
-            staffNote: evidenceNote
-              ? [row.staffNote, evidenceNote].filter(Boolean).join(' | ').slice(0, 2000)
-              : row.staffNote
-          }
+      // Seller wallet rows have no idempotency key. Claim PAID first so a
+      // double-click or overlapping staff request cannot debit twice.
+      const claimed = await prisma.$transaction(async (tx: any) => {
+        const won = await claimPayoutPaid(tx, id, {
+          status: 'PAID',
+          paidAt: now,
+          externalRef: externalRef || row.externalRef,
+          staffNote: evidenceNote
+            ? [row.staffNote, evidenceNote].filter(Boolean).join(' | ').slice(0, 2000)
+            : row.staffNote
         });
+        if (!won) return false;
         try {
           await tx.platformLedgerEntry.create({
             data: {
@@ -415,7 +416,12 @@ export class PlatformFinanceController {
             note: `Payout paid ${id}${externalRef ? ` ref=${externalRef}` : ''}`
           }
         });
+        return true;
       });
+
+      if (!claimed) {
+        return res.json({ status: 'ok', already: true });
+      }
 
       await writePlatformAudit(req, 'payout.mark_paid', 'PayoutRequest', id, {
         amountIqd: amount,
