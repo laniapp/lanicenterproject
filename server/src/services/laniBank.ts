@@ -268,6 +268,35 @@ export async function findWalletTopup(idOrExternal: string) {
   return rows[0] || null;
 }
 
+export async function listPendingTopups(opts: {
+  buyerId?: string | null;
+  sellerId?: string | null;
+  take?: number;
+}) {
+  const take = Math.min(8, Math.max(1, Number(opts.take) || 5));
+  if (opts.buyerId) {
+    return prisma.$queryRawUnsafe<any[]>(
+      `SELECT * FROM wallet_topups
+       WHERE "buyerId" = $1 AND "paymentStatus" = 'PENDING'
+       ORDER BY "createdAt" DESC
+       LIMIT $2`,
+      opts.buyerId,
+      take
+    );
+  }
+  if (opts.sellerId) {
+    return prisma.$queryRawUnsafe<any[]>(
+      `SELECT * FROM wallet_topups
+       WHERE "sellerId" = $1 AND "paymentStatus" = 'PENDING'
+       ORDER BY "createdAt" DESC
+       LIMIT $2`,
+      opts.sellerId,
+      take
+    );
+  }
+  return [];
+}
+
 export async function saveTopupPayment(id: string, externalPaymentId: string, meta: unknown, reservedUntil: Date | null) {
   await prisma.$executeRawUnsafe(
     `UPDATE wallet_topups
