@@ -216,10 +216,24 @@ export class PlatformOpsController {
 
       if (action === 'force_cancel') {
         if (!requirePlatformOwner(req, res)) return;
+        const prevStatus = String(order.status || '').toUpperCase();
         await prisma.order.update({
           where: { id },
           data: { status: 'FAILED', paymentStatus: order.paymentStatus === 'PAID' ? order.paymentStatus : 'CANCELLED' }
         });
+        if (
+          String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+          prevStatus !== 'DELIVERED' &&
+          prevStatus !== 'FAILED'
+        ) {
+          const { releaseStock } = await import('../services/payments/stock.js');
+          const { stockLinesFromMeta, codStockHeld } = await import('../services/payments/stockMeta.js');
+          const meta = (order as any).paymentMeta;
+          if (codStockHeld(meta)) {
+            const held = stockLinesFromMeta(meta);
+            if (held.length) await releaseStock(held);
+          }
+        }
         await writePlatformAudit(req, 'order.force_cancel', 'Order', id, { note });
       } else if (action === 'payment_exception') {
         await prisma.order.update({
