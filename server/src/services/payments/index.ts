@@ -75,4 +75,5 @@ export * from './types.js';
 export * from './methods.js';
 export * from './iqd.js';
 export * from './stock.js';
+export * from './stockMeta.js';
 export * from './markPaid.js';
