@@ -166,7 +166,7 @@ class ProductCard extends ConsumerWidget {
               if (canAdd)
                 LaniPrimaryIconButton(
                   icon: FLucideIcons.plus,
-                  size: compact ? 32 : 38,
+                  size: compact ? 44 : 44,
                   iconSize: compact ? 17 : 20,
                   onPress: () {
                     onAddToCart!();

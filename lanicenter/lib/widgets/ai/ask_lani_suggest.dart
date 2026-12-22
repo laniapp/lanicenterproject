@@ -6,8 +6,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 
 String askLaniClip(String raw) {
   final text = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
-  if (text.length <= 80) return text;
-  return text.substring(0, 80);
+  return text.characters.take(80).toString();
 }
 
 /// Circular Ask Lani control plus a suggestion that matches this screen.
@@ -42,38 +41,44 @@ class AskLaniSuggest extends ConsumerWidget {
             Uri(path: '/ai', queryParameters: {'ask': prompt}).toString(),
           );
         },
-        child: Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(
-                  FLucideIcons.messageCircle,
-                  size: 20,
-                  color: scheme.onPrimary,
+        child: Semantics(
+          button: true,
+          label: s.tr('ai_assistant_title'),
+          child: LaniPanel(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(LaniSpace.sm),
+                    child: Icon(
+                      FLucideIcons.messageCircle,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                suggestion,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: scheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  height: 1.3,
+                const SizedBox(width: LaniSpace.md),
+                Expanded(
+                  child: Text(
+                    suggestion,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: LaniSpace.sm),
+                LaniDirectionalIcons.chevronForward(color: scheme.primary),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

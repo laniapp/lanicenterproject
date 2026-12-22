@@ -27,7 +27,6 @@ class HomeBrowseChips extends ConsumerWidget {
     final lang = ref.watch(localeProvider);
     final s = ref.watch(stringsProvider);
     final filter = ref.watch(filterProvider);
-    final scheme = Theme.of(context).colorScheme;
 
     final roots = categories
         .where((c) => !c.isCatchAll)
@@ -39,7 +38,7 @@ class HomeBrowseChips extends ConsumerWidget {
         (filter.category == null || filter.category!.trim().isEmpty);
 
     return SizedBox(
-      height: 44,
+      height: LaniSpace.touchTarget + LaniSpace.sm,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsetsDirectional.fromSTEB(pad, 0, pad, 8),
@@ -47,11 +46,10 @@ class HomeBrowseChips extends ConsumerWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           if (i == 0) {
-            return _BrowseChip(
+            return LaniFilterChip(
               label: s.softMin('chip_home', s.tr('nav_home')),
               selected: homeSelected,
-              scheme: scheme,
-              onTap: () {
+              onSelected: (_) {
                 HapticFeedback.selectionClick();
                 ref.read(filterProvider.notifier).setCategorySelection(
                       name: null,
@@ -66,11 +64,10 @@ class HomeBrowseChips extends ConsumerWidget {
               (filter.categoryId == null &&
                   filter.category != null &&
                   filter.category == c.name);
-          return _BrowseChip(
+          return LaniFilterChip(
             label: label,
             selected: selected,
-            scheme: scheme,
-            onTap: () {
+            onSelected: (_) {
               HapticFeedback.selectionClick();
               ref.read(filterProvider.notifier).setCategorySelection(
                     name: label,
@@ -88,61 +85,6 @@ class HomeBrowseChips extends ConsumerWidget {
             },
           );
         },
-      ),
-    );
-  }
-}
-
-class _BrowseChip extends StatelessWidget {
-  const _BrowseChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    required this.scheme,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final ColorScheme scheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = selected ? scheme.primary : LaniOcean.surface;
-    final fg = selected ? scheme.onPrimary : scheme.onSurface;
-    return LaniSpringTap(
-      scale: 0.97,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: Colors.white.withValues(
-              alpha: Theme.of(context).brightness == Brightness.dark
-                  ? 0.16
-                  : 0.96,
-            ),
-            width: 1,
-          ),
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
-        padding: const EdgeInsetsDirectional.symmetric(
-          horizontal: 14,
-          vertical: 9,
-        ),
-        child: AnimatedDefaultTextStyle(
-          duration: LaniMotion.fast,
-          curve: LaniMotion.easeOut,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 13,
-            color: fg,
-          ),
-          child: Text(label),
-        ),
       ),
     );
   }

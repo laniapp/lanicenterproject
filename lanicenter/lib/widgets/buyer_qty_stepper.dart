@@ -63,7 +63,7 @@ class BuyerQtyStepper extends StatelessWidget {
                 onTap: enabled ? onEdit : null,
                 child: SizedBox(
                   width: 40,
-                  height: 32,
+                  height: 44,
                   child: ClipRect(
                     child: AnimatedSwitcher(
                       duration: move,
@@ -127,8 +127,8 @@ class _QtyBtn extends StatelessWidget {
       scale: 0.97,
       onTap: onTap,
       child: SizedBox(
-        width: 32,
-        height: 32,
+        width: 44,
+        height: 44,
         child: Icon(
           icon,
           size: 16,

@@ -63,7 +63,11 @@ String _localizedBannerTitle(Map<String, dynamic> b, AppLang lang) {
 
 /// Full-bleed promo carousel — Amazon / AliExpress style.
 class HeroBanners extends ConsumerWidget {
-  const HeroBanners({super.key});
+  const HeroBanners({super.key, this.showDefaultPromo = true});
+
+  /// When the catalog is empty, skip the branded placeholder so the page
+  /// does not look stocked.
+  final bool showDefaultPromo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -103,7 +107,9 @@ class HeroBanners extends ConsumerWidget {
         }
         // Empty / broken admin slots → branded default promo (never blank blue).
         if (banners.isEmpty) {
-          return _DefaultHeroPromo(s: s);
+          return showDefaultPromo
+              ? _DefaultHeroPromo(s: s)
+              : const SizedBox.shrink();
         }
         return _HeroCarousel(banners: banners, lang: lang);
       },

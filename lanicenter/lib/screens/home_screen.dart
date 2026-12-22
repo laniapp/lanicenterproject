@@ -49,7 +49,7 @@ Widget _homeChrome({
   required ValueChanged<AppVertical> onVertical,
   required List<CategoryModel> categories,
 }) {
-  final column = Column(
+  return Column(
     children: [
       CollapseWithHomeScroll(
         child: VerticalSwitcher(
@@ -69,37 +69,6 @@ Widget _homeChrome({
         child: HomeBrowseChips(categories: categories),
       ),
     ],
-  );
-  // Soft Ocean wash → canvas (iBazar atmosphere cue). Search/chips host
-  // their own panes on iOS 26+ — do not wrap in a glass pane.
-  return Builder(
-    builder: (context) {
-      final canvas = LaniColors.canvasOf(context);
-      final dark = Theme.of(context).brightness == Brightness.dark;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.alphaBlend(
-                LaniColors.primary.withValues(alpha: 0.10),
-                canvas,
-              ),
-              canvas,
-            ],
-          ),
-          border: Border(
-            bottom: BorderSide(
-              color: const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.14 : 0.92),
-              width: 1,
-            ),
-          ),
-          boxShadow: LaniSurfaces.elevationSoft,
-        ),
-        child: column,
-      );
-    },
   );
 }
 
@@ -188,8 +157,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _scrollToTop() {
+    if (!mounted || !_scroll.hasClients) return;
     HapticFeedback.selectionClick();
-    if (!_scroll.hasClients) return;
+    if (LaniMotion.reduced(context)) {
+      _scroll.jumpTo(0);
+      return;
+    }
     _scroll.animateTo(
       0,
       duration: LaniMotion.slow,
@@ -205,6 +178,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(dealsProvider);
     ref.invalidate(monetizationProvider);
     await ref.read(catalogFeedProvider.notifier).refresh();
+    if (!mounted) return;
     await ref.read(cartProvider.notifier).refresh();
   }
 
@@ -417,7 +391,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(localeProvider);
     final cats = ref.watch(categoriesProvider).valueOrNull ?? const [];
-    final homeFeed = _homeCatalogOrFallback(catalog, discovery);
+    // A discovery rail is not a match for an active filter or a failed request.
+    final homeFeed = filter.hasActiveFilters || catalog.hasError
+        ? catalog
+        : _homeCatalogOrFallback(catalog, discovery);
     final homeRaw = homeFeed.valueOrNull?.items ?? const <Product>[];
     final pictured = homeRaw.where((p) {
       final img = (p.image ?? '').trim();
@@ -436,7 +413,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final nowOnline = next.valueOrNull == true;
       if (wasOffline && nowOnline) {
         unawaited(_fixWholeHome());
-        showLaniToast(context, title: s.tr('retry'));
       }
     });
 
@@ -460,11 +436,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ref.read(appVerticalProvider.notifier).setVertical(v),
             ),
             Expanded(
-              child: Center(
-                child: LaniPopIn(
-                  duration: LaniMotion.fast,
-                  beginScale: 0.96,
-                  offset: 0.04,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: NativeGlassTabBar.contentBottomPadding(context),
+                ),
+                child: SingleChildScrollView(
+                  primary: false,
                   child: HomeOfflinePanel(
                     title: s.tr('offline_title'),
                     body: s.tr('offline_body'),
@@ -499,6 +476,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             retryLabel: s.tr('retry'),
             onRetry: () => unawaited(_fixWholeHome()),
+            bottomInset: NativeGlassTabBar.contentBottomPadding(context),
           ),
         ),
       ),
@@ -531,6 +509,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ref.invalidate(categoriesProvider);
                 ref.invalidate(dealsProvider);
                 await ref.read(catalogFeedProvider.notifier).refresh();
+                if (!mounted) return;
                 await ref.read(cartProvider.notifier).refresh();
               },
               child: CustomScrollView(
@@ -547,7 +526,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: LaniFadeRise(
                 delay: const Duration(milliseconds: 35),
                 duration: LaniMotion.fast,
-                child: HeroBanners(),
+                child: HeroBanners(showDefaultPromo: homeItems.isNotEmpty),
               ),
             ),
 
@@ -700,64 +679,72 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               orElse: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
             ),
 
-            // Product grid under تایبەت — fills the band above the dock.
+            // The count describes the displayed page, not the entire catalog.
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(pad, 8, pad, 8),
-                child: Text(
-                  homeItems.isEmpty
-                      ? marketTitle
-                      : '$marketTitle · ${homeItems.length}',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                    fontSize: 15,
+                padding: EdgeInsetsDirectional.fromSTEB(pad, 12, pad, 12),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    homeItems.isEmpty
+                        ? marketTitle
+                        : '$marketTitle · ${homeItems.length}',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
               ),
             ),
-            if (homeItems.isEmpty &&
-                catalog.isLoading &&
-                catalog.valueOrNull == null)
+            if (homeItems.isEmpty && catalog.isLoading)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(pad, 0, pad, 16),
                   child: SizedBox(
-                    height: 220,
+                    height: 320,
                     child: ProductGridShimmer(columns: cols),
                   ),
+                ),
+              )
+            else if (catalog.hasError)
+              SliverToBoxAdapter(
+                child: AppErrorView(
+                  message: ApiErrors.message(catalog.error!, s.valueOrNull),
+                  retryLabel: s.tr('retry'),
+                  onRetry: () => unawaited(
+                    ref.read(catalogFeedProvider.notifier).refresh(),
+                  ),
+                  bottomInset: NativeGlassTabBar.contentBottomPadding(context),
                 ),
               )
             else if (homeItems.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(pad, 4, pad, 8),
+                  padding: EdgeInsetsDirectional.fromSTEB(pad, 4, pad, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.tr('home_items_empty'),
-                        style: TextStyle(
+                        s.tr(filter.hasActiveFilters
+                            ? 'no_products_match'
+                            : 'home_items_empty'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 14,
-                          height: 1.4,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      LaniSpringTap(
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          context.go('/categories');
+                      const SizedBox(height: 12),
+                      LaniOutlineButton(
+                        label: s.tr(filter.hasActiveFilters
+                            ? 'clear_all_filters'
+                            : 'catalog_refresh'),
+                        expand: false,
+                        onPress: () {
+                          if (filter.hasActiveFilters) {
+                            ref.read(filterProvider.notifier).reset();
+                          } else {
+                            unawaited(
+                              ref.read(catalogFeedProvider.notifier).refresh(),
+                            );
+                          }
                         },
-                        child: Text(
-                          s.tr('shop_now'),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                        ),
                       ),
                     ],
                   ),

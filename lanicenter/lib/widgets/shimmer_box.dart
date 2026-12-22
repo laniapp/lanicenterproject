@@ -1,6 +1,7 @@
 // File: lib/widgets/shimmer_box.dart
 import 'package:flutter/material.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:shimmer/shimmer.dart';
 
 class ShimmerBox extends StatelessWidget {
@@ -18,6 +19,10 @@ class ShimmerBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final base = scheme.brightness == Brightness.dark
+        ? LaniOcean.darkShimmer
+        : LaniOcean.shimmer;
+    final reduced = LaniMotion.reduced(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = width ??
@@ -25,19 +30,24 @@ class ShimmerBox extends StatelessWidget {
         final h = height.isFinite
             ? height
             : (constraints.maxHeight.isFinite ? constraints.maxHeight : 16.0);
-        return Shimmer.fromColors(
-          baseColor: scheme.surfaceContainerHighest,
-          highlightColor: scheme.surfaceContainerLowest,
-          child: SizedBox(
-            height: h,
-            width: w,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(radius),
-              ),
+        final block = SizedBox(
+          height: h,
+          width: w,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: base,
+              borderRadius: BorderRadius.circular(radius),
             ),
           ),
+        );
+        if (reduced) return block;
+        return Shimmer.fromColors(
+          baseColor: base,
+          highlightColor: scheme.surfaceContainerLowest,
+          direction: Directionality.of(context) == TextDirection.rtl
+              ? ShimmerDirection.rtl
+              : ShimmerDirection.ltr,
+          child: block,
         );
       },
     );
@@ -125,13 +135,15 @@ class ProductGridShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return GridView.builder(
       shrinkWrap: true,
+      primary: false,
+      padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: columns * 3,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childAspectRatio: 0.68,
+        childAspectRatio: Responsive.gridAspect(context),
       ),
       itemBuilder: (_, _) => const Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -82,8 +82,13 @@ class LaniFabNav extends StatelessWidget {
   static double statusTopInset(BuildContext context) =>
       viewInsetsOf(context).top + breath;
 
+  static double _bottomSpace(BuildContext context) {
+    final inset = systemBottomInset(context);
+    return inset + (inset > 0 ? LaniSpace.sm : dockGap);
+  }
+
   static double reservedHeight(BuildContext context) =>
-      barHeight + systemBottomInset(context) + dockGap;
+      barHeight + _bottomSpace(context);
 
   static double contentBottomPadding(BuildContext context) {
     // Floating dock overlays the body — scroll content needs this inset.
@@ -119,9 +124,7 @@ class LaniFabNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = _items();
     final index = selectedIndex.clamp(0, items.length - 1);
-    final bottom = LaniFabNav.systemBottomInset(context);
     final scheme = Theme.of(context).colorScheme;
-    final gap = bottom > 0 ? 8.0 : 12.0;
 
     final overlay = LaniColors.overlayOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -130,17 +133,17 @@ class LaniFabNav extends StatelessWidget {
         systemNavigationBarDividerColor: LaniOcean.surface,
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(14, 0, 14, bottom + gap),
+        padding: EdgeInsetsDirectional.fromSTEB(12, 0, 12, _bottomSpace(context)),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: LaniOcean.surface,
-            borderRadius: BorderRadius.circular(34),
+            borderRadius: BorderRadius.circular(LaniSpace.radius2xl),
             boxShadow: LaniSurfaces.elevationSoft,
           ),
           child: SizedBox(
             height: barHeight,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              padding: const EdgeInsets.all(LaniSpace.xs),
               child: Row(
                 children: [
                   for (var i = 0; i < items.length; i++)
@@ -190,28 +193,30 @@ class _DockTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = selected ? accent : muted;
     final inherited = DefaultTextStyle.of(context).style;
+    final reduced = LaniMotion.reduced(context);
     final icon = AnimatedScale(
       scale: selected ? 1 : 0.9,
-      duration: LaniMotion.pressRelease,
+      duration: reduced ? Duration.zero : LaniMotion.pressRelease,
       curve: LaniMotion.easeOut,
       child: Icon(item.icon, size: 22, color: color),
     );
     return Semantics(
       button: true,
       selected: selected,
+      excludeSemantics: true,
+      onTap: onTap,
       label: item.badge > 0 ? '${item.label}, ${item.badge}' : item.label,
       child: LaniSpringTap(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: LaniMotion.pressRelease,
+          duration: reduced ? Duration.zero : LaniMotion.pressRelease,
           curve: LaniMotion.emphasized,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
             color: selected
-                ? accent.withValues(alpha: 0.14)
+                ? accent.withValues(alpha: 0.08)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(LaniSpace.radiusXl),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -222,17 +227,21 @@ class _DockTab extends StatelessWidget {
                 icon,
               const SizedBox(height: 2),
               AnimatedDefaultTextStyle(
-                duration: LaniMotion.fast,
+                duration: reduced ? Duration.zero : LaniMotion.fast,
                 curve: LaniMotion.easeOut,
                 style: inherited.copyWith(
-                  fontSize: 10,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  fontSize: 11,
+                  height: 1.25,
+                  letterSpacing: 0,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: color,
                 ),
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(item.label, maxLines: 1),
+                  ),
                 ),
               ),
             ],

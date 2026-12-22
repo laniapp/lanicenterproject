@@ -26,6 +26,7 @@ import 'package:lanicenter/widgets/home/catalog_grid.dart';
 import 'package:lanicenter/widgets/profile/subscription_card.dart';
 import 'package:lanicenter/widgets/search/search_discover_section.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
+import 'package:lanicenter/widgets/state_views.dart';
 import 'package:lanicenter/widgets/variations_quantity_sheet.dart';
 
 /// Dedicated search page — home never hosts an editable search field.
@@ -42,8 +43,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
   final _recentSvc = RecentSearchService();
-  final _scroll = ScrollController();
-
   bool _aiSearching = false;
   String _mode = '';
   String _rewritten = '';
@@ -52,6 +51,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Timer? _debounce;
   CancelToken? _cancel;
   int _gen = 0;
+  bool _searchFailed = false;
 
   @override
   void initState() {
@@ -92,7 +92,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _cancel?.cancel('dispose');
     _ctrl.dispose();
     _focus.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
@@ -199,6 +198,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ref.read(filterProvider.notifier).setQuery(q);
       setState(() {
         _aiSearching = false;
+        _searchFailed = false;
         _mode = '';
         _rewritten = '';
       });
@@ -222,7 +222,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _cancel = token;
     final gen = ++_gen;
 
-    if (mounted) setState(() => _aiSearching = true);
+    if (mounted) {
+      setState(() {
+        _aiSearching = true;
+        _searchFailed = false;
+      });
+    }
     // Keep prior catalog under the spinner — clearing ids to [] made
     // CatalogGrid flash "no results" over / after a working search (video).
     try {
@@ -252,12 +257,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
     } on DioException catch (e) {
       if (e.type == DioExceptionType.cancel || !mounted || gen != _gen) return;
-      final s = ref.read(stringsProvider);
-      showLaniErrorToast(context, s.tr('search_unavailable'));
+      setState(() => _searchFailed = true);
     } catch (_) {
       if (!mounted || gen != _gen) return;
-      final s = ref.read(stringsProvider);
-      showLaniErrorToast(context, s.tr('search_unavailable'));
+      setState(() => _searchFailed = true);
     } finally {
       if (mounted && gen == _gen) setState(() => _aiSearching = false);
     }
@@ -591,7 +594,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 builder: (context, constraints) {
                   // Avoid SliverFillRemaining — CatalogGridSlivers uses fixed
                   // height fills; keep a stable scroll key (idle|ai|results).
-                  final fillH = constraints.maxHeight.clamp(280.0, 900.0);
+                  // Keep the fill inside the visible area when the keyboard is open.
+                  final fillH = constraints.maxHeight.clamp(0.0, 900.0);
                   final scrollKey = showIdle
                       ? 'idle'
                       : _aiSearching
@@ -602,7 +606,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     duration: LaniMotion.normal,
                     child: CustomScrollView(
                       key: ValueKey<String>(scrollKey),
-                      controller: _scroll,
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       slivers: [
@@ -686,6 +689,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               child: Padding(
                                 padding: EdgeInsets.all(pad),
                                 child: ProductGridShimmer(columns: cols),
+                              ),
+                            ),
+                          )
+                        else if (_searchFailed)
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: fillH,
+                              child: AppErrorView(
+                                message: s.tr('search_unavailable'),
+                                retryLabel: s.tr('retry'),
+                                onRetry: () => unawaited(
+                                  _runAiSearch(_ctrl.text, remember: false),
+                                ),
                               ),
                             ),
                           )

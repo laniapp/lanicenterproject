@@ -69,21 +69,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         }
       },
       child: async.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.all(16),
-          child: Column(
-            children: [
-              ShimmerBox(height: 88),
-              SizedBox(height: 12),
-              ShimmerBox(height: 88),
-              SizedBox(height: 12),
-              ShimmerBox(height: 88),
-              SizedBox(height: 12),
-              ShimmerBox(height: 88),
-              SizedBox(height: 12),
-              ShimmerBox(height: 88),
-            ],
-          ),
+        loading: () => ListView.separated(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(LaniSpace.lg),
+          itemCount: 6,
+          separatorBuilder: (_, _) => const SizedBox(height: LaniSpace.md),
+          itemBuilder: (_, _) => const ShimmerBox(height: 88),
         ),
         error: (e, _) => AppErrorView(
           message: ApiErrors.message(e, appStrings),
@@ -132,7 +123,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               Expanded(
                 child: filtered.isEmpty
                     ? EmptyState(
-                        message: s.tr('orders_empty'),
+                        message: s.tr('orders_filter_empty'),
                         icon: FLucideIcons.funnelX,
                         lottie: LaniLottieAsset.emptyResults,
                         actionLabel: s.tr('orders_filter_all'),

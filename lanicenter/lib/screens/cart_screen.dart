@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/constants/cart_limits.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
+import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/cart_models.dart';
@@ -19,6 +20,7 @@ import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/free_ship_meter.dart';
 import 'package:lanicenter/widgets/home/hero_banners.dart';
+import 'package:lanicenter/widgets/mockup_brand_header.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
@@ -36,13 +38,17 @@ class CartScreen extends ConsumerWidget {
     final monetization = ref.watch(monetizationProvider).valueOrNull;
 
     final canPop = Navigator.of(context).canPop();
+    final pad = Responsive.pagePadding(context);
+    final dockPad = NativeGlassTabBar.contentBottomPadding(context);
     return Scaffold(
       backgroundColor: LaniColors.canvasOf(context),
-      appBar: LaniCompactBar.of(
-        context,
-        title: s.tr('shopping_cart_title'),
-        onBack: canPop ? () => context.pop() : null,
-      ),
+      appBar: canPop
+          ? LaniCompactBar.of(
+              context,
+              title: s.tr('shopping_cart_title'),
+              onBack: () => context.pop(),
+            )
+          : null,
       body: SafeArea(
         // Shell carves status bar + dock; don't double-pad.
         top: false,
@@ -50,11 +56,22 @@ class CartScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!canPop)
+              LaniPageHeader(
+                title: s.tr('shopping_cart_title'),
+                padding: EdgeInsetsDirectional.fromSTEB(pad, 8, pad, 8),
+                trailing: LaniBarIcon(
+                  tooltip: s.tr('search'),
+                  icon: FLucideIcons.search,
+                  padding: const EdgeInsets.all(LaniSpace.md),
+                  onTap: () => context.push('/search'),
+                ),
+              ),
             Expanded(
               child: cart.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.all(16),
-          child: Column(
+        loading: () => Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(pad, 16, pad, dockPad),
+          child: const Column(
             children: [
               ShimmerBox(height: 88),
               SizedBox(height: 12),
@@ -66,24 +83,24 @@ class CartScreen extends ConsumerWidget {
           message: ApiErrors.message(e, s.valueOrNull),
           retryLabel: s.tr('retry'),
           onRetry: () => ref.read(cartProvider.notifier).refresh(),
+          bottomInset: dockPad,
         ),
         data: (snap) {
           if (snap.items.isEmpty) {
             return Column(
               children: [
-                const Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
-                  child: AskLaniSuggest(
-                    suggestionKey: 'ask_suggest_cart_empty',
-                  ),
+                AskLaniSuggest(
+                  suggestionKey: 'ask_suggest_cart_empty',
+                  padding: EdgeInsetsDirectional.fromSTEB(pad, 4, pad, 0),
                 ),
                 Expanded(
                   child: EmptyState(
-                    message: '${s.tr('cart_empty')}\n${s.tr('cart_empty_hint')}',
+                    message: s.tr('cart_empty'),
                     icon: FLucideIcons.shoppingBag,
                     lottie: LaniLottieAsset.emptyCart,
                     actionLabel: s.tr('browse_products'),
                     onAction: () => context.go('/'),
+                    bottomInset: dockPad,
                   ),
                 ),
               ],
@@ -109,9 +126,9 @@ class CartScreen extends ConsumerWidget {
             children: [
               Expanded(
                 child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  padding: EdgeInsetsDirectional.fromSTEB(pad, 4, pad, 12),
                   itemCount:
-                      1 +
+                      2 +
                       sections.fold<int>(0, (n, e) => n + 1 + e.value.length),
                   itemBuilder: (context, index) {
                     if (index == 0) {
@@ -334,7 +351,100 @@ class CartScreen extends ConsumerWidget {
                       }
                       cursor += lines.length;
                     }
-                    return const SizedBox.shrink();
+                    // Summary scrolls with the lines so a short phone still
+                    // shows the item instead of giving the list no height.
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 8),
+                      child: Column(
+                        children: [
+                          _SummaryRow(
+                            label: s.tr('subtotal'),
+                            child: PriceText(
+                              snap.subtotal,
+                              tight: true,
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _SummaryRow(
+                            label: s.tr('shipping_quote_label'),
+                            child: freeShip
+                                ? Text(
+                                    s.tr('shipping_quote_free'),
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                      color: LaniOcean.success,
+                                    ),
+                                  )
+                                : Text(
+                                    s.tr('shipping_at_checkout'),
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                          ),
+                          if (snap.savings > 0) ...[
+                            const SizedBox(height: 8),
+                            _SummaryRow(
+                              label: s.tr('you_save'),
+                              child: PriceText(
+                                snap.savings,
+                                tight: true,
+                                textAlign: TextAlign.end,
+                                style: TextStyle(
+                                  color: LaniColors.discount,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          const LaniDivider(),
+                          const SizedBox(height: 10),
+                          _SummaryRow(
+                            label: s.tr('total'),
+                            child: PriceText(
+                              snap.subtotal,
+                              tight: true,
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _CartTrustTile(
+                                  icon: FLucideIcons.shieldCheck,
+                                  label: s.tr('checkout_secure_pay'),
+                                ),
+                              ),
+                              Expanded(
+                                child: _CartTrustTile(
+                                  icon: FLucideIcons.rotateCcw,
+                                  label: s.tr('feature_easy_returns'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
                   },
                 ),
               ),
@@ -344,131 +454,23 @@ class CartScreen extends ConsumerWidget {
                   boxShadow: LaniSurfaces.elevationSoft,
                 ),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    14,
-                    16,
-                    // Shell overlays the dock and zeroes padding — keep
-                    // trust row + checkout fully above the floating bar.
-                    12 + NativeGlassTabBar.contentBottomPadding(context),
-                  ),
-                  child: Column(
-                    children: [
-                      _SummaryRow(
-                        label: s.tr('subtotal'),
-                        child: PriceText(
-                          snap.subtotal,
-                          tight: true,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      _SummaryRow(
-                        label: s.tr('shipping_quote_label'),
-                        child: freeShip
-                            ? Text(
-                                s.tr('shipping_quote_free'),
-                                textAlign: TextAlign.end,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                  color: LaniOcean.success,
-                                ),
-                              )
-                            : Text(
-                                s.tr('shipping_at_checkout'),
-                                textAlign: TextAlign.end,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 14,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                      ),
-                      if (snap.savings > 0) ...[
-                        const SizedBox(height: 8),
-                        _SummaryRow(
-                          label: s.tr('you_save'),
-                          child: PriceText(
-                            snap.savings,
-                            tight: true,
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              color: LaniColors.discount,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      const LaniDivider(),
-                      const SizedBox(height: 10),
-                      _SummaryRow(
-                        label: s.tr('total'),
-                        child: PriceText(
-                          snap.subtotal,
-                          tight: true,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 18,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // Trust strip — secure pay + returns only (no free-ship badge).
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _CartTrustTile(
-                              icon: FLucideIcons.shieldCheck,
-                              label: s.tr('checkout_secure_pay'),
-                            ),
-                          ),
-                          Expanded(
-                            child: _CartTrustTile(
-                              icon: FLucideIcons.rotateCcw,
-                              label: s.tr('feature_easy_returns'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Theme(
-                        data: Theme.of(context).copyWith(
-                          colorScheme: Theme.of(context).colorScheme.copyWith(
-                                primary: LaniColors.primary,
-                              ),
-                        ),
-                        child: LaniPrimaryButton(
-                          icon: FLucideIcons.shoppingBag,
-                          label: s.softMin(
-                            'checkout_complete',
-                            s.tr('checkout'),
-                          ),
-                          onPress: () async {
-                            final ok = await requireAuth(
-                              context,
-                              ref,
-                              reason: s.tr('auth_checkout'),
-                            );
-                            if (!ok) return;
-                            if (!context.mounted) return;
-                            // Navigate immediately — stock is re-checked on the
-                            // payment step. Serial product fetches here felt like
-                            // a long freeze on Checkout tap.
-                            context.push('/checkout');
-                          },
-                        ),
-                      ),
-                    ],
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, dockPad),
+                  child: LaniPrimaryButton(
+                    icon: FLucideIcons.shoppingBag,
+                    label: s.softMin(
+                      'checkout_complete',
+                      s.tr('checkout'),
+                    ),
+                    onPress: () async {
+                      final ok = await requireAuth(
+                        context,
+                        ref,
+                        reason: s.tr('auth_checkout'),
+                      );
+                      if (!ok) return;
+                      if (!context.mounted) return;
+                      context.push('/checkout');
+                    },
                   ),
                 ),
               ),

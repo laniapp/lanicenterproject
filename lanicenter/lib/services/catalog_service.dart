@@ -46,6 +46,7 @@ class CatalogService {
 
   bool _isHomeCacheFilter(ProductFilter filter, int page) =>
       page == 1 &&
+      !filter.hasActiveFilters &&
       filter.query.isEmpty &&
       filter.aiIds.isEmpty &&
       filter.category == null &&
@@ -223,7 +224,11 @@ class CatalogService {
           filter.aiIds.isEmpty &&
           filter.query.trim().isEmpty) {
         final cached = await _cache.loadHomeProducts();
-        if (cached != null) return _gatePage(ProductPage.fromJson(cached));
+        if (cached != null) {
+          final pageData = _gatePage(ProductPage.fromJson(cached));
+          // An empty cache is not a successful catalog. Let the screen retry.
+          if (pageData.items.isNotEmpty) return pageData;
+        }
       }
       rethrow;
     }

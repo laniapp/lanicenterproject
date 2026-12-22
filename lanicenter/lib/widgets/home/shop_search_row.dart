@@ -56,7 +56,7 @@ class ShopSearchRow extends ConsumerWidget {
               height: 48,
               onTap: () => context.push('/search'),
               child: Padding(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
                 child: Row(
                   children: [
                     Icon(
@@ -64,13 +64,24 @@ class ShopSearchRow extends ConsumerWidget {
                       size: 20,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: _LiveSearchTypewriter(
-                        prefix: prefix,
-                        suggestions: unique.isEmpty
-                            ? [s.tr('search_hint_products')]
-                            : unique,
+                      child: Semantics(
+                        label: s.tr('search'),
+                        excludeSemantics: true,
+                        child: LaniMotion.reduced(context)
+                            ? Text(
+                                s.tr('search_hint_products'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              )
+                            : _LiveSearchTypewriter(
+                                prefix: prefix,
+                                suggestions: unique.isEmpty
+                                    ? [s.tr('search_hint_products')]
+                                    : unique,
+                              ),
                       ),
                     ),
                   ],
@@ -86,6 +97,7 @@ class ShopSearchRow extends ConsumerWidget {
             onTap: () => context.push('/notifications'),
             child: Icon(
               FLucideIcons.bell,
+              semanticLabel: s.tr('notifications'),
               size: 22,
               color: Theme.of(context).colorScheme.onSurface,
             ),
@@ -151,20 +163,12 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if (reduced) {
-      if (_ticker.isActive) _ticker.stop();
-    } else if (!_ticker.isActive) {
-      _ticker.start();
-    }
-  }
-
-  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_ticker.isActive) _ticker.start();
+      if (!_ticker.isActive) {
+        _last = Duration.zero;
+        _ticker.start();
+      }
     } else {
       _ticker.stop();
     }
@@ -259,22 +263,13 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
 
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
     final word = _current;
-    final shown = reduced
-        ? word
-        : (word.isEmpty
-              ? ''
-              : word.characters
-                    .take(_chars.clamp(0, word.characters.length))
-                    .toString());
+    final shown = word.characters.take(_chars).toString();
 
     return Text.rich(
       TextSpan(
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: LaniColors.textMuted.withValues(alpha: 0.95),
-          fontSize: 13.5,
-          fontWeight: FontWeight.w500,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         children: [
           TextSpan(text: widget.prefix),
@@ -282,20 +277,12 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
             text: shown,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
           TextSpan(
-            text: reduced || !_cursorOn ? ' ' : '|',
-            style: TextStyle(
-              color: LaniColors.primary.withValues(alpha: _cursorOn ? 1 : 0.15),
-              fontWeight: FontWeight.w800,
-              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-              fontFamilyFallback: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.fontFamilyFallback,
-            ),
+            text: _cursorOn ? '|' : ' ',
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
           ),
         ],
       ),

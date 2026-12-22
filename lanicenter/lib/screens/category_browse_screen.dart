@@ -308,12 +308,16 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        '· ${_sortLabel(filter.sort, s)}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      Flexible(
+                        child: Text(
+                          '· ${_sortLabel(filter.sort, s)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
