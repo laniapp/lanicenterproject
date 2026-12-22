@@ -216,10 +216,24 @@ export class PlatformOpsController {
 
       if (action === 'force_cancel') {
         if (!requirePlatformOwner(req, res)) return;
-        await prisma.order.update({
-          where: { id },
-          data: { status: 'FAILED', paymentStatus: order.paymentStatus === 'PAID' ? order.paymentStatus : 'CANCELLED' }
-        });
+        const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
+        const { releaseStock } = await import('../services/payments/stock.js');
+        const pendingHold = unpaidOnlineHold(order);
+        if (pendingHold) {
+          const claimed = await prisma.order.updateMany({
+            where: { id, paymentStatus: 'PENDING' },
+            data: { status: 'FAILED', paymentStatus: 'CANCELLED' }
+          });
+          if (claimed.count) {
+            const lines = holdLinesFromMeta(order.paymentMeta);
+            if (lines.length) await releaseStock(lines);
+          }
+        } else {
+          await prisma.order.update({
+            where: { id },
+            data: { status: 'FAILED', paymentStatus: order.paymentStatus === 'PAID' ? order.paymentStatus : 'CANCELLED' }
+          });
+        }
         await writePlatformAudit(req, 'order.force_cancel', 'Order', id, { note });
       } else if (action === 'payment_exception') {
         await prisma.order.update({
@@ -240,6 +254,18 @@ export class PlatformOpsController {
         await prisma.order.update({ where: { id }, data: { status: 'RETURNED' } });
         await writePlatformAudit(req, 'order.mark_return', 'Order', id, { note });
       } else if (action === 'delete') {
+        const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
+        const { releaseStock } = await import('../services/payments/stock.js');
+        if (unpaidOnlineHold(order)) {
+          const claimed = await prisma.order.updateMany({
+            where: { id, paymentStatus: 'PENDING' },
+            data: { status: 'FAILED', paymentStatus: 'CANCELLED' }
+          });
+          if (claimed.count) {
+            const lines = holdLinesFromMeta(order.paymentMeta);
+            if (lines.length) await releaseStock(lines);
+          }
+        }
         await prisma.$transaction(async (tx) => {
           await tx.setting.deleteMany({ where: { key: `platform:orderNote:${id}` } });
           await tx.order.delete({ where: { id } });

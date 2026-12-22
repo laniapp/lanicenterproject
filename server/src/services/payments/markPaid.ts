@@ -164,10 +164,10 @@ export async function markOrderFailedOrExpired(
 
   const meta = (order.paymentMeta as any) || {};
   const lines = linesFromMeta(meta);
-  if (lines.length) await releaseStock(lines);
 
-  await (prisma as any).order.update({
-    where: { id: orderId },
+  // Claim PENDING first so a second expire/cancel cannot release the same hold.
+  const claimed = await (prisma as any).order.updateMany({
+    where: { id: orderId, paymentStatus: 'PENDING' },
     data: {
       paymentStatus: next,
       status: 'FAILED',
@@ -178,4 +178,7 @@ export async function markOrderFailedOrExpired(
       )
     }
   });
+  if (!claimed?.count) return;
+
+  if (lines.length) await releaseStock(lines);
 }
