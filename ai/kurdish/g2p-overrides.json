@@ -1,0 +1,103 @@
+{
+  "schema_version": "1",
+  "created": "2026-12-22",
+  "engine_in_repo": false,
+  "ipa_policy": "No IPA is invented. Cited pages give letter-sound notes in prose, not a G2P table used here. Unknown pronunciations are omitted or marked unverified.",
+  "not_fine_tuning": true,
+  "overrides": [
+    {
+      "id": "letter-o-o",
+      "kind": "letter_sound_note",
+      "grapheme": "ۆ",
+      "not_grapheme": "و",
+      "sound_note": "kurd.ai spelling guide: ۆ is the O sound (ڕۆژ، کۆڕ). Plain و is W or U.",
+      "ipa": null,
+      "status": "cited_no_ipa",
+      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/"
+    },
+    {
+      "id": "letter-e-ê",
+      "kind": "letter_sound_note",
+      "grapheme": "ێ",
+      "not_grapheme": "ی",
+      "sound_note": "kurd.ai spelling guide: ێ is long E (ئێوارە، دێ). Writing ی instead changes the word.",
+      "ipa": null,
+      "status": "cited_no_ipa",
+      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/"
+    },
+    {
+      "id": "letter-rreh-initial",
+      "kind": "letter_sound_note",
+      "grapheme": "ڕ",
+      "not_grapheme": "ر",
+      "sound_note": "kurd.ai spelling guide: heavy r is ڕ and is always heavy at word start (ڕۆژ، ڕێگا). Medial ر vs ڕ can change meaning (کەر vs کەڕ).",
+      "ipa": null,
+      "status": "cited_no_ipa",
+      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/"
+    },
+    {
+      "id": "letter-llam-not-initial",
+      "kind": "letter_sound_note",
+      "grapheme": "ڵ",
+      "not_grapheme": "ل",
+      "sound_note": "kurd.ai spelling guide: heavy l ڵ never starts a word; it appears medially or finally (گوڵ، ماڵ، باڵ).",
+      "ipa": null,
+      "status": "cited_no_ipa",
+      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/"
+    },
+    {
+      "id": "tts-wrong-letters",
+      "kind": "tts_input_note",
+      "grapheme": "ڕ ڵ ێ ۆ ە",
+      "sound_note": "kurd.ai TTS guide: wrong letters cause wrong pronunciation; check spelling first. Write numbers as they should be read, or convert money amounts to words.",
+      "ipa": null,
+      "status": "cited_no_ipa",
+      "source_url": "https://kurd.ai/ku/guides/listen-to-kurdish-text/"
+    },
+    {
+      "id": "amount-1000-hezar",
+      "kind": "read_as_words",
+      "grapheme": "1000",
+      "sound_note": "kurd.ai amounts guide: 1,000 is هەزار, not یەک هەزار. POS kurdish_number_words.dart currently emits یەک ھەزار. That POS string is a repo conflict, not a verified pronunciation override.",
+      "ipa": null,
+      "status": "cited_orthography_not_ipa",
+      "source_url": "https://kurd.ai/ku/guides/write-amounts-in-kurdish-words/"
+    },
+    {
+      "id": "buyer-hear-sorani-hello",
+      "kind": "speech_rewrite",
+      "grapheme": "سلام|سلا|صلات|صلاه|سڵاو",
+      "sound_note": "Buyer worktree ai_assistant_screen.dart _hearSorani rewrites a short Giggy transcript matching those hello forms to سڵاو، چۆنیت؟ when length <= 28. This is a UI rewrite, not a phoneme map. File is on area/buyer worktree, not required on main.",
+      "ipa": null,
+      "status": "repo_speech_rewrite",
+      "source_url": "lanicenter/lib/screens/ai_assistant_screen.dart"
+    },
+    {
+      "id": "buyer-hear-sorani-how-are-you",
+      "kind": "speech_rewrite",
+      "grapheme": "جوني|جونی|چوني|چۆن + باش",
+      "sound_note": "Same _hearSorani rewrite: short how-are-you transcripts become سڵاو، چۆنیت؟. Not IPA.",
+      "ipa": null,
+      "status": "repo_speech_rewrite",
+      "source_url": "lanicenter/lib/screens/ai_assistant_screen.dart"
+    }
+  ],
+  "unverified": [
+    {
+      "id": "full-phoneme-inventory",
+      "reason": "No cited page in this pack gives a Lani G2P inventory. Wikipedia vowel notes are not copied as IPA overrides."
+    },
+    {
+      "id": "giggy-fa-ar-transcripts",
+      "reason": "area/server giggySpeech.ts calls Giggy STT with fa then ar because Giggy has no Sorani code. Those transcripts are noisy input, not pronunciations."
+    },
+    {
+      "id": "heh-vs-aeh-sound",
+      "reason": "kurd.ai uses ه; buyer ckb.json uses ھ. No cited page states a pronunciation difference for this pack. Do not invent one."
+    },
+    {
+      "id": "badini-tts",
+      "reason": "kurd.ai says its reader can read Badini. No Lani Badini G2P exists. Omit pronunciations."
+    }
+  ]
+}
