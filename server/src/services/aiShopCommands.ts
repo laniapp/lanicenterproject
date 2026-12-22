@@ -493,8 +493,11 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
     };
   }
   const meta = appendTimeline(order.paymentMeta, 'CANCELLED', { by: 'buyer', note: 'Cancelled in assistant' });
-  await prisma.order.update({
-    where: { id: order.id },
+  const claimed = await prisma.order.updateMany({
+    where: {
+      id: order.id,
+      status: { in: ['PENDING', 'AWAITING_PAYMENT'] },
+    },
     data: {
       status: 'CANCELLED',
       paymentStatus: order.paymentStatus === 'PENDING' ? 'CANCELLED' : order.paymentStatus,
@@ -502,7 +505,20 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
       paymentMeta: { ...meta, cancelledAt: new Date().toISOString(), cancelledBy: 'buyer' },
     },
   });
-  const lines = Array.isArray(meta?.lines) ? meta.lines : [];
+  if (!claimed.count) {
+    return {
+      reply: say(locale, {
+        ckb: 'ئەم داواکارییە ھەڵوەشاندنەوەی بۆ نەماوە.',
+        bad: 'ھەلوەشاندنا ڤێ داواکاریێ نەما.',
+        en: 'This order can no longer be cancelled.',
+      }),
+      cards: [],
+      actions: [{ type: 'open_orders' }],
+      productIds: [],
+    };
+  }
+  const { holdLinesFromMeta } = await import('./payments/unpaidHold.js');
+  const lines = holdLinesFromMeta(order.paymentMeta);
   if (lines.length && order.paymentStatus === 'PENDING') {
     await releaseStock(lines).catch(() => undefined);
   }

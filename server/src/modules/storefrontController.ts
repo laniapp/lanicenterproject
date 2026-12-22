@@ -3888,31 +3888,49 @@ export class StorefrontController {
       }
 
       const meta = (order.paymentMeta as any) || {};
-      const lines = reserveLinesFromMeta(meta);
-      if (lines.length && isOnlineMethod(order.paymentMethod) && order.paymentStatus === 'PENDING') {
-        await releaseStock(lines);
-      }
+      const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
+      const lines = holdLinesFromMeta(meta);
+      const nextMeta = appendTimeline(
+        {
+          ...meta,
+          cancelledAt: new Date().toISOString(),
+          cancelledBy: 'buyer',
+          cancelReason: reason || null,
+          sellerAlert: 'buyer_cancelled'
+        },
+        'CANCELLED',
+        { by: 'buyer', note: reason || 'Cancelled by customer' }
+      );
 
-      const updated = await (prisma as any).order.update({
-        where: { id: order.id },
+      // Claim the open order before releasing stock. A second tap must not free the hold twice.
+      const claimed = await (prisma as any).order.updateMany({
+        where: {
+          id: order.id,
+          status: { in: ['PENDING', 'AWAITING_PAYMENT'] }
+        },
         data: {
           status: 'CANCELLED',
           paymentStatus:
             order.paymentStatus === 'PENDING' ? 'CANCELLED' : order.paymentStatus,
           reservedUntil: null,
-          paymentMeta: appendTimeline(
-            {
-              ...meta,
-              cancelledAt: new Date().toISOString(),
-              cancelledBy: 'buyer',
-              cancelReason: reason || null,
-              sellerAlert: 'buyer_cancelled'
-            },
-            'CANCELLED',
-            { by: 'buyer', note: reason || 'Cancelled by customer' }
-          )
+          paymentMeta: nextMeta
         }
       });
+      if (!claimed?.count) {
+        return res.status(400).json({
+          error: 'This order can no longer be cancelled.',
+          errorKey: 'err_order_cancel_blocked'
+        });
+      }
+
+      if (lines.length && unpaidOnlineHold(order)) {
+        await releaseStock(lines);
+      }
+
+      const updated = await (prisma as any).order.findUnique({ where: { id: order.id } });
+      if (!updated) {
+        return res.status(404).json({ error: 'Order not found.', errorKey: 'err_order_not_found' });
+      }
 
       try {
         const { publishLive } = await import('../services/liveBus.js');
@@ -4636,15 +4654,6 @@ function orderLinesFromMeta(meta: any): any[] {
   if (Array.isArray(meta?.items) && meta.items.length) return meta.items;
   if (Array.isArray(meta?.lines) && meta.lines.length) return meta.lines;
   return [];
-}
-
-function reserveLinesFromMeta(meta: any): Array<{ productId: string; quantity: number }> {
-  return orderLinesFromMeta(meta)
-    .map((l: any) => ({
-      productId: String(l.productId || ''),
-      quantity: Math.max(1, Number(l.quantity) || 1)
-    }))
-    .filter((l) => l.productId);
 }
 
 function canBuyerCancel(order: any): boolean {
