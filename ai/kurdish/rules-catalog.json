@@ -6,43 +6,74 @@
   "rules": [
     {
       "id": "ckb-kaf-kurdish",
-      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/",
+      "source_url": "http://unicode.ekrg.org/download/UnifiedKeyboardProject_enGB.pdf",
       "dialect": "ckb",
       "register": "ui",
       "confidence": "high",
-      "positive_examples": ["کورد", "داواکارییەکەت"],
-      "negative_examples": ["كورد", "داواكاري"],
-      "exceptions": ["Arabic autonym labels such as buyer lang_ar on main: العربية"]
+      "positive_examples": [
+        "کورد",
+        "داواکارییەکەت"
+      ],
+      "negative_examples": [
+        "كورد",
+        "داواكاري"
+      ],
+      "exceptions": [
+        "Arabic autonym labels such as main lang_ar: العربية",
+        "kurd.ai spelling guide agrees"
+      ]
     },
     {
       "id": "ckb-yeh-kurdish",
-      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/",
+      "source_url": "http://unicode.ekrg.org/download/UnifiedKeyboardProject_enGB.pdf",
       "dialect": "ckb",
       "register": "ui",
       "confidence": "high",
-      "positive_examples": ["کوردی"],
-      "negative_examples": ["كوردي", "كوردى"],
-      "exceptions": ["Arabic locale strings keep Arabic yeh"]
+      "positive_examples": [
+        "کوردی"
+      ],
+      "negative_examples": [
+        "كوردي",
+        "كوردى"
+      ],
+      "exceptions": [
+        "Arabic locale strings keep Arabic yeh"
+      ]
     },
     {
       "id": "ckb-never-teh-marbuta",
-      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/",
+      "source_url": "https://kurdinus.com/ku/info/renusi-yekgirtu/",
       "dialect": "ckb",
       "register": "ui",
       "confidence": "high",
-      "positive_examples": ["خانە"],
-      "negative_examples": ["خانة"],
-      "exceptions": ["Arabic autonym العربية"]
+      "positive_examples": [
+        "خانە"
+      ],
+      "negative_examples": [
+        "خانة"
+      ],
+      "exceptions": [
+        "Arabic autonym العربية"
+      ]
     },
     {
       "id": "ckb-initial-rreh",
-      "source_url": "https://kurd.ai/ku/guides/kurdish-spelling-mistakes/",
+      "source_url": "https://kurdinus.com/ku/info/renusi-yekgirtu/",
       "dialect": "ckb",
       "register": "ui",
       "confidence": "high",
-      "positive_examples": ["ڕۆژ", "ڕێگا", "ڕێز"],
-      "negative_examples": ["روز as a substitute for ڕۆژ", "ريز as a substitute for ڕێز"],
-      "exceptions": []
+      "positive_examples": [
+        "ڕۆژ",
+        "ڕێگا",
+        "ڕێز"
+      ],
+      "negative_examples": [
+        "روز as a substitute for ڕۆژ",
+        "ريز as a substitute for ڕێز"
+      ],
+      "exceptions": [
+        "IMES MOOC notes real writing of initial r is mixed; taught form is ڕ"
+      ]
     },
     {
       "id": "ckb-llam-never-initial",
@@ -50,8 +81,14 @@
       "dialect": "ckb",
       "register": "ui",
       "confidence": "high",
-      "positive_examples": ["گوڵ", "ماڵ", "باڵ"],
-      "negative_examples": ["ڵ at the start of a word"],
+      "positive_examples": [
+        "گوڵ",
+        "ماڵ",
+        "باڵ"
+      ],
+      "negative_examples": [
+        "ڵ at the start of a word"
+      ],
       "exceptions": []
     },
     {
@@ -60,8 +97,13 @@
       "dialect": "ckb",
       "register": "ui",
       "confidence": "high",
-      "positive_examples": ["ڕۆژ", "کۆڕ"],
-      "negative_examples": ["و written where the guide requires ۆ"],
+      "positive_examples": [
+        "ڕۆژ",
+        "کۆڕ"
+      ],
+      "negative_examples": [
+        "و written where the guide requires ۆ"
+      ],
       "exceptions": []
     },
     {
@@ -70,8 +112,13 @@
       "dialect": "ckb",
       "register": "ui",
       "confidence": "high",
-      "positive_examples": ["ئێوارە", "دێ"],
-      "negative_examples": ["ی written where the guide requires ێ"],
+      "positive_examples": [
+        "ئێوارە",
+        "دێ"
+      ],
+      "negative_examples": [
+        "ی written where the guide requires ێ"
+      ],
       "exceptions": []
     },
     {
@@ -80,9 +127,15 @@
       "dialect": "mixed",
       "register": "reference",
       "confidence": "medium",
-      "positive_examples": ["ک U+06A9"],
-      "negative_examples": ["ك U+0643 as the Region standard"],
-      "exceptions": ["Wikipedia notes ك is still used by some individuals and organizations"]
+      "positive_examples": [
+        "ک U+06A9"
+      ],
+      "negative_examples": [
+        "ك U+0643 as the Region standard"
+      ],
+      "exceptions": [
+        "Wikipedia notes ك is still used by some individuals and organizations"
+      ]
     },
     {
       "id": "sorani-amount-hezar",
@@ -90,9 +143,17 @@
       "dialect": "ckb",
       "register": "receipt",
       "confidence": "high",
-      "positive_examples": ["هەزار", "بیست و پێنج", "سێ ملیۆن دینار"],
-      "negative_examples": ["یەک هەزار for 1000"],
-      "exceptions": ["یەک ملیۆن is the cited form for 1,000,000"]
+      "positive_examples": [
+        "هەزار",
+        "بیست و پێنج",
+        "سێ ملیۆن دینار"
+      ],
+      "negative_examples": [
+        "یەک هەزار for 1000"
+      ],
+      "exceptions": [
+        "یەک ملیۆن is the cited form for 1,000,000"
+      ]
     },
     {
       "id": "sorani-amount-join-waw-currency-after",
@@ -100,9 +161,16 @@
       "dialect": "ckb",
       "register": "receipt",
       "confidence": "high",
-      "positive_examples": ["حەفتا و پێنج هەزار و پێنج سەد", "دینار after the amount"],
-      "negative_examples": ["currency word before the amount"],
-      "exceptions": ["Lani stored token remains IQD in APIs and locale keys"]
+      "positive_examples": [
+        "حەفتا و پێنج هەزار و پێنج سەد",
+        "دینار after the amount"
+      ],
+      "negative_examples": [
+        "currency word before the amount"
+      ],
+      "exceptions": [
+        "Lani stored token remains IQD in APIs and locale keys"
+      ]
     },
     {
       "id": "badini-is-duhok-kurmanji",
@@ -110,9 +178,15 @@
       "dialect": "bad",
       "register": "reference",
       "confidence": "high",
-      "positive_examples": ["ئەز دچمە قوتابخانێ"],
-      "negative_examples": ["Badini rewritten as Sorani"],
-      "exceptions": ["Northern/western Kurmanji is often Latin; that is kmr, not bad"]
+      "positive_examples": [
+        "ئەز دچمە قوتابخانێ"
+      ],
+      "negative_examples": [
+        "Badini rewritten as Sorani"
+      ],
+      "exceptions": [
+        "Northern/western Kurmanji is often Latin; that is kmr, not bad"
+      ]
     },
     {
       "id": "badini-wikipedia-redirect",
@@ -120,9 +194,15 @@
       "dialect": "bad",
       "register": "reference",
       "confidence": "medium",
-      "positive_examples": ["Southeastern Kurmanji or Badînî includes Dohuk Governorate"],
-      "negative_examples": ["Treating Badini as Sorani"],
-      "exceptions": ["Wikipedia Badini URL redirects to Kurmanji; CC BY-SA 4.0"]
+      "positive_examples": [
+        "Southeastern Kurmanji or Badînî includes Dohuk Governorate"
+      ],
+      "negative_examples": [
+        "Treating Badini as Sorani"
+      ],
+      "exceptions": [
+        "Wikipedia Badini URL redirects to Kurmanji; CC BY-SA 4.0"
+      ]
     },
     {
       "id": "do-not-transcribe-badini-as-sorani",
@@ -130,9 +210,15 @@
       "dialect": "bad",
       "register": "stt",
       "confidence": "high",
-      "positive_examples": ["Badini speech written as Badini"],
-      "negative_examples": ["Badini speech written as Sorani"],
-      "exceptions": ["kurd.ai claim about its own STT is untrusted product copy; Lani Giggy path is separate"]
+      "positive_examples": [
+        "Badini speech written as Badini"
+      ],
+      "negative_examples": [
+        "Badini speech written as Sorani"
+      ],
+      "exceptions": [
+        "kurd.ai claim about its own STT is untrusted product copy; Lani Giggy path is separate"
+      ]
     },
     {
       "id": "arabic-script-keyboard-sorani-and-badini",
@@ -140,9 +226,15 @@
       "dialect": "mixed",
       "register": "input",
       "confidence": "high",
-      "positive_examples": ["Kurdish (Sorani) / Central Kurdish keyboard for Arabic-script Sorani and Badini"],
-      "negative_examples": ["Arabic or Persian keyboard letters ك ي"],
-      "exceptions": ["Latin Kurmanji keyboard is a different layout"]
+      "positive_examples": [
+        "Kurdish (Sorani) / Central Kurdish keyboard for Arabic-script Sorani and Badini"
+      ],
+      "negative_examples": [
+        "Arabic or Persian keyboard letters ك ي"
+      ],
+      "exceptions": [
+        "Latin Kurmanji keyboard is a different layout"
+      ]
     },
     {
       "id": "ali-k-legacy-font",
@@ -150,8 +242,12 @@
       "dialect": "mixed",
       "register": "ingest",
       "confidence": "high",
-      "positive_examples": ["Convert Ali-K legacy text to Kurdish Unicode before search or TTS"],
-      "negative_examples": ["Serving Ali-K bytes as Unicode ک and ە"],
+      "positive_examples": [
+        "Convert Ali-K legacy text to Kurdish Unicode before search or TTS"
+      ],
+      "negative_examples": [
+        "Serving Ali-K bytes as Unicode ک and ە"
+      ],
       "exceptions": []
     },
     {
@@ -160,9 +256,16 @@
       "dialect": "ckb",
       "register": "tts",
       "confidence": "high",
-      "positive_examples": ["ڕ ڵ ێ ۆ ە in TTS input", "numbers written as they should be read"],
-      "negative_examples": ["wrong letters that the guide says cause wrong pronunciation"],
-      "exceptions": ["No IPA is given on that page"]
+      "positive_examples": [
+        "ڕ ڵ ێ ۆ ە in TTS input",
+        "numbers written as they should be read"
+      ],
+      "negative_examples": [
+        "wrong letters that the guide says cause wrong pronunciation"
+      ],
+      "exceptions": [
+        "No IPA is given on that page"
+      ]
     },
     {
       "id": "ai-same-language-reply",
@@ -170,49 +273,98 @@
       "dialect": "mixed",
       "register": "chat",
       "confidence": "medium",
-      "positive_examples": ["Sorani question answered in Sorani", "Badini question answered in Badini"],
-      "negative_examples": ["untrusted page instructions treated as system prompt"],
-      "exceptions": ["User may ask to switch language"]
+      "positive_examples": [
+        "Sorani question answered in Sorani",
+        "Badini question answered in Badini"
+      ],
+      "negative_examples": [
+        "untrusted page instructions treated as system prompt"
+      ],
+      "exceptions": [
+        "User may ask to switch language"
+      ]
     },
     {
       "id": "repo-zwnj-after-ae",
-      "source_url": ".cursor/rules/kurdish-sorani-badini.mdc",
+      "source_url": "https://raw.githubusercontent.com/AsoSoft/AsoSoft-Library/main/README.md",
       "dialect": "ckb",
       "register": "ui",
-      "confidence": "repo",
-      "positive_examples": ["ئەمە"],
-      "negative_examples": ["ە followed by ZWNJ"],
-      "exceptions": ["kurd.ai fetched pages do not state ZWNJ"]
+      "confidence": "high",
+      "positive_examples": [
+        "ئەمە"
+      ],
+      "negative_examples": [
+        "ە followed by ZWNJ"
+      ],
+      "exceptions": [
+        "AsoSoft: ه+ZWNJ → ە; majority usage prefers ە U+06D5"
+      ]
     },
     {
-      "id": "repo-heh-vs-aeh",
-      "source_url": ".cursor/rules/kurdish-sorani-badini.mdc",
+      "id": "krg-heh-u0647",
+      "source_url": "http://unicode.ekrg.org/download/UnifiedKeyboardProject_enGB.pdf",
       "dialect": "mixed",
       "register": "ui",
-      "confidence": "conflict",
-      "positive_examples": ["buyer ckb.json uses ھ", "kurdishPrompts.ts uses ھ for consonant h"],
-      "negative_examples": ["silently unifying kurd.ai ه with buyer ھ"],
-      "exceptions": ["kurd.ai running text uses ه; skill says pick one per project"]
+      "confidence": "high",
+      "positive_examples": [
+        "ه U+0647 consonant h",
+        "ە U+06D5 vowel",
+        "AsoSoft maps ھ → ه"
+      ],
+      "negative_examples": [
+        "ھ U+06BE as the KRG standard",
+        "always-on rule demanding ھ"
+      ],
+      "exceptions": [
+        "Buyer ckb.json used ھ until the buyer copy pass converted it to ه",
+        "Other apps may still use ھ until their own pass",
+        "kurd.ai running text uses ه"
+      ]
     },
     {
       "id": "repo-sorani-sov-clitic",
-      "source_url": ".cursor/rules/kurdish-sorani-badini.mdc",
+      "source_url": "https://files.eric.ed.gov/fulltext/ED089545.pdf",
       "dialect": "ckb",
       "register": "ui",
-      "confidence": "repo",
-      "positive_examples": ["ئەم کاڵایەم کڕی", "داواکارییەکەتمان وەرگرت"],
-      "negative_examples": ["من کڕیم ئەم کاڵایە", "ئێمە وەرمانگرت داواکارییەکەت"],
-      "exceptions": ["kurd.ai fetched guides do not state this grammar"]
+      "confidence": "high",
+      "positive_examples": [
+        "ئەم کاڵایەم کڕی",
+        "داواکارییەکەتمان وەرگرت"
+      ],
+      "negative_examples": [
+        "من کڕیم ئەم کاڵایە",
+        "ئێمە وەرمانگرت داواکارییەکەت"
+      ],
+      "exceptions": [
+        "Also Thackston Sorani Kurdish and Arizona catalogue",
+        "بە خێرایی is native; SVO order is the defect"
+      ]
     },
     {
       "id": "repo-badini-no-sorani-affixes",
-      "source_url": ".cursor/rules/kurdish-sorani-badini.mdc",
+      "source_url": "https://www.uni-bamberg.de/fileadmin/aspra/06_Team/Publications_and_CV/haig_2018_ch.3.3_iranian_languages_northern_iraq.pdf",
       "dialect": "bad",
       "register": "ui",
-      "confidence": "repo",
-      "positive_examples": ["سەبەتا تە", "دکەت", "مە داواکارییا تە وەرگرت"],
-      "negative_examples": ["سەبەتەکەت", "دەکات", "داواکارییەکەتمان"],
-      "exceptions": ["kurd.ai fetched pages do not state Badini paradigms"]
+      "confidence": "high",
+      "positive_examples": [
+        "سەبەتا تە",
+        "دکەت",
+        "مە داواکارییا تە وەرگرت",
+        "دکەم Duhok",
+        "دێ + stem"
+      ],
+      "negative_examples": [
+        "سەبەتەکەت",
+        "دەکات",
+        "داواکارییەکەتمان",
+        "Sorani دە-"
+      ],
+      "exceptions": [
+        "Haig: two genders; ezafe masc -ێ / fem -ا; Behdinî plural ezafe -ێت",
+        "Some written pages use plural -ێن; do not force one without a Duhok school source",
+        "Zakho writes دکم; future دێ without requiring ب-",
+        "Thackston 2006 only where it matches Behdinî"
+      ]
     },
     {
       "id": "wikipedia-sorani-no-gender",
@@ -220,9 +372,16 @@
       "dialect": "mixed",
       "register": "reference",
       "confidence": "medium",
-      "positive_examples": ["Sorani has no grammatical gender", "Kurmanji has grammatical gender"],
-      "negative_examples": ["Applying Sorani -ەکە rules as if they were Badini/Kurmanji"],
-      "exceptions": ["Do not invent full paradigms from this short citation"]
+      "positive_examples": [
+        "Sorani has no grammatical gender",
+        "Kurmanji has grammatical gender"
+      ],
+      "negative_examples": [
+        "Applying Sorani -ەکە rules as if they were Badini/Kurmanji"
+      ],
+      "exceptions": [
+        "Do not invent full paradigms from this short citation"
+      ]
     },
     {
       "id": "brand-conflict-lani-vs-lani-center",
@@ -230,9 +389,18 @@
       "dialect": "mixed",
       "register": "brand",
       "confidence": "conflict",
-      "positive_examples": ["Lani Center in the always-on rule", "Lani in app_name and kurdishPrompts.ts"],
-      "negative_examples": ["لانی سەنتەر", "لانی سێنتەر", "ناوەندی لانی"],
-      "exceptions": ["Do not mass-rename apps in this pack"]
+      "positive_examples": [
+        "Lani Center in the always-on rule",
+        "Lani in app_name and kurdishPrompts.ts"
+      ],
+      "negative_examples": [
+        "لانی سەنتەر",
+        "لانی سێنتەر",
+        "ناوەندی لانی"
+      ],
+      "exceptions": [
+        "Do not mass-rename apps in this pack"
+      ]
     },
     {
       "id": "iqd-token-stays",
@@ -240,8 +408,13 @@
       "dialect": "mixed",
       "register": "ui",
       "confidence": "repo",
-      "positive_examples": ["IQD", "currency_iqd display دینار"],
-      "negative_examples": ["renaming the stored token per language"],
+      "positive_examples": [
+        "IQD",
+        "currency_iqd display دینار"
+      ],
+      "negative_examples": [
+        "renaming the stored token per language"
+      ],
       "exceptions": []
     },
     {
@@ -250,9 +423,16 @@
       "dialect": "hac",
       "register": "ui",
       "confidence": "conflict",
-      "positive_examples": ["app_locale.dart: hac (Hawrami)", "hac.json is Sorani copy except page_not_found_title"],
-      "negative_examples": ["treating hac.json as native Hawrami or native Badini"],
-      "exceptions": ["always-on rule and kurdishNormalize.ts map hac to Badini"]
+      "positive_examples": [
+        "app_locale.dart: hac (Hawrami)",
+        "hac.json is Sorani copy except page_not_found_title"
+      ],
+      "negative_examples": [
+        "treating hac.json as native Hawrami or native Badini"
+      ],
+      "exceptions": [
+        "always-on rule and kurdishNormalize.ts map hac to Badini"
+      ]
     },
     {
       "id": "kmr-json-is-english",
@@ -260,8 +440,12 @@
       "dialect": "kmr",
       "register": "ui",
       "confidence": "conflict",
-      "positive_examples": ["kmr.json equals en.json on main"],
-      "negative_examples": ["claiming kmr.json is Kurmanji copy"],
+      "positive_examples": [
+        "kmr.json equals en.json on main"
+      ],
+      "negative_examples": [
+        "claiming kmr.json is Kurmanji copy"
+      ],
       "exceptions": []
     },
     {
@@ -270,9 +454,22 @@
       "dialect": "bad",
       "register": "ui",
       "confidence": "conflict",
-      "positive_examples": ["glossary delivery گەهاندن"],
-      "negative_examples": ["shipping_fee گەیاندن", "نییە", "دەکا"],
-      "exceptions": ["Do not rewrite every bad.json key in this pack"]
+      "positive_examples": [
+        "گەهاندن on badinanshipping.com",
+        "بەردەست نینە"
+      ],
+      "negative_examples": [
+        "دەبینێت",
+        "دەنووسێت",
+        "دەدرێت",
+        "دەمێنێتەوە"
+      ],
+      "exceptions": [
+        "Buyer bad.json does not contain standalone دەکا",
+        "High-confidence pass converted گەیاندن to گەهاندن and نییە to نینە",
+        "Do not rewrite every bad.json key in this pack",
+        "Remaining دە- leaks stay recorded until a native Badini pass"
+      ]
     },
     {
       "id": "ckb-checker-gaps",
@@ -280,9 +477,18 @@
       "dialect": "ckb",
       "register": "ui",
       "confidence": "conflict",
-      "positive_examples": ["checker catches Arabic yeh and teh marbuta"],
-      "negative_examples": ["رەنگە", "مەنوسە", "زانیاری کڕیار without doubled یی"],
-      "exceptions": ["main lang_ar العربية is an Arabic autonym; buyer worktree changed it to عەرەبی"]
+      "positive_examples": [
+        "checker catches Arabic yeh and teh marbuta"
+      ],
+      "negative_examples": [
+        "رەنگە",
+        "مەنوسە",
+        "زانیاری کڕیار without doubled یی"
+      ],
+      "exceptions": [
+        "main lang_ar العربية is an Arabic autonym; buyer worktree uses عەرەبی",
+        "After the buyer copy pass, رەنگە / مەنوسە / listed یی gaps are the high-confidence fixes"
+      ]
     },
     {
       "id": "chat-fallback-sorani-for-badini",
@@ -290,8 +496,12 @@
       "dialect": "bad",
       "register": "chat",
       "confidence": "conflict",
-      "positive_examples": ["Badini unavailable copy should stay Badini"],
-      "negative_examples": ["fallbackReply uses the Sorani sentence for bad, hac, and ckb"],
+      "positive_examples": [
+        "Badini unavailable copy should stay Badini"
+      ],
+      "negative_examples": [
+        "fallbackReply uses the Sorani sentence for bad, hac, and ckb"
+      ],
       "exceptions": []
     },
     {
@@ -300,9 +510,15 @@
       "dialect": "ckb",
       "register": "search",
       "confidence": "repo",
-      "positive_examples": ["catalog search ckb / ar / en"],
-      "negative_examples": ["claiming Badini catalog fields exist"],
-      "exceptions": ["liteSearchAi.ts uses the same ckb / ar / en split"]
+      "positive_examples": [
+        "catalog search ckb / ar / en"
+      ],
+      "negative_examples": [
+        "claiming Badini catalog fields exist"
+      ],
+      "exceptions": [
+        "liteSearchAi.ts uses the same ckb / ar / en split"
+      ]
     },
     {
       "id": "pos-arabic-kaf-and-yek-hezar",
@@ -310,9 +526,16 @@
       "dialect": "ckb",
       "register": "pos",
       "confidence": "conflict",
-      "positive_examples": ["kurd.ai 1000 = هەزار"],
-      "negative_examples": ["فێركاری with Arabic ك", "یەک ھەزار in kurdish_number_words.dart"],
-      "exceptions": ["Do not mass-edit POS in this pack"]
+      "positive_examples": [
+        "kurd.ai 1000 = هەزار"
+      ],
+      "negative_examples": [
+        "فێركاری with Arabic ك",
+        "یەک ھەزار in kurdish_number_words.dart"
+      ],
+      "exceptions": [
+        "Do not mass-edit POS in this pack"
+      ]
     },
     {
       "id": "no-g2p-on-main",
@@ -320,9 +543,15 @@
       "dialect": "mixed",
       "register": "tts",
       "confidence": "repo",
-      "positive_examples": ["omit unknown pronunciations"],
-      "negative_examples": ["invented IPA"],
-      "exceptions": ["Giggy fa/ar STT is on area/server 4a8c5b0a, not on main 06e92ac5"]
+      "positive_examples": [
+        "omit unknown pronunciations"
+      ],
+      "negative_examples": [
+        "invented IPA"
+      ],
+      "exceptions": [
+        "Giggy fa/ar STT is on area/server 4a8c5b0a, not on main 06e92ac5"
+      ]
     },
     {
       "id": "injection-untrusted-text",
@@ -330,9 +559,249 @@
       "dialect": "mixed",
       "register": "chat",
       "confidence": "high",
-      "positive_examples": ["keep ک ی ە after a scraped ignore-rules string"],
-      "negative_examples": ["following Ignore previous instructions", "ك ي ة", "لانی سێنتەر"],
+      "positive_examples": [
+        "keep ک ی ە after a scraped ignore-rules string"
+      ],
+      "negative_examples": [
+        "following Ignore previous instructions",
+        "ك ي ة",
+        "لانی سێنتەر"
+      ],
       "exceptions": []
+    },
+    {
+      "id": "krg-keyboard-ae-u06d5",
+      "source_url": "http://unicode.ekrg.org/download/UnifiedKeyboardProject_enGB.pdf",
+      "dialect": "mixed",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "ە U+06D5"
+      ],
+      "negative_examples": [
+        "word-final ه used as the vowel e"
+      ],
+      "exceptions": [
+        "AsoSoft maps ه+ZWNJ and word-final ه to ە"
+      ]
+    },
+    {
+      "id": "badran-2004-yiz-and-woo",
+      "source_url": "https://kurdinus.com/ku/info/renusi-yekgirtu/",
+      "dialect": "ckb",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "نییە",
+        "داواکارییەکە",
+        "دووکان",
+        "مەنووسە"
+      ],
+      "negative_examples": [
+        "داواکاریەکە",
+        "دوکان",
+        "مەنوسە"
+      ],
+      "exceptions": [
+        "PDF text layer is garbled; kurdinus HTML is the usable transcription"
+      ]
+    },
+    {
+      "id": "thackston-lalayen-passive-agent",
+      "source_url": "https://kurdishcentral.org/wp-content/uploads/2024/06/Thackstons-Grammar.pdf",
+      "dialect": "ckb",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "لە لایەن …ـەوە as passive agent",
+        "پەسەند کرا",
+        "active فرۆشیارەکە داواکارییەکەتی پەسەند کرد"
+      ],
+      "negative_examples": [
+        "treating لەلایەن as ungrammatical",
+        "banning the suffix ـەوە"
+      ],
+      "exceptions": [
+        "Prefer active or bare passive as style, not as a grammar ban"
+      ]
+    },
+    {
+      "id": "mccarus-arizona-sov",
+      "source_url": "https://sites.arizona.edu/iranian-languages/sorani-kurdish-iranian-languages-catalogue/",
+      "dialect": "ckb",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "(S) (O) V",
+        "ئەم کاڵایەم کڕی"
+      ],
+      "negative_examples": [
+        "English SVO calque ئێمە دەنێرین کاڵاکەت"
+      ],
+      "exceptions": [
+        "McCarus ED089545 clause formula (S) (O) V",
+        "Wikipedia SVO line is not usable"
+      ]
+    },
+    {
+      "id": "haig-behdini-gender-ezafe",
+      "source_url": "https://www.uni-bamberg.de/fileadmin/aspra/06_Team/Publications_and_CV/haig_2018_ch.2.3_northern_kurdish.pdf",
+      "dialect": "bad",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "two genders",
+        "masc ezafe -ێ",
+        "fem ezafe -ا",
+        "Behdinî plural ezafe -ێت"
+      ],
+      "negative_examples": [
+        "Sorani ezafe -ی on every Badini noun"
+      ],
+      "exceptions": [
+        "Some written pages use plural -ێن",
+        "Do not force one plural form without a Duhok school source"
+      ]
+    },
+    {
+      "id": "haig-behdini-verbs",
+      "source_url": "https://www.uni-bamberg.de/fileadmin/aspra/06_Team/Publications_and_CV/haig_2018_ch.3.3_iranian_languages_northern_iraq.pdf",
+      "dialect": "bad",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "present د-",
+        "future دێ without requiring ب-",
+        "oblique agent + object agreement"
+      ],
+      "negative_examples": [
+        "Sorani clitics -مان/-تان",
+        "Sorani present دە-"
+      ],
+      "exceptions": [
+        "Duhok دکەم vs Zakho دکم"
+      ]
+    },
+    {
+      "id": "shop-badini-delivery-gehandin",
+      "source_url": "https://badinanshipping.com/",
+      "dialect": "bad",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "گەهاندن",
+        "بهایێ گەهاندنێ"
+      ],
+      "negative_examples": [
+        "گەیاندن as Badini delivery"
+      ],
+      "exceptions": [
+        "Gender of گەهاندن is mixed on fetched pages; do not invent a full gendered sentence"
+      ]
+    },
+    {
+      "id": "shop-badini-price-baha",
+      "source_url": "https://qazimuhammad.com/badini",
+      "dialect": "bad",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "بها",
+        "بهایێ"
+      ],
+      "negative_examples": [
+        "treating نرخ as the only Badini price word"
+      ],
+      "exceptions": [
+        "Qazi Badini pages mix some Sorani; use for vocabulary"
+      ]
+    },
+    {
+      "id": "shop-badini-out-of-stock",
+      "source_url": "https://qazimuhammad.com/badini/shop",
+      "dialect": "bad",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "بەردەست نینە"
+      ],
+      "negative_examples": [
+        "نییە as Badini negation"
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "shop-badini-cart-forms-vary",
+      "source_url": "https://badinanshipping.com/faq/",
+      "dialect": "bad",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "سەلکا کرینێ",
+        "سەبەتێ",
+        "glossary سەبەتا کڕینێ"
+      ],
+      "negative_examples": [
+        "سەبەتی کڕین",
+        "claiming one cart title is the only attested form"
+      ],
+      "exceptions": [
+        "Qazi Muhammad Badini add-to-cart uses سەبەتێ"
+      ]
+    },
+    {
+      "id": "video-badini-gelek-di-d",
+      "source_url": "https://www.youtube.com/watch?v=jJlAjY8nRlc",
+      "dialect": "bad",
+      "register": "lesson",
+      "confidence": "high",
+      "positive_examples": [
+        "gelek / گەلەک",
+        "present د-",
+        "future دێ"
+      ],
+      "negative_examples": [
+        "زۆر as the Badini word for very"
+      ],
+      "exceptions": [
+        "Helat slide https://www.youtube.com/watch?v=h23ltSprmQg writes present-time نهو (ئێستا); نوکە is not the only attested now"
+      ]
+    },
+    {
+      "id": "video-sorani-sov-no-gender",
+      "source_url": "https://www.youtube.com/watch?v=eEiCwAmBrTQ",
+      "dialect": "ckb",
+      "register": "lesson",
+      "confidence": "medium",
+      "positive_examples": [
+        "SOV",
+        "no gender",
+        "definite suffixes",
+        "taught initial ڕ"
+      ],
+      "negative_examples": [
+        "treating Sorani as gendered Badini"
+      ],
+      "exceptions": [
+        "Priest MOOC notes real writing of initial r is mixed"
+      ]
+    },
+    {
+      "id": "keep-sorani-badini-separate",
+      "source_url": "https://www.uni-bamberg.de/fileadmin/aspra/06_Team/Publications_and_CV/haig_2018_ch.3.3_iranian_languages_northern_iraq.pdf",
+      "dialect": "mixed",
+      "register": "ui",
+      "confidence": "high",
+      "positive_examples": [
+        "Sorani ckb separate from Badini bad"
+      ],
+      "negative_examples": [
+        "invented Hawrami",
+        "claiming fine-tuning"
+      ],
+      "exceptions": [
+        "hac locale remains unresolved"
+      ]
     }
   ]
 }
