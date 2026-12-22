@@ -71,7 +71,7 @@ Haig 2018: two genders; ezafe masc `-ێ` / fem `-ا`; Behdinî plural `-ێت`; p
 
 - `hac`: Badini in the always-on rule and `kurdishNormalize.ts`; Hawrami in buyer `app_locale.dart`; `hac.json` is Sorani copy except one key. Do not invent Hawrami.
 - `kmr.json` equals English `en.json`.
-- Buyer `bad.json` does **not** contain standalone `دەکا`. After the high-confidence pass, `گەیاندن` and `نییە` are gone. Remaining Sorani `دە-` leaks include `دەبینێت`, `دەنووسێت`, `دەدرێت`, `دەمێنێتەوە`. Full sentence rewrites of those lines stay unverified.
+- Buyer `bad.json` does **not** contain standalone `دەکا`. After the high-confidence pass, `گەیاندن` and `نییە` are gone. The later Badini pass replaced the recorded Sorani `دە-` presents (`دەبینێت`, `دەنووسێت`, `دەدرێت`, `دەمێنێتەوە`) with `د-` forms. Full sentence rewrites of those lines stay unverified.
 - Buyer worktree `ckb.json` `lang_ar` is `عەرەبی`. `main` still has Arabic autonym `العربية`.
 - Chat fallback for `bad`/`hac` returns the same Sorani string as `ckb` (`aiShoppingAssistant.ts` `fallbackReply`). Catalog/search stay Sorani-only.
 - Brand: always-on rule and Sorani skill say `Lani Center`; apps and `kurdishPrompts.ts` say `Lani`. Record both. Do not mass-rename.

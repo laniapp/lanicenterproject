@@ -1,4 +1,4 @@
-- Kurdish pack now uses KRG/AsoSoft `ه` and sourced Sorani/Badini notes on `owner/kurdish-pack` @ `deffeec3`. Buyer high-confidence `ckb.json`/`bad.json` copy is on `area/buyer` @ `e3949253`. Chat/Cursor edits are not fine-tuning.
+- Buyer Badini copy pass is on `area/buyer` @ `7d680ac3` (github-backup; Forgejo `origin` timed out). Pack notes on remaining `دە-` leaks are updated on `owner/kurdish-pack`. Chat/Cursor edits are not fine-tuning.
 - Kurdish rule pack (cited Sorani/Badini notes, eval suite, no l10n rewrite) is on `owner/kurdish-pack` @ `fd55db97`. Chat/Cursor edits are not fine-tuning.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
