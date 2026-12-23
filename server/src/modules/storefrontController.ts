@@ -41,6 +41,7 @@ import {
   resolveQiInAppCard,
   reserveStock,
   releaseStock,
+  applyOrderStockClose,
   toIntegerIqd
 } from '../services/payments/index.js';
 import { providerDemoEnabled } from '../services/payments/demoMode.js';
@@ -4001,6 +4002,12 @@ export class StorefrontController {
           )
         }
       });
+
+      try {
+        await applyOrderStockClose(order.id);
+      } catch (err) {
+        console.error('[return] stock close failed', order.id, (err as any)?.message || err);
+      }
 
       try {
         const { publishLive } = await import('../services/liveBus.js');
