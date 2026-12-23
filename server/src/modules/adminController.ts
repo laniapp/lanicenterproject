@@ -3397,6 +3397,15 @@ export class AdminController {
         }
       });
 
+      if (status === 'FAILED' || status === 'RETURNED') {
+        try {
+          const { applyOrderStockClose } = await import('../services/payments/stock.js');
+          await applyOrderStockClose(id);
+        } catch (err) {
+          console.error('[orderStatus] stock close failed', id, (err as any)?.message || err);
+        }
+      }
+
       const { publishLive } = await import('../services/liveBus.js');
       publishLive({
         type: 'orders',
