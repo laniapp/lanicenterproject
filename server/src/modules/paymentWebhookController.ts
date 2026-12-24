@@ -620,6 +620,12 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0;f
     return confirmMembershipViaProvider(purchase);
   }
 
+  /** Ask the provider about a membership purchase without closing the hold first. */
+  static async confirmMembershipCapture(purchase: any) {
+    if (purchase?.paymentStatus === 'PAID') return { ok: true as const, already: true };
+    return confirmMembershipViaProvider(purchase);
+  }
+
   /** Shared confirm helper used by the seller promo/badge purchase-status poll. */
   static async confirmSellerMonetizationPayment(purchase: any) {
     if (purchase.paymentStatus === 'PAID') return { ok: true as const, already: true };

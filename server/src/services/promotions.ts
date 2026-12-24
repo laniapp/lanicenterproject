@@ -5,6 +5,9 @@
  */
 import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
+import { membershipPaymentCanCapture } from './membershipCapture.js';
+
+export { membershipPaymentCanCapture };
 
 /** Eastern Arabic-Indic / Persian digits → Western 0-9 for UI prices and plan labels. */
 function latinDigits(input: string): string {
@@ -970,9 +973,10 @@ export async function activateMarketPlus(opts: {
 }
 
 /**
- * Idempotent: only transitions a MembershipPurchase PENDING → PAID once, then
- * activates Market Plus for the purchase's plan. Never trust the client —
- * call only after provider/webhook confirmation (or for COD, at purchase time).
+ * Apply a provider-confirmed membership payment once.
+ * PENDING is the normal path. CANCELLED / FAILED / EXPIRED still apply when
+ * the buyer paid a session that checkout replaced or the hold closed.
+ * Never trust the client — call only after provider/webhook confirmation.
  */
 export async function markMembershipPaid(
   purchaseId: string,
@@ -981,7 +985,9 @@ export async function markMembershipPaid(
   const purchase = await (prisma as any).membershipPurchase.findUnique({ where: { id: purchaseId } });
   if (!purchase) return { ok: false, reason: 'not_found' };
   if (purchase.paymentStatus === 'PAID') return { ok: true, already: true };
-  if (purchase.paymentStatus !== 'PENDING') return { ok: false, reason: `status_${purchase.paymentStatus}` };
+  if (!membershipPaymentCanCapture(purchase.paymentStatus)) {
+    return { ok: false, reason: `status_${purchase.paymentStatus}` };
+  }
 
   if (confirmedAmountIqd != null) {
     const diff = Math.abs(Math.round(Number(confirmedAmountIqd)) - Math.round(Number(purchase.amountIqd)));
