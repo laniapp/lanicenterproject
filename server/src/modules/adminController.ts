@@ -3347,6 +3347,25 @@ export class AdminController {
     try {
       const sellerId = (req as any).user?.sellerId || null;
       const { id } = req.params;
+      const existing = await (prisma as any).order.findFirst({
+        where: { id, sellerId },
+        select: {
+          id: true,
+          buyerId: true,
+          sellerId: true,
+          paymentMethod: true,
+          paymentStatus: true,
+          codAmountIqd: true
+        }
+      });
+      if (!existing) {
+        return res.status(404).json({ error: 'Order not found for your organization.', errorKey: 'err_order_not_found_org' });
+      }
+      const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+      const refunded = await refundPaidWalletOrder(existing);
+      if (!refunded.ok) {
+        return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
+      }
       const result = await (prisma as any).order.deleteMany({
         where: { id, sellerId }
       });
@@ -3385,6 +3404,13 @@ export class AdminController {
       }
 
       const meta = (order.paymentMeta as any) || {};
+      if (status === 'FAILED' || status === 'RETURNED') {
+        const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+        const refunded = await refundPaidWalletOrder(order);
+        if (!refunded.ok) {
+          return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
+        }
+      }
       const updated = await (prisma as any).order.update({
         where: { id },
         data: {

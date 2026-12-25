@@ -8,6 +8,10 @@ import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
 import { toIntegerIqd } from './payments/iqd.js';
 import { finalizeStock, releaseStock, type ReserveLine } from './payments/stock.js';
+import {
+  paidWalletRefundDue,
+  type WalletRefundOrder
+} from './walletRefund.js';
 
 const RAILS = ['FIB', 'FASTPAY', 'ZAIN', 'QI', 'ASIAPAY', 'BANK', 'CASH', 'OPS', 'WALLET', 'lani_wallet'] as const;
 
@@ -193,6 +197,58 @@ export async function postLedger(opts: {
     const next = opts.direction === 'credit' ? bal + amount : bal - amount;
     return { ok: true, balanceIqd: Math.max(0, next), inserted: true };
   });
+}
+
+/**
+ * Reverse a paid wallet checkout once: debit the seller, credit the buyer.
+ * Safe to call again — seller rows are claimed under the seller lock and the
+ * buyer credit uses `wallet-refund:{orderId}`.
+ */
+export async function refundPaidWalletOrder(
+  order: WalletRefundOrder
+): Promise<{ ok: true; already?: boolean; skipped?: boolean } | { ok: false; reason: string }> {
+  const amount = paidWalletRefundDue(order);
+  if (amount <= 0) return { ok: true, skipped: true };
+
+  const orderId = String(order.id);
+  const buyerId = String(order.buyerId);
+  const sellerId = String(order.sellerId);
+  const shortId = orderId.slice(0, 8);
+
+  const sellerPosted = await withLock(`seller:${sellerId}`, async (tx) => {
+    const existing = await tx.$queryRawUnsafe(
+      `SELECT id FROM wallet_ledger_entries
+       WHERE "sellerId" = $1 AND "orderId" = $2 AND direction = 'debit'
+         AND provider = 'lani_wallet' AND note = $3
+       LIMIT 1`,
+      sellerId,
+      orderId,
+      `wallet refund ${shortId}`
+    );
+    if (Array.isArray(existing) && existing.length > 0) return { already: true as const };
+    await insertSeller(tx, {
+      sellerId,
+      direction: 'debit',
+      amountIqd: amount,
+      provider: 'lani_wallet',
+      orderId,
+      note: `wallet refund ${shortId}`
+    });
+    return { already: false as const };
+  });
+
+  const buyerPosted = await postLedger({
+    kind: 'buyer',
+    accountId: buyerId,
+    direction: 'credit',
+    amountIqd: amount,
+    provider: 'WALLET',
+    note: `wallet refund ${shortId}`,
+    orderId,
+    idempotencyKey: `wallet-refund:${orderId}`
+  });
+  if (!buyerPosted.ok) return { ok: false, reason: buyerPosted.errorKey };
+  return { ok: true, already: sellerPosted.already && !buyerPosted.inserted };
 }
 
 /** Pay a checkout from the buyer wallet and credit the seller ledger. */
