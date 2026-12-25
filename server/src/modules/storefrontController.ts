@@ -3984,6 +3984,14 @@ export class StorefrontController {
       }
 
       const meta = (order.paymentMeta as any) || {};
+      const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+      const refunded = await refundPaidWalletOrder(order);
+      if (!refunded.ok) {
+        return res.status(500).json({
+          error: 'Wallet refund failed.',
+          errorKey: 'err_wallet_refund'
+        });
+      }
       const updated = await (prisma as any).order.update({
         where: { id: order.id },
         data: {
