@@ -1,3 +1,4 @@
+- POS sync no longer returns staff passwords in plaintext. Snapshot and pull send bcrypt hashes only. `cursor/bug-finding-and-memory-a23b` @ `585ee29`.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
 - Unslop and the copy ladder are applied on the missing-page lines in the buyer app, the server locales, the HTML fallback, and the supplier design 404. POS settings no longer use emoji as status icons. `area/buyer`.
