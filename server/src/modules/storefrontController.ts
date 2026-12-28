@@ -46,6 +46,8 @@ import {
 import { providerDemoEnabled } from '../services/payments/demoMode.js';
 import { appendTimeline, seedTimeline, publicTracking } from '../services/orderTracking.js';
 import { quoteCoupon, incrementCouponUse } from '../services/couponService.js';
+import { claimBuyerCart, restoreBuyerCart } from '../services/checkoutCart.js';
+import type { ClaimedCartItem } from '../services/checkoutCartLogic.js';
 import { verifyGoogleIdToken } from '../services/googleIdToken.js';
 import { PaymentWebhookController } from './paymentWebhookController.js';
 import { signMediaAbsoluteUrl, signMediaPath } from '../utils/signedMedia.js';
@@ -2886,6 +2888,8 @@ export class StorefrontController {
 
   static async checkout(req: StorefrontRequest, res: Response) {
     let reservedLines: { productId: string; quantity: number; variantId?: string | null }[] = [];
+    let claimedCart: ClaimedCartItem[] = [];
+    let checkoutPlaced = false;
     try {
       const sellerId = await resolveStorefrontOrgId();
       if (!sellerId) {
@@ -2911,9 +2915,8 @@ export class StorefrontController {
         });
       }
 
-      const cartItems = await (prisma as any).cartItem.findMany({
-        where: { buyerId: req.buyer!.id }
-      });
+      claimedCart = await claimBuyerCart(req.buyer!.id);
+      const cartItems = claimedCart;
       if (!cartItems.length) {
         return res.status(400).json({ error: 'Cart is empty.', errorKey: 'err_cart_empty' });
       }
@@ -3406,11 +3409,9 @@ export class StorefrontController {
           });
         }
 
-        // Always clear the cart once an order is created — including online
-        // wallets (FIB/Qi/…). Leaving lines around made “choose another
-        // method” re-add the same SKUs and double quantities.
-        await (prisma as any).cartItem.deleteMany({ where: { buyerId: req.buyer!.id } });
-
+        // Cart rows were claimed at the start of checkout so a second submit
+        // cannot place the same lines again.
+        checkoutPlaced = true;
         reservedLines = allReserved;
         const primary = createdOrders[0];
         res.status(201).json({
@@ -3435,6 +3436,14 @@ export class StorefrontController {
       }
       console.error(err);
       res.status(500).json({ errorKey: 'err_generic', error: 'Checkout failed.' });
+    } finally {
+      if (!checkoutPlaced && claimedCart.length) {
+        try {
+          await restoreBuyerCart(claimedCart);
+        } catch {
+          /* buyer can add the items again */
+        }
+      }
     }
   }
 
