@@ -1,3 +1,4 @@
+- Native supplier barcode, KYC, close-day, and the remaining seller screens are Swift and Kotlin source. `area/supplier` @ `d046c2dc` on github-backup. Forgejo timed out.
 - Home header rows collapse with the scroll. The search row stays. `area/buyer` @ `5d5eb580` on github-backup.
 - Three reels are ship checks: login risks, a Strix scan before deploy, and the lawsuit list. `area/buyer` @ `85eed943` on github-backup.
 - Ask Lani is a circle with a suggestion on the home, search, product, cart, and category. `area/buyer` @ `7ef35059` on github-backup.
