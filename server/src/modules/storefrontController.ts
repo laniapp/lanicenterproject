@@ -67,6 +67,7 @@ import { unpackSummaryLocales } from '../services/productI18n.js';
 import { parseOptionalCoords, coordsPayload } from '../utils/geoCoords.js';
 import { clientIp, isDirectLoopback } from '../utils/ipLookup.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
+import { buyerAccessTokenStampOk, passwordSessionStamp } from '../middleware/sessionCookies.js';
 
 /** Built-in category display names so UI stays monolingual per app language. */
 const CATEGORY_I18N: Record<string, { en: string; ckb: string; ar: string }> = {
@@ -326,6 +327,7 @@ const issueBuyerTokens = async (buyer: {
   avatarUrl?: string | null;
   phoneVerified?: boolean | null;
   mfaEnabled?: boolean | null;
+  passwordHash?: string | null;
   deletionRequestedAt?: Date | string | null;
   deletionEffectiveAt?: Date | string | null;
 }) => {
@@ -337,7 +339,8 @@ const issueBuyerTokens = async (buyer: {
       typ: 'buyer',
       buyerId: buyer.id,
       role: 'BUYER',
-      dataLane: String(buyer.dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC'
+      dataLane: String(buyer.dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC',
+      pwd: passwordSessionStamp(String(buyer.passwordHash || ''))
     },
     JWT_SECRET(),
     { expiresIn: BUYER_ACCESS_TTL }
@@ -462,9 +465,11 @@ async function attachBuyerFromAuthHeader(req: StorefrontRequest): Promise<boolea
         isActive: true,
         dataLane: true,
         phoneVerified: true,
+        passwordHash: true,
       }
     });
     if (!row || row.isActive === false) return false;
+    if (!buyerAccessTokenStampOk(decoded.pwd, row.passwordHash)) return false;
     const dataLane =
       String(row.dataLane || decoded.dataLane || 'PUBLIC').toUpperCase() === 'TEST'
         ? 'TEST'
@@ -2455,7 +2460,10 @@ export class StorefrontController {
         where: { id: current.id },
         data
       });
-      res.json({ status: 'ok', buyer: publicBuyer(buyer) });
+      if (password) {
+        await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: current.id } });
+      }
+      res.json({ status: 'ok', buyer: publicBuyer(buyer), ...(password ? { reauthRequired: true } : {}) });
     } catch (err: any) {
       console.error(err);
       res.status(500).json({ errorKey: 'err_generic', error: 'Failed to update profile.' });
@@ -2611,6 +2619,7 @@ export class StorefrontController {
         where: { id: buyer.id },
         data: { passwordHash: await bcrypt.hash(password, 12) }
       });
+      await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: buyer.id } });
       res.json({ status: 'ok' });
     } catch (err: any) {
       res.status(500).json({ error: 'Reset failed.', errorKey: 'err_generic' });

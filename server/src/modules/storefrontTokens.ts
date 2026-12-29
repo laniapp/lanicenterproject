@@ -9,6 +9,7 @@ import {
 } from '../config/sessionTtl.js';
 import { parseDataLane } from '../services/dataLane.js';
 import { accountIsBanned } from '../services/deviceBan.js';
+import { passwordSessionStamp } from '../middleware/sessionCookies.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -48,6 +49,7 @@ export async function issueBuyerTokens(buyer: {
   name: string;
   mfaEnabled?: boolean;
   dataLane?: string | null;
+  passwordHash?: string | null;
   deletionRequestedAt?: Date | string | null;
   deletionEffectiveAt?: Date | string | null;
 }) {
@@ -61,6 +63,7 @@ export async function issueBuyerTokens(buyer: {
       buyerId: buyer.id,
       role: 'BUYER',
       dataLane,
+      pwd: passwordSessionStamp(String(buyer.passwordHash || '')),
     },
     ENV.JWT_SECRET,
     { expiresIn: BUYER_ACCESS_TTL }

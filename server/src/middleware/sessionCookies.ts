@@ -57,6 +57,16 @@ const unpackPlatform = (raw: string) => {
 export const passwordSessionStamp = (passwordHash: string) =>
   crypto.createHash('sha256').update(String(passwordHash || '')).digest('base64url').slice(0, 16);
 
+/** Buyer access JWTs must carry the current password stamp. Missing stamps are rejected. */
+export const buyerAccessTokenStampOk = (
+  tokenPwd: unknown,
+  passwordHash: string | null | undefined
+) => {
+  const got = String(tokenPwd || '');
+  if (!got) return false;
+  return got === passwordSessionStamp(String(passwordHash || ''));
+};
+
 const isHttpsRequest = (req?: Request) => {
   if (process.env.NODE_ENV === 'production') return true;
   if (!req) return false;
