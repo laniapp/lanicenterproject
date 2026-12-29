@@ -249,7 +249,8 @@ async function writeRecall(req: Request, integrityToken: string, bitFirst: boole
 function cleanToken(raw: unknown, max: number) {
   const value = String(raw || '').trim();
   if (value.length < 16 || value.length > max) return '';
-  if (!/^[A-Za-z0-9+/=_-]+$/.test(value)) return '';
+  // Play Integrity tokens are JWTs, so '.' must be allowed.
+  if (!/^[A-Za-z0-9+/=_.-]+$/.test(value)) return '';
   return value;
 }
 

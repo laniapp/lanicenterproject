@@ -270,7 +270,8 @@ function blocked(res: Response) {
 function cleanToken(raw: unknown, max: number): string {
   const value = String(raw || '').trim();
   if (value.length < 16 || value.length > max) return '';
-  if (!/^[A-Za-z0-9+/=_-]+$/.test(value)) return '';
+  // Play Integrity tokens are JWTs, so '.' must be allowed.
+  if (!/^[A-Za-z0-9+/=_.-]+$/.test(value)) return '';
   return value;
 }
 
@@ -312,8 +313,9 @@ export async function rejectUnofficialBuild(req: Request, res: Response): Promis
     blocked(res);
     return true;
   }
-  const path = req.path || '';
-  if (path === '/api/device/distribution' || path === '/api/device/attest') return false;
+  // Mounted at `/api`, so req.path is `/device/attest`, not `/api/device/attest`.
+  const path = `${req.originalUrl || ''} ${req.baseUrl || ''} ${req.path || ''}`;
+  if (path.includes('/device/distribution') || path.includes('/device/attest')) return false;
   if (validTicket(req, phone)) return false;
   blocked(res);
   return true;
