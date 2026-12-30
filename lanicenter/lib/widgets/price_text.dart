@@ -31,6 +31,9 @@ class PriceText extends ConsumerWidget {
     final text = convert
         ? Money.display(amount, tight: tight)
         : Money.formatIqd(amount, tight: tight);
+    final figures = (style ?? const TextStyle()).copyWith(
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: textAlign == TextAlign.end || textAlign == TextAlign.right
@@ -42,7 +45,7 @@ class PriceText extends ConsumerWidget {
         softWrap: false,
         overflow: TextOverflow.fade,
         textAlign: textAlign,
-        style: style,
+        style: figures,
       ),
     );
   }

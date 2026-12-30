@@ -15,22 +15,13 @@ class ShelfCountScreen extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
     final lang = ref.watch(localeProvider).code;
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: LaniPos.primary,
-          onPrimary: LaniPos.onPrimary,
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: LaniOcean.canvas,
-        body: Column(
-          children: [
-            SellerTopBar(title: strings.tr('counter_shelf'), showBack: true),
-            Expanded(child: _body(context, ref, strings, counter, lang)),
-          ],
-        ),
+    return Scaffold(
+      backgroundColor: LaniOcean.canvas,
+      body: Column(
+        children: [
+          SellerTopBar(title: strings.tr('counter_shelf'), showBack: true),
+          Expanded(child: _body(context, ref, strings, counter, lang)),
+        ],
       ),
     );
   }
@@ -79,7 +70,10 @@ class ShelfCountScreen extends ConsumerWidget {
             padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
             child: Text(
               strings.tr('counter_count_saved'),
-              style: const TextStyle(color: LaniPos.primary, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: LaniSupplier.primary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         Expanded(

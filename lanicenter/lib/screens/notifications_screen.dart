@@ -29,6 +29,13 @@ class NotificationsScreen extends ConsumerWidget {
       nested: true,
       childPad: false,
       title: Text(s.tr('notifications')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
       child: !auth.isAuthenticated
           ? EmptyState(
               message: s.tr('auth_profile'),

@@ -5,6 +5,7 @@ import 'package:lanicenter_supplier/features/counter/counter.dart';
 import 'package:lanicenter_supplier/features/counter/counter_role.dart';
 import 'package:lanicenter_supplier/features/counter/money/counter_money.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
+import 'package:lanicenter_supplier/widgets/supplier_counter_motion.dart';
 import 'package:lani_design/lani_design.dart';
 
 class CloseDayScreen extends ConsumerStatefulWidget {
@@ -40,16 +41,7 @@ class _CloseDayScreenState extends ConsumerState<CloseDayScreen> {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
     final lang = ref.watch(localeProvider).code;
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: LaniPos.primary,
-          onPrimary: LaniPos.onPrimary,
-        ),
-      ),
-      child: _body(strings, counter, lang),
-    );
+    return _body(strings, counter, lang);
   }
 
   Widget _body(
@@ -96,38 +88,52 @@ class _CloseDayScreenState extends ConsumerState<CloseDayScreen> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onChanged: (_) => setState(() {}),
         ),
-        if (typed) ...[
-          const SizedBox(height: 8),
-          Text(
-            CounterMoney.phrase(counted, lang),
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontFeatures: [FontFeature.tabularFigures()],
+        SupplierMotionReveal(
+          visible: typed,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SupplierAnimatedMoneyText(
+                  text: CounterMoney.phrase(counted, lang),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                SupplierAnimatedMoneyText(
+                  text:
+                      '${strings.tr('counter_difference')} ${CounterMoney.phrase(difference, lang)}',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: difference == 0 ? LaniOcean.ink : LaniOcean.danger,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            '${strings.tr('counter_difference')} ${CounterMoney.phrase(difference, lang)}',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: difference == 0 ? LaniOcean.ink : LaniOcean.danger,
+        ),
+        SupplierMotionReveal(
+          visible: needsReason,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LaniTextField(
+                  label: strings.tr('counter_reason'),
+                  controller: _reason,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  strings.tr('counter_reason_needed'),
+                  style: const TextStyle(color: LaniOcean.ink2),
+                ),
+              ],
             ),
           ),
-        ],
-        if (needsReason) ...[
-          const SizedBox(height: 12),
-          LaniTextField(
-            label: strings.tr('counter_reason'),
-            controller: _reason,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            strings.tr('counter_reason_needed'),
-            style: const TextStyle(color: LaniOcean.ink2),
-          ),
-        ],
+        ),
         const SizedBox(height: 20),
         LaniPrimaryButton(
           label: strings.tr('counter_close'),
@@ -152,12 +158,9 @@ class _CloseDayScreenState extends ConsumerState<CloseDayScreen> {
       child: Row(
         children: [
           Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
-          Text(
-            value,
-            style: const TextStyle(
-              fontFeatures: [FontFeature.tabularFigures()],
-              fontWeight: FontWeight.w800,
-            ),
+          SupplierAnimatedMoneyText(
+            text: value,
+            style: const TextStyle(fontWeight: FontWeight.w800),
           ),
         ],
       ),

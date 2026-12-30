@@ -22,6 +22,18 @@ abstract final class LaniMotion {
   static const Curve easeInOut = Curves.easeInOutCubic;
   static const Curve emphasized = Curves.easeOutBack;
 
+  /// Same curve as [LaniCurves.fluidEase]. Pair with 150–280ms durations.
+  static const Curve fluidEase = LaniCurves.fluidEase;
+
+  /// About 280ms, critically damped. See [LaniSprings.liquidSpring].
+  static LaniSpringPreset get liquidSpring => LaniSprings.liquidSpring;
+
+  /// About 160ms, critically damped. See [LaniSprings.snappySpring].
+  static LaniSpringPreset get snappySpring => LaniSprings.snappySpring;
+
+  /// About 260ms, critically damped. See [LaniSprings.sheetSpring].
+  static LaniSpringPreset get sheetSpring => LaniSprings.sheetSpring;
+
   // ── Telegram-calibrated timings (softened for iOS 26 glass) ───────────────
 
   /// Fragment push/pop (`ActionBarLayout`).

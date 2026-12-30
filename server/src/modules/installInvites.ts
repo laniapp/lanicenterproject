@@ -9,6 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { prisma } from '../db.js';
 import { ENV } from '../config/env.js';
+import { mintInstallGrant } from '../services/distributionGuard.js';
 import { listHosts } from '../middleware/hostSurface.js';
 import {
   readPublishedAppVersion,
@@ -341,10 +342,18 @@ export function streamInstallArtifact(
   audience: InstallAudience,
   artifact: InstallArtifact
 ): void {
+  if (artifact === 'android' && audience === 'ADMIN') {
+    res.status(404).type('text/plain').send('Lani OPS is the desktop app. It is not installed on a phone.');
+    return;
+  }
   const found = resolveReleaseFile(audience, artifact);
   if (!found) {
     res.status(404).type('text/plain').send('not ready');
     return;
+  }
+  if (artifact === 'android') {
+    const pkg = audience === 'BUYER' ? 'com.lanicenter.app' : 'com.lanicenter.supplier';
+    res.setHeader('X-Lani-Install-Grant', mintInstallGrant(pkg));
   }
   res.setHeader('Content-Type', found.contentType);
   res.setHeader(

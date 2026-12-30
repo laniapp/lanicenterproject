@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/core_providers.dart';
@@ -40,10 +41,13 @@ class DealsRail extends ConsumerWidget {
     final pad = Responsive.pagePadding(context);
     return async.when(
       loading: () => const RailSkeleton(height: 188),
-      error: (_, _) => _RailRetry(
-        message: s.tr('retry'),
-        onRetry: () => ref.invalidate(dealsProvider),
-      ),
+      error: (e, _) {
+        if (ApiErrors.isUnreachable(e)) return const SizedBox.shrink();
+        return _RailRetry(
+          message: ApiErrors.message(e, s.valueOrNull),
+          onRetry: () => ref.invalidate(dealsProvider),
+        );
+      },
       data: (data) {
         final products = List<Map<String, dynamic>>.from(
           (data['products'] as List? ?? const [])
@@ -52,7 +56,7 @@ class DealsRail extends ConsumerWidget {
         if (products.isEmpty) return const SizedBox.shrink();
         final n = products.length.clamp(0, 16);
         return LaniPopIn(
-          duration: LaniMotion.dramatic,
+          duration: LaniMotion.fast,
           delay: const Duration(milliseconds: 80),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,6 +93,7 @@ class DealsRail extends ConsumerWidget {
                     final pct = p['discountPercent'];
                     final id = '${p['id'] ?? ''}'.trim();
                     return LaniTapScale(
+                        scale: 0.97,
                         onTap: id.isEmpty
                             ? null
                             : () => context.push('/product/$id'),

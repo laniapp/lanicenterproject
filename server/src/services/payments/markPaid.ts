@@ -1,9 +1,11 @@
 // File: server/src/services/payments/markPaid.ts
 import { prisma } from '../../db.js';
 import { amountsMatchIqd, toIntegerIqd } from './iqd.js';
-import { finalizeStock, releaseStock, type ReserveLine } from './stock.js';
+import { deductOnHand, finalizeStock, releaseStock, type ReserveLine } from './stock.js';
+import { holdAlreadyReleased, providerPaymentApplies } from './paymentApply.js';
 import type { PaymentMethodId } from './types.js';
 import { appendTimeline } from '../orderTracking.js';
+import { resolvePaidClaim } from './paymentClaim.js';
 
 const balanceSettingKey: Record<Exclude<PaymentMethodId, 'COD'>, string> = {
   FIB: 'walletFibBalance',
@@ -65,8 +67,10 @@ async function creditLedger(
 }
 
 /**
- * Idempotent: only transitions PENDING → PAID once.
+ * Idempotent: only one transition to PAID.
  * Never trust the client — call only after provider confirmation.
+ * CANCELLED online orders are included so a payment that completes after
+ * the buyer cancels is still fulfilled instead of leaving the capture stuck.
  */
 export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number) {
   const order = await (prisma as any).order.findUnique({ where: { id: orderId } });
@@ -75,9 +79,10 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
   if (order.paymentMethod === 'COD') {
     return { ok: false as const, reason: 'cod_order' };
   }
-  if (order.paymentStatus !== 'PENDING' && order.paymentStatus !== 'FAILED') {
+  if (!providerPaymentApplies(String(order.paymentMethod || ''), String(order.paymentStatus || ''))) {
     return { ok: false as const, reason: `status_${order.paymentStatus}` };
   }
+  const releasedHold = holdAlreadyReleased(String(order.paymentStatus || ''));
 
   const expected = toIntegerIqd(order.codAmountIqd);
   if (confirmedAmountIqd != null && !amountsMatchIqd(confirmedAmountIqd, expected)) {
@@ -87,8 +92,14 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
   const meta = (order.paymentMeta as any) || {};
   const lines = linesFromMeta(meta);
 
-  await (prisma as any).order.update({
-    where: { id: orderId },
+  // Conditional write: a concurrent poll and webhook both see PENDING, then
+  // both hear PAID from the provider. Only one update matches.
+  const claimed = await (prisma as any).order.updateMany({
+    where: {
+      id: orderId,
+      paymentMethod: { not: 'COD' },
+      paymentStatus: { in: ['PENDING', 'FAILED'] }
+    },
     data: {
       paymentStatus: 'PAID',
       status: 'PROCESSING',
@@ -102,9 +113,23 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
       )
     }
   });
+  const claim = resolvePaidClaim(
+    claimed?.count,
+    Number(claimed?.count) === 1
+      ? 'PAID'
+      : (
+          await (prisma as any).order.findUnique({
+            where: { id: orderId },
+            select: { paymentStatus: true }
+          })
+        )?.paymentStatus
+  );
+  if (!claim.ok) return { ok: false as const, reason: claim.reason };
+  if (claim.already) return { ok: true as const, already: true };
 
   if (lines.length) {
-    await finalizeStock(lines);
+    if (releasedHold) await deductOnHand(lines);
+    else await finalizeStock(lines);
   }
 
   await creditLedger(
@@ -164,10 +189,10 @@ export async function markOrderFailedOrExpired(
 
   const meta = (order.paymentMeta as any) || {};
   const lines = linesFromMeta(meta);
-  if (lines.length) await releaseStock(lines);
 
-  await (prisma as any).order.update({
-    where: { id: orderId },
+  // Claim PENDING first so a poll and the expiry sweep cannot both subtract the same reservation.
+  const claimed = await (prisma as any).order.updateMany({
+    where: { id: orderId, paymentStatus: 'PENDING' },
     data: {
       paymentStatus: next,
       status: 'FAILED',
@@ -178,4 +203,9 @@ export async function markOrderFailedOrExpired(
       )
     }
   });
+  // Release only after this call owns the row, so a paid confirm cannot
+  // have its stock put back or its PAID status overwritten.
+  if (!claimed?.count) return;
+
+  if (lines.length) await releaseStock(lines);
 }

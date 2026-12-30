@@ -70,7 +70,7 @@ export type AssistantTrackCard = {
 
 export type AssistantPlanCard = {
   type: 'plan';
-  plan: 'FREE' | 'PLUS' | 'PRO';
+  plan: 'FREE' | 'SHOP' | 'PLUS' | 'PRO';
 };
 
 export type AssistantCard =

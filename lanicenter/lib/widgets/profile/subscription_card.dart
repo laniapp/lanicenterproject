@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/formatters.dart';
+import 'package:lanicenter/core/utils/order_labels.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
@@ -10,6 +11,7 @@ import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/payment_pending_sheet.dart';
 import 'package:lanicenter/widgets/payment_provider_logo.dart';
 import 'package:lanicenter/widgets/lani_buyer_panel.dart';
+import 'package:lanicenter/widgets/shimmer_box.dart';
 
 final membershipPlusProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
   if (!ref.watch(authProvider).isAuthenticated) return null;
@@ -225,78 +227,129 @@ class _PlanSheet extends ConsumerStatefulWidget {
 
 class _PlanSheetState extends ConsumerState<_PlanSheet> {
   String? _planId;
+  bool _yearly = false;
 
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
     final async = ref.watch(membershipPlusProvider);
     return async.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ShimmerBox(height: 22, width: 140, radius: 10),
+            SizedBox(height: 16),
+            ShimmerBox(height: 72, radius: 14),
+            SizedBox(height: 12),
+            ShimmerBox(height: 72, radius: 14),
+          ],
+        ),
+      ),
       error: (e, _) => Padding(
         padding: const EdgeInsets.all(20),
         child: Text(ApiErrors.message(e, s.valueOrNull)),
       ),
       data: (data) {
         final plans = _plansOf(data, ref.watch(localeProvider));
-        final plus = plans.where((p) => !p.id.startsWith('pro')).toList();
-        final pro = plans.where((p) => p.id.startsWith('pro')).toList();
-        _planId ??= (pro.isNotEmpty ? pro.first.id : plus.firstOrNull?.id);
+        final shown = plans
+            .where((p) => _yearly ? p.days >= 300 : p.days <= 40)
+            .toList();
+        final visible = shown.isNotEmpty ? shown : plans;
+        _planId ??= _planInPeriod(plans, 'home', yearly: false);
         final selected = plans.cast<_Plan?>().firstWhere(
           (p) => p?.id == _planId,
-          orElse: () => plans.isEmpty ? null : plans.first,
+          orElse: () => visible.isEmpty ? null : visible.first,
         );
-        final tier = selected == null
-            ? 'free'
-            : (selected.id.startsWith('pro') ? 'pro' : 'plus');
+        final scheme = Theme.of(context).colorScheme;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            Text(
-              s.tr('sub_current'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.tr('sub_current'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      _tierLabel(s, _tierOf(data)),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(_tierLabel(s, _tierOf(data))),
             const SizedBox(height: 16),
             Text(
               s.tr('market_plus_benefits_title'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: scheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 8),
-            for (final line in _featuresFor(s, tier))
+            for (final line in _featuresFor(s, _familyOf(selected?.id)))
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       FLucideIcons.check,
                       size: 16,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: scheme.primary,
                     ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(line)),
+                    Expanded(
+                      child: Text(
+                        line,
+                        style: const TextStyle(height: 1.35),
+                      ),
+                    ),
                   ],
                 ),
               ),
             const SizedBox(height: 8),
-            Text(
-              s.tr('market_plus_choose_plan'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+            Row(
+              children: [
+                LaniFilterChip(
+                  label: s.tr('plan_monthly'),
+                  selected: !_yearly,
+                  onSelected: (_) => _pickPeriod(plans, yearly: false),
+                ),
+                const SizedBox(width: 8),
+                LaniFilterChip(
+                  label: s.tr('plan_yearly'),
+                  selected: _yearly,
+                  onSelected: (_) => _pickPeriod(plans, yearly: true),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            if (plus.isNotEmpty) ...[
-              for (final plan in plus) _planTile(context, plan),
-            ],
-            if (pro.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                s.tr('sub_pro_name'),
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              for (final plan in pro) _planTile(context, plan),
-            ],
+            const SizedBox(height: 12),
+            for (final plan in visible) _planTile(context, s, plan),
             const SizedBox(height: 8),
             Text(
               s.tr('market_plus_no_refund'),
@@ -319,30 +372,92 @@ class _PlanSheetState extends ConsumerState<_PlanSheet> {
     );
   }
 
-  Widget _planTile(BuildContext context, _Plan plan) {
+  void _pickPeriod(List<_Plan> plans, {required bool yearly}) {
+    LaniMotion.lightHaptic();
+    setState(() {
+      _yearly = yearly;
+      _planId = _planInPeriod(plans, _familyOf(_planId), yearly: yearly);
+    });
+  }
+
+  Widget _planTile(BuildContext context, AsyncValue<AppStrings> s, _Plan plan) {
     final selected = plan.id == _planId;
     final scheme = Theme.of(context).colorScheme;
+    final days = latinDigits('${plan.days}');
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: LaniChoiceCard(
-        title: plan.label,
-        subtitle: Money.formatIqd(plan.priceIqd),
-        selected: selected,
+      child: LaniTapScale(
         onTap: () {
           LaniMotion.lightHaptic();
           setState(() => _planId = plan.id);
         },
-        leading: Icon(
-          plan.id.startsWith('pro')
-              ? FLucideIcons.sparkles
-              : FLucideIcons.calendar,
-          color: scheme.primary,
-          size: 22,
-        ),
-        trailing: Icon(
-          selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
-          color: selected ? scheme.primary : scheme.onSurfaceVariant,
-          size: 22,
+        child: AnimatedContainer(
+          duration: LaniMotion.fast,
+          curve: LaniMotion.easeOut,
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
+          decoration: LaniSurfaces.card(
+            selected: selected,
+            color: selected ? null : scheme.surfaceContainerLowest,
+          ),
+          child: Row(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: selected ? 0.16 : 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Center(
+                    child: Text(
+                      days,
+                      style: TextStyle(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        height: 1,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _planTitle(s, plan),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        height: 1.2,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      Money.formatIqd(plan.priceIqd),
+                      style: TextStyle(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                Icon(
+                  FLucideIcons.circleCheck,
+                  color: scheme.primary,
+                  size: 22,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -440,7 +555,7 @@ class _PlusPaymentPluginState extends ConsumerState<_PlusPaymentPlugin> {
         else
           for (final method in methods) ...[
             LaniChoiceCard(
-              title: method.label,
+              title: OrderLabels.paymentProvider(s.valueOrNull, method.id),
               subtitle: s.tr('payment_wallet_desc'),
               selected: _methodId == method.id,
               onTap: () {
@@ -570,9 +685,8 @@ class _TierBadge extends StatelessWidget {
 }
 
 class _PayMethod {
-  const _PayMethod({required this.id, required this.label});
+  const _PayMethod({required this.id});
   final String id;
-  final String label;
 }
 
 List<_PayMethod> _methodsOf(Map<String, dynamic>? data) {
@@ -584,8 +698,7 @@ List<_PayMethod> _methodsOf(Map<String, dynamic>? data) {
     final id = '${row['id'] ?? ''}'.trim().toUpperCase();
     final type = '${row['type'] ?? ''}'.trim().toLowerCase();
     if (id.isEmpty || id == 'COD' || type == 'cod') continue;
-    final label = latinDigits('${row['label'] ?? id}'.trim());
-    out.add(_PayMethod(id: id, label: label.isEmpty ? id : label));
+    out.add(_PayMethod(id: id));
   }
   return out;
 }
@@ -636,6 +749,7 @@ String _tierOf(Map<String, dynamic>? data) {
   final plan =
       membership is Map ? '${membership['plan'] ?? ''}'.toUpperCase() : '';
   if (plan == 'PRO') return 'pro';
+  if (plan == 'SHOP') return 'shop';
   return 'plus';
 }
 
@@ -648,12 +762,53 @@ String? _untilOf(Map<String, dynamic>? data) {
   return latinDigits(raw.substring(0, 10));
 }
 
+String _familyOf(String? id) {
+  final raw = (id ?? '').trim();
+  final cut = raw.indexOf('_');
+  final family = (cut < 0 ? raw : raw.substring(0, cut)).toLowerCase();
+  if (family == 'care' || family == 'pro') return 'care';
+  if (family == 'shop') return 'shop';
+  if (family == 'home' || family == 'plus') return 'home';
+  return 'home';
+}
+
+String? _planInPeriod(List<_Plan> plans, String family, {required bool yearly}) {
+  final pool = plans.where((p) => yearly ? p.days >= 300 : p.days <= 40);
+  final same = pool.where((p) => _familyOf(p.id) == family);
+  final pick = same.isNotEmpty
+      ? same.first
+      : (pool.isNotEmpty ? pool.first : (plans.isEmpty ? null : plans.first));
+  return pick?.id;
+}
+
+String _named(AsyncValue<AppStrings> s, String key, String fallback) {
+  final value = s.tr(key);
+  return value == key ? fallback : value;
+}
+
+String _planTitle(AsyncValue<AppStrings> s, _Plan plan) {
+  switch (_familyOf(plan.id)) {
+    case 'shop':
+      return _named(s, 'plan_name_shop', plan.label);
+    case 'care':
+      return _named(s, 'plan_name_care', plan.label);
+    case 'home':
+      return _named(s, 'plan_name_home', plan.label);
+    default:
+      return plan.label;
+  }
+}
+
 String _tierLabel(AsyncValue<AppStrings> s, String tier) {
   switch (tier) {
     case 'pro':
-      return s.tr('sub_pro_name');
+    case 'care':
+      return _named(s, 'plan_name_care', s.tr('sub_pro_name'));
+    case 'shop':
+      return _named(s, 'plan_name_shop', s.tr('market_plus'));
     case 'plus':
-      return s.tr('market_plus');
+    case 'home':
+      return _named(s, 'plan_name_home', s.tr('market_plus'));
     default:
       return s.tr('sub_free_name');
   }
@@ -661,6 +816,7 @@ String _tierLabel(AsyncValue<AppStrings> s, String tier) {
 
 List<String> _featuresFor(AsyncValue<AppStrings> s, String tier) {
   switch (tier) {
+    case 'care':
     case 'pro':
       return [
         s.tr('sub_feat_ai_pro'),
@@ -669,13 +825,19 @@ List<String> _featuresFor(AsyncValue<AppStrings> s, String tier) {
         s.tr('market_plus_benefit_early_deals'),
         s.tr('market_plus_benefit_priority_support'),
       ];
+    case 'home':
     case 'plus':
       return [
         s.tr('sub_feat_ai_plus'),
         s.tr('sub_feat_photo'),
         s.tr('market_plus_benefit_free_shipping'),
         s.tr('market_plus_benefit_early_deals'),
-        s.tr('market_plus_benefit_priority_support'),
+      ];
+    case 'shop':
+      return [
+        s.tr('market_plus_benefit_free_shipping'),
+        s.tr('market_plus_benefit_early_deals'),
+        s.tr('sub_feat_shop'),
       ];
     default:
       return [

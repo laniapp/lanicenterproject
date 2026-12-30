@@ -1,4 +1,55 @@
-- Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
+- A paid seller promo or badge is granted once. The status poll and the provider webhook can both confirm the same purchase.
+- A seller wallet top-up is claimed before the ledger credit, so the status poll and the provider webhook cannot credit that payment twice.
+- Seller delete of an unpaid card or wallet order releases the reserved SKU. A paid order, or one that already has escrow, stays.
+- Expired online checkouts release reserved stock after the provider is asked, even when the buyer never polls.
+- POS sync no longer returns staff passwords in plaintext. Snapshot and pull send bcrypt hashes only.
+- A provider webhook and the buyer payment poll can no longer both deduct stock and credit the seller for one order.
+- A payment hold no longer expires before the provider is asked, so a captured FIB, Zain, Qi, FastPay, or AsiaPay charge is still applied after the 15-minute window.
+- Buyer Badini copy is on `area/buyer` @ `7d680ac3`. The Kurdish rule pack is on `owner/kurdish-pack` @ `bb5df461`. Chat and Cursor edits are not fine-tuning.
+- Header wordmark no longer has an empty blue tail after the name. `area/site`.
+- Native supplier barcode, KYC, close-day, and the remaining seller screens are Swift and Kotlin source. `area/supplier` @ `d046c2dc`.
+- Android buyer API calls work again. The Play ticket routes were blocked by the `/api` mount path check, and Play Integrity JWTs were dropped because `.` was rejected. Live API is restarted. `area/server` @ `a8425dada`.
+- Production FastPay and ZainCash no longer fall back to the published sandbox samples when the provider env is production. `area/server`.
+- Buyer, supplier, and POS on Android must be a licensed Play install or hold the SSO `/dl` grant. Lani OPS on Android is refused. The live API enforces this. iPhone is outside that Play check. `area/server`.
+- Lani OPS (`lanicenter_admin`) is desktop only. Never install it on a phone. Phone apps are buyer, supplier, and POS.
+- The Lani lockup chip hugs the word. The old width was for “Lani Center” and left an empty stretch after the name. `area/design` @ `b42be1ce`.
+- Buyer analyze is clean of the four warnings: unused installment strip, unawaited store launch, and two dead null checks on the pay sheet. `area/buyer`.
+- Nested buyer pages now leave with go_router: settings, edit profile, addresses, notifications, following, legal, support chat, report bug, repair, and not found. `area/buyer`.
+- Loyalty back button was stuck: header used Navigator.pop behind PopScope(canPop:false). Fixed with go_router pop + /profile fallback. `area/buyer` @ `2bd00e4b`.
+- Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main` @ `06e92ac5`.
+- Home header rows collapse with the scroll. The search row stays. `area/buyer` @ `5d5eb580` on github-backup.
+- Three reels are ship checks: login risks, a Strix scan before deploy, and the lawsuit list. `area/buyer` @ `85eed943` on github-backup.
+- Ask Lani is a circle with a suggestion on the home, search, product, cart, and category. `area/buyer` @ `7ef35059` on github-backup.
+- Ask Lani uses the same white as the search field. `area/buyer` @ `be8d47cc` on github-backup.
+- Ask Lani is a full row under search, clear of the shop tabs. `area/buyer` @ `92c01d3e` on github-backup.
+- Android buyer updates open Google Play. The phone no longer installs an APK from the update prompt. `area/buyer` @ `cbba0ead` on github-backup.
+- The approved test price now stays 15,000 IQD. Ticket `081b900e` is resolved. `area/buyer` @ `c6b8555b` on github-backup.
+- Problem check lists shop, sign-in, last crash, and a test price fault: 15,000 IQD shows as 15. Nothing changes until someone says yes. `area/buyer` @ `fe17a819` on github-backup.
+- Problem check names the real screen and error, then sends a report. Buyer text is not treated as orders. A person must say yes before any app change. `area/buyer` @ `316e6650`, `area/server` @ `4a8c5b0a` on github-backup.
+- Dock labels and letters the selected font cannot draw use the bundled faces, not the phone system font. `area/buyer` @ `01466aa6` on github-backup.
+- Buyer text uses only the font selected in settings. Kurdish and Latin no longer fall through to a second face. `area/buyer` @ `5684cb9f` on github-backup.
+- Shop chat uses the MWAPI cheap group: spoken replies go through gpt-5.6-sol, with kimi-k3 and glm-5 behind it. A spoken hello came back in about 3 seconds as سڵاو گیان، باشم. تۆ چۆنیت؟ `area/server` @ `ad9a48b9` on github-backup.
+- The AsoSoft studio-voice training was stopped. The phone still speaks with Vekol until a better Kurdish voice is loaded.
+- When هەڤین has no credits, the shop speaks with Vekol, a native Central Kurdish voice (Revge, non-commercial, this Mac only). `area/server` @ `fce9ea9e`, speaker player `area/buyer` @ `fe58cc46` on github-backup. Forgejo timed out.
+- هەڤین is silent because the Giggy account has no credits. The reply still arrives. `area/buyer` @ `fe58cc46` on github-backup. Forgejo timed out.
+- هەڤین plays through the speaker after the mic. A short how-are-you the mic writes in Arabic is still a hello. `area/buyer` @ `654c4ba8`, `area/server` @ `bc168f2b` on github-backup. Forgejo timed out.
+- Spoken Lani answers again. A hello comes back as سڵاو گیان، باشم. تۆ چۆنیت؟ and هەڤین says it. The live call breathes with the mic. `area/buyer` @ `a28fc8b8`, `area/server` @ `238baed3` on github-backup. Forgejo timed out.
+- The shop API is local again, so the home leaves the no-connection card. Dock taps spring, tabs slide, and the first home rows rise in. `area/buyer` @ `0ecf29e7` on github-backup. Forgejo may still be down.
+- A messy spoken hello is answered as سڵاو، چۆنیت؟ and spoken. A failed voice turn no longer says the assistant is down. `area/buyer` @ `d494a4e8`, `area/server` @ `a4985373` on github-backup.
+- Lani reads a new chat reply aloud with هەڤین. The Giggy key stays on the server. `area/buyer` @ `c1ef6295`, `area/server` @ `32584edd` on github-backup.
+- The home logo button is gone. Report a problem and Fix it live inside Ask Lani. `area/buyer` @ `72c189e0` on github-backup. Forgejo timed out.
+- Ask Lani sits on the home, not in the search bar. Greetings go to the live model and Kurdish messages stay Kurdish. `area/buyer` @ `5a4a35c4`, `area/server` @ `9a764c6e` on github-backup.
+- Membership payment sheet uses the app language for wallet names. SuperQi and AsiaPay no longer stay in Kurdish when the app is English. `area/buyer` @ `eac0a8d0` on github-backup.
+- Buyer home: the phone notice is a white card, a product with no photo uses a blue image well, and an empty shop says nothing is listed yet. The under-30,000 rail says IQD once. `area/buyer` @ `dc959323` on github-backup. Forgejo push timed out.
+- When the shop cannot be reached, the home is one Internet not connected card under the search bar. The broken category tiles and leftover product are gone. `area/buyer` @ `ec00409e` on github-backup. Forgejo push timed out.
+- Buyer shop background no longer repaints every frame. Open on Lani iPhone 18 Pro in Device Hub, debug build with no debugger attached. Flutter 3.47 cannot build release or profile for the simulator. `area/buyer` @ `5c11bf84` on github-backup. Forgejo push timed out.
+- The Lani wordmark hugs the name, and a Cloudflare 530 is shown as a network problem. `area/supplier`.
+- Content loads use row skeletons and raw exception text stays off the screen in supplier, admin, buyer wallet, and POS lists. `area/supplier` `e0da0620`, `area/admin` `03907b39`, `area/pos` `77285545`.
+- List loads in the buyer wallet, the supplier lists, and the admin lists use row skeletons instead of a blank spinner. `area/buyer`, `area/supplier`, `area/admin`.
+- Supplier order status paints before the server answers, the category tree stays cached, and product photos decode at display size. `area/supplier`.
+- Supplier is running on the Lani iPhone 18 Pro simulator. iOS target is 15.5 so ML Kit can install, and the arm64 simulator slice is retagged at build time. `area/supplier`.
+- Supplier order detail leaves with go_router and still tells the list when the order changed. Analyzer on `lanicenter_supplier/lib` is clean. `area/supplier`.
+- Supplier Play link now awaits the store launch inside the try. `area/supplier`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
 - Unslop and the copy ladder are applied on the missing-page lines in the buyer app, the server locales, the HTML fallback, and the supplier design 404. POS settings no longer use emoji as status icons. `area/buyer`.
 - The visible name is Lani on the public site, the apps, and the messages people receive. `area/buyer` @ `e88f8af`.

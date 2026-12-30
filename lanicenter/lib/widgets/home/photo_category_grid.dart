@@ -139,6 +139,7 @@ class _PhotoCatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LaniTapScale(
+      scale: 0.97,
       onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(

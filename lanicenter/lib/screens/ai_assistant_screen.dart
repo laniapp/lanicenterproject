@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:speech_to_text/speech_to_text.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:video_player/video_player.dart';
+import 'package:lanicenter/services/voice_capture.dart';
+import 'package:lanicenter/widgets/ai/live_voice_call.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
@@ -18,6 +22,7 @@ import 'package:lanicenter/services/ai_assistant_service.dart';
 import 'package:lanicenter/services/ai_chat_history.dart';
 import 'package:lanicenter/services/telemetry.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/bug_report_sheet.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 import 'package:lanicenter/widgets/profile/subscription_card.dart';
 import 'package:lanicenter/widgets/lani_buyer_panel.dart';
@@ -43,7 +48,9 @@ class _Bubble {
 
 /// AI shopping assistant — separate from classical product search.
 class AiAssistantScreen extends ConsumerStatefulWidget {
-  const AiAssistantScreen({super.key});
+  const AiAssistantScreen({super.key, this.initialPrompt});
+
+  final String? initialPrompt;
 
   @override
   ConsumerState<AiAssistantScreen> createState() => _AiAssistantScreenState();
@@ -59,22 +66,28 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   int? _limit;
   bool _plusActive = false;
 
-  /// Free on-device STT (OS speech engine — no cloud API bill).
-  final SpeechToText _speech = SpeechToText();
-  bool _speechReady = false;
+  final VoiceCapture _mic = VoiceCapture();
+  bool _liveOpen = false;
   bool _voiceRecording = false;
   bool _voiceConverting = false;
   bool _voiceFinishing = false;
   String _voicePartial = '';
-  String _voiceFinal = '';
   int _voiceSeconds = 0;
   Timer? _voiceTimer;
+  VideoPlayerController? _hevin;
+  int? _speakingIndex;
+  Completer<void>? _speakGate;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final prompt = widget.initialPrompt?.trim() ?? '';
+      if (prompt.isNotEmpty && _composer.text.isEmpty) {
+        _composer.text = prompt;
+        _composer.selection = TextSelection.collapsed(offset: prompt.length);
+      }
       final saved = await AiChatHistory.load();
       if (!mounted) return;
       if (saved.isNotEmpty) {
@@ -207,115 +220,35 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     });
   }
 
-  Future<String?> _speechLocaleId(AppLang lang) async {
-    final locales = await _speech.locales();
-    final preferred = switch (lang) {
-      AppLang.ar => const ['ar_IQ', 'ar-IQ', 'ar_SA', 'ar-SA', 'ar'],
-      AppLang.en || AppLang.kmr => const ['en_US', 'en-US', 'en_GB', 'en'],
-      // Kurdish engines are rare on devices — try ku/ckb then Arabic/English.
-      _ => const [
-          'ckb_IQ',
-          'ckb-IQ',
-          'ku_IQ',
-          'ku-IQ',
-          'ckb',
-          'ku',
-          'ar_IQ',
-          'ar-IQ',
-          'ar',
-          'en_US',
-          'en-US',
-        ],
-    };
-    for (final want in preferred) {
-      final norm = want.toLowerCase().replaceAll('-', '_');
-      for (final loc in locales) {
-        final id = loc.localeId.toLowerCase().replaceAll('-', '_');
-        if (id == norm || id.startsWith('${norm}_') || id.startsWith(norm)) {
-          return loc.localeId;
-        }
-      }
-    }
-    return (await _speech.systemLocale())?.localeId;
-  }
-
-  Future<bool> _ensureSpeech() async {
-    if (_speechReady) return true;
-    final ok = await _speech.initialize(
-      onError: (e) {
-        if (!mounted) return;
-        setState(() {
-          _voiceRecording = false;
-          _voiceConverting = false;
-        });
-        _voiceTimer?.cancel();
-      },
-      onStatus: (status) {
-        if (!mounted || _voiceFinishing) return;
-        if (status == 'notListening' && _voiceRecording && !_voiceConverting) {
-          // Engine ended the session (silence) — finish like a voice message.
-          unawaited(_finishVoiceMessage(send: true));
-        }
-      },
-    );
-    _speechReady = ok;
-    return ok;
-  }
-
   Future<void> _startVoiceMessage() async {
-    if (_sending || _voiceRecording || _voiceConverting) return;
+    if (_sending || _voiceRecording || _voiceConverting || _liveOpen) return;
     final s = ref.read(stringsProvider);
-    final ready = await _ensureSpeech();
-    if (!mounted) return;
-    if (!ready) {
-      showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
-      return;
-    }
-    final localeId = await _speechLocaleId(ref.read(localeProvider));
-    if (!mounted) return;
     setState(() {
       _voiceRecording = true;
       _voiceConverting = false;
       _voicePartial = '';
-      _voiceFinal = '';
       _voiceSeconds = 0;
     });
     _voiceTimer?.cancel();
     _voiceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted || !_voiceRecording) return;
       setState(() => _voiceSeconds += 1);
-      if (_voiceSeconds >= 120) {
+      if (_voiceSeconds >= 30) {
         unawaited(_finishVoiceMessage(send: true));
       }
     });
     try {
-      await _speech.listen(
-        onResult: (result) {
-          if (!mounted) return;
-          final words = result.recognizedWords.trim();
-          setState(() {
-            _voicePartial = words;
-            if (result.finalResult) _voiceFinal = words;
-          });
-        },
-        listenOptions: SpeechListenOptions(
-          localeId: localeId,
-          listenMode: ListenMode.dictation,
-          cancelOnError: true,
-          partialResults: true,
-          // Device OS speech (Android / iOS) — $0 for Lani; no cloud STT key.
-          onDevice: false,
-          listenFor: const Duration(minutes: 2),
-          pauseFor: const Duration(seconds: 4),
-        ),
-      );
+      final ok = await _mic.start();
+      if (!mounted) return;
+      if (!ok) {
+        _voiceTimer?.cancel();
+        setState(() => _voiceRecording = false);
+        showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
+      }
     } catch (_) {
       if (!mounted) return;
       _voiceTimer?.cancel();
-      setState(() {
-        _voiceRecording = false;
-        _voiceConverting = false;
-      });
+      setState(() => _voiceRecording = false);
       showLaniErrorToast(context, s.tr('ai_assistant_voice_unavailable'));
     }
   }
@@ -330,46 +263,78 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       _voiceRecording = false;
       _voiceConverting = send;
     });
-    try {
-      await _speech.stop();
-    } catch (_) {}
-    // Let the engine flush a final result.
-    await Future<void>.delayed(const Duration(milliseconds: 280));
+    final wav = await _mic.stop();
     if (!mounted) {
       _voiceFinishing = false;
       return;
     }
-    final text = (_voiceFinal.isNotEmpty ? _voiceFinal : _voicePartial).trim();
-    setState(() => _voiceConverting = false);
-    if (!send) {
+    if (!send || wav == null || wav.length < 16000) {
       setState(() {
-        _voicePartial = '';
-        _voiceFinal = '';
+        _voiceConverting = false;
         _voiceSeconds = 0;
       });
+      if (send) {
+        showLaniToast(context, title: s.tr('ai_assistant_voice_empty'));
+      }
       _voiceFinishing = false;
       return;
     }
+    String text = '';
+    try {
+      text = await AiAssistantService(ref.read(apiClientProvider)).transcribe(wav);
+    } catch (_) {
+      text = '';
+    }
+    if (!mounted) {
+      _voiceFinishing = false;
+      return;
+    }
+    setState(() => _voiceConverting = false);
     if (text.isEmpty) {
       showLaniToast(context, title: s.tr('ai_assistant_voice_empty'));
-      setState(() {
-        _voicePartial = '';
-        _voiceFinal = '';
-        _voiceSeconds = 0;
-      });
       _voiceFinishing = false;
       return;
     }
-    // Voice message → text in the composer, then send (same as typing).
     _composer.text = text;
     _composer.selection = TextSelection.collapsed(offset: text.length);
-    setState(() {
-      _voicePartial = '';
-      _voiceFinal = '';
-      _voiceSeconds = 0;
-    });
+    setState(() => _voiceSeconds = 0);
     _voiceFinishing = false;
-    await _send(text);
+    await _send(_hearSorani(text), spoken: true);
+  }
+
+  /// Giggy writes spoken Sorani in Arabic letters. A short hello should stay a hello.
+  String _hearSorani(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty || text.length > 28) return text;
+    final hello = RegExp('سلام|سلا|صلات|صلاه|سڵاو').hasMatch(text);
+    final how = RegExp('جوني|جونی|چوني|چۆن').hasMatch(text) &&
+        RegExp('باش').hasMatch(text);
+    if (!hello && !how) return text;
+    return 'سڵاو، چۆنیت؟';
+  }
+
+  Future<void> _openLive() async {
+    if (_liveOpen || _sending) return;
+    final s = ref.read(stringsProvider);
+    setState(() => _liveOpen = true);
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      pageBuilder: (ctx, _, _) {
+        return LiveVoiceCall(
+          listenLabel: s.tr('ai_live_listen'),
+          thinkLabel: s.tr('ai_assistant_thinking'),
+          speakLabel: s.tr('ai_live_speak'),
+          endLabel: s.tr('ai_live_end'),
+          interruptLabel: s.tr('ai_live_interrupt'),
+          transcribe: (wav) =>
+              AiAssistantService(ref.read(apiClientProvider)).transcribe(wav),
+          onTurn: (text) => _send(_hearSorani(text), spoken: true),
+          onInterrupt: _stopSpeaking,
+        );
+      },
+    );
+    if (mounted) setState(() => _liveOpen = false);
   }
 
   String _voiceClock(int seconds) {
@@ -412,7 +377,10 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   void dispose() {
     _cancel?.cancel('dispose');
     _voiceTimer?.cancel();
-    unawaited(_speech.cancel());
+    unawaited(_mic.dispose());
+    final hevin = _hevin;
+    _hevin = null;
+    unawaited(hevin?.dispose());
     _composer.dispose();
     _scroll.dispose();
     super.dispose();
@@ -451,15 +419,118 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     return const [];
   }
 
-  Future<void> _send(
+  /// هەڤین reads one reply. The key stays on the server.
+  Future<void> _speak(String text, int index) async {
+    final spoken = text.trim();
+    if (spoken.isEmpty || !mounted) return;
+    if (Platform.isIOS) {
+      final played = await _playSpeaker(spoken, index);
+      if (played) return;
+    }
+    try {
+      final bytes =
+          await AiAssistantService(ref.read(apiClientProvider)).speak(spoken);
+      if (!mounted) return;
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/lani-hevin.mp3');
+      await file.writeAsBytes(bytes, flush: true);
+      await _hevin?.dispose();
+      final player = VideoPlayerController.file(file);
+      await player.initialize();
+      await player.setVolume(1);
+      try {
+        await const MethodChannel('lanicenter/playback').invokeMethod<void>('playback');
+      } catch (_) {}
+      if (!mounted) {
+        await player.dispose();
+        return;
+      }
+      setState(() {
+        _hevin = player;
+        _speakingIndex = index;
+      });
+      final gate = Completer<void>();
+      _speakGate = gate;
+      player.addListener(() {
+        final value = player.value;
+        if (!mounted || _hevin != player) return;
+        if (value.isInitialized &&
+            !value.isPlaying &&
+            value.duration > Duration.zero &&
+            value.position >= value.duration) {
+          setState(() {
+            if (_speakingIndex == index) _speakingIndex = null;
+          });
+          if (!gate.isCompleted) gate.complete();
+        }
+      });
+      await player.play();
+      await gate.future.timeout(
+        const Duration(seconds: 40),
+        onTimeout: () {},
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        if (_speakingIndex == index) _speakingIndex = null;
+      });
+    }
+  }
+
+  /// Full mp3 through AVAudioPlayer. The PCM engine does not reach the simulator speakers.
+  Future<bool> _playSpeaker(String text, int index) async {
+    const channel = MethodChannel('lanicenter/playback');
+    try {
+      final bytes =
+          await AiAssistantService(ref.read(apiClientProvider)).speak(text);
+      if (!mounted || bytes.length < 32) return false;
+      setState(() => _speakingIndex = index);
+      final gate = Completer<void>();
+      _speakGate = gate;
+      final seconds = await channel.invokeMethod<num>('playMp3', bytes);
+      final ms = (((seconds?.toDouble() ?? 2) * 1000).round()) + 200;
+      await Future.any<void>([
+        Future<void>.delayed(Duration(milliseconds: ms)),
+        gate.future,
+      ]);
+      return true;
+    } catch (_) {
+      try {
+        await channel.invokeMethod<void>('pcmStop');
+      } catch (_) {}
+      return false;
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (_speakingIndex == index) _speakingIndex = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _stopSpeaking() async {
+    final gate = _speakGate;
+    _speakGate = null;
+    try {
+      await const MethodChannel('lanicenter/playback').invokeMethod<void>('pcmStop');
+    } catch (_) {}
+    try {
+      await _hevin?.pause();
+    } catch (_) {}
+    if (gate != null && !gate.isCompleted) gate.complete();
+    if (mounted) setState(() => _speakingIndex = null);
+  }
+
+  Future<String> _send(
     String raw, {
     List<String>? focus,
     Map<String, dynamic>? command,
     String? variantId,
     String? imageBase64,
+    bool spoken = false,
   }) async {
     final text = raw.trim();
-    if (text.isEmpty || _sending) return;
+    if (text.isEmpty || _sending) return '';
     final s = ref.read(stringsProvider);
     final locale = ref.read(localeProvider);
 
@@ -489,9 +560,10 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         variantId: variantId,
         command: command,
         imageBase64: imageBase64,
+        spoken: spoken,
         cancelToken: token,
       );
-      if (!mounted || token.isCancelled) return;
+      if (!mounted || token.isCancelled) return '';
       setState(() {
         _remaining = reply.remaining;
         _limit = reply.limit;
@@ -513,12 +585,20 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
       });
       _scrollToEnd();
       unawaited(_persist());
+      if (reply.reply.trim().isNotEmpty) {
+        final speak = _speak(reply.reply, _messages.length - 1);
+        if (spoken) {
+          await speak;
+        } else {
+          unawaited(speak);
+        }
+      }
       if (reply.openPlus && mounted) {
         await showSubscriptionPlans(context, ref);
       }
       if (reply.openCheckout && mounted) {
         await ref.read(cartProvider.notifier).refresh(showLoading: false);
-        if (!mounted) return;
+        if (!mounted) return reply.reply;
         context.push('/checkout');
       }
       unawaited(
@@ -530,8 +610,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           'plusActive': reply.plusActive,
         }),
       );
+      return reply.reply;
     } on DioException catch (e) {
-      if (e.type == DioExceptionType.cancel || !mounted) return;
+      if (e.type == DioExceptionType.cancel || !mounted) return '';
       final data = e.response?.data;
       final errorKey = data is Map ? '${data['errorKey'] ?? ''}' : '';
       final isQuota =
@@ -569,6 +650,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         if (data is Map) {
           _plusActive = data['plusActive'] == true;
         }
+        final missed = spoken ? 'نەمبیست، دووبارە بڵێ گیان.' : '';
         _messages.add(
           _Bubble(
             role: 'assistant',
@@ -578,41 +660,58 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                         ? 'ai_assistant_quota_plus'
                         : 'ai_assistant_quota',
                   )
-                : isUnavailable && softReply.isNotEmpty
+                : missed.isNotEmpty
+                    ? missed
+                    : isUnavailable && softReply.isNotEmpty
                     ? softReply
                     : isUnavailable
                         ? s.tr('ai_assistant_unavailable')
                         : ApiErrors.message(e, s.valueOrNull),
-            suggestions: softSuggestions,
-            actions: [
-              ...softActions,
-              if (isQuota && !_plusActive) AiChatAction(type: 'open_plus'),
-              if (isUnavailable) AiChatAction(type: 'open_report_bug'),
-              if (softActions.isEmpty) AiChatAction(type: 'open_support'),
-            ],
+            suggestions: spoken ? const <String>[] : softSuggestions,
+            actions: spoken
+                ? const <AiChatAction>[]
+                : [
+                    ...softActions,
+                    if (isQuota && !_plusActive) AiChatAction(type: 'open_plus'),
+                    if (isUnavailable) AiChatAction(type: 'open_report_bug'),
+                    if (softActions.isEmpty) AiChatAction(type: 'open_support'),
+                  ],
           ),
         );
         _sending = false;
       });
       _scrollToEnd();
       unawaited(_persist());
+      if (spoken && !isQuota) {
+        await _speak('نەمبیست، دووبارە بڵێ گیان.', _messages.length - 1);
+        return 'نەمبیست، دووبارە بڵێ گیان.';
+      }
+      return '';
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) return '';
+      const missed = 'نەمبیست، دووبارە بڵێ گیان.';
       setState(() {
         _messages.add(
           _Bubble(
             role: 'assistant',
-            text: s.tr('ai_assistant_unavailable'),
-            actions: [
-              AiChatAction(type: 'open_report_bug'),
-              AiChatAction(type: 'open_support'),
-            ],
+            text: spoken ? missed : s.tr('ai_assistant_unavailable'),
+            actions: spoken
+                ? const <AiChatAction>[]
+                : [
+                    AiChatAction(type: 'open_report_bug'),
+                    AiChatAction(type: 'open_support'),
+                  ],
           ),
         );
         _sending = false;
       });
       _scrollToEnd();
       unawaited(_persist());
+      if (spoken) {
+        await _speak(missed, _messages.length - 1);
+        return missed;
+      }
+      return '';
     }
   }
 
@@ -646,14 +745,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
         );
         break;
       case 'open_report_bug':
-        context.push(
-          Uri(
-            path: '/report-bug',
-            queryParameters: {
-              'category': 'ai',
-              'errorKey': 'err_ai_unavailable',
-            },
-          ).toString(),
+        unawaited(
+          showBugReportSheet(
+            context,
+            errorKey: 'err_ai_unavailable',
+          ),
         );
         break;
       case 'open_wishlist':
@@ -778,6 +874,11 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                 ),
               ),
             ),
+          IconButton(
+            tooltip: s.tr('report_bug_title'),
+            onPressed: () => unawaited(showBugReportSheet(context)),
+            icon: Icon(FLucideIcons.wrench, color: scheme.onSurface),
+          ),
           PopupMenuButton<String>(
             tooltip: s.tr('ai_assistant_title'),
             icon: Icon(FLucideIcons.ellipsisVertical, color: scheme.onSurface),
@@ -789,6 +890,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                   unawaited(_newThread());
                 case 'clear':
                   unawaited(_clearThread());
+                case 'report':
+                  unawaited(showBugReportSheet(context));
                 case 'search':
                   context.push('/search');
               }
@@ -805,6 +908,10 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
               PopupMenuItem(
                 value: 'clear',
                 child: Text(s.tr('ai_assistant_clear')),
+              ),
+              PopupMenuItem(
+                value: 'report',
+                child: Text(s.tr('report_bug_title')),
               ),
               PopupMenuItem(
                 value: 'search',
@@ -885,6 +992,19 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                       const SizedBox(height: 8),
                       Row(
                         children: [
+                          LaniTapScale(
+                            onTap: () => unawaited(_speak(m.text, i)),
+                            child: Icon(
+                              _speakingIndex == i
+                                  ? FLucideIcons.volume2
+                                  : FLucideIcons.volume,
+                              size: 16,
+                              color: _speakingIndex == i
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
                           LaniTapScale(
                             onTap: () => Clipboard.setData(
                               ClipboardData(text: m.text),
@@ -1093,6 +1213,17 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                     vertical: 10,
                                   ),
                                 ),
+                              ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: s.tr('ai_live'),
+                              onPressed: _sending || _liveOpen
+                                  ? null
+                                  : () => unawaited(_openLive()),
+                              icon: Icon(
+                                FLucideIcons.audioLines,
+                                color: scheme.primary,
                               ),
                             ),
                             GestureDetector(

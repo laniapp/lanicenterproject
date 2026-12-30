@@ -78,6 +78,7 @@ class SponsoredSection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           LaniTapScale(
+            scale: 0.97,
             onTap: () => onProduct(hero),
             child: DecoratedBox(
               decoration: LaniSurfaces.mediaShell(),

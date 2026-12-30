@@ -3,6 +3,7 @@ import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import '../providers/bank_provider.dart';
 import '../helpers/app_localizations.dart';
+import '../widgets/row_skeleton.dart';
 import '../helpers/safe_date_format.dart';
 
 class BankScreen extends StatefulWidget {
@@ -73,7 +74,7 @@ class _BankScreenState extends State<BankScreen> {
     final prov = Provider.of<BankProvider>(context);
     final scheme = Theme.of(context).colorScheme;
     final body = _loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const PosRowSkeleton()
         : LaniFadeRise(
             child: Column(
               children: [

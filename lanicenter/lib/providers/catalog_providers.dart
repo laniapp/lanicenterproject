@@ -238,6 +238,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
 
   Future<void> refresh() async {
     final gen = ++_gen;
+    _loadingMore = false;
     final previous = state.valueOrNull;
     // Soft refresh: keep showing prior items while loading (no full-page wipe).
     if (previous != null) {
@@ -328,6 +329,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
   Future<void> loadMore() async {
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || _loadingMore) return;
+    final gen = _gen;
     _loadingMore = true;
     state = AsyncData(
       CatalogFeed(
@@ -343,7 +345,8 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
       final page = await _ref
           .read(catalogServiceProvider)
           .fetchProducts(filter: filter, page: current.page + 1);
-      if (_disposed) return;
+      // A newer refresh owns the feed. Do not append this page onto it.
+      if (_disposed || gen != _gen) return;
       state = AsyncData(
         CatalogFeed(
           items: [...current.items, ...page.items],
@@ -353,7 +356,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
         ),
       );
     } catch (_) {
-      if (_disposed) return;
+      if (_disposed || gen != _gen) return;
       state = AsyncData(
         CatalogFeed(
           items: current.items,
@@ -363,7 +366,7 @@ class CatalogNotifier extends StateNotifier<AsyncValue<CatalogFeed>> {
         ),
       );
     } finally {
-      _loadingMore = false;
+      if (gen == _gen) _loadingMore = false;
     }
   }
 }

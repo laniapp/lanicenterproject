@@ -714,7 +714,7 @@ class DatabaseHelper {
       await db.execute("""
         UPDATE categories
         SET name = CASE
-          WHEN lower(name) LIKE '%book%' OR lower(name) LIKE '%books%' OR lower(name) LIKE '%library%' THEN 'کالای گشتی'
+          WHEN lower(name) LIKE '%book%' OR lower(name) LIKE '%books%' OR lower(name) LIKE '%library%' THEN 'کاڵای گشتی'
           ELSE name
         END
       """).catchError((e) {});

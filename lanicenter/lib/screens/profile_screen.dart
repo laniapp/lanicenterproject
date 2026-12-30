@@ -84,7 +84,7 @@ class ProfileScreen extends ConsumerWidget {
               parent: LaniScrollPhysics(),
             ),
             // Soft end gap — shell Column already owns the dock.
-            padding: EdgeInsets.fromLTRB(
+            padding: EdgeInsetsDirectional.fromSTEB(
               16,
               16,
               16,
@@ -370,11 +370,7 @@ class _CenteredAccountHero extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
         if (email != null && email!.trim().isNotEmpty) ...[
           const SizedBox(height: 4),
@@ -383,10 +379,8 @@ class _CenteredAccountHero extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
             ),
           ),
         ] else if (phoneLabel.isNotEmpty) ...[
@@ -394,10 +388,8 @@ class _CenteredAccountHero extends StatelessWidget {
           Text(
             phoneLabel,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -421,26 +413,20 @@ class _CenteredGuestHero extends StatelessWidget {
         Text(
           s.tr('profile_guest_name'),
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 4),
         Text(
           s.tr('profile_guest_hint'),
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(height: 14),
         LaniPrimaryButton(
           icon: FLucideIcons.logIn,
-          label: s.tr('sign_in_register'),
+          label: s.tr('sign_in'),
           onPress: onSignIn,
         ),
       ],

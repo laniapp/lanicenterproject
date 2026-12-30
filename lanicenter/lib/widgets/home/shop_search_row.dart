@@ -8,10 +8,8 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
-import 'package:lanicenter/widgets/bug_report_sheet.dart';
-import 'package:lanicenter/widgets/brand_logo.dart';
+import 'package:lanicenter/widgets/native_glass/lani_native_glass.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_icon_button.dart';
-import 'package:lanicenter/widgets/native_glass/native_glass_search.dart';
 
 /// Search field + notification bell with live typewriter placeholder.
 class ShopSearchRow extends ConsumerWidget {
@@ -33,7 +31,7 @@ class ShopSearchRow extends ConsumerWidget {
 
     final prefix = s.softMin('search_type_prefix', 'بگەڕێ بۆ ');
     final suggestions = <String>[
-      s.softMin('search_type_products', 'بەرھەم، براند…'),
+      s.softMin('search_type_products', 'بەرھەم و براند'),
       s.softMin('search_type_phone', 'مۆبایل و تابلێت'),
       s.softMin('search_type_laptop', 'لابتۆپ'),
       s.softMin('search_type_fashion', 'جل و بەرگ'),
@@ -48,66 +46,61 @@ class ShopSearchRow extends ConsumerWidget {
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 4, padding, 8),
+      padding: EdgeInsetsDirectional.fromSTEB(padding, 4, padding, 8),
       // Search at start (right in RTL / left in LTR); actions at end.
       child: Row(
         children: [
           Expanded(
-            child: NativeGlassSearchField(
-              placeholder: unique.isEmpty
-                  ? s.tr('search_hint_products')
-                  : '$prefix${unique.first}',
+            child: LaniNativeGlass(
+              cornerRadius: 24,
+              height: 48,
               onTap: () => context.push('/search'),
-              fallback: LaniLiquidPress(
-                onTap: () => context.push('/search'),
-                child: _SearchFieldChrome(
-                  child: SizedBox(
-                    height: 48,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Row(
-                        children: [
-                          Icon(
-                            FLucideIcons.search,
-                            size: 20,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _LiveSearchTypewriter(
-                              prefix: prefix,
-                              suggestions: unique.isEmpty
-                                  ? [s.tr('search_hint_products')]
-                                  : unique,
-                            ),
-                          ),
-                        ],
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Icon(
+                      FLucideIcons.search,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Semantics(
+                        label: s.tr('search'),
+                        excludeSemantics: true,
+                        child: LaniMotion.reduced(context)
+                            ? Text(
+                                s.tr('search_hint_products'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              )
+                            : _LiveSearchTypewriter(
+                                prefix: prefix,
+                                suggestions: unique.isEmpty
+                                    ? [s.tr('search_hint_products')]
+                                    : unique,
+                              ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          Semantics(
-            button: true,
-            label: s.tr('report_bug_title'),
-            child: NativeGlassIconButton(
-              icon: FLucideIcons.bug,
-              iconWidget: const BrandMark(size: 28, asAppIcon: true),
-              size: 48,
-              onTap: () => showBugReportSheet(context),
-            ),
-          ),
-          const SizedBox(width: 8),
-          NativeGlassIconButton(
-            icon: FLucideIcons.bell,
-            symbol: 'bell.fill',
-            size: 48,
+          LaniNativeGlass(
+            cornerRadius: 24,
+            width: 48,
+            height: 48,
             onTap: () => context.push('/notifications'),
+            child: Icon(
+              FLucideIcons.bell,
+              semanticLabel: s.tr('notifications'),
+              size: 22,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
           if (showChat) ...[
             const SizedBox(width: 8),
@@ -172,7 +165,10 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_ticker.isActive) _ticker.start();
+      if (!_ticker.isActive) {
+        _last = Duration.zero;
+        _ticker.start();
+      }
     } else {
       _ticker.stop();
     }
@@ -268,18 +264,12 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
   @override
   Widget build(BuildContext context) {
     final word = _current;
-    final shown = word.isEmpty
-        ? ''
-        : word.characters
-              .take(_chars.clamp(0, word.characters.length))
-              .toString();
+    final shown = word.characters.take(_chars).toString();
 
     return Text.rich(
       TextSpan(
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-          color: LaniColors.textMuted.withValues(alpha: 0.95),
-          fontSize: 13.5,
-          fontWeight: FontWeight.w500,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         children: [
           TextSpan(text: widget.prefix),
@@ -287,53 +277,18 @@ class _LiveSearchTypewriterState extends State<_LiveSearchTypewriter>
             text: shown,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
             ),
           ),
           TextSpan(
             text: _cursorOn ? '|' : ' ',
-            style: TextStyle(
-              color: LaniColors.primary.withValues(alpha: _cursorOn ? 1 : 0.15),
-              fontWeight: FontWeight.w800,
-              fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-              fontFamilyFallback: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.fontFamilyFallback,
-            ),
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
           ),
         ],
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.start,
-    );
-  }
-}
-
-/// Search pill — Fresnel Apple glass → solid Lani (WNM glass is dock-only).
-class _SearchFieldChrome extends StatelessWidget {
-  const _SearchFieldChrome({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (LaniAppleGlass.paneAllowed(context)) {
-      return LaniAppleGlassPane(
-        borderRadius: LaniAppleGlass.capsule,
-        interactive: true,
-        child: child,
-      );
-    }
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: LaniSurfaces.elevationSoft,
-      ),
-      child: child,
     );
   }
 }

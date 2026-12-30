@@ -9,12 +9,19 @@ import {
   loadOrgSettingsMap,
   markOrderFailedOrExpired,
   markOrderPaid,
-  toIntegerIqd
+  toIntegerIqd,
+  type ProviderCredentials,
+  type ProviderStatus
 } from '../services/payments/index.js';
 import { verifyZainRedirectToken } from '../services/payments/providers/zain.js';
+import { resolveZainCallback, storedZainPaymentId, zainInquiryId } from '../services/payments/zainConfirm.js';
 import { markMembershipFailedOrExpired, markMembershipPaid, markSellerMonetizationFailedOrExpired, markSellerMonetizationPaid } from '../services/promotions.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
 import { recordPaymentWebhookFail } from '../services/opsEventService.js';
+import { walletTopupLookupRefs } from './paymentWebhookTopup.js';
+import { finishHeldPayment, holdWindowClosed } from '../services/payments/heldPayment.js';
+
+export { walletTopupLookupRefs };
 
 function assertOptionalWebhookSecret(req: Request, res: Response): boolean {
   const expected = String(process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
@@ -48,7 +55,62 @@ async function findSellerMonetizationByExternalId(externalPaymentId: string) {
   });
 }
 
-async function confirmViaProvider(
+async function zainCallbackOutcome(
+  row: { externalPaymentId?: string | null; paymentMeta?: unknown },
+  verified: ReturnType<typeof verifyZainRedirectToken>,
+  creds: ProviderCredentials | null
+): Promise<{ status: ProviderStatus; amountIqd?: number }> {
+  const storedPaymentId = storedZainPaymentId(row);
+  const claimedPaymentId = String(verified.transactionId || '');
+  const inquiryId = zainInquiryId({
+    tokenVerified: verified.verified,
+    storedPaymentId,
+    claimedPaymentId
+  });
+  let inquired: ProviderStatus | null = null;
+  let inquiredAmountIqd: number | undefined;
+  if (creds && inquiryId) {
+    try {
+      const result = await getProvider('ZAIN').getStatus(inquiryId, creds);
+      inquired = result.status;
+      inquiredAmountIqd = result.amountIqd;
+    } catch {
+      /* provider unreachable — only a signed token may decide */
+    }
+  }
+  return resolveZainCallback({
+    tokenVerified: verified.verified,
+    tokenStatus: verified.status,
+    tokenAmountIqd: verified.amountIqd,
+    storedPaymentId,
+    claimedPaymentId,
+    inquiredPaymentId: inquiryId,
+    inquired,
+    inquiredAmountIqd
+  });
+}
+
+/** Confirm a wallet top-up by its id or provider payment id. Null when none matches. */
+export async function confirmWalletTopupByRef(ref: string) {
+  const id = String(ref || '').trim();
+  if (!id) return null;
+  const { confirmWalletTopup } = await import('./walletController.js');
+  const { findWalletTopup } = await import('../services/laniBank.js');
+  const topup = await findWalletTopup(id);
+  if (!topup) return null;
+  const result = await confirmWalletTopup(topup);
+  return { topup, result };
+}
+
+async function confirmWalletTopupByRefs(refs: string[]) {
+  for (const ref of refs) {
+    const hit = await confirmWalletTopupByRef(ref);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+export async function confirmViaProvider(
   order: any,
   opts?: { persistFailure?: boolean }
 ) {
@@ -163,12 +225,9 @@ export class PaymentWebhookController {
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
-      const { confirmWalletTopup } = await import('./walletController.js');
-      const { findWalletTopup } = await import('../services/laniBank.js');
-      const topup = await findWalletTopup(paymentId);
-      if (topup) {
-        const result = await confirmWalletTopup(topup);
-        return res.json({ status: 'ok', result });
+      const topupHit = await confirmWalletTopupByRef(paymentId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
@@ -208,12 +267,9 @@ export class PaymentWebhookController {
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
-      const { confirmWalletTopup } = await import('./walletController.js');
-      const { findWalletTopup } = await import('../services/laniBank.js');
-      const topup = await findWalletTopup(merchantOrderId);
-      if (topup) {
-        const result = await confirmWalletTopup(topup);
-        return res.json({ status: 'ok', result });
+      const topupHit = await confirmWalletTopupByRef(merchantOrderId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
@@ -303,26 +359,14 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
           credentialsFor('ZAIN', settings) ||
           credentialsFor('ZAIN', new Map());
 
-        let status = verified.status;
-        const txId = verified.transactionId || order.externalPaymentId;
-        // Always inquire for v2 — redirect JWT status fields vary.
-        if (creds && txId) {
-          try {
-            const inquired = await getProvider('ZAIN').getStatus(txId, creds);
-            if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
-              status = inquired.status;
-            }
-          } catch {
-            /* keep JWT status */
-          }
-        }
+        const outcome = await zainCallbackOutcome(order, verified, creds);
 
-        if (status === 'PAID') {
-          await markOrderPaid(order.id, verified.amountIqd);
-          return finish(true);
+        if (outcome.status === 'PAID') {
+          const paid = await markOrderPaid(order.id, outcome.amountIqd);
+          return finish(paid.ok);
         }
-        if (status === 'FAILED' || status === 'EXPIRED') {
-          await markOrderFailedOrExpired(order.id, status === 'EXPIRED' ? 'EXPIRED' : 'FAILED');
+        if (outcome.status === 'FAILED' || outcome.status === 'EXPIRED') {
+          await markOrderFailedOrExpired(order.id, outcome.status === 'EXPIRED' ? 'EXPIRED' : 'FAILED');
           // Must not HTML-success — in-app WebView treats lani-pay-ok as paid.
           return finish(false, 'failed');
         }
@@ -356,26 +400,15 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         }
         if (purchase) {
           if (purchase.paymentStatus === 'PAID') return finish(true, 'already_paid');
-          let status = verified.status;
-          const txId = verified.transactionId || purchase.externalPaymentId;
-          if (txId) {
-            try {
-              const inquired = await getProvider('ZAIN').getStatus(txId, creds);
-              if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
-                status = inquired.status;
-              }
-            } catch {
-              /* keep */
-            }
+          const outcome = await zainCallbackOutcome(purchase, verified, creds);
+          if (outcome.status === 'PAID') {
+            const paid = await markMembershipPaid(purchase.id, outcome.amountIqd);
+            return finish(paid.ok);
           }
-          if (status === 'PAID') {
-            await markMembershipPaid(purchase.id, verified.amountIqd);
-            return finish(true);
-          }
-          if (status === 'FAILED' || status === 'EXPIRED') {
+          if (outcome.status === 'FAILED' || outcome.status === 'EXPIRED') {
             await markMembershipFailedOrExpired(
               purchase.id,
-              status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
+              outcome.status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
             );
             return finish(false, 'failed');
           }
@@ -403,31 +436,36 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         }
         if (sellerPurchase) {
           if (sellerPurchase.paymentStatus === 'PAID') return finish(true, 'already_paid');
-          let status = verified.status;
-          const txId = verified.transactionId || sellerPurchase.externalPaymentId;
-          if (txId) {
-            try {
-              const inquired = await getProvider('ZAIN').getStatus(txId, creds);
-              if (inquired.status === 'PAID' || inquired.status === 'FAILED' || inquired.status === 'EXPIRED') {
-                status = inquired.status;
-              }
-            } catch {
-              /* keep */
-            }
+          const outcome = await zainCallbackOutcome(sellerPurchase, verified, creds);
+          if (outcome.status === 'PAID') {
+            const paid = await markSellerMonetizationPaid(sellerPurchase.id, outcome.amountIqd);
+            return finish(paid.ok);
           }
-          if (status === 'PAID') {
-            await markSellerMonetizationPaid(sellerPurchase.id, verified.amountIqd);
-            return finish(true);
-          }
-          if (status === 'FAILED' || status === 'EXPIRED') {
+          if (outcome.status === 'FAILED' || outcome.status === 'EXPIRED') {
             await markSellerMonetizationFailedOrExpired(
               sellerPurchase.id,
-              status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
+              outcome.status === 'EXPIRED' ? 'EXPIRED' : 'FAILED'
             );
             return finish(false, 'failed');
           }
           return finish(false, 'pending');
         }
+      }
+
+      const topupHit = await confirmWalletTopupByRefs(
+        walletTopupLookupRefs(verified.orderId, verified.transactionId)
+      );
+      if (topupHit) {
+        const { findWalletTopup } = await import('../services/laniBank.js');
+        const refreshed = await findWalletTopup(String(topupHit.topup.id));
+        if (String(refreshed?.paymentStatus || '') === 'PAID') return finish(true);
+        if (
+          String(refreshed?.paymentStatus || '') === 'FAILED' ||
+          String(refreshed?.paymentStatus || '') === 'EXPIRED'
+        ) {
+          return finish(false, 'failed');
+        }
+        return finish(false, 'pending');
       }
 
       // Last resort: pending ZAIN orders + inquiry by external id from token
@@ -443,8 +481,11 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
             try {
               const inquired = await getProvider('ZAIN').getStatus(tx, creds);
               if (inquired.status === 'PAID') {
-                await markOrderPaid(o.id, verified.amountIqd ?? inquired.amountIqd);
-                return finish(true);
+                const amount =
+                  inquired.amountIqd ??
+                  (verified.verified ? verified.amountIqd : undefined);
+                const paid = await markOrderPaid(o.id, amount);
+                if (paid.ok) return finish(true);
               }
             } catch {
               /* next */
@@ -489,6 +530,10 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       if (sellerPurchase) {
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
+      }
+      const topupHit = await confirmWalletTopupByRef(paymentId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
@@ -535,6 +580,10 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
+      const topupHit = await confirmWalletTopupByRef(merchOrderId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
+      }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       await recordPaymentWebhookFail('asiapay', err);
@@ -575,7 +624,15 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       if (!order && paymentId) {
         order = await findOrderByExternalId(paymentId);
       }
-      if (!order) return finish(false);
+      if (!order) {
+        const topupHit = await confirmWalletTopupByRefs(
+          walletTopupLookupRefs(orderId, paymentId)
+        );
+        if (!topupHit) return finish(false);
+        const { findWalletTopup } = await import('../services/laniBank.js');
+        const refreshed = await findWalletTopup(String(topupHit.topup.id));
+        return finish(String(refreshed?.paymentStatus || '') === 'PAID');
+      }
 
       await confirmViaProvider(order, { persistFailure: true });
       const refreshed = await (prisma as any).order.findUnique({
@@ -597,37 +654,63 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0;f
     }
   }
 
+  /**
+   * Ask the provider before a buyer cancel releases the hold.
+   * When the capture already succeeded, mark the order paid and leave the
+   * reservation for finalizeStock. Provider errors leave the cancel path free.
+   */
+  static async captureIfProviderPaid(order: any): Promise<boolean> {
+    try {
+      if (String(order?.paymentStatus || '').toUpperCase() === 'PAID') return true;
+      if (!isOnlineMethod(String(order?.paymentMethod || ''))) return false;
+      if (!order?.externalPaymentId || !order?.sellerId) return false;
+      const result = await confirmViaProvider(order, { persistFailure: false });
+      return Boolean(result && (result as { ok?: boolean }).ok);
+    } catch {
+      return false;
+    }
+  }
+
   /** Shared confirm helper used by storefront poll. */
   static async confirmOrderPayment(
     order: any,
     opts?: { persistFailure?: boolean }
   ) {
     if (order.paymentStatus === 'PAID') return { ok: true as const, already: true };
-    if (order.reservedUntil && new Date(order.reservedUntil).getTime() < Date.now()) {
-      await markOrderFailedOrExpired(order.id, 'EXPIRED');
-      return { ok: false as const, reason: 'expired' };
-    }
-    return confirmViaProvider(order, opts);
+    return finishHeldPayment({
+      windowClosed: holdWindowClosed(order.reservedUntil),
+      persistFailure: opts?.persistFailure !== false,
+      inquire: () => confirmViaProvider(order, opts),
+      expire: (next) => markOrderFailedOrExpired(order.id, next)
+    });
   }
 
   /** Shared confirm helper used by the Market Plus purchase-status poll. */
   static async confirmMembershipPayment(purchase: any) {
     if (purchase.paymentStatus === 'PAID') return { ok: true as const, already: true };
-    if (purchase.reservedUntil && new Date(purchase.reservedUntil).getTime() < Date.now()) {
-      await markMembershipFailedOrExpired(purchase.id, 'EXPIRED');
-      return { ok: false as const, reason: 'expired' };
-    }
+    return finishHeldPayment({
+      windowClosed: holdWindowClosed(purchase.reservedUntil),
+      persistFailure: true,
+      inquire: () => confirmMembershipViaProvider(purchase),
+      expire: (next) => markMembershipFailedOrExpired(purchase.id, next)
+    });
+  }
+
+  /** Ask the provider about a membership purchase without closing the hold first. */
+  static async confirmMembershipCapture(purchase: any) {
+    if (purchase?.paymentStatus === 'PAID') return { ok: true as const, already: true };
     return confirmMembershipViaProvider(purchase);
   }
 
   /** Shared confirm helper used by the seller promo/badge purchase-status poll. */
   static async confirmSellerMonetizationPayment(purchase: any) {
     if (purchase.paymentStatus === 'PAID') return { ok: true as const, already: true };
-    if (purchase.reservedUntil && new Date(purchase.reservedUntil).getTime() < Date.now()) {
-      await markSellerMonetizationFailedOrExpired(purchase.id, 'EXPIRED');
-      return { ok: false as const, reason: 'expired' };
-    }
-    return confirmSellerMonetizationViaProvider(purchase);
+    return finishHeldPayment({
+      windowClosed: holdWindowClosed(purchase.reservedUntil),
+      persistFailure: true,
+      inquire: () => confirmSellerMonetizationViaProvider(purchase),
+      expire: (next) => markSellerMonetizationFailedOrExpired(purchase.id, next)
+    });
   }
 }
 

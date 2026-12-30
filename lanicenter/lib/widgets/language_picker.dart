@@ -34,9 +34,7 @@ class LanguagePickerButton extends ConsumerWidget {
   ) async {
     // Prefer native Liquid Glass sheet on iOS (real glass when SDK flag on).
     if (LaniLiquidGlassGate.useRealAppleGlass && LiquidGlassChannel.isIos) {
-      final labels = [
-        for (final l in kBuyerLangs) strings.tr('lang_${l.code}'),
-      ];
+      final labels = [for (final language in kBuyerLangs) language.nativeLabel];
       final result = await NativeGlassSheet.pickIndexDetailed(
         title: strings.tr('language'),
         items: labels,
@@ -63,7 +61,7 @@ class LanguagePickerButton extends ConsumerWidget {
             final value = kBuyerLangs[i];
             final selected = value == lang;
             return LaniTgCell(
-              title: strings.tr('lang_${value.code}'),
+              title: value.nativeLabel,
               leading: LanguageFlag(value, size: value == AppLang.ar ? 44 : 28),
               showDivider: i < kBuyerLangs.length - 1,
               trailing: selected
@@ -91,9 +89,10 @@ class LanguagePickerButton extends ConsumerWidget {
 
     return LaniBarIcon(
       tooltip: strings.tr('language'),
+      padding: const EdgeInsets.all(LaniSpace.md),
       onTap: () async {
         final picked = await _pickLanguage(context, ref, lang, strings);
-        if (picked == null) return;
+        if (!context.mounted || picked == null) return;
         await ref.read(localeProvider.notifier).setLang(picked);
       },
       child: Row(

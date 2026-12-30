@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/governorates.dart';
@@ -71,6 +72,13 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
       nested: true,
       childPad: false,
       title: Text(s.tr('saved_addresses')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
       footer: _loading || _items.isEmpty
           ? null
           : Padding(

@@ -436,7 +436,7 @@ void main() {
         await tester.tap(find.text('Payment'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
-        final cashBtn = find.widgetWithText(ElevatedButton, 'Cash');
+        final cashBtn = find.text('Cash');
         expect(cashBtn, findsOneWidget);
         await tester.tap(cashBtn);
         await tester.pump();

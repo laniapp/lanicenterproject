@@ -29,7 +29,7 @@ class NativeGlassTabBar extends StatelessWidget {
   final bool classified;
   final bool forceFlutterFallback;
 
-  static const double barHeight = 64;
+  static const double barHeight = LaniFabNav.barHeight;
   static const double sideInset = 16;
 
   static double systemBottomInset(BuildContext context) =>
@@ -38,12 +38,12 @@ class NativeGlassTabBar extends StatelessWidget {
   static double statusTopInset(BuildContext context) =>
       LaniFabNav.statusTopInset(context);
 
-  /// Space reserved for the SwiftUI glass dock + home indicator.
+  /// The Flutter dock owns both the gesture inset and its floating gap.
   static double reservedHeight(BuildContext context) =>
-      barHeight + systemBottomInset(context) + 4;
+      LaniFabNav.reservedHeight(context);
 
   static double contentBottomPadding(BuildContext context) =>
-      reservedHeight(context) + 8;
+      LaniFabNav.contentBottomPadding(context);
 
   static double dockTopFromBottom(BuildContext context) =>
       reservedHeight(context);

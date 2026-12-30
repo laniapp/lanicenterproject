@@ -19,24 +19,28 @@ class PhoneVerifyBanner extends ConsumerWidget {
     if (path.startsWith('/profile/edit')) return const SizedBox.shrink();
     final s = ref.watch(stringsProvider);
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.primary.withValues(alpha: 0.95),
-      child: SafeArea(
-        bottom: false,
-        top: false,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: LaniSurfaces.elevationSoft,
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
           child: Row(
             children: [
-              Icon(FLucideIcons.smartphone, color: scheme.onPrimary, size: 18),
+              Icon(FLucideIcons.smartphone, color: scheme.primary, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   s.tr('phone_verify_banner'),
                   style: TextStyle(
-                    color: scheme.onPrimary,
-                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
                     fontSize: 13,
+                    height: 1.3,
                   ),
                 ),
               ),
@@ -50,11 +54,9 @@ class PhoneVerifyBanner extends ConsumerWidget {
                   child: Text(
                     s.tr('phone_verify_cta'),
                     style: TextStyle(
-                      color: scheme.onPrimary,
+                      color: scheme.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
-                      decoration: TextDecoration.underline,
-                      decorationColor: scheme.onPrimary,
                     ),
                   ),
                 ),

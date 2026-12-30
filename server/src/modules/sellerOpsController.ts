@@ -552,6 +552,12 @@ export class SellerOpsController {
   static async accountingSummary(req: Request, res: Response) {
     try {
       const sellerId = requireTenantSellerId(req);
+      try {
+        const { confirmPendingWalletTopups } = await import('./walletController.js');
+        await confirmPendingWalletTopups({ sellerId });
+      } catch (err: any) {
+        console.warn('[wallet] pending seller top-up sweep skipped', err?.message || err);
+      }
       const { from, to } = dateRange(req);
       const seller = await prisma.seller.findUnique({
         where: { id: sellerId },

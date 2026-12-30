@@ -612,18 +612,6 @@ class _OrderProtectionCard extends ConsumerWidget {
   }
 }
 
-class _BnplStrip extends ConsumerWidget {
-  // Kept unused — PDP installment strip removed; checkout may re-enable later.
-  const _BnplStrip({required this.price});
-
-  final double price;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return const SizedBox.shrink();
-  }
-}
-
 /// Fixed tap target inside the PDP glass action pill (liquid spring press).
 class _PdpGlassAction extends StatelessWidget {
   const _PdpGlassAction({required this.icon, required this.onTap, this.color});

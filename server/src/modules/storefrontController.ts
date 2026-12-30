@@ -32,6 +32,7 @@ import {
   credentialsFor,
   getProvider,
   isOnlineMethod,
+  requiresSingleSellerCheckout,
   listPublicPaymentMethods,
   loadOrgSettingsMap as loadWalletSettingsMap,
   markOrderPaid,
@@ -41,12 +42,19 @@ import {
   resolveQiInAppCard,
   reserveStock,
   releaseStock,
+  applyOrderStockClose,
+  reserveLinesFromPaymentMeta,
   toIntegerIqd
 } from '../services/payments/index.js';
+import { stockLinesFromMeta, codStockHeld } from '../services/payments/stockMeta.js';
 import { providerDemoEnabled } from '../services/payments/demoMode.js';
 import { appendTimeline, seedTimeline, publicTracking } from '../services/orderTracking.js';
-import { quoteCoupon, incrementCouponUse } from '../services/couponService.js';
+import { quoteCoupon, incrementCouponUse, releaseCouponUse } from '../services/couponService.js';
+import { runWalletCharge } from '../services/walletCouponCheckout.js';
+import { claimBuyerCart, restoreBuyerCart } from '../services/checkoutCart.js';
+import type { ClaimedCartItem } from '../services/checkoutCartLogic.js';
 import { verifyGoogleIdToken } from '../services/googleIdToken.js';
+import { decideGoogleEmailLink } from '../services/googleEmailLink.js';
 import { PaymentWebhookController } from './paymentWebhookController.js';
 import { signMediaAbsoluteUrl, signMediaPath } from '../utils/signedMedia.js';
 import { persistUploadedImage, unlinkPublicUpload } from '../utils/imageStore.js';
@@ -67,6 +75,7 @@ import { unpackSummaryLocales } from '../services/productI18n.js';
 import { parseOptionalCoords, coordsPayload } from '../utils/geoCoords.js';
 import { clientIp, isDirectLoopback } from '../utils/ipLookup.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
+import { buyerAccessTokenStampOk, passwordSessionStamp } from '../middleware/sessionCookies.js';
 
 /** Built-in category display names so UI stays monolingual per app language. */
 const CATEGORY_I18N: Record<string, { en: string; ckb: string; ar: string }> = {
@@ -326,6 +335,7 @@ const issueBuyerTokens = async (buyer: {
   avatarUrl?: string | null;
   phoneVerified?: boolean | null;
   mfaEnabled?: boolean | null;
+  passwordHash?: string | null;
   deletionRequestedAt?: Date | string | null;
   deletionEffectiveAt?: Date | string | null;
 }) => {
@@ -337,7 +347,8 @@ const issueBuyerTokens = async (buyer: {
       typ: 'buyer',
       buyerId: buyer.id,
       role: 'BUYER',
-      dataLane: String(buyer.dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC'
+      dataLane: String(buyer.dataLane || 'PUBLIC').toUpperCase() === 'TEST' ? 'TEST' : 'PUBLIC',
+      pwd: passwordSessionStamp(String(buyer.passwordHash || ''))
     },
     JWT_SECRET(),
     { expiresIn: BUYER_ACCESS_TTL }
@@ -462,9 +473,11 @@ async function attachBuyerFromAuthHeader(req: StorefrontRequest): Promise<boolea
         isActive: true,
         dataLane: true,
         phoneVerified: true,
+        passwordHash: true,
       }
     });
     if (!row || row.isActive === false) return false;
+    if (!buyerAccessTokenStampOk(decoded.pwd, row.passwordHash)) return false;
     const dataLane =
       String(row.dataLane || decoded.dataLane || 'PUBLIC').toUpperCase() === 'TEST'
         ? 'TEST'
@@ -2110,6 +2123,13 @@ export class StorefrontController {
           }
         });
         if (buyer) {
+          const link = decideGoogleEmailLink(buyer, claims.sub);
+          if (link !== 'link') {
+            return res.status(409).json({
+              error: 'This email is already registered. Sign in with your password.',
+              errorKey: 'err_email_registered'
+            });
+          }
           const patch: Record<string, unknown> = { googleSub: claims.sub };
           if (!String(buyer.name || '').trim() && claims.name) {
             patch.name = claims.name;
@@ -2455,7 +2475,10 @@ export class StorefrontController {
         where: { id: current.id },
         data
       });
-      res.json({ status: 'ok', buyer: publicBuyer(buyer) });
+      if (password) {
+        await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: current.id } });
+      }
+      res.json({ status: 'ok', buyer: publicBuyer(buyer), ...(password ? { reauthRequired: true } : {}) });
     } catch (err: any) {
       console.error(err);
       res.status(500).json({ errorKey: 'err_generic', error: 'Failed to update profile.' });
@@ -2611,6 +2634,7 @@ export class StorefrontController {
         where: { id: buyer.id },
         data: { passwordHash: await bcrypt.hash(password, 12) }
       });
+      await (prisma as any).buyerRefreshToken.deleteMany({ where: { buyerId: buyer.id } });
       res.json({ status: 'ok' });
     } catch (err: any) {
       res.status(500).json({ error: 'Reset failed.', errorKey: 'err_generic' });
@@ -2886,6 +2910,8 @@ export class StorefrontController {
 
   static async checkout(req: StorefrontRequest, res: Response) {
     let reservedLines: { productId: string; quantity: number; variantId?: string | null }[] = [];
+    let claimedCart: ClaimedCartItem[] = [];
+    let checkoutPlaced = false;
     try {
       const sellerId = await resolveStorefrontOrgId();
       if (!sellerId) {
@@ -2911,9 +2937,8 @@ export class StorefrontController {
         });
       }
 
-      const cartItems = await (prisma as any).cartItem.findMany({
-        where: { buyerId: req.buyer!.id }
-      });
+      claimedCart = await claimBuyerCart(req.buyer!.id);
+      const cartItems = claimedCart;
       if (!cartItems.length) {
         return res.status(400).json({ error: 'Cart is empty.', errorKey: 'err_cart_empty' });
       }
@@ -3040,7 +3065,7 @@ export class StorefrontController {
       }
       const sellerIdsInCart = [...bySeller.keys()];
 
-      if (isOnlineMethod(paymentMethod) && sellerIdsInCart.length > 1) {
+      if (requiresSingleSellerCheckout(paymentMethod) && sellerIdsInCart.length > 1) {
         return res.status(400).json({
           error: 'Mixed-supplier carts require Cash on Delivery. Or checkout one supplier at a time for wallet pay.',
           errorKey: 'err_checkout_multi_use_cod'
@@ -3112,7 +3137,10 @@ export class StorefrontController {
               quantity: l.quantity,
               variantId: l.variantId
             }));
-          if ((isOnlineMethod(paymentMethod) || paymentMethod === 'WALLET') && groupReserved.length) {
+          if (
+            (isOnlineMethod(paymentMethod) || paymentMethod === 'WALLET' || paymentMethod === 'COD') &&
+            groupReserved.length
+          ) {
             await reserveStock(groupReserved);
             allReserved.push(...groupReserved);
           }
@@ -3168,7 +3196,8 @@ export class StorefrontController {
                         value: couponQuote.value,
                         discountIqd
                       }
-                    : null
+                    : null,
+                  codStockHeld: paymentMethod === 'COD' && groupReserved.length > 0
                 },
                 isOnlineMethod(paymentMethod) ? 'AWAITING_PAYMENT' : 'PENDING'
               ),
@@ -3190,21 +3219,30 @@ export class StorefrontController {
           let paymentPayload: any = null;
           if (paymentMethod === 'WALLET') {
             const { settleWalletCheckout } = await import('../services/laniBank.js');
-            const settled = await settleWalletCheckout({
-              buyerId: req.buyer!.id,
-              sellerId: sid,
-              orderId: order.id,
-              amountIqd: payableIqd,
-              lines: groupReserved
+            const charged = await runWalletCharge({
+              couponId: couponQuote?.couponId,
+              claimCoupon: (id) => incrementCouponUse(id),
+              releaseCoupon: (id) => releaseCouponUse(id),
+              settle: () =>
+                settleWalletCheckout({
+                  buyerId: req.buyer!.id,
+                  sellerId: sid,
+                  orderId: order.id,
+                  amountIqd: payableIqd,
+                  lines: groupReserved
+                })
             });
-            if (!settled.ok) {
+            if (!charged.ok) {
               await compensate();
               try {
                 await (prisma as any).order.delete({ where: { id: order.id } });
               } catch { /* best effort */ }
+              const exhausted = charged.errorKey === 'err_coupon_exhausted';
               return res.status(400).json({
-                error: 'Wallet balance is not enough for this order.',
-                errorKey: settled.errorKey || 'err_wallet_short'
+                error: exhausted
+                  ? 'Coupon usage limit reached.'
+                  : 'Wallet balance is not enough for this order.',
+                errorKey: charged.errorKey
               });
             }
             order = await (prisma as any).order.findUnique({ where: { id: order.id } });
@@ -3327,7 +3365,7 @@ export class StorefrontController {
             }
           }
 
-          if (couponQuote?.couponId && !isOnlineMethod(paymentMethod)) {
+          if (couponQuote?.couponId && paymentMethod !== 'WALLET' && !isOnlineMethod(paymentMethod)) {
             const burned = await incrementCouponUse(couponQuote.couponId);
             if (!burned.ok) {
               await compensate();
@@ -3406,11 +3444,9 @@ export class StorefrontController {
           });
         }
 
-        // Always clear the cart once an order is created — including online
-        // wallets (FIB/Qi/…). Leaving lines around made “choose another
-        // method” re-add the same SKUs and double quantities.
-        await (prisma as any).cartItem.deleteMany({ where: { buyerId: req.buyer!.id } });
-
+        // Cart rows were claimed at the start of checkout so a second submit
+        // cannot place the same lines again.
+        checkoutPlaced = true;
         reservedLines = allReserved;
         const primary = createdOrders[0];
         res.status(201).json({
@@ -3435,6 +3471,14 @@ export class StorefrontController {
       }
       console.error(err);
       res.status(500).json({ errorKey: 'err_generic', error: 'Checkout failed.' });
+    } finally {
+      if (!checkoutPlaced && claimedCart.length) {
+        try {
+          await restoreBuyerCart(claimedCart);
+        } catch {
+          /* buyer can add the items again */
+        }
+      }
     }
   }
 
@@ -3888,31 +3932,66 @@ export class StorefrontController {
       }
 
       const meta = (order.paymentMeta as any) || {};
-      const lines = reserveLinesFromMeta(meta);
-      if (lines.length && isOnlineMethod(order.paymentMethod) && order.paymentStatus === 'PENDING') {
-        await releaseStock(lines);
+      if (isOnlineMethod(order.paymentMethod) && order.paymentStatus === 'PENDING') {
+        const captured = await PaymentWebhookController.captureIfProviderPaid(order);
+        if (captured) {
+          return res.status(400).json({
+            error: 'This order is already paid.',
+            errorKey: 'err_order_cancel_blocked'
+          });
+        }
       }
+      const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
+      const lines = holdLinesFromMeta(meta);
+      const nextMeta = appendTimeline(
+        {
+          ...meta,
+          cancelledAt: new Date().toISOString(),
+          cancelledBy: 'buyer',
+          cancelReason: reason || null,
+          sellerAlert: 'buyer_cancelled'
+        },
+        'CANCELLED',
+        { by: 'buyer', note: reason || 'Cancelled by customer' }
+      );
 
-      const updated = await (prisma as any).order.update({
-        where: { id: order.id },
+      // Claim the open order before releasing stock. A second tap must not free the hold twice.
+      const claimed = await (prisma as any).order.updateMany({
+        where: {
+          id: order.id,
+          status: { in: ['PENDING', 'AWAITING_PAYMENT'] }
+        },
         data: {
           status: 'CANCELLED',
           paymentStatus:
             order.paymentStatus === 'PENDING' ? 'CANCELLED' : order.paymentStatus,
           reservedUntil: null,
-          paymentMeta: appendTimeline(
-            {
-              ...meta,
-              cancelledAt: new Date().toISOString(),
-              cancelledBy: 'buyer',
-              cancelReason: reason || null,
-              sellerAlert: 'buyer_cancelled'
-            },
-            'CANCELLED',
-            { by: 'buyer', note: reason || 'Cancelled by customer' }
-          )
+          paymentMeta: nextMeta
         }
       });
+      if (!claimed?.count) {
+        return res.status(400).json({
+          error: 'This order can no longer be cancelled.',
+          errorKey: 'err_order_cancel_blocked'
+        });
+      }
+
+      if (lines.length && unpaidOnlineHold(order)) {
+        await releaseStock(lines);
+      }
+      if (
+        String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+        codStockHeld(meta) &&
+        String(order.status || '').toUpperCase() !== 'DELIVERED'
+      ) {
+        const held = stockLinesFromMeta(meta);
+        if (held.length) await releaseStock(held);
+      }
+
+      const updated = await (prisma as any).order.findUnique({ where: { id: order.id } });
+      if (!updated) {
+        return res.status(404).json({ error: 'Order not found.', errorKey: 'err_order_not_found' });
+      }
 
       try {
         const { publishLive } = await import('../services/liveBus.js');
@@ -3984,6 +4063,14 @@ export class StorefrontController {
       }
 
       const meta = (order.paymentMeta as any) || {};
+      const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+      const refunded = await refundPaidWalletOrder(order);
+      if (!refunded.ok) {
+        return res.status(500).json({
+          error: 'Wallet refund failed.',
+          errorKey: 'err_wallet_refund'
+        });
+      }
       const updated = await (prisma as any).order.update({
         where: { id: order.id },
         data: {
@@ -4001,6 +4088,12 @@ export class StorefrontController {
           )
         }
       });
+
+      try {
+        await applyOrderStockClose(order.id);
+      } catch (err) {
+        console.error('[return] stock close failed', order.id, (err as any)?.message || err);
+      }
 
       try {
         const { publishLive } = await import('../services/liveBus.js');
@@ -4150,6 +4243,7 @@ export class StorefrontController {
         imageBase64: typeof body.imageBase64 === 'string' && body.imageBase64.length < 2_500_000
           ? body.imageBase64
           : null,
+        spoken: body.spoken === true,
       });
 
       // Charge only when the model actually answered.
@@ -4190,6 +4284,81 @@ export class StorefrontController {
       res.status(status).json({
         error: 'AI chat failed',
         errorKey: err.errorKey || 'err_ai_chat'
+      });
+    }
+  }
+
+  /** Turn a PCM16 WAV into text with Giggy. The phone speech engine is not used. */
+  static async aiTranscribe(req: StorefrontRequest, res: Response) {
+    if (!req.buyer?.id) {
+      return res.status(401).json({
+        error: 'Login required for AI assistant',
+        errorKey: 'err_ai_login'
+      });
+    }
+    const raw = String((req.body as { wavBase64?: unknown } | undefined)?.wavBase64 || '');
+    if (!raw || raw.length > 3_000_000) {
+      return res.status(400).json({
+        error: 'Message required',
+        errorKey: 'err_ai_chat_empty'
+      });
+    }
+    try {
+      const { transcribeWithGiggy } = await import('../services/giggySpeech.js');
+      const text = await transcribeWithGiggy(Buffer.from(raw, 'base64'));
+      return res.json({ text });
+    } catch (err: any) {
+      const status = Number(err?.status) || 503;
+      return res.status(status).json({
+        error: 'Speech is unavailable',
+        errorKey: err?.errorKey || 'err_ai_speech'
+      });
+    }
+  }
+
+  /** Read one reply aloud with هەڤین. Audio only. The Giggy key never leaves the server. */
+  static async aiSpeak(req: StorefrontRequest, res: Response) {
+    const buyerId = req.buyer?.id;
+    if (!buyerId) {
+      return res.status(401).json({
+        error: 'Login required for AI assistant',
+        errorKey: 'err_ai_login'
+      });
+    }
+    const text = String((req.body as { text?: unknown } | undefined)?.text || '').trim();
+    if (!text) {
+      return res.status(400).json({
+        error: 'Message required',
+        errorKey: 'err_ai_chat_empty'
+      });
+    }
+    try {
+      const speech = await import('../services/giggySpeech.js');
+      if (String(req.query.stream || '') === '1') {
+        const pcm = await speech.openHevinPcm(text);
+        res.setHeader('Content-Type', 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Audio-Rate', '24000');
+        res.flushHeaders();
+        const reader = pcm.getReader();
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          res.write(Buffer.from(chunk.value));
+        }
+        return res.end();
+      }
+      const audio = await speech.speakWithHevin(text);
+      const wav = audio.subarray(0, 4).toString('ascii') === 'RIFF';
+      res.setHeader('Content-Type', wav ? 'audio/wav' : 'audio/mpeg');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Length', String(audio.length));
+      return res.send(audio);
+    } catch (err: any) {
+      const status = Number(err?.status) || 503;
+      return res.status(status).json({
+        error: 'Speech is unavailable',
+        errorKey: err?.errorKey || 'err_ai_speech'
       });
     }
   }
@@ -4636,15 +4805,6 @@ function orderLinesFromMeta(meta: any): any[] {
   if (Array.isArray(meta?.items) && meta.items.length) return meta.items;
   if (Array.isArray(meta?.lines) && meta.lines.length) return meta.lines;
   return [];
-}
-
-function reserveLinesFromMeta(meta: any): Array<{ productId: string; quantity: number }> {
-  return orderLinesFromMeta(meta)
-    .map((l: any) => ({
-      productId: String(l.productId || ''),
-      quantity: Math.max(1, Number(l.quantity) || 1)
-    }))
-    .filter((l) => l.productId);
 }
 
 function canBuyerCancel(order: any): boolean {

@@ -6,6 +6,8 @@ import 'package:lanicenter_supplier/features/counter/order/online_order.dart';
 import 'package:lanicenter_supplier/features/counter/sale/sale_draft.dart';
 import 'package:lanicenter_supplier/features/counter/shelf/stock_movement.dart';
 import 'package:lanicenter_supplier/models/product_item.dart';
+import 'package:lanicenter_supplier/core/utils/api_errors.dart';
+import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 
 class CounterState {
@@ -165,7 +167,9 @@ class CounterNotifier extends StateNotifier<CounterState> {
     } catch (e) {
       state = state.copyWith(
         loadingCatalog: false,
-        error: state.products.isEmpty ? '$e' : '',
+        error: state.products.isEmpty
+            ? ApiErrors.message(e, _ref.read(stringsProvider).valueOrNull)
+            : '',
       );
     }
   }

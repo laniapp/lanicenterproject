@@ -3347,11 +3347,42 @@ export class AdminController {
     try {
       const sellerId = (req as any).user?.sellerId || null;
       const { id } = req.params;
-      const result = await (prisma as any).order.deleteMany({
-        where: { id, sellerId }
+      const { decideOrderDelete, linesForOrderDelete } = await import(
+        '../services/payments/orderDelete.js'
+      );
+      const { releaseStock } = await import('../services/payments/stock.js');
+
+      const outcome = await prisma.$transaction(async (tx) => {
+        const fresh = await (tx as any).order.findFirst({
+          where: { id, sellerId },
+          include: { lines: true, settlement: true }
+        });
+        if (!fresh) return { code: 'missing' as const };
+        const decision = decideOrderDelete({
+          paymentStatus: fresh.paymentStatus,
+          paymentMethod: fresh.paymentMethod,
+          hasSettlement: Boolean(fresh.settlement),
+          lines: linesForOrderDelete(fresh)
+        });
+        if (decision.action === 'refuse') return { code: 'blocked' as const };
+        await (tx as any).order.delete({ where: { id: fresh.id } });
+        return { code: 'deleted' as const, release: decision.release };
       });
-      if (!result?.count) {
-        return res.status(404).json({ error: 'Order not found for your organization.', errorKey: 'err_order_not_found_org' });
+
+      if (outcome.code === 'missing') {
+        return res.status(404).json({
+          error: 'Order not found for your organization.',
+          errorKey: 'err_order_not_found_org'
+        });
+      }
+      if (outcome.code === 'blocked') {
+        return res.status(409).json({
+          error: 'This order has a payment record. Cancel it instead of deleting it.',
+          errorKey: 'err_order_delete_blocked'
+        });
+      }
+      if (outcome.release.length) {
+        await releaseStock(outcome.release);
       }
       const { publishLive } = await import('../services/liveBus.js');
       publishLive({ type: 'orders', sellerId, payload: { action: 'delete', id } });
@@ -3385,6 +3416,15 @@ export class AdminController {
       }
 
       const meta = (order.paymentMeta as any) || {};
+      if (status === 'FAILED' || status === 'RETURNED') {
+        const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+        const refunded = await refundPaidWalletOrder(order);
+        if (!refunded.ok) {
+          return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
+        }
+      }
+      const prevStatus = String(order.status || '').toUpperCase();
+      const method = String(order.paymentMethod || 'COD').toUpperCase();
       const updated = await (prisma as any).order.update({
         where: { id },
         data: {
@@ -3396,6 +3436,33 @@ export class AdminController {
           })
         }
       });
+
+      if (status === 'FAILED' || status === 'RETURNED') {
+        try {
+          const { applyOrderStockClose } = await import('../services/payments/stock.js');
+          await applyOrderStockClose(id);
+        } catch (err) {
+          console.error('[orderStatus] stock close failed', id, (err as any)?.message || err);
+        }
+      }
+      if (method === 'COD' && prevStatus !== status) {
+        const { finalizeStock, deductOnHandStock, releaseStock } = await import(
+          '../services/payments/stock.js'
+        );
+        const { stockLinesFromMeta, codStockHeld } = await import('../services/payments/stockMeta.js');
+        const heldLines = stockLinesFromMeta(meta);
+        if (status === 'DELIVERED' && prevStatus !== 'DELIVERED' && heldLines.length) {
+          if (codStockHeld(meta)) await finalizeStock(heldLines);
+          else await deductOnHandStock(heldLines);
+        } else if (
+          status === 'FAILED' &&
+          prevStatus !== 'DELIVERED' &&
+          codStockHeld(meta) &&
+          heldLines.length
+        ) {
+          await releaseStock(heldLines);
+        }
+      }
 
       const { publishLive } = await import('../services/liveBus.js');
       publishLive({

@@ -4,6 +4,7 @@ import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/core/utils/pricing.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/models/product.dart';
+import 'package:lanicenter/widgets/buyer_frost_pane.dart';
 import 'package:lanicenter/widgets/price_text.dart';
 
 /// Compact MOQ tiers — matches website retail → wholesale → divider logic.
@@ -50,13 +51,16 @@ class MoqPriceBlock extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Flexible(
-              child: PriceText(
-                resolved.unitPrice,
-                tight: true,
-                style: TextStyle(
-                  fontSize: compact ? 14 : 26,
-                  fontWeight: FontWeight.w900,
-                  color: scheme.primary,
+              child: BuyerSwap(
+                swapKey: resolved.unitPrice,
+                child: PriceText(
+                  resolved.unitPrice,
+                  tight: true,
+                  style: TextStyle(
+                    fontSize: compact ? 14 : 26,
+                    fontWeight: FontWeight.w900,
+                    color: scheme.primary,
+                  ),
                 ),
               ),
             ),
@@ -92,19 +96,26 @@ class MoqPriceBlock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Container(
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: scheme.surface,
+            color: LaniOcean.primarySoft,
             borderRadius: BorderRadius.circular(999),
-            boxShadow: LaniColors.sheetLift,
+            border: Border.all(color: const Color(0xFFFFFFFF), width: 1),
+            boxShadow: LaniSurfaces.elevationSoft,
           ),
-          child: Text(
-            s.t('active_tier', {'tier': _tierLabel(resolved.tier)}),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: scheme.primary,
+          child: BuyerSwap(
+            swapKey: resolved.tier,
+            child: Text(
+              s.t('active_tier', {'tier': _tierLabel(resolved.tier)}),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: scheme.primary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
@@ -124,15 +135,18 @@ class MoqPriceBlock extends StatelessWidget {
                 onTap: onTierTap == null
                     ? null
                     : () => onTierTap!(t.minQty < 1 ? 1 : t.minQty),
-                child: Container(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: scheme.surface,
+                    color: active ? LaniOcean.primarySoft : LaniOcean.surface,
                     borderRadius: BorderRadius.circular(999),
-                    boxShadow: LaniColors.sheetLift,
+                    border: Border.all(color: const Color(0xFFFFFFFF), width: 1),
+                    boxShadow: LaniSurfaces.elevationSoft,
                   ),
                   child: Row(
                     children: [
@@ -146,6 +160,7 @@ class MoqPriceBlock extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
                             color: active ? scheme.primary : scheme.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),

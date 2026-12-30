@@ -1,8 +1,10 @@
 import { prisma } from '../db.js';
 import { quoteCoupon } from './couponService.js';
+import { photoSearchAllowed } from './membershipPlan.js';
 import { buyerMembershipTier } from './promotions.js';
 import { appendTimeline } from './orderTracking.js';
 import { releaseStock } from './payments/stock.js';
+import { isOnlineMethod } from './payments/onlineMethod.js';
 import { toIntegerIqd } from './payments/iqd.js';
 import { publicProductId } from '../utils/productVariants.js';
 import type { UiLocale } from './kurdishDialects.js';
@@ -478,7 +480,16 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
       productIds: [],
     };
   }
-  const status = String(order.status || '').toUpperCase();
+  let status = String(order.status || '').toUpperCase();
+  if (
+    (status === 'PENDING' || status === 'AWAITING_PAYMENT') &&
+    String(order.paymentStatus || '').toUpperCase() === 'PENDING' &&
+    isOnlineMethod(String(order.paymentMethod || ''))
+  ) {
+    const { PaymentWebhookController } = await import('../modules/paymentWebhookController.js');
+    const captured = await PaymentWebhookController.captureIfProviderPaid(order);
+    if (captured) status = 'PROCESSING';
+  }
   const state = orderStateLine(locale, status);
   if (status !== 'PENDING' && status !== 'AWAITING_PAYMENT') {
     return {
@@ -493,8 +504,11 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
     };
   }
   const meta = appendTimeline(order.paymentMeta, 'CANCELLED', { by: 'buyer', note: 'Cancelled in assistant' });
-  await prisma.order.update({
-    where: { id: order.id },
+  const claimed = await prisma.order.updateMany({
+    where: {
+      id: order.id,
+      status: { in: ['PENDING', 'AWAITING_PAYMENT'] },
+    },
     data: {
       status: 'CANCELLED',
       paymentStatus: order.paymentStatus === 'PENDING' ? 'CANCELLED' : order.paymentStatus,
@@ -502,7 +516,20 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
       paymentMeta: { ...meta, cancelledAt: new Date().toISOString(), cancelledBy: 'buyer' },
     },
   });
-  const lines = Array.isArray(meta?.lines) ? meta.lines : [];
+  if (!claimed.count) {
+    return {
+      reply: say(locale, {
+        ckb: 'ئەم داواکارییە ھەڵوەشاندنەوەی بۆ نەماوە.',
+        bad: 'ھەلوەشاندنا ڤێ داواکاریێ نەما.',
+        en: 'This order can no longer be cancelled.',
+      }),
+      cards: [],
+      actions: [{ type: 'open_orders' }],
+      productIds: [],
+    };
+  }
+  const { holdLinesFromMeta } = await import('./payments/unpaidHold.js');
+  const lines = holdLinesFromMeta(order.paymentMeta);
   if (lines.length && order.paymentStatus === 'PENDING') {
     await releaseStock(lines).catch(() => undefined);
   }
@@ -739,7 +766,7 @@ async function trackCard(buyerId: string, orderId: string | null) {
 
 async function photoSearch(buyerId: string, locale: UiLocale, imageBase64: string): Promise<ShopTurn> {
   const tier = await buyerMembershipTier(buyerId);
-  if (!tier) {
+  if (!photoSearchAllowed(tier)) {
     return {
       reply: say(locale, {
         ckb: 'گەڕان بە وێنە بۆ مارکێت پڵەس و پڕۆیە.',

@@ -27,6 +27,7 @@ class LaniPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
       padding: padding,
       child: Column(
@@ -37,36 +38,36 @@ class LaniPageHeader extends StatelessWidget {
               children: [
                 if (centerBrand) const Spacer(),
                 const LaniBrandLockup(),
-                if (centerBrand) ...[
-                  const Spacer(),
-                  ?trailing,
-                ] else ...[
-                  const Spacer(),
-                  ?trailing,
-                ],
+                const Spacer(),
+                ?trailing,
               ],
             ),
           if (showBrand) const SizedBox(height: 16),
-          Text(
-            title,
-            textAlign: TextAlign.start,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 28,
-              letterSpacing: -0.5,
-              color: Theme.of(context).colorScheme.onSurface,
-              height: 1.15,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.start,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+              ),
+              if (!showBrand && trailing != null) ...[
+                const SizedBox(width: 8),
+                ?trailing,
+              ],
+            ],
           ),
           if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               subtitle!,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ],

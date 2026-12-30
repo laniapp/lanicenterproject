@@ -5,6 +5,18 @@
  */
 import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
+import { membershipPaymentCanCapture } from './membershipCapture.js';
+import { resolveMembershipClaim } from './membershipRenew.js';
+import {
+  higherMembershipPlan,
+  membershipTierForPlanId,
+  paidMembershipPlans,
+  storedMembershipPlan,
+  type PaidMembershipPlan,
+} from './membershipPlan.js';
+import { grantSellerMonetizationOnce } from './sellerMonetizationClaim.js';
+
+export { membershipPaymentCanCapture };
 
 /** Eastern Arabic-Indic / Persian digits → Western 0-9 for UI prices and plan labels. */
 function latinDigits(input: string): string {
@@ -37,18 +49,20 @@ export type MarketPlusPlan = {
   labelAr: string;
 };
 
-/** Default 30/90/365-day plans; plus_30 mirrors legacy platform:marketPlusPriceIqd/-Days. */
+/** Monthly and yearly Lani memberships. shop_30 still mirrors the legacy 30-day price. */
 const DEFAULT_MARKET_PLUS_PLANS: MarketPlusPlan[] = [
-  { id: 'plus_30', days: 30, priceIqd: 15000, labelEn: 'Plus · 30 days', labelCkb: 'پڵەس · 30 ڕۆژ', labelAr: 'بلس · 30 يومًا' },
-  { id: 'plus_90', days: 90, priceIqd: 40000, labelEn: 'Plus · 90 days', labelCkb: 'پڵەس · 90 ڕۆژ', labelAr: 'بلس · 90 يومًا' },
-  { id: 'plus_365', days: 365, priceIqd: 120000, labelEn: 'Plus · 365 days', labelCkb: 'پڵەس · 365 ڕۆژ', labelAr: 'بلس · 365 يومًا' },
-  { id: 'pro_30', days: 30, priceIqd: 35000, labelEn: 'Pro · 30 days', labelCkb: 'پرۆ · 30 ڕۆژ', labelAr: 'برو · 30 يومًا' }
+  { id: 'shop_30', days: 30, priceIqd: 12000, labelEn: 'Lani Shop', labelCkb: 'Lani فرۆشگا', labelAr: 'Lani متجر' },
+  { id: 'home_30', days: 30, priceIqd: 20000, labelEn: 'Lani Home', labelCkb: 'Lani ماڵ', labelAr: 'Lani بيت' },
+  { id: 'care_30', days: 30, priceIqd: 35000, labelEn: 'Lani Care', labelCkb: 'Lani چاودێری', labelAr: 'Lani رعاية' },
+  { id: 'shop_365', days: 365, priceIqd: 110000, labelEn: 'Lani Shop', labelCkb: 'Lani فرۆشگا', labelAr: 'Lani متجر' },
+  { id: 'home_365', days: 365, priceIqd: 180000, labelEn: 'Lani Home', labelCkb: 'Lani ماڵ', labelAr: 'Lani بيت' },
+  { id: 'care_365', days: 365, priceIqd: 300000, labelEn: 'Lani Care', labelCkb: 'Lani چاودێری', labelAr: 'Lani رعاية' }
 ];
 
 /** Benefit i18n keys the client resolves as `market_plus_benefit_<key>`. */
 export const MARKET_PLUS_BENEFIT_KEYS = ['free_shipping', 'early_deals', 'priority_support'] as const;
 
-function parseMarketPlusPlans(raw: unknown, legacyPriceIqd: number, legacyDays: number): MarketPlusPlan[] {
+function parseMarketPlusPlans(raw: unknown, _legacyPriceIqd: number, _legacyDays: number): MarketPlusPlan[] {
   if (typeof raw === 'string' && raw.trim()) {
     try {
       const parsed = JSON.parse(raw);
@@ -72,11 +86,7 @@ function parseMarketPlusPlans(raw: unknown, legacyPriceIqd: number, legacyDays: 
       /* fall through to defaults */
     }
   }
-  return DEFAULT_MARKET_PLUS_PLANS.map((p) =>
-    p.id === 'plus_30'
-      ? { ...p, priceIqd: legacyPriceIqd || p.priceIqd, days: legacyDays || p.days }
-      : p
-  );
+  return DEFAULT_MARKET_PLUS_PLANS;
 }
 
 const PRICE_KEYS: Record<PromoKind, string> = {
@@ -641,8 +651,10 @@ export async function startSellerMonetizationPurchase(opts: {
 }
 
 /**
- * Idempotent: PENDING → PAID once, then fulfill promo/badge without wallet debit.
- * Call only after provider/webhook confirmation.
+ * Idempotent: only the call that moves a SellerMonetizationPurchase from
+ * PENDING to PAID grants the promo or badge. The app poll and the provider
+ * webhook can both arrive while the row is still pending. Never trust the
+ * client — call only after provider confirmation.
  */
 export async function markSellerMonetizationPaid(
   purchaseId: string,
@@ -657,93 +669,93 @@ export async function markSellerMonetizationPaid(
   if (!purchase) return { ok: false, reason: 'not_found' };
   if (purchase.paymentStatus === 'PAID') return { ok: true, already: true };
   if (purchase.paymentStatus !== 'PENDING') return { ok: false, reason: `status_${purchase.paymentStatus}` };
+  if (purchase.skuType !== 'PROMO' && purchase.skuType !== 'BADGE') {
+    return { ok: false, reason: 'unknown_sku' };
+  }
 
   if (confirmedAmountIqd != null) {
     const diff = Math.abs(Math.round(Number(confirmedAmountIqd)) - Math.round(Number(purchase.amountIqd)));
     if (diff > 1) return { ok: false, reason: 'amount_mismatch' };
   }
 
-  if (purchase.skuType === 'PROMO') {
-    const { assertCanPurchasePromotion } = await import('./entitlements.js');
-    try {
-      await assertCanPurchasePromotion({
-        sellerId: purchase.sellerId,
-        kind: purchase.skuId,
-        productId: purchase.productId
-      });
-    } catch (err: any) {
-      // Slot may have filled while payment was pending — still mark paid but skip duplicate fulfill.
-      if (err?.errorKey === 'err_promo_already_active' || err?.errorKey === 'err_promo_slot_full') {
-        await (prisma as any).sellerMonetizationPurchase.update({
-          where: { id: purchaseId },
-          data: {
-            paymentStatus: 'PAID',
-            paymentMeta: {
-              ...((purchase.paymentMeta as any) || {}),
-              paidAt: new Date().toISOString(),
-              fulfillSkipped: err.errorKey
-            }
-          }
-        });
-        try {
-          await prisma.platformLedgerEntry.create({
-            data: {
-              accountType: 'PLATFORM_REVENUE',
-              entryType: 'PAYMENT_CAPTURED',
-              sellerId: purchase.sellerId,
-              paymentMethod: purchase.paymentMethod,
-              grossIqd: purchase.amountIqd,
-              feeIqd: 0,
-              netIqd: purchase.amountIqd,
-              idempotencyKey: `seller_monetization:${purchaseId}`,
-              meta: {
-                kind: purchase.skuType,
-                skuId: purchase.skuId,
-                sellerMonetizationPurchaseId: purchaseId,
-                fulfillSkipped: err.errorKey
-              }
-            }
-          });
-        } catch {
-          /* idempotent */
-        }
-        return { ok: true, already: false };
-      }
-      throw err;
-    }
-  }
-
   const meta = (purchase.paymentMeta as any) || {};
-  let promotion: any;
-  let badge: any;
-  if (purchase.skuType === 'PROMO') {
-    promotion = await fulfillPromotion({
-      sellerId: purchase.sellerId,
-      kind: purchase.skuId,
-      productId: purchase.productId,
-      categoryId: purchase.categoryId,
-      payload: meta.payload && typeof meta.payload === 'object' ? meta.payload : null,
-      amountIqd: purchase.amountIqd,
-      durationHours: purchase.durationHours ?? undefined
+  const paidAt = new Date().toISOString();
+  const claimed = await (prisma as any).sellerMonetizationPurchase.updateMany({
+    where: { id: purchaseId, paymentStatus: 'PENDING' },
+    data: {
+      paymentStatus: 'PAID',
+      paymentMeta: { ...meta, paidAt }
+    }
+  });
+  const statusAfter =
+    Number(claimed?.count) === 1
+      ? 'PAID'
+      : (
+          await (prisma as any).sellerMonetizationPurchase.findUnique({
+            where: { id: purchaseId },
+            select: { paymentStatus: true }
+          })
+        )?.paymentStatus;
+
+  let granted: { promotion?: any; badge?: any; fulfillSkipped?: string };
+  try {
+    const result = await grantSellerMonetizationOnce(claimed?.count, statusAfter, async () => {
+      if (purchase.skuType === 'PROMO') {
+        const { assertCanPurchasePromotion } = await import('./entitlements.js');
+        try {
+          await assertCanPurchasePromotion({
+            sellerId: purchase.sellerId,
+            kind: purchase.skuId,
+            productId: purchase.productId
+          });
+        } catch (err: any) {
+          // Slot filled while payment was pending — stay paid, do not grant a second promo.
+          if (err?.errorKey === 'err_promo_already_active' || err?.errorKey === 'err_promo_slot_full') {
+            return { fulfillSkipped: String(err.errorKey) };
+          }
+          throw err;
+        }
+        const promotion = await fulfillPromotion({
+          sellerId: purchase.sellerId,
+          kind: purchase.skuId,
+          productId: purchase.productId,
+          categoryId: purchase.categoryId,
+          payload: meta.payload && typeof meta.payload === 'object' ? meta.payload : null,
+          amountIqd: purchase.amountIqd,
+          durationHours: purchase.durationHours ?? undefined
+        });
+        return { promotion };
+      }
+      const badge = await fulfillBadge({
+        sellerId: purchase.sellerId,
+        badge: String(purchase.skuId).toLowerCase() === 'fast' ? 'fast' : 'verified',
+        amountIqd: purchase.amountIqd
+      });
+      return { badge };
     });
-  } else if (purchase.skuType === 'BADGE') {
-    badge = await fulfillBadge({
-      sellerId: purchase.sellerId,
-      badge: String(purchase.skuId).toLowerCase() === 'fast' ? 'fast' : 'verified',
-      amountIqd: purchase.amountIqd
-    });
-  } else {
-    return { ok: false, reason: 'unknown_sku' };
+    if (!result.ok) return { ok: false, reason: result.reason };
+    if (result.already) return { ok: true, already: true };
+    granted = result.granted;
+  } catch (err) {
+    if (Number(claimed?.count) === 1) {
+      await (prisma as any).sellerMonetizationPurchase.updateMany({
+        where: { id: purchaseId, paymentStatus: 'PAID' },
+        data: { paymentStatus: 'PENDING' }
+      });
+    }
+    throw err;
   }
 
+  const promotion = granted.promotion;
+  const badge = granted.badge;
   await (prisma as any).sellerMonetizationPurchase.update({
     where: { id: purchaseId },
     data: {
-      paymentStatus: 'PAID',
       promotionId: promotion?.id || null,
       paymentMeta: {
         ...meta,
-        paidAt: new Date().toISOString(),
+        paidAt,
+        ...(granted.fulfillSkipped ? { fulfillSkipped: granted.fulfillSkipped } : {}),
         ...(badge ? { badgeEndsAt: badge.endsAt, badgeKey: badge.key } : {})
       }
     }
@@ -764,7 +776,8 @@ export async function markSellerMonetizationPaid(
           kind: purchase.skuType,
           skuId: purchase.skuId,
           sellerMonetizationPurchaseId: purchaseId,
-          promotionId: promotion?.id || null
+          promotionId: promotion?.id || null,
+          ...(granted.fulfillSkipped ? { fulfillSkipped: granted.fulfillSkipped } : {})
         }
       }
     });
@@ -889,20 +902,20 @@ export async function earlyDealProductIds(windowMs = 24 * 3600_000): Promise<Set
 
 export async function buyerMembershipTier(
   buyerId: string | null | undefined
-): Promise<'PRO' | 'PLUS' | null> {
+): Promise<PaidMembershipPlan | null> {
   if (!buyerId) return null;
   const now = new Date();
   const row = await (prisma as any).buyerMembership.findFirst({
     where: {
       buyerId,
-      plan: { in: ['PRO', 'PLUS'] },
+      plan: { in: paidMembershipPlans() },
       isActive: true,
       endsAt: { gte: now },
     },
     orderBy: { endsAt: 'desc' },
   });
   if (!row) return null;
-  return String(row.plan || '').toUpperCase() === 'PRO' ? 'PRO' : 'PLUS';
+  return storedMembershipPlan(String(row.plan || '')) ?? 'PLUS';
 }
 
 export async function activeBuyerPlus(buyerId: string | null | undefined): Promise<boolean> {
@@ -921,29 +934,34 @@ export async function activateMarketPlus(opts: {
   buyerId: string;
   amountIqd?: number;
   days?: number;
-  plan?: 'PLUS' | 'PRO';
+  plan?: PaidMembershipPlan;
 }): Promise<any> {
   const catalog = await getMonetizationCatalog();
   const days = Math.max(1, opts.days ?? catalog.marketPlus.days ?? 30);
   const amountIqd = opts.amountIqd ?? catalog.marketPlus.priceIqd;
   const now = new Date();
 
+  const incoming: PaidMembershipPlan =
+    opts.plan === 'PRO' ? 'PRO' : opts.plan === 'SHOP' ? 'SHOP' : 'PLUS';
   const existing = await (prisma as any).buyerMembership.findFirst({
-    where: { buyerId: opts.buyerId, plan: 'PLUS', isActive: true, endsAt: { gte: now } },
+    where: {
+      buyerId: opts.buyerId,
+      plan: { in: paidMembershipPlans() },
+      isActive: true,
+      endsAt: { gte: now },
+    },
     orderBy: { endsAt: 'desc' }
   });
 
   // Renew: extend from current endsAt (no stacking of separate active rows).
   if (existing) {
-    const base = new Date(existing.endsAt).getTime() > now.getTime()
-      ? new Date(existing.endsAt)
-      : now;
-    const endsAt = new Date(base.getTime() + days * 86400_000);
+    const existingEnd = new Date(existing.endsAt).getTime();
+    const base = existingEnd > now.getTime() ? existingEnd : now.getTime();
     return (prisma as any).buyerMembership.update({
       where: { id: existing.id },
       data: {
-        endsAt,
-        plan: opts.plan === 'PRO' ? 'PRO' : existing.plan,
+        endsAt: new Date(base + days * 86400_000),
+        plan: higherMembershipPlan(String(existing.plan || ''), incoming),
         amountIqd: Number(existing.amountIqd || 0) + amountIqd,
         isActive: true
       }
@@ -960,7 +978,7 @@ export async function activateMarketPlus(opts: {
     data: {
       id: randomUUID(),
       buyerId: opts.buyerId,
-      plan: opts.plan === 'PRO' ? 'PRO' : 'PLUS',
+      plan: incoming,
       startsAt,
       endsAt,
       amountIqd,
@@ -970,9 +988,11 @@ export async function activateMarketPlus(opts: {
 }
 
 /**
- * Idempotent: only transitions a MembershipPurchase PENDING → PAID once, then
- * activates Market Plus for the purchase's plan. Never trust the client —
- * call only after provider/webhook confirmation (or for COD, at purchase time).
+ * Apply a provider-confirmed membership payment once.
+ * PENDING is the normal path. CANCELLED / FAILED / EXPIRED still apply when
+ * the buyer paid a session that checkout replaced or the hold closed.
+ * Only the call that claims the row activates the plan.
+ * Never trust the client — call only after provider/webhook confirmation.
  */
 export async function markMembershipPaid(
   purchaseId: string,
@@ -981,30 +1001,61 @@ export async function markMembershipPaid(
   const purchase = await (prisma as any).membershipPurchase.findUnique({ where: { id: purchaseId } });
   if (!purchase) return { ok: false, reason: 'not_found' };
   if (purchase.paymentStatus === 'PAID') return { ok: true, already: true };
-  if (purchase.paymentStatus !== 'PENDING') return { ok: false, reason: `status_${purchase.paymentStatus}` };
+  if (!membershipPaymentCanCapture(purchase.paymentStatus)) {
+    return { ok: false, reason: `status_${purchase.paymentStatus}` };
+  }
 
   if (confirmedAmountIqd != null) {
     const diff = Math.abs(Math.round(Number(confirmedAmountIqd)) - Math.round(Number(purchase.amountIqd)));
     if (diff > 1) return { ok: false, reason: 'amount_mismatch' };
   }
 
-  const membership = await activateMarketPlus({
-    buyerId: purchase.buyerId,
-    amountIqd: purchase.amountIqd,
-    days: purchase.planDays,
-    plan: String(purchase.planId || '').startsWith('pro') ? 'PRO' : 'PLUS',
-  });
-
-  await (prisma as any).membershipPurchase.update({
-    where: { id: purchaseId },
+  const meta = (purchase.paymentMeta as any) || {};
+  const claimed = await (prisma as any).membershipPurchase.updateMany({
+    where: {
+      id: purchaseId,
+      paymentStatus: { in: ['PENDING', 'FAILED', 'EXPIRED', 'CANCELLED'] }
+    },
     data: {
       paymentStatus: 'PAID',
-      membershipId: membership.id,
       paymentMeta: {
-        ...((purchase.paymentMeta as any) || {}),
+        ...meta,
         paidAt: new Date().toISOString()
       }
     }
+  });
+  const statusAfter =
+    Number(claimed?.count) === 1
+      ? 'PAID'
+      : (
+          await (prisma as any).membershipPurchase.findUnique({
+            where: { id: purchaseId },
+            select: { paymentStatus: true }
+          })
+        )?.paymentStatus;
+  const claim = resolveMembershipClaim(claimed?.count, statusAfter);
+  if (!claim.ok) return { ok: false, reason: claim.reason };
+  if (claim.already) return { ok: true, already: true };
+
+  let membership: { id: string };
+  try {
+    membership = await activateMarketPlus({
+      buyerId: purchase.buyerId,
+      amountIqd: purchase.amountIqd,
+      days: purchase.planDays,
+      plan: membershipTierForPlanId(String(purchase.planId || '')),
+    });
+  } catch (err) {
+    await (prisma as any).membershipPurchase.updateMany({
+      where: { id: purchaseId, paymentStatus: 'PAID' },
+      data: { paymentStatus: 'PENDING' }
+    });
+    throw err;
+  }
+
+  await (prisma as any).membershipPurchase.update({
+    where: { id: purchaseId },
+    data: { membershipId: membership.id }
   });
 
   try {

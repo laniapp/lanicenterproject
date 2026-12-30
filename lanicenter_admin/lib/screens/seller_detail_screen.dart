@@ -620,7 +620,10 @@ class _OverviewTab extends ConsumerWidget {
                   child: FCircularProgress(),
                 ),
               ),
-                    error: (e, _) => Text('$e', style: const TextStyle(height: 1.35)),
+                    error: (e, _) => Text(
+                      ApiErrors.message(e, strings.valueOrNull),
+                      style: const TextStyle(height: 1.35),
+                    ),
                   );
                 },
               ),
@@ -654,8 +657,10 @@ class _OpsTodayTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(orgOpsSummaryProvider(orgId));
     return async.when(
-      loading: () => const Center(child: FCircularProgress()),
-      error: (e, _) => Center(child: Text('$e')),
+      loading: () => const LaniRowSkeleton(),
+      error: (e, _) => Center(
+        child: Text(ApiErrors.message(e, strings.valueOrNull)),
+      ),
       data: (sum) {
         final tiles = <(String, String)>[
           (strings.tr('ops_orders_today'), '${sum['ordersToday'] ?? 0}'),
@@ -731,8 +736,10 @@ class _CatalogTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(orgCatalogProvider(orgId));
     return async.when(
-      loading: () => const Center(child: FCircularProgress()),
-      error: (e, _) => Center(child: Text('$e')),
+      loading: () => const LaniRowSkeleton(),
+      error: (e, _) => Center(
+        child: Text(ApiErrors.message(e, strings.valueOrNull)),
+      ),
       data: (items) {
         if (items.isEmpty) {
           return Center(child: Text(strings.tr('empty')));
@@ -807,8 +814,10 @@ class _OrdersTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(orgOrdersProvider(orgId));
     return async.when(
-      loading: () => const Center(child: FCircularProgress()),
-      error: (e, _) => Center(child: Text('$e')),
+      loading: () => const LaniRowSkeleton(),
+      error: (e, _) => Center(
+        child: Text(ApiErrors.message(e, strings.valueOrNull)),
+      ),
       data: (items) {
         if (items.isEmpty) {
           return Center(child: Text(strings.tr('empty')));
@@ -852,8 +861,10 @@ class _InquiriesTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(orgInquiriesProvider(orgId));
     return async.when(
-      loading: () => const Center(child: FCircularProgress()),
-      error: (e, _) => Center(child: Text('$e')),
+      loading: () => const LaniRowSkeleton(),
+      error: (e, _) => Center(
+        child: Text(ApiErrors.message(e, strings.valueOrNull)),
+      ),
       data: (items) {
         if (items.isEmpty) {
           return Center(child: Text(strings.tr('empty')));
@@ -1112,7 +1123,7 @@ class _MoneyTab extends ConsumerWidget {
                   child: FCircularProgress(),
                 ),
               ),
-              error: (e, _) => Text('$e'),
+              error: (e, _) => Text(ApiErrors.message(e, strings.valueOrNull)),
             );
           },
         ),
@@ -1131,8 +1142,10 @@ class _AuditTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(orgTenantAuditProvider(orgId));
     return async.when(
-      loading: () => const Center(child: FCircularProgress()),
-      error: (e, _) => Center(child: Text('$e')),
+      loading: () => const LaniRowSkeleton(),
+      error: (e, _) => Center(
+        child: Text(ApiErrors.message(e, strings.valueOrNull)),
+      ),
       data: (items) {
         if (items.isEmpty) {
           return Center(child: Text(strings.tr('tenant_audit_empty')));
@@ -1226,8 +1239,10 @@ class _SettingsTab extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     final async = ref.watch(orgStoreSettingsProvider(orgId));
     return async.when(
-      loading: () => const Center(child: FCircularProgress()),
-      error: (e, _) => Center(child: Text('$e')),
+      loading: () => const LaniRowSkeleton(),
+      error: (e, _) => Center(
+        child: Text(ApiErrors.message(e, strings.valueOrNull)),
+      ),
       data: (data) {
         final settings =
             Map<String, dynamic>.from(data['settings'] as Map? ?? {});

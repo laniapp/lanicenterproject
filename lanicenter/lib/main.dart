@@ -319,7 +319,9 @@ class _LaniCenterAppState extends ConsumerState<LaniCenterApp> {
               fontFamily: uiFont.packageFamily,
               child: Directionality(
                 textDirection: lang.direction,
-                child: child ?? const SizedBox.shrink(),
+                child: BuyerContentTheme(
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           );

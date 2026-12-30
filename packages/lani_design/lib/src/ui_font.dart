@@ -56,10 +56,10 @@ enum LaniUiFont {
     return null;
   }
 
-  /// Always provide both Latin + Arabic-script coverage.
+  /// Bundled faces only, for letters the selected font does not draw.
   ///
-  /// Without this, Nunito/Ubuntu leave Kurdish/Arabic on the **system** font
-  /// (looks "unfonted"), and NRT/Peshang leave Latin digits/prices unfonted.
+  /// Without this, those letters fall through to the phone system font
+  /// and look unfonted.
   List<String> fallbackFamilies({bool package = true}) {
     String p(LaniUiFont f) => package ? f.packageFamily : f.family;
     switch (this) {
@@ -78,9 +78,8 @@ enum LaniUiFont {
   static List<String> fallbacksForFamily(String? family, {bool package = true}) {
     final parsed = tryParseFamily(family);
     if (parsed != null) return parsed.fallbackFamilies(package: package);
-    // Unknown custom family — still cover Arabic + Latin with bundled fonts.
     final p = (LaniUiFont f) => package ? f.packageFamily : f.family;
-    return [p(nunito), p(nrt), p(peshang)];
+    return [p(nrt), p(peshang), p(nunito), p(ubuntu)];
   }
 
   static const settingsChoices = [ubuntu, nrt, peshang];

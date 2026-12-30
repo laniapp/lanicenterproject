@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show BuildContext, Theme;
 import 'package:flutter/services.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/widgets/buyer_frost_pane.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
 
 Decoration _solidFill(
@@ -13,11 +14,16 @@ Decoration _solidFill(
   bool circle = false,
 }) {
   // White chrome — lighter than page canvas grey (matches search fields).
+  final dark = Theme.of(context).brightness == Brightness.dark;
   return BoxDecoration(
     shape: circle ? BoxShape.circle : BoxShape.rectangle,
     borderRadius: circle ? null : radius,
     color: Theme.of(context).colorScheme.surfaceContainerLowest,
-    boxShadow: LaniColors.sheetLift,
+    border: Border.all(
+      color: const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.16 : 0.96),
+      width: 1,
+    ),
+    boxShadow: LaniSurfaces.elevationSoft,
   );
 }
 
@@ -33,6 +39,7 @@ class NativeGlassIconButton extends StatelessWidget {
     this.iconWidget,
     this.symbol,
     this.size = 44,
+    this.blur = false,
   });
 
   final IconData icon;
@@ -42,6 +49,9 @@ class NativeGlassIconButton extends StatelessWidget {
   final Color? activeColor;
   final String? symbol;
   final double size;
+
+  /// Blur the surface behind this control. Keep this rare (search, bell).
+  final bool blur;
 
   bool get _iosNative {
     if (kIsWeb || symbol == null) return false;
@@ -73,20 +83,26 @@ class NativeGlassIconButton extends StatelessWidget {
           color: active ? tint : Theme.of(context).colorScheme.onSurface,
         );
 
+    final face = blur
+        ? BuyerFrostPane(
+            borderRadius: BorderRadius.circular(999),
+            child: Center(child: glyph),
+          )
+        : DecoratedBox(
+            decoration: _solidFill(
+              context,
+              radius: BorderRadius.circular(999),
+              circle: true,
+            ),
+            child: Center(child: glyph),
+          );
     return SizedBox(
       width: size,
       height: size,
       child: LaniLiquidPress(
         onTap: onTap,
         pressedScale: 0.90,
-        child: DecoratedBox(
-          decoration: _solidFill(
-            context,
-            radius: BorderRadius.circular(999),
-            circle: true,
-          ),
-          child: Center(child: glyph),
-        ),
+        child: face,
       ),
     );
   }

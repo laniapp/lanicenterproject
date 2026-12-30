@@ -94,11 +94,39 @@ class ApiClient {
           if (hardware != null && hardware.isNotEmpty) {
             options.headers['X-Hardware-Id'] = hardware;
           }
-          ensureDeviceAttest(_dio, projectNumber: '1044838992864');
+          final path = options.uri.path;
+          final proving = path.contains('/device/attest') ||
+              path.contains('/device/distribution');
+          if (defaultTargetPlatform == TargetPlatform.android) {
+            options.headers['X-Platform'] = 'android';
+          }
+          if (!proving) {
+            await ensureDeviceAttest(_dio, projectNumber: '1044838992864');
+            if (distributionBlocked) {
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.badResponse,
+                  message: 'distribution_blocked',
+                ),
+              );
+              return;
+            }
+            final ticket = distributionTicket;
+            if (ticket != null && ticket.isNotEmpty) {
+              options.headers['X-Distribution'] = ticket;
+            }
+          }
           handler.next(options);
         },
         onError: (error, handler) async {
           final status = error.response?.statusCode;
+          final body = error.response?.data;
+          if (status == 403 &&
+              body is Map &&
+              body['errorKey'] == 'distribution_blocked') {
+            distributionBlocked = true;
+          }
           final path = error.requestOptions.path;
           final isAuthCall =
               path.contains('/auth/login') ||

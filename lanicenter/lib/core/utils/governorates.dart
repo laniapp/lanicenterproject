@@ -82,10 +82,13 @@ const iraqGovernorates = <IraqGovernorate>[
 ];
 
 String localizeGovernorate(String raw, AppLang lang) {
-  final key = _norm(raw);
+  // Map labels and older saved addresses use both Kurdish heh forms.
+  // Normalize for display only; keep the shipping-zone lookup independent.
+  String displayKey(String value) => _norm(value).replaceAll('\u0647', '\u06be');
+  final key = displayKey(raw);
   if (key.isEmpty) return raw;
   for (final g in iraqGovernorates) {
-    final names = [g.en, g.ckb, g.ar, ...g.aliases].map(_norm);
+    final names = [g.en, g.ckb, g.ar, ...g.aliases].map(displayKey);
     if (names.contains(key) || names.any((n) => key.contains(n) || n.contains(key))) {
       return g.label(lang);
     }

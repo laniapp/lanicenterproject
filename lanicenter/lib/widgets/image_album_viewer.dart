@@ -218,9 +218,8 @@ class _ImageAlbumViewerState extends State<ImageAlbumViewer> {
                                     (i) {
                                       final on = i == _index;
                                       return AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 220,
-                                        ),
+                                        duration: LaniMotion.fast,
+                                        curve: LaniMotion.easeOut,
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 3,
                                         ),

@@ -65,6 +65,13 @@
   --lani-shadow-primary: 0 10px 24px rgba(37, 99, 235, 0.28);
   --lani-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --lani-dur: 180ms;
+  --lani-fluid-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lani-liquid-dur: 280ms;
+  --lani-snappy-dur: 160ms;
+  --lani-sheet-dur: 260ms;
+  --lani-glass-blur: 28px;
+  --lani-glass-specular: rgba(255, 255, 255, 0.55);
+  --lani-glass-shadow: 0 2px 8px rgba(0, 0, 0, 0.039);
 
   /* Admin / seller panel aliases (lock Ocean) */
   --tb-primary: var(--lani-primary);
@@ -95,6 +102,7 @@
     --tb-text-primary: var(--lani-dark-ink);
     --tb-text-secondary: var(--lani-dark-muted);
     --tb-border-color: var(--lani-dark-line);
+    --lani-glass-specular: rgba(255, 255, 255, 0.18);
   }
 }
 
@@ -254,7 +262,28 @@
   accent-color: var(--lani-primary);
 }
 
+.lani-liquid-glass {
+  background: rgba(255, 255, 255, 0.75);
+  -webkit-backdrop-filter: blur(var(--lani-glass-blur));
+  backdrop-filter: blur(var(--lani-glass-blur));
+  box-shadow: var(--lani-glass-shadow);
+  border: 0;
+  border-top: 1px solid var(--lani-glass-specular);
+  border-radius: 28px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .lani-liquid-glass {
+    background: #1a2332;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --lani-liquid-dur: 0ms;
+    --lani-snappy-dur: 0ms;
+    --lani-sheet-dur: 0ms;
+  }
   .lani-btn,
   .lani-chip,
   .lani-switch-track,

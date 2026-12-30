@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import '../helpers/app_localizations.dart';
+import '../widgets/row_skeleton.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/picked_file_helper.dart';
 import '../helpers/platform_capabilities.dart';
@@ -1081,7 +1082,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
                 foregroundColor: LaniPos.onPrimary,
                 title: Text(loc?.translate('price_label_printing') ?? 'Price Label Studio'),
               ),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const PosRowSkeleton(),
       );
     }
 

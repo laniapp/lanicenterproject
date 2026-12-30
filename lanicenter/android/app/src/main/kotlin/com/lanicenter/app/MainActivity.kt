@@ -10,17 +10,35 @@ import android.view.WindowManager
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import com.lanicenter.app.appfunctions.AppFunctionsSession
+import com.lanicenter.app.nativeglass.LaniNativeGlass
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /// FragmentActivity is required for AndroidX BiometricPrompt (fingerprint / face / PIN).
 class MainActivity : FlutterFragmentActivity() {
+    private var installGrant: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        captureInstallGrant(intent)
         // Screenshots unlocked while QA captures pay-flow bugs (re-enable FLAG_SECURE later).
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         preferHighestRefreshRate()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureInstallGrant(intent)
+    }
+
+    private fun captureInstallGrant(intent: Intent?) {
+        val grant = intent?.getStringExtra("lani_install_grant")?.trim().orEmpty()
+        if (!grant.isNullOrEmpty()) {
+            installGrant = grant
+            intent?.removeExtra("lani_install_grant")
+        }
     }
 
     /** Match panel Hz (60/90/120) — phones are vsync-capped; this is the max “uncapped”. */
@@ -72,6 +90,17 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     else -> result.notImplemented()
                 }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lanicenter/install_grant")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "consume") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val grant = installGrant
+                installGrant = null
+                result.success(grant)
             }
 
         // Detect Google Play Services so Huawei/Honor (no GMS) can skip FCM cleanly.
@@ -171,6 +200,8 @@ class MainActivity : FlutterFragmentActivity() {
                     flutterEngine.dartExecutor.binaryMessenger,
                 ),
             )
+
+        LaniNativeGlass.register(flutterEngine)
     }
 
     private fun hasGooglePlayServices(): Boolean {

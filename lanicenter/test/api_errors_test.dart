@@ -37,6 +37,19 @@ void main() {
     expect(ApiErrors.message(err, ckb), 'کۆد هەڵەیە');
   });
 
+  test('tunnel 530 counts as unreachable', () {
+    final err = DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/x'),
+        statusCode: 530,
+      ),
+      type: DioExceptionType.badResponse,
+    );
+    expect(ApiErrors.isUnreachable(err), isTrue);
+    expect(ApiErrors.message(err, ckb), 'کێشەی پەیوەندی');
+  });
+
   test('connection error uses network string', () {
     final err = DioException(
       requestOptions: RequestOptions(path: '/x'),

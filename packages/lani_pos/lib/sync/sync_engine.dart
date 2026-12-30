@@ -472,7 +472,7 @@ class SyncEngine extends ChangeNotifier {
     }
   }
 
-  /// Older builds skipped cloud users without a plain password. Re-apply once.
+  /// Older builds skipped cloud users without a password hash. Re-apply once.
   Future<void> _repairUsersFromSnapshot() async {
     final done = await SyncOutbox.instance.getMeta('users_pull_fix_v1');
     if (done == '1') return;
@@ -640,8 +640,8 @@ class SyncEngine extends ChangeNotifier {
       return;
     }
 
-    // Local POS login uses plain-text passwords. Cloud may only have bcrypt
-    // (password_hash) - still upsert profile/role so users sync across devices.
+    // Local POS login verifies bcrypt. Keep a cloud hash so another till can
+    // sign in; never persist a plaintext password from the wire.
     if (table == 'users') {
       final username = (local['username'] ?? '').toString().trim();
       final incomingId = (local['id'] ?? '').toString();
@@ -651,8 +651,7 @@ class SyncEngine extends ChangeNotifier {
       if (incomingId == 'admin-seed-0001') return;
 
       final incomingPw = (local['password'] ?? '').toString();
-      final usablePassword =
-          (incomingPw.isNotEmpty && !incomingPw.startsWith(r'$2')) ? incomingPw : '';
+      final usablePassword = incomingPw.startsWith(r'$2') ? incomingPw : '';
 
       final byUsername = await db.query(
         'users',
@@ -693,8 +692,8 @@ class SyncEngine extends ChangeNotifier {
       }
 
       local['password'] = usablePassword;
-      // Fall through to insert even when password is empty (role still syncs;
-      // password arrives later via pull payload or a local reset).
+      // Fall through to insert even when the hash is empty (role still syncs;
+      // a later snapshot can fill password_hash, or staff can reset locally).
     }
 
     if (table == 'counters') {
@@ -988,12 +987,12 @@ class SyncEngine extends ChangeNotifier {
     // Entity-specific fixes
     switch (entityType) {
       case 'users':
-        // Cloud API stores bcrypt in password_hash - never treat that as the local POS password.
+        // Keep bcrypt so local login can verify. Drop any plaintext from the wire.
         final password = (converted['password'] ?? '').toString();
         return <String, dynamic>{
           'id': converted['id'],
           'username': converted['username'],
-          'password': password.startsWith(r'$2') ? '' : password,
+          'password': password.startsWith(r'$2') ? password : '',
           'role': converted['role'] ?? 'cashier',
           'name': (converted['name'] ?? '').toString(),
           'phoneNumber': (converted['phoneNumber'] ?? '').toString(),

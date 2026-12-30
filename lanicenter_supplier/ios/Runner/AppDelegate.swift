@@ -13,6 +13,7 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    LaniNativeBridge.register(with: engineBridge.pluginRegistry)
     let attest = engineBridge.pluginRegistry.registrar(forPlugin: "LaniDeviceCheck")!
     let channel = FlutterMethodChannel(name: "lanicenter/device_check", binaryMessenger: attest.messenger())
     channel.setMethodCallHandler { call, result in

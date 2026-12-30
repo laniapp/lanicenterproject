@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../helpers/app_localizations.dart';
+import '../widgets/row_skeleton.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/safe_date_format.dart';
 import '../helpers/cash_sell_pdf_invoice_helper.dart';
@@ -397,7 +398,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     if (_invoice == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const PosRowSkeleton();
     }
     return Scaffold(
       appBar: AppBar(

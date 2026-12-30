@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lani_design/src/motion/lani_motion.dart';
+import 'package:lani_design/src/brand/lani_brand_wordmark.dart';
 import 'package:lani_design/src/tokens.dart';
 import 'package:lani_design/src/ui_font.dart';
 
@@ -98,8 +99,15 @@ class _LaniBrandIntroState extends State<LaniBrandIntro>
   @override
   Widget build(BuildContext context) {
     final scale = widget.height / 64;
-    final fullW = widget.height * (248 / 64);
     final family = LaniUiFont.nunito.packageFamily;
+    final fallback = LaniUiFont.fallbacksForFamily(family);
+    final fullW = LaniBrandWordmark.lockupWidth(
+      height: widget.height,
+      label: 'Lani',
+      family: family,
+      fallback: fallback,
+    );
+    final wordLeft = LaniBrandWordmark.textLeft(scale);
     return AnimatedBuilder(
       animation: Listenable.merge([_intro, _load]),
       builder: (context, _) {
@@ -148,8 +156,8 @@ class _LaniBrandIntroState extends State<LaniBrandIntro>
                       ),
                     ),
                     Positioned(
-                      left: 72 * scale,
-                      right: 10 * scale,
+                      left: wordLeft,
+                      right: 14 * scale,
                       top: 0,
                       bottom: 0,
                       child: Opacity(
@@ -159,17 +167,14 @@ class _LaniBrandIntroState extends State<LaniBrandIntro>
                           child: Text(
                             'Lani',
                             textDirection: TextDirection.ltr,
+                            textScaler: TextScaler.noScaling,
                             maxLines: 1,
                             softWrap: false,
-                            style: TextStyle(
-                              fontFamily: family,
-                              fontFamilyFallback:
-                                  LaniUiFont.fallbacksForFamily(family),
-                              fontSize: 30 * scale,
-                              fontWeight: FontWeight.w800,
+                            style: LaniBrandWordmark.lockupStyle(
+                              family: family,
+                              fallback: fallback,
+                              scale: scale,
                               color: LaniOcean.onPrimary,
-                              height: 1,
-                              letterSpacing: -0.7 * scale,
                             ),
                           ),
                         ),

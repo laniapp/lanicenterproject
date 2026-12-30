@@ -148,6 +148,8 @@ class AppTheme {
 | Telegram-feel chrome | `LaniSpringButton`, `LaniSheetFrame`, `LaniTgCell`, `LaniTgSection`, `LaniCompactBar` |
 | Haptics | `LaniMotion.lightHaptic` on selection |
 
+Optional, 150–280ms, reduced motion duration zero: `LaniMotion.fluidEase` (`Cubic(0.22, 1, 0.36, 1)`), `LaniMotion.liquidSpring` (280ms), `LaniMotion.snappySpring` (160ms), `LaniMotion.sheetSpring` (260ms). Same objects: `LaniCurves.fluidEase`, `LaniSprings.liquidSpring`, `LaniSprings.snappySpring`, `LaniSprings.sheetSpring`. Opt-in glass: `LaniGlass.liquidBlurSigma`, `LaniGlass.specularTopBorder` (1px white), `LaniGlass.liquidElevation` (`elevationSoft`). Web: `--lani-fluid-ease`, `--lani-liquid-dur`, `--lani-snappy-dur`, `--lani-sheet-dur`, `--lani-glass-blur`, `--lani-glass-specular`, `--lani-glass-shadow`.
+
 Respect `prefers-reduced-motion` on web.
 
 ---

@@ -3,6 +3,27 @@ import 'package:flutter/material.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 
+/// Keep the action centered in the visible area, and reachable when text grows.
+/// In a sliver the parent already scrolls, so don't create a nested viewport.
+class _StateViewport extends StatelessWidget {
+  const _StateViewport({required this.child, required this.bottomInset});
+
+  final Widget child;
+  final double bottomInset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.hasBoundedHeight
+            ? Center(child: SingleChildScrollView(primary: false, child: child))
+            : child,
+      ),
+    );
+  }
+}
+
 /// Buyer aliases → [LaniErrorBody] / [LaniEmptyBody] / soft skeletons.
 class AppErrorView extends StatelessWidget {
   const AppErrorView({
@@ -10,18 +31,23 @@ class AppErrorView extends StatelessWidget {
     required this.message,
     this.onRetry,
     required this.retryLabel,
+    this.bottomInset = 0,
   });
 
   final String message;
   final VoidCallback? onRetry;
   final String retryLabel;
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context) {
-    return LaniErrorBody(
-      message: message,
-      onRetry: onRetry,
-      retryLabel: retryLabel,
+    return _StateViewport(
+      bottomInset: bottomInset,
+      child: LaniErrorBody(
+        message: message,
+        onRetry: onRetry,
+        retryLabel: retryLabel,
+      ),
     );
   }
 }
@@ -34,6 +60,7 @@ class EmptyState extends StatelessWidget {
     this.lottie,
     this.actionLabel,
     this.onAction,
+    this.bottomInset = 0,
   });
 
   final String message;
@@ -41,15 +68,20 @@ class EmptyState extends StatelessWidget {
   final LaniLottieAsset? lottie;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context) {
-    return LaniEmptyBody(
-      message: message,
-      icon: icon,
-      lottie: lottie,
-      actionLabel: actionLabel,
-      onAction: onAction,
+    return _StateViewport(
+      bottomInset: bottomInset,
+      child: LaniEmptyBody(
+        message: message,
+        icon: icon,
+        lottie: LaniMotion.reduced(context) ? null : lottie,
+        lottieSize: MediaQuery.sizeOf(context).height < 640 ? 88 : 120,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 // File: server/src/services/payments/methods.ts
 import { ENV } from '../../config/env.js';
 import { prisma } from '../../db.js';
+import { isOnlineCheckoutMethod } from './checkoutSplit.js';
 import { providerDemoEnabled, sandboxListingCredentials } from './demoMode.js';
 import { OFFICIAL_SANDBOX } from './sandboxDefaults.js';
 import type { PaymentMethodId, PublicPaymentMethod, ProviderCredentials } from './types.js';
@@ -63,11 +64,13 @@ function envCredentials(
   }
   if (method === 'FASTPAY') {
     const fpEnv = String(ENV.FASTPAY_ENV || 'sandbox').trim().toLowerCase();
+    const sandbox = fpEnv === 'sandbox' || fpEnv === 'staging';
     const accountId = String(
-      ENV.FASTPAY_STORE_ID || OFFICIAL_SANDBOX.FASTPAY.storeId
+      ENV.FASTPAY_STORE_ID || (sandbox ? OFFICIAL_SANDBOX.FASTPAY.storeId : '')
     ).trim();
     const apiKey = String(
-      ENV.FASTPAY_STORE_PASSWORD || OFFICIAL_SANDBOX.FASTPAY.storePassword
+      ENV.FASTPAY_STORE_PASSWORD ||
+        (sandbox ? OFFICIAL_SANDBOX.FASTPAY.storePassword : '')
     ).trim();
     if (accountId && apiKey) return { accountId, apiKey };
     if (fpEnv === 'sandbox' || fpEnv === 'staging') {
@@ -75,11 +78,13 @@ function envCredentials(
     }
   }
   if (method === 'ZAIN') {
+    const sandbox = ENV.ZAINCASH_ENV !== 'production';
     const v2Id = String(
-      ENV.ZAINCASH_CLIENT_ID || OFFICIAL_SANDBOX.ZAIN.clientId
+      ENV.ZAINCASH_CLIENT_ID || (sandbox ? OFFICIAL_SANDBOX.ZAIN.clientId : '')
     ).trim();
     const v2Secret = String(
-      ENV.ZAINCASH_CLIENT_SECRET || OFFICIAL_SANDBOX.ZAIN.clientSecret
+      ENV.ZAINCASH_CLIENT_SECRET ||
+        (sandbox ? OFFICIAL_SANDBOX.ZAIN.clientSecret : '')
     ).trim();
     if (v2Id && v2Secret) return { accountId: v2Id, apiKey: v2Secret };
     // Legacy merchantId + JWT secret.
@@ -203,15 +208,7 @@ export async function listPublicPaymentMethods(
   return methods;
 }
 
-export function isOnlineMethod(method: string): method is Exclude<PaymentMethodId, 'COD'> {
-  return (
-    method === 'FIB' ||
-    method === 'FASTPAY' ||
-    method === 'ZAIN' ||
-    method === 'QI' ||
-    method === 'ASIAPAY'
-  );
-}
+export { isOnlineMethod } from './onlineMethod.js';
 
 export function normalizePaymentMethod(raw: unknown): PaymentMethodId {
   const m = String(raw || 'COD').toUpperCase();

@@ -18,8 +18,8 @@ import {
  */
 
 const DEFAULT_BASE_URL = 'https://api.mwapi.dev/v1';
-const DEFAULT_FAST = 'claude-haiku-5-5';
-const DEFAULT_KURDISH = 'claude-sonnet-5-5';
+const DEFAULT_FAST = 'gpt-5.6-sol';
+const DEFAULT_KURDISH = 'gpt-5.6-sol';
 
 export type AiTaskType = 'fast' | 'kurdish' | 'research';
 
@@ -72,14 +72,14 @@ function splitModels(raw: string): string[] {
 function modelChainFor(task: AiTaskType): string[] {
   if (task === 'fast') {
     const primary = String(ENV.AI_MODEL_FAST || DEFAULT_FAST).trim() || DEFAULT_FAST;
-    const extras = splitModels(ENV.AI_MODEL_FAST_FALLBACK || 'claude-haiku-4-5');
+    const extras = splitModels(ENV.AI_MODEL_FAST_FALLBACK || 'kimi-k3,glm-5');
     return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
   }
   if (task === 'research') {
     const primary =
       String(ENV.AI_MODEL_RESEARCH || ENV.AI_MODEL_KURDISH || DEFAULT_KURDISH).trim() ||
       DEFAULT_KURDISH;
-    const extras = splitModels(ENV.AI_MODEL_RESEARCH_FALLBACK || 'claude-sonnet-4-6');
+    const extras = splitModels(ENV.AI_MODEL_RESEARCH_FALLBACK || 'grok-4.7,kimi-k3');
     return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
   }
   const primary =
@@ -88,7 +88,7 @@ function modelChainFor(task: AiTaskType): string[] {
   const extras = splitModels(
     ENV.AI_MODEL_KURDISH_FALLBACK ||
       ENV.GEMINI_FALLBACK_MODELS ||
-      'claude-sonnet-4-6,claude-sonnet-5'
+      'grok-4.7,kimi-k3'
   );
   return [...new Set([primary, ...extras.filter((m) => m !== primary)])];
 }
@@ -266,6 +266,11 @@ function isRetryableModelError(msg: string): boolean {
   );
 }
 
+/** Haiku on this gateway rejects any temperature other than its own default. */
+function rejectsCustomTemperature(msg: string): boolean {
+  return /non-default temperature/i.test(msg);
+}
+
 function looksLikeProviderJunk(text: string): boolean {
   const t = String(text || '');
   if (!t.trim()) return true;
@@ -419,6 +424,8 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
     }
 
     let lastErr: Error | null = null;
+    let omitTemperature = false;
+    let tokenFloor = opts.maxTokens ?? 0;
     const defaultTimeout = opts.skipQueue ? 20000 : 45000;
 
     for (let mi = 0; mi < models.length; mi++) {
@@ -427,9 +434,11 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
       const body: Record<string, unknown> = {
         model,
         messages,
-        temperature: opts.temperature ?? 0.2,
-        max_tokens: opts.maxTokens ?? defaultMax,
+        max_tokens: Math.max(opts.maxTokens ?? defaultMax, tokenFloor),
       };
+      if (!omitTemperature && opts.temperature != null) {
+        body.temperature = opts.temperature;
+      }
       if (provider && isG4fStyleEndpoint(baseUrl())) {
         body.provider = provider;
       }
@@ -448,6 +457,12 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
           completion.choices?.[0]?.message?.content || ''
         ).trim();
         if (looksLikeProviderJunk(text)) {
+          // A tiny budget is spent on hidden reasoning and the reply comes back empty.
+          if (!text.trim() && tokenFloor < 420) {
+            tokenFloor = 420;
+            mi -= 1;
+            continue;
+          }
           lastErr = new Error(text.slice(0, 120) || 'Provider rate-limited');
           if (mi === models.length - 1) break;
           await sleep(400 + mi * 200);
@@ -464,6 +479,11 @@ async function geminiChatCompletions(opts: GeminiChatOpts): Promise<string> {
           const msg =
             err?.error?.message || err?.message || 'AI request failed';
           lastErr = new Error(String(`${status} ${msg}`).trim().slice(0, 300));
+        }
+        if (!omitTemperature && rejectsCustomTemperature(lastErr.message)) {
+          omitTemperature = true;
+          mi -= 1;
+          continue;
         }
         if (!isRetryableModelError(lastErr.message) || mi === models.length - 1) {
           break;

@@ -11,6 +11,7 @@ import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/l10n/localized_text.dart';
 import 'package:lanicenter/models/category.dart';
 import 'package:lanicenter/providers/app_providers.dart';
+import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
 import 'package:lanicenter/widgets/filter_bottom_sheet.dart';
 import 'package:lanicenter/widgets/native_glass/native_glass_tab_bar.dart';
 import 'package:lanicenter/widgets/product_card.dart';
@@ -262,6 +263,13 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
               ),
             ),
             ),
+          Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(pad, 0, pad, 8),
+            child: AskLaniSuggest(
+              suggestionKey: 'ask_suggest_category',
+              vars: {'name': askLaniClip(title)},
+            ),
+          ),
           LaniFadeRise(
             delay: const Duration(milliseconds: 35),
             child: Padding(
@@ -300,12 +308,16 @@ class _CategoryBrowseScreenState extends ConsumerState<CategoryBrowseScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        '· ${_sortLabel(filter.sort, s)}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      Flexible(
+                        child: Text(
+                          '· ${_sortLabel(filter.sort, s)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
