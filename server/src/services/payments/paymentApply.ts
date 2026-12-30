@@ -16,3 +16,9 @@ export function providerPaymentApplies(method: string, paymentStatus: string): b
 export function holdAlreadyReleased(paymentStatus: string): boolean {
   return String(paymentStatus || '').toUpperCase() === 'CANCELLED';
 }
+
+/**
+ * Statuses the paid claim may flip to PAID. Must include every status
+ * `providerPaymentApplies` accepts, or a capture after cancel stays unpaid.
+ */
+export const PAID_CLAIM_STATUSES = ['PENDING', 'FAILED', 'CANCELLED'] as const;
