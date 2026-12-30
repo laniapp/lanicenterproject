@@ -3347,30 +3347,42 @@ export class AdminController {
     try {
       const sellerId = (req as any).user?.sellerId || null;
       const { id } = req.params;
-      const existing = await (prisma as any).order.findFirst({
-        where: { id, sellerId },
-        select: {
-          id: true,
-          buyerId: true,
-          sellerId: true,
-          paymentMethod: true,
-          paymentStatus: true,
-          codAmountIqd: true
-        }
+      const { decideOrderDelete, linesForOrderDelete } = await import(
+        '../services/payments/orderDelete.js'
+      );
+      const { releaseStock } = await import('../services/payments/stock.js');
+
+      const outcome = await prisma.$transaction(async (tx) => {
+        const fresh = await (tx as any).order.findFirst({
+          where: { id, sellerId },
+          include: { lines: true, settlement: true }
+        });
+        if (!fresh) return { code: 'missing' as const };
+        const decision = decideOrderDelete({
+          paymentStatus: fresh.paymentStatus,
+          paymentMethod: fresh.paymentMethod,
+          hasSettlement: Boolean(fresh.settlement),
+          lines: linesForOrderDelete(fresh)
+        });
+        if (decision.action === 'refuse') return { code: 'blocked' as const };
+        await (tx as any).order.delete({ where: { id: fresh.id } });
+        return { code: 'deleted' as const, release: decision.release };
       });
-      if (!existing) {
-        return res.status(404).json({ error: 'Order not found for your organization.', errorKey: 'err_order_not_found_org' });
+
+      if (outcome.code === 'missing') {
+        return res.status(404).json({
+          error: 'Order not found for your organization.',
+          errorKey: 'err_order_not_found_org'
+        });
       }
-      const { refundPaidWalletOrder } = await import('../services/laniBank.js');
-      const refunded = await refundPaidWalletOrder(existing);
-      if (!refunded.ok) {
-        return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
+      if (outcome.code === 'blocked') {
+        return res.status(409).json({
+          error: 'This order has a payment record. Cancel it instead of deleting it.',
+          errorKey: 'err_order_delete_blocked'
+        });
       }
-      const result = await (prisma as any).order.deleteMany({
-        where: { id, sellerId }
-      });
-      if (!result?.count) {
-        return res.status(404).json({ error: 'Order not found for your organization.', errorKey: 'err_order_not_found_org' });
+      if (outcome.release.length) {
+        await releaseStock(outcome.release);
       }
       const { publishLive } = await import('../services/liveBus.js');
       publishLive({ type: 'orders', sellerId, payload: { action: 'delete', id } });

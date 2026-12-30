@@ -1,3 +1,4 @@
+- Seller delete of an unpaid card or wallet order releases the reserved SKU. A paid order, or one that already has escrow, stays.
 - Expired online checkouts release reserved stock after the provider is asked, even when the buyer never polls.
 - POS sync no longer returns staff passwords in plaintext. Snapshot and pull send bcrypt hashes only.
 - A provider webhook and the buyer payment poll can no longer both deduct stock and credit the seller for one order.
