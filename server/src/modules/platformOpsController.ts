@@ -238,6 +238,8 @@ export class PlatformOpsController {
         await writePlatformAudit(req, 'order.note', 'Order', id, { note });
       } else if (action === 'mark_return') {
         await prisma.order.update({ where: { id }, data: { status: 'RETURNED' } });
+        const { applyOrderStockClose } = await import('../services/payments/stock.js');
+        await applyOrderStockClose(id);
         await writePlatformAudit(req, 'order.mark_return', 'Order', id, { note });
       } else if (action === 'delete') {
         await prisma.$transaction(async (tx) => {
