@@ -103,6 +103,15 @@ class ApiErrors {
         if (serverMsg != null && serverMsg.isNotEmpty) return serverMsg;
       }
 
+      if (status == 502 ||
+          status == 503 ||
+          status == 504 ||
+          status == 520 ||
+          status == 522 ||
+          status == 523 ||
+          status == 530) {
+        return _t(s, 'err_network');
+      }
       if (status == 401) return _t(s, 'err_unauthorized');
       if (status == 403) {
         if (serverMsg != null && serverMsg.isNotEmpty) return serverMsg;
