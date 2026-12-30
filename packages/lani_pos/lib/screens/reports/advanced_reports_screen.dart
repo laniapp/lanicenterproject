@@ -6,13 +6,14 @@ import 'package:lani_pos/screens/reports/tabs/owner_finance_tab.dart';
 import 'package:provider/provider.dart';
 import 'package:lani_pos/providers/report_provider.dart';
 import 'package:intl/intl.dart';
-import '../../helpers/database_helper.dart';
 import '../../providers/bank_provider.dart';
 import 'package:lani_pos/providers/customer_provider.dart';
-import '../../models/debt_transaction.dart';
+import 'package:lani_pos/providers/expenditure_provider.dart';
+import 'package:lani_pos/providers/return_invoice_provider.dart';
 import 'package:lani_pos/providers/settings_provider.dart';
 import 'package:lani_pos/providers/user_provider.dart';
 import '../../helpers/app_localizations.dart';
+import '../../helpers/owner_finance_math.dart';
 import '../../helpers/report_printing_helper.dart';
 
 class AdvancedReportsScreen extends StatefulWidget {
@@ -102,33 +103,41 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> with Sing
             final reportProvider = Provider.of<ReportProvider>(context, listen: false);
             final bankProv = Provider.of<BankProvider>(context, listen: false);
             final customerProv = Provider.of<CustomerProvider>(context, listen: false);
-            final db = DatabaseHelper();
-            final sales = reportProvider.getFilteredSales(null).where((s) => s.paymentMethod == 'cash');
-            double totalSales = sales.fold(0.0, (p, s) => p + (s.totalAmount - s.discount));
-            final paymentsSum = customerProv.transactions.where((tx) => tx.type == TransactionType.payment).fold(0.0, (p, t) => p + t.amountIqd);
-            final debtsSum = customerProv.transactions.where((tx) => tx.type == TransactionType.debt).fold(0.0, (p, t) => p + t.amountIqd);
-            totalSales += (paymentsSum - debtsSum);
-            final sent = bankProv.transactions.where((t) => t.type == 'send').fold(0.0, (p, e) => p + e.amount);
-            final received = bankProv.transactions.where((t) => t.type == 'receive').fold(0.0, (p, e) => p + e.amount);
-            final totalExpend = await db.getTotalExpenditureInRange(null, null);
-            if (!mounted) return;
-            final currentBalance = bankProv.totalBalance + totalSales - totalExpend;
+            final expProv = Provider.of<ExpenditureProvider>(context, listen: false);
+            final returns = Provider.of<ReturnInvoiceProvider>(context, listen: false);
+            final snap = computeOwnerFinance(
+              sales: reportProvider.getFilteredSales(null),
+              returns: returns.returnInvoices,
+              debtTransactions: customerProv.transactions,
+              customers: customerProv.customers,
+              expenditures: expProv.items,
+              bankTransactions: bankProv.transactions,
+              bankBalance: bankProv.totalBalance,
+            );
+            final nf = NumberFormat('#,##0');
             data = {
               'title': loc.translate('owner_finance_summary'),
               'headers': [loc.translate('metric'), loc.translate('value')],
               'rows': [
-                [loc.translate('total_sales'), NumberFormat('#,##0').format(totalSales)],
-                [loc.translate('received_from_owner'), NumberFormat('#,##0').format(received)],
-                [loc.translate('sent_to_owner'), NumberFormat('#,##0').format(sent)],
-                [loc.translate('total_expenditure'), NumberFormat('#,##0').format(totalExpend)],
-                [loc.translate('bank_balance'), NumberFormat('#,##0').format(currentBalance)],
+                [loc.translate('cash_sales'), nf.format(snap.cashSales)],
+                [loc.translate('card_sales'), nf.format(snap.cardSales)],
+                [loc.translate('mobile_sales'), nf.format(snap.mobileSales)],
+                [loc.translate('debt_sales'), nf.format(snap.debtSales)],
+                [loc.translate('total_returns'), nf.format(snap.totalReturns)],
+                [loc.translate('total_sales'), nf.format(snap.netSales)],
+                [loc.translate('debt_payments'), nf.format(snap.debtCollections)],
+                [loc.translate('received_from_owner'), nf.format(snap.receivedFromOwner)],
+                [loc.translate('sent_to_owner'), nf.format(snap.sentToOwner)],
+                [loc.translate('total_expenditure'), nf.format(snap.expenditures)],
+                [loc.translate('cash_in_hand'), nf.format(snap.cashInHand)],
+                [loc.translate('bank_balance'), nf.format(snap.bankBalance)],
+                [loc.translate('available_balance'), nf.format(snap.available)],
               ],
               'summary': {
-                loc.translate('total_sales'): NumberFormat('#,##0').format(totalSales),
-                loc.translate('received_from_owner'): NumberFormat('#,##0').format(received),
-                loc.translate('sent_to_owner'): NumberFormat('#,##0').format(sent),
-                loc.translate('total_expenditure'): NumberFormat('#,##0').format(totalExpend),
-                loc.translate('bank_balance'): NumberFormat('#,##0').format(currentBalance),
+                loc.translate('total_sales'): nf.format(snap.netSales),
+                loc.translate('cash_in_hand'): nf.format(snap.cashInHand),
+                loc.translate('bank_balance'): nf.format(snap.bankBalance),
+                loc.translate('available_balance'): nf.format(snap.available),
               },
               'baseName': 'owner_finance_summary',
             };
