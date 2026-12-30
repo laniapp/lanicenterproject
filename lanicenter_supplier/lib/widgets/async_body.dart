@@ -23,14 +23,7 @@ class AsyncBody<T> extends ConsumerWidget {
     final strings = ref.watch(stringsProvider);
     return async.when(
       data: builder,
-      loading: () => const SizedBox.expand(
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: FCircularProgress(),
-          ),
-        ),
-      ),
+      loading: () => const LaniRowSkeleton(),
       error: (e, _) {
         if (ApiErrors.isForbidden(e)) {
           return LaniEmptyBody(
@@ -44,6 +37,41 @@ class AsyncBody<T> extends ConsumerWidget {
           onRetry: onRetry,
         );
       },
+    );
+  }
+}
+
+/// Grey rows in the shape of a list, instead of a blank spinner.
+class LaniRowSkeleton extends StatelessWidget {
+  const LaniRowSkeleton({
+    super.key,
+    this.rows = 6,
+    this.rowHeight = 64,
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 16),
+  });
+
+  final int rows;
+  final double rowHeight;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: padding,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        for (var i = 0; i < rows; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == rows - 1 ? 0 : 12),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: LaniColors.surface,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SizedBox(height: rowHeight, width: double.infinity),
+            ),
+          ),
+      ],
     );
   }
 }

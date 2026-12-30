@@ -15,29 +15,20 @@ class DriverScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
-    final theme = Theme.of(context);
     final orders = counter.onlineOrders
         .where((order) => order.status == 'ready' || order.status == 'out')
         .toList();
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: LaniPos.primary,
-          onPrimary: LaniPos.onPrimary,
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: LaniOcean.canvas,
-        body: Column(
-          children: [
-            SellerTopBar(
-              title: strings.tr('counter_driver'),
-              showBack: true,
-              showNotifications: false,
-            ),
-            Expanded(child: _body(strings, counter, orders)),
-          ],
-        ),
+    return Scaffold(
+      backgroundColor: LaniOcean.canvas,
+      body: Column(
+        children: [
+          SellerTopBar(
+            title: strings.tr('counter_driver'),
+            showBack: true,
+            showNotifications: false,
+          ),
+          Expanded(child: _body(strings, counter, orders)),
+        ],
       ),
     );
   }
@@ -100,7 +91,7 @@ class _DriverCard extends ConsumerWidget {
             child: Text(
               order.phone,
               style: const TextStyle(
-                color: LaniPos.primary,
+                color: LaniSupplier.primary,
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
                 fontFeatures: [FontFeature.tabularFigures()],

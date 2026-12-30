@@ -6,6 +6,7 @@ import 'package:lanicenter_supplier/features/counter/counter_role.dart';
 import 'package:lanicenter_supplier/features/counter/money/counter_money.dart';
 import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
+import 'package:lanicenter_supplier/widgets/supplier_counter_motion.dart';
 import 'package:lani_design/lani_design.dart';
 
 class OpenDayScreen extends ConsumerStatefulWidget {
@@ -46,16 +47,7 @@ class _OpenDayScreenState extends ConsumerState<OpenDayScreen> {
     final strings = ref.watch(stringsProvider);
     final counter = ref.watch(counterProvider);
     final lang = ref.watch(localeProvider).code;
-    final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: LaniPos.primary,
-          onPrimary: LaniPos.onPrimary,
-        ),
-      ),
-      child: _body(strings, counter, lang),
-    );
+    return _body(strings, counter, lang);
   }
 
   Widget _body(
@@ -99,16 +91,16 @@ class _OpenDayScreenState extends ConsumerState<OpenDayScreen> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onChanged: (_) => setState(() => _error = ''),
         ),
-        if (_cash.text.trim().isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            CounterMoney.phrase(cash, lang),
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontFeatures: [FontFeature.tabularFigures()],
+        SupplierMotionReveal(
+          visible: _cash.text.trim().isNotEmpty,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 8),
+            child: SupplierAnimatedMoneyText(
+              text: CounterMoney.phrase(cash, lang),
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
-        ],
+        ),
         const SizedBox(height: 12),
         LaniTextField(
           label: strings.tr('counter_person'),
@@ -120,13 +112,16 @@ class _OpenDayScreenState extends ConsumerState<OpenDayScreen> {
           label: strings.tr('counter_note'),
           controller: _note,
         ),
-        if (_error == 'name') ...[
-          const SizedBox(height: 12),
-          Text(
-            strings.tr('counter_person_needed'),
-            style: const TextStyle(color: LaniOcean.danger, fontWeight: FontWeight.w700),
+        SupplierMotionReveal(
+          visible: _error == 'name',
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(top: 12),
+            child: Text(
+              strings.tr('counter_person_needed'),
+              style: const TextStyle(color: LaniOcean.danger, fontWeight: FontWeight.w700),
+            ),
           ),
-        ],
+        ),
         const SizedBox(height: 20),
         LaniPrimaryButton(
           label: strings.tr('counter_open'),

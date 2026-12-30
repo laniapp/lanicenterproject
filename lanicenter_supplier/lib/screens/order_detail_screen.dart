@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lanicenter_supplier/core/money/lani_money.dart';
 import 'package:lanicenter_supplier/core/theme/app_theme.dart';
@@ -8,6 +9,7 @@ import 'package:lanicenter_supplier/l10n/app_strings.dart';
 import 'package:lanicenter_supplier/models/order_item.dart';
 import 'package:lanicenter_supplier/providers/auth_provider.dart';
 import 'package:lanicenter_supplier/screens/orders_screen.dart';
+import 'package:lanicenter_supplier/widgets/async_body.dart';
 import 'package:lanicenter_supplier/widgets/order_chat_section.dart';
 import 'package:lanicenter_supplier/widgets/phone_verify_gate.dart';
 import 'package:lanicenter_supplier/widgets/seller_top_bar.dart';
@@ -75,7 +77,7 @@ class _OrderDetailLoaderState extends ConsumerState<OrderDetailLoader> {
           title: strings.tr('order_detail'),
         ),
         childPad: false,
-        child: Center(child: FCircularProgress()),
+        child: const LaniRowSkeleton(),
       );
     }
 
@@ -127,6 +129,32 @@ class OrderDetailScreen extends ConsumerStatefulWidget {
 class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   late OrderItem _order;
   bool _changed = false;
+  bool _allowPop = false;
+  bool _closing = false;
+
+  void _close({bool? changed}) {
+    if (!mounted || _closing) return;
+    _closing = true;
+    final result = changed ?? _changed;
+    final router = GoRouter.of(context);
+    if (!router.canPop()) {
+      router.go('/orders');
+      return;
+    }
+    if (_allowPop) {
+      router.pop(result);
+      return;
+    }
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (router.canPop()) {
+        router.pop(result);
+      } else {
+        router.go('/orders');
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -135,27 +163,43 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   Future<void> _pickStatus() async {
-    final next = await showOrderStatusSheet(context, ref, _order);
-    if (next != null && mounted) {
+    final draft = await showOrderStatusSheet(context, ref, _order);
+    if (draft == null || !mounted) return;
+    final previous = _order;
+    final wasChanged = _changed;
+    setState(() {
+      _changed = true;
+      _order = OrderItem(
+        id: _order.id,
+        customerName: _order.customerName,
+        phone: _order.phone,
+        status: draft.status,
+        governorate: _order.governorate,
+        district: _order.district,
+        landmark: _order.landmark,
+        totalUsd: _order.totalUsd,
+        codAmountIqd: _order.codAmountIqd,
+        createdAt: _order.createdAt,
+        trackingCode: draft.trackingCode,
+        lines: _order.lines,
+        timeline: _order.timeline,
+        raw: _order.raw,
+      );
+    });
+    try {
+      await ref.read(sellerApiProvider).updateOrderStatus(
+            previous.id,
+            draft.status,
+            note: draft.note,
+            trackingCode: draft.trackingCode,
+          );
+    } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _changed = true;
-        _order = OrderItem(
-          id: _order.id,
-          customerName: _order.customerName,
-          phone: _order.phone,
-          status: next,
-          governorate: _order.governorate,
-          district: _order.district,
-          landmark: _order.landmark,
-          totalUsd: _order.totalUsd,
-          codAmountIqd: _order.codAmountIqd,
-          createdAt: _order.createdAt,
-          trackingCode: _order.trackingCode,
-          lines: _order.lines,
-          timeline: _order.timeline,
-          raw: _order.raw,
-        );
+        _order = previous;
+        _changed = wasChanged;
       });
+      ApiErrors.showSnack(context, ref, e);
     }
   }
 
@@ -175,7 +219,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     try {
       await ref.read(sellerApiProvider).deleteOrder(_order.id);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      _close(changed: true);
     } catch (e) {
       if (!mounted) return;
       ApiErrors.showSnack(context, ref, e);
@@ -190,15 +234,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final dateFmt = DateFormat.yMMMd().add_Hm();
 
     return PopScope(
-      canPop: false,
+      canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) Navigator.pop(context, _changed);
+        if (!didPop) _close();
       },
       child: FScaffold(
         header: SellerTopBar(
           showBack: true,
           title: strings.tr('order_detail'),
-          onBack: () => Navigator.pop(context, _changed),
+          onBack: _close,
           extraActions: [
             LaniTapScale(
               onTap: () async {
