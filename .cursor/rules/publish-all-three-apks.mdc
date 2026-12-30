@@ -37,6 +37,10 @@ cd lanicenter_admin && flutter build apk --release && ./scripts/publish-apk.sh
 | Supplier | `server/public/seller/releases/lanicenter-supplier.apk` | sellers `/download/apk` |
 | Admin | `server/public/staff/releases/lanicenter-admin.apk` | staff `/download/apk` |
 
+## Phones
+
+Buyer, supplier, and POS are the phone apps. **Admin (`lanicenter_admin`, Lani OPS) is not a phone app.** Do not install it on a phone.
+
 ## Rules
 
 - Do **not** rebuild untouched apps.

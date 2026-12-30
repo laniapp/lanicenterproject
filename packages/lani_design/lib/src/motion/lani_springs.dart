@@ -1,4 +1,5 @@
 import 'package:flutter/animation.dart';
+import 'package:flutter/physics.dart';
 
 /// Cubic easing curves ported from Telegram for Android
 /// (`org.telegram.ui.Components.CubicBezierInterpolator`).
@@ -29,6 +30,44 @@ abstract final class LaniCurves {
     0.27920937042459737,
     0.91025390625,
   );
+
+  /// Short ease-out for liquid presets. Same control points as `--lani-ease`.
+  static const Cubic fluidEase = Cubic(0.22, 1.0, 0.36, 1.0);
+}
+
+/// Interruptible spring plus the short curve it maps onto.
+///
+/// [duration] stays inside 150–280ms. [spring] is critically damped and
+/// settles in about that same window. When [reduced] is true, [animate]
+/// writes the target immediately and [resolveDuration] is [Duration.zero].
+class LaniSpringPreset {
+  const LaniSpringPreset({
+    required this.spring,
+    required this.duration,
+    required this.curve,
+  });
+
+  final SpringDescription spring;
+  final Duration duration;
+  final Curve curve;
+
+  Duration resolveDuration(bool reduced) => reduced ? Duration.zero : duration;
+
+  Curve resolveCurve(bool reduced) => reduced ? Curves.linear : curve;
+
+  void animate(
+    AnimationController controller, {
+    required bool reduced,
+    required double target,
+  }) {
+    if (reduced) {
+      controller.value = target;
+      return;
+    }
+    controller.animateWith(
+      SpringSimulation(spring, controller.value, target, controller.velocity),
+    );
+  }
 }
 
 /// Physics springs for gesture-driven motion, ported from Telegram's
@@ -64,6 +103,27 @@ abstract final class LaniSprings {
 
   /// iOS-like interruptible push.
   static final SpringDescription iosPush = _spring(480, 0.86);
+
+  /// Glass settle, about 280ms, no overshoot. Curve: [LaniCurves.fluidEase].
+  static final LaniSpringPreset liquidSpring = LaniSpringPreset(
+    spring: _spring(2300, 1),
+    duration: const Duration(milliseconds: 280),
+    curve: LaniCurves.fluidEase,
+  );
+
+  /// Press and chip settle, about 160ms, no overshoot.
+  static final LaniSpringPreset snappySpring = LaniSpringPreset(
+    spring: _spring(7700, 1),
+    duration: const Duration(milliseconds: 160),
+    curve: Curves.easeOutCubic,
+  );
+
+  /// Sheet settle, about 260ms, no overshoot. Curve: [LaniCurves.fluidEase].
+  static final LaniSpringPreset sheetSpring = LaniSpringPreset(
+    spring: _spring(2700, 1),
+    duration: const Duration(milliseconds: 260),
+    curve: LaniCurves.fluidEase,
+  );
 }
 
 /// Interaction thresholds from Telegram's gesture handlers. Distances that

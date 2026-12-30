@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lani_design/src/surfaces.dart';
 import 'package:lani_design/src/tokens.dart';
@@ -58,10 +57,6 @@ abstract final class LaniGlass {
 
   static const int recommendedMaxLiveBlurs = 2;
 
-  static bool get _isCupertino =>
-      defaultTargetPlatform == TargetPlatform.iOS ||
-      defaultTargetPlatform == TargetPlatform.macOS;
-
   /// Blur for Flutter [LaniGlassSurface]. Always **0** — real Liquid Glass is
   /// iOS-native only; Android / Flutter fallbacks are solid Lani surfaces.
   static double blurSigma(BuildContext context) => 0;
@@ -99,6 +94,51 @@ abstract final class LaniGlass {
       );
 
   static BorderRadius radiusAll(double r) => BorderRadius.circular(r);
+
+  /// Opt-in liquid glass. Solid [LaniGlassSurface] does not read these.
+  ///
+  /// Blur is the sigma for a real glass layer (native or web). Flutter panes
+  /// stay solid. The highlight is a 1px white top edge, not a color ramp.
+  /// Shadow is [LaniSurfaces.elevationSoft].
+  static const double liquidBlurSigma = 28;
+
+  static const double specularTopWidth = 1;
+
+  static const Color specularTopLight = Color(0x8CFFFFFF);
+
+  static const Color specularTopDark = Color(0x2EFFFFFF);
+
+  static const List<BoxShadow> liquidElevation = LaniSurfaces.elevationSoft;
+
+  static Color specularTopColor({bool dark = false}) =>
+      dark ? specularTopDark : specularTopLight;
+
+  static Border specularTopBorder({bool dark = false}) => Border(
+    top: BorderSide(
+      color: specularTopColor(dark: dark),
+      width: specularTopWidth,
+    ),
+  );
+
+  /// Light fill is translucent white, so it stays lighter than [LaniOcean.canvas].
+  /// Dark fill is [LaniOcean.darkSurface2], lighter than [LaniOcean.darkCanvas].
+  static Color liquidFill({bool dark = false}) =>
+      dark ? LaniOcean.darkSurface2 : const Color(0xBFFFFFFF);
+
+  static BoxDecoration liquidDecoration({
+    bool dark = false,
+    BorderRadius borderRadius = const BorderRadius.all(
+      Radius.circular(radiusLg),
+    ),
+    Color? fill,
+  }) {
+    return BoxDecoration(
+      color: fill ?? liquidFill(dark: dark),
+      borderRadius: borderRadius,
+      border: specularTopBorder(dark: dark),
+      boxShadow: liquidElevation,
+    );
+  }
 }
 
 /// Solid Lani surface — radii / hairline / elevation helpers.
