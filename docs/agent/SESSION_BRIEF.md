@@ -1,3 +1,4 @@
+- A provider webhook and the buyer payment poll can no longer both deduct stock and credit the seller for one order.
 - A payment hold no longer expires before the provider is asked, so a captured FIB, Zain, Qi, FastPay, or AsiaPay charge is still applied after the 15-minute window.
 - Buyer Badini copy is on `area/buyer` @ `7d680ac3`. The Kurdish rule pack is on `owner/kurdish-pack` @ `bb5df461`. Chat and Cursor edits are not fine-tuning.
 - Header wordmark no longer has an empty blue tail after the name. `area/site`.
