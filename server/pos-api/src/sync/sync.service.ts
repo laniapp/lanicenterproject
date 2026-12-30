@@ -5,6 +5,7 @@ import {
   ENTITY_TABLE,
   PLATFORM_INTERNAL_SELLER_ID,
 } from '../common/tenant.constants';
+import { redactSyncPayload, redactUserSecrets } from './userSecrets';
 
 export type SyncChange = {
   entityType: string;
@@ -44,6 +45,7 @@ export class SyncService {
     for (const change of changes) {
       try {
         await this.applyChange(change, sid);
+        const storedPayload = await this.payloadForSyncLog(change, sid);
         await this.db.query(
           `INSERT INTO sync_changes (entity_type, entity_id, operation, payload, device_id, row_version, seller_id)
            VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7)`,
@@ -51,7 +53,7 @@ export class SyncService {
             change.entityType,
             change.entityId,
             change.operation,
-            JSON.stringify(change.payload || {}),
+            JSON.stringify(storedPayload),
             change.deviceId || null,
             change.rowVersion || 1,
             sid,
@@ -89,7 +91,7 @@ export class SyncService {
         entityType: r.entity_type,
         entityId: r.entity_id,
         operation: r.operation,
-        payload: r.payload,
+        payload: redactSyncPayload(String(r.entity_type || ''), r.payload),
         deviceId: r.device_id,
         rowVersion: r.row_version ? Number(r.row_version) : 1,
         createdAt: r.created_at,
@@ -113,30 +115,11 @@ export class SyncService {
         [sid],
       );
       if (t === 'users') {
-        // Snapshot rows only have bcrypt. Re-attach plain password from the
-        // latest push payload so other devices can log in after a full snapshot.
         data[t] = [];
         for (const row of res.rows) {
-          const enriched = { ...row } as Record<string, unknown>;
+          const enriched = redactUserSecrets(row as Record<string, unknown>);
           // Never send the API seed account into POS user lists.
           if (String(enriched.id) === 'admin-seed-0001') continue;
-          try {
-            const last = await this.db.query(
-              `SELECT payload FROM sync_changes
-               WHERE seller_id = $1 AND entity_type = 'users' AND entity_id = $2 AND operation <> 'delete'
-               ORDER BY seq DESC LIMIT 1`,
-              [sid, enriched.id],
-            );
-            if (last.rowCount) {
-              const p = last.rows[0].payload as Record<string, unknown> | null;
-              const pw = p?.password;
-              if (typeof pw === 'string' && pw.length > 0 && !pw.startsWith('$2')) {
-                enriched.password = pw;
-              }
-            }
-          } catch {
-            // keep hash-only row
-          }
           data[t].push(enriched);
         }
       } else {
@@ -169,6 +152,31 @@ export class SyncService {
       message: 'Clients should reset cursor and pull snapshot',
       sellerId: sid,
     };
+  }
+
+  /** Persist hashes only. Other tills verify bcrypt; plaintext never goes on the wire. */
+  private async payloadForSyncLog(change: SyncChange, sellerId: string) {
+    if (change.entityType !== 'users') return change.payload || {};
+    const redacted = redactUserSecrets(change.payload || {});
+    try {
+      const row = await this.db.query(
+        `SELECT password_hash FROM users
+         WHERE seller_id = $1 AND deleted_at IS NULL
+           AND (id::text = $2 OR lower(username) = lower($3))
+         ORDER BY CASE WHEN id::text = $2 THEN 0 ELSE 1 END
+         LIMIT 1`,
+        [
+          sellerId,
+          change.entityId,
+          String((change.payload || {}).username || ''),
+        ],
+      );
+      const hash = row.rowCount ? String(row.rows[0].password_hash || '') : '';
+      if (hash.startsWith('$2')) redacted.password_hash = hash;
+    } catch {
+      // Keep the redacted payload even if the hash lookup fails.
+    }
+    return redacted;
   }
 
   private async applyChange(change: SyncChange, sellerId: string) {
