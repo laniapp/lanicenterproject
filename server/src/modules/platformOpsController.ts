@@ -216,6 +216,11 @@ export class PlatformOpsController {
 
       if (action === 'force_cancel') {
         if (!requirePlatformOwner(req, res)) return;
+        const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+        const refunded = await refundPaidWalletOrder(order);
+        if (!refunded.ok) {
+          return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
+        }
         const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
         const { releaseStock } = await import('../services/payments/stock.js');
         const pendingHold = unpaidOnlineHold(order);
@@ -251,11 +256,21 @@ export class PlatformOpsController {
         });
         await writePlatformAudit(req, 'order.note', 'Order', id, { note });
       } else if (action === 'mark_return') {
+        const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+        const refunded = await refundPaidWalletOrder(order);
+        if (!refunded.ok) {
+          return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
+        }
         await prisma.order.update({ where: { id }, data: { status: 'RETURNED' } });
         const { applyOrderStockClose } = await import('../services/payments/stock.js');
         await applyOrderStockClose(id);
         await writePlatformAudit(req, 'order.mark_return', 'Order', id, { note });
       } else if (action === 'delete') {
+        const { refundPaidWalletOrder } = await import('../services/laniBank.js');
+        const refunded = await refundPaidWalletOrder(order);
+        if (!refunded.ok) {
+          return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
+        }
         const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
         const { releaseStock } = await import('../services/payments/stock.js');
         if (unpaidOnlineHold(order)) {
