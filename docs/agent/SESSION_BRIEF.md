@@ -1,3 +1,5 @@
+- Main now includes the area branches and the payment fixes. The homeserver API is on that tree. `main` @ `38fce15f`.
+- The live database was missing `app_remote_config`, so launch addresses could not be read. The migration adds that table.
 - A paid seller promo or badge is granted once. The status poll and the provider webhook can both confirm the same purchase.
 - A seller wallet top-up is claimed before the ledger credit, so the status poll and the provider webhook cannot credit that payment twice.
 - Seller delete of an unpaid card or wallet order releases the reserved SKU. A paid order, or one that already has escrow, stays.
