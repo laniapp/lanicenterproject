@@ -3411,6 +3411,8 @@ export class AdminController {
           return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
         }
       }
+      const prevStatus = String(order.status || '').toUpperCase();
+      const method = String(order.paymentMethod || 'COD').toUpperCase();
       const updated = await (prisma as any).order.update({
         where: { id },
         data: {
@@ -3429,6 +3431,24 @@ export class AdminController {
           await applyOrderStockClose(id);
         } catch (err) {
           console.error('[orderStatus] stock close failed', id, (err as any)?.message || err);
+        }
+      }
+      if (method === 'COD' && prevStatus !== status) {
+        const { finalizeStock, deductOnHandStock, releaseStock } = await import(
+          '../services/payments/stock.js'
+        );
+        const { stockLinesFromMeta, codStockHeld } = await import('../services/payments/stockMeta.js');
+        const heldLines = stockLinesFromMeta(meta);
+        if (status === 'DELIVERED' && prevStatus !== 'DELIVERED' && heldLines.length) {
+          if (codStockHeld(meta)) await finalizeStock(heldLines);
+          else await deductOnHandStock(heldLines);
+        } else if (
+          status === 'FAILED' &&
+          prevStatus !== 'DELIVERED' &&
+          codStockHeld(meta) &&
+          heldLines.length
+        ) {
+          await releaseStock(heldLines);
         }
       }
 

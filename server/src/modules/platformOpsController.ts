@@ -221,6 +221,7 @@ export class PlatformOpsController {
         if (!refunded.ok) {
           return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
         }
+        const prevStatus = String(order.status || '').toUpperCase();
         const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
         const { releaseStock } = await import('../services/payments/stock.js');
         const pendingHold = unpaidOnlineHold(order);
@@ -238,6 +239,18 @@ export class PlatformOpsController {
             where: { id },
             data: { status: 'FAILED', paymentStatus: order.paymentStatus === 'PAID' ? order.paymentStatus : 'CANCELLED' }
           });
+        }
+        if (
+          String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+          prevStatus !== 'DELIVERED' &&
+          prevStatus !== 'FAILED'
+        ) {
+          const { stockLinesFromMeta, codStockHeld } = await import('../services/payments/stockMeta.js');
+          const meta = (order as any).paymentMeta;
+          if (codStockHeld(meta)) {
+            const held = stockLinesFromMeta(meta);
+            if (held.length) await releaseStock(held);
+          }
         }
         await writePlatformAudit(req, 'order.force_cancel', 'Order', id, { note });
       } else if (action === 'payment_exception') {

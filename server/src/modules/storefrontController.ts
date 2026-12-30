@@ -44,6 +44,7 @@ import {
   applyOrderStockClose,
   toIntegerIqd
 } from '../services/payments/index.js';
+import { stockLinesFromMeta, codStockHeld } from '../services/payments/stockMeta.js';
 import { providerDemoEnabled } from '../services/payments/demoMode.js';
 import { appendTimeline, seedTimeline, publicTracking } from '../services/orderTracking.js';
 import { quoteCoupon, incrementCouponUse, releaseCouponUse } from '../services/couponService.js';
@@ -3131,7 +3132,10 @@ export class StorefrontController {
               quantity: l.quantity,
               variantId: l.variantId
             }));
-          if ((isOnlineMethod(paymentMethod) || paymentMethod === 'WALLET') && groupReserved.length) {
+          if (
+            (isOnlineMethod(paymentMethod) || paymentMethod === 'WALLET' || paymentMethod === 'COD') &&
+            groupReserved.length
+          ) {
             await reserveStock(groupReserved);
             allReserved.push(...groupReserved);
           }
@@ -3187,7 +3191,8 @@ export class StorefrontController {
                         value: couponQuote.value,
                         discountIqd
                       }
-                    : null
+                    : null,
+                  codStockHeld: paymentMethod === 'COD' && groupReserved.length > 0
                 },
                 isOnlineMethod(paymentMethod) ? 'AWAITING_PAYMENT' : 'PENDING'
               ),
@@ -3962,6 +3967,14 @@ export class StorefrontController {
 
       if (lines.length && unpaidOnlineHold(order)) {
         await releaseStock(lines);
+      }
+      if (
+        String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+        codStockHeld(meta) &&
+        String(order.status || '').toUpperCase() !== 'DELIVERED'
+      ) {
+        const held = stockLinesFromMeta(meta);
+        if (held.length) await releaseStock(held);
       }
 
       const updated = await (prisma as any).order.findUnique({ where: { id: order.id } });

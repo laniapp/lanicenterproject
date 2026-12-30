@@ -108,6 +108,9 @@ export async function deductOnHand(lines: ReserveLine[]) {
   }
 }
 
+/** Deduct on-hand stock for a sale that never took a reservation. */
+export const deductOnHandStock = deductOnHand;
+
 /** Put sold units back on the purchased SKU after a paid fail or return. */
 export async function restockSold(lines: ReserveLine[]) {
   for (const line of lines) {
