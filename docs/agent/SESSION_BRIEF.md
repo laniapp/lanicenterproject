@@ -1,3 +1,6 @@
+- POS Settings can pick the app font and the report font. Printed invoices and reports keep Sorani letters with Noto Sans Arabic, Noto Sans Arabic UI, Noto Naskh Arabic, Noto Naskh Arabic UI, Amiri, or Scheherazade. `area/pos` @ `1de3bef88`.
+- Every prompt now pulls Forgejo first. Saying finished, done for today, save, commit, or push everything commits and pushes `origin` then `github-backup`. `area/server`.
+
 - Forgejo and GitHub backup are on `main` @ `bc14615b`, and every `area/*` tip matches. Live API health with `X-Client: buyer` returned online, and lanicenter.com returned 200. Phone APKs stay for the Mac rebuild. `main` @ `bc14615b`.
 - Main now includes the area branches and the payment fixes. The homeserver API is on that tree. `main` @ `3e15e76d`.
 - The live database was missing `app_remote_config`, so launch addresses could not be read. The migration adds that table.
