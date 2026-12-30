@@ -49,6 +49,7 @@ import { appendTimeline, seedTimeline, publicTracking } from '../services/orderT
 import { quoteCoupon, incrementCouponUse, releaseCouponUse } from '../services/couponService.js';
 import { runWalletCharge } from '../services/walletCouponCheckout.js';
 import { verifyGoogleIdToken } from '../services/googleIdToken.js';
+import { decideGoogleEmailLink } from '../services/googleEmailLink.js';
 import { PaymentWebhookController } from './paymentWebhookController.js';
 import { signMediaAbsoluteUrl, signMediaPath } from '../utils/signedMedia.js';
 import { persistUploadedImage, unlinkPublicUpload } from '../utils/imageStore.js';
@@ -2117,6 +2118,13 @@ export class StorefrontController {
           }
         });
         if (buyer) {
+          const link = decideGoogleEmailLink(buyer, claims.sub);
+          if (link !== 'link') {
+            return res.status(409).json({
+              error: 'This email is already registered. Sign in with your password.',
+              errorKey: 'err_email_registered'
+            });
+          }
           const patch: Record<string, unknown> = { googleSub: claims.sub };
           if (!String(buyer.name || '').trim() && claims.name) {
             patch.name = claims.name;
