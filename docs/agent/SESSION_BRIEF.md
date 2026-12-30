@@ -1,4 +1,4 @@
-- POS Advanced Accountant now shows real profit, matching overview totals, close day, purchases, debt aging, return credits, till deposits, and month lock. `area/pos` @ `58877b16c`.
+- POS Advanced Accountant now shows real profit, matching overview totals, close day, purchases, debt aging, return credits, till deposits, and month lock. `area/pos` @ `85a40a6d2`.
 - POS Owner Finance bank balance now matches the bank accounts. Sales, returns, cash in hand, and available totals are split and no longer added into the bank figure. `area/pos` @ `a76400947`.
 - POS Advanced Accountant PDF icon now exports every tab, and the inner export buttons are gone. `area/pos` @ `808005097`.
 - POS reports and invoices show the staff name or role instead of internal ids such as u1. `area/pos` @ `a4e33f5ae`.
