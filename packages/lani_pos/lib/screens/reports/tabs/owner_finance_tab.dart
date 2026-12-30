@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../helpers/app_localizations.dart';
+import '../../../widgets/row_skeleton.dart';
 import '../../../helpers/safe_date_format.dart';
 import '../../../providers/report_provider.dart';
 import '../../../helpers/database_helper.dart';
@@ -157,7 +158,7 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final nf = NumberFormat('#,##0');
-    return _loading ? const Center(child: CircularProgressIndicator()) : Column(
+    return _loading ? const PosRowSkeleton() : Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(8.0),
@@ -175,7 +176,7 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
         FutureBuilder<Map<String, dynamic>>(
           future: _computeMetrics(),
           builder: (ctx, snap) {
-            if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+            if (!snap.hasData) return const PosRowSkeleton(rows: 3);
             final data = snap.data!;
             return Padding(
               padding: const EdgeInsets.all(12.0),

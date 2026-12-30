@@ -943,7 +943,9 @@ class _CountsViewState extends State<_CountsView> {
                 _scanCtrl.clear();
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('That did not save. Try again.')),
+                );
                 }
               }
             },
@@ -1152,7 +1154,9 @@ class _CountQtySheetState extends State<_CountQtySheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('That did not save. Try again.')),
+                );
     }
   }
 
@@ -1202,7 +1206,9 @@ class _CountQtySheetState extends State<_CountQtySheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('That did not save. Try again.')),
+                );
     }
   }
 
@@ -1609,7 +1615,9 @@ class _AdjustView extends StatelessWidget {
                   await onChanged();
                 } catch (e) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('That did not save. Try again.')),
+                );
                   }
                 }
               }
@@ -1926,7 +1934,9 @@ class _ReserveView extends StatelessWidget {
                   await onChanged();
                 } catch (e) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('That did not save. Try again.')),
+                );
                   }
                 }
               }

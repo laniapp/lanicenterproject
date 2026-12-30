@@ -71,21 +71,21 @@ class CategoryProvider with ChangeNotifier {
     final db = await DatabaseHelper().database;
 
     final desiredCategories = <Category>[
-      Category(id: 'cat-ahram', name: 'ئەحرام', icon: Icons.checkroom, color: CategoryIcons.getColor('Indigo'), description: 'لوازماتی ئەحرام'),
-      Category(id: 'cat-kamarband', name: 'کەمەربەند', icon: Icons.straighten, color: CategoryIcons.getColor('Blue Grey'), description: 'کەمەربەند و لوازماتی پەیوەندیدار'),
+      Category(id: 'cat-ahram', name: 'ئەحرام', icon: Icons.checkroom, color: CategoryIcons.getColor('Indigo'), description: 'کەلوپەلی ئەحرام'),
+      Category(id: 'cat-kamarband', name: 'کەمەربەند', icon: Icons.straighten, color: CategoryIcons.getColor('Blue Grey'), description: 'کەمەربەند و کەلوپەلی پەیوەندیدار'),
       Category(id: 'cat-zamzam', name: 'ئاوی زەمزەم', icon: Icons.local_drink, color: CategoryIcons.getColor('Cyan'), description: 'ئاوی زەمزەم'),
       Category(id: 'cat-ajwa-dates', name: 'خورمای عەجوە', icon: Icons.lunch_dining, color: CategoryIcons.getColor('Brown'), description: 'خورما و خۆراک'),
-      Category(id: 'cat-tasbih', name: 'تەسبیح', icon: Icons.brightness_low, color: CategoryIcons.getColor('Teal'), description: 'تەسبیح و لوازماتی ذیکر'),
+      Category(id: 'cat-tasbih', name: 'تەسبیح', icon: Icons.brightness_low, color: CategoryIcons.getColor('Teal'), description: 'تەسبیح و کەلوپەلی زیکر'),
       Category(id: 'cat-prayer-clothes', name: 'جلی نوێژ', icon: Icons.checkroom, color: CategoryIcons.getColor('Deep Purple'), description: 'جلوبەرگی نوێژ'),
       Category(id: 'cat-kids-gifts', name: 'دیاری منداڵان', icon: Icons.toys, color: CategoryIcons.getColor('Orange'), description: 'دیاری بۆ منداڵان'),
-      Category(id: 'cat-quran', name: 'قورئان', icon: Icons.menu_book, color: CategoryIcons.getColor('Green'), description: 'قورئان و کتێبی ئاینی'),
-      Category(id: 'cat-head-cover', name: 'سەرپۆش', icon: Icons.checkroom, color: CategoryIcons.getColor('Light Blue'), description: 'سەرپۆش و لوازمات'),
+      Category(id: 'cat-quran', name: 'قورئان', icon: Icons.menu_book, color: CategoryIcons.getColor('Green'), description: 'قورئان و کتێبی ئایینی'),
+      Category(id: 'cat-head-cover', name: 'سەرپۆش', icon: Icons.checkroom, color: CategoryIcons.getColor('Light Blue'), description: 'سەرپۆش و کەلوپەل'),
       Category(id: 'cat-perfume', name: 'بۆن', icon: Icons.spa, color: CategoryIcons.getColor('Pink'), description: 'بۆن و عەتریات'),
       Category(id: 'cat-mens-clothes', name: 'کراسی پیاوان', icon: Icons.man, color: CategoryIcons.getColor('Blue'), description: 'جلوبەرگی پیاوان'),
       Category(id: 'cat-dishdasha', name: 'دشداشە', icon: Icons.checkroom, color: CategoryIcons.getColor('Grey'), description: 'دشداشە و جلە ئاینییەکان'),
       Category(id: 'cat-cups-trays', name: 'کوپ و سینی', icon: Icons.kitchen, color: CategoryIcons.getColor('Amber'), description: 'کوپ و سینی'),
-      Category(id: 'cat-gloves', name: 'گەڵۆبژێن', icon: Icons.back_hand, color: CategoryIcons.getColor('Purple'), description: 'دەستەوانە/گەڵۆبژێن'),
-      Category(id: 'cat-siwak', name: 'سیواک', icon: Icons.clean_hands, color: CategoryIcons.getColor('Light Green'), description: 'سیواک و پاکخێری'),
+      Category(id: 'cat-gloves', name: 'گەڵۆبژێن', icon: Icons.back_hand, color: CategoryIcons.getColor('Purple'), description: 'دەستکێش'),
+      Category(id: 'cat-siwak', name: 'سیواک', icon: Icons.clean_hands, color: CategoryIcons.getColor('Light Green'), description: 'سیواک و خاوێنی'),
     ];
 
     await db.transaction((txn) async {

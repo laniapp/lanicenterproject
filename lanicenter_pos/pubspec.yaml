@@ -16,7 +16,6 @@ dependencies:
     path: ../packages/lani_design
   lani_pos:
     path: ../packages/lani_pos
-  liquid_glass_widgets: 1.6.1
   lani_kyant_glass:
     path: ../packages/lani_kyant_glass
 

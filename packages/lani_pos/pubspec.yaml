@@ -56,7 +56,6 @@ dependencies:
   archive: ^4.0.0
   lani_design:
     path: ../lani_design
-  liquid_glass_widgets: 1.6.1
   lani_kyant_glass:
     path: ../lani_kyant_glass
 
