@@ -1,4 +1,4 @@
-- POS Settings can pick the app font and the report font. Printed invoices and reports keep Sorani letters with Noto Sans Arabic, Noto Sans Arabic UI, Noto Naskh Arabic, Noto Naskh Arabic UI, Amiri, or Scheherazade. `area/pos` @ `1de3bef88`.
+- POS default font is Noto Sans Arabic UI. Noto Naskh Arabic and Noto Naskh Arabic UI are removed because they break Sorani. Report fonts left: Noto Sans Arabic UI, Noto Sans Arabic, Amiri, Scheherazade. `area/pos` @ `a80eb70bd`.
 - Every prompt now pulls Forgejo first. Saying finished, done for today, save, commit, or push everything commits and pushes `origin` then `github-backup`. `area/server`.
 
 - Forgejo and GitHub backup are on `main` @ `bc14615b`, and every `area/*` tip matches. Live API health with `X-Client: buyer` returned online, and lanicenter.com returned 200. Phone APKs stay for the Mac rebuild. `main` @ `bc14615b`.
