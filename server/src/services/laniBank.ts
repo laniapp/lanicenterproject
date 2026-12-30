@@ -272,7 +272,8 @@ export async function settleWalletCheckout(opts: {
     idempotencyKey: `order:${opts.orderId}`
   });
   if (!posted.ok) {
-    await releaseStock(opts.lines).catch(() => null);
+    // Caller releases the reservation once. Releasing here as well dropped
+    // stockReserved for other pending orders of the same SKU.
     return posted;
   }
   if (!posted.inserted) return { ok: true };

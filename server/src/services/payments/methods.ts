@@ -1,6 +1,7 @@
 // File: server/src/services/payments/methods.ts
 import { ENV } from '../../config/env.js';
 import { prisma } from '../../db.js';
+import { isOnlineCheckoutMethod } from './checkoutSplit.js';
 import { providerDemoEnabled, sandboxListingCredentials } from './demoMode.js';
 import { OFFICIAL_SANDBOX } from './sandboxDefaults.js';
 import type { PaymentMethodId, PublicPaymentMethod, ProviderCredentials } from './types.js';
