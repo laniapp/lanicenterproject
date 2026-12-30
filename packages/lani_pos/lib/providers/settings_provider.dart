@@ -10,6 +10,7 @@ import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import '../constants/app_constants.dart';
 import '../helpers/kurdish_printing_helper.dart';
+import '../helpers/pos_text_scaler.dart';
 import '../helpers/platform_capabilities.dart';
 
 // ENUMS AND EXTENSIONS (must be at top-level, outside any class)
@@ -590,7 +591,9 @@ class SettingsProvider with ChangeNotifier {
   // Load delivery company code
   _deliveryCompanyCode = prefs.getString('deliveryCompanyCode') ?? '';
 
-    _textScaleFactor = prefs.getDouble('textScaleFactor') ?? 1.0;
+    _textScaleFactor = PosTextScaler.clampFactor(
+      prefs.getDouble('textScaleFactor') ?? 1.0,
+    );
     final appFontIndex = prefs.getInt('appFont') ?? AppFont.notoSansArabicUi.index;
     _appFont = (appFontIndex >= 0 && appFontIndex < AppFont.values.length)
         ? AppFont.values[appFontIndex]
@@ -715,8 +718,8 @@ class SettingsProvider with ChangeNotifier {
   }
 
   void updateTextScale(double newScale) {
-    _textScaleFactor = newScale;
-    _saveSetting('textScaleFactor', newScale);
+    _textScaleFactor = PosTextScaler.clampFactor(newScale);
+    _saveSetting('textScaleFactor', _textScaleFactor);
   }
 
   void updateThemeMode(ThemeMode newMode) {

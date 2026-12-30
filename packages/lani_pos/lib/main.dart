@@ -11,6 +11,7 @@ import 'helpers/platform_capabilities.dart';
 
 
 import 'helpers/app_localizations.dart';
+import 'helpers/pos_text_scaler.dart';
 import 'providers/cart_provider.dart';
 import 'providers/category_provider.dart';
 import 'providers/customer_provider.dart';
@@ -311,23 +312,30 @@ class MyApp extends StatelessWidget {
                   child: ExcludeSemantics(child: content),
                 );
               }
-              return LaniAppShell(
-                brand: LaniAppBrand.pos,
-                brightness: Theme.of(context).brightness,
-                fontFamily: selectedFont,
-                child: content,
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(
+                  textScaler: PosTextScaler(
+                    media.textScaler,
+                    PosTextScaler.clampFactor(settings.textScaleFactor),
+                  ),
+                ),
+                child: LaniAppShell(
+                  brand: LaniAppBrand.pos,
+                  brightness: Theme.of(context).brightness,
+                  fontFamily: selectedFont,
+                  child: content,
+                ),
               );
             },
             themeMode: settings.themeMode,
             theme: PosTheme.lightFor(
               fontFamily: selectedFont,
               fontFamilyFallback: fontFallback,
-              textScale: settings.textScaleFactor,
             ),
             darkTheme: PosTheme.darkFor(
               fontFamily: selectedFont,
               fontFamilyFallback: fontFallback,
-              textScale: settings.textScaleFactor,
             ),
             home: const SplashScreen(),
             routes: {
