@@ -1,3 +1,4 @@
+- POS Advanced Accountant PDF icon now exports every tab, and the inner export buttons are gone. `area/pos` @ `808005097`.
 - POS reports and invoices show the staff name or role instead of internal ids such as u1. `area/pos` @ `a4e33f5ae`.
 - POS product edit no longer crashes when the category is stored by name. `area/pos` @ `ac8993108`.
 - POS dashboard KPI cards keep labels and values readable at every text size, and the till home shows period totals, average sale, low stock, and open debt. `area/pos` @ `db762a8f0`.
