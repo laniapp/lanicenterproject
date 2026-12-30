@@ -1,3 +1,4 @@
+- Header wordmark no longer has an empty blue tail after the name. `area/site`.
 - Native supplier barcode, KYC, close-day, and the remaining seller screens are Swift and Kotlin source. `area/supplier` @ `d046c2dc`.
 - Android buyer API calls work again. The Play ticket routes were blocked by the `/api` mount path check, and Play Integrity JWTs were dropped because `.` was rejected. Live API is restarted. `area/server` @ `a8425dada`.
 - Production FastPay and ZainCash no longer fall back to the published sandbox samples when the provider env is production. `area/server`.
