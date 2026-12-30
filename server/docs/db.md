@@ -106,6 +106,7 @@ flowchart TB
 | `PlatformAuditLog` | `platform_audit_logs` | `actorId` → PlatformOperator | Ops audit |
 | `SupportDeskInvite` | `support_desk_invites` | `createdByOperatorId` → PlatformOperator | Expiring `/go/:token` desk unlock links (store token SHA-256 only) |
 | `AppInstallInvite` | `app_install_invites` | `createdByOperatorId` → PlatformOperator | Installer download invites |
+| `AppRemoteConfig` | `app_remote_config` | none (platform) | Public API addresses the apps read on launch. Operators change them from OPS. |
 | `OpsServiceEvent` | `ops_service_events` | none (platform) | Append-only OTP/AI/client/payment/KYC ops telemetry (masked phone; never OTP plaintext). Kinds include `otp.*`, `ai.unavailable`, `client.*`, `payment.webhook_fail`, `kyc.upload_fail`. |
 | `OpsTicket` | `ops_tickets` | none (platform) | OPS inbox bugs/AI escalations (English title/summary) |
 
