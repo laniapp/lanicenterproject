@@ -1,3 +1,4 @@
+- Forgejo and GitHub backup are on `main` @ `bc14615b`, and every `area/*` tip matches. Live API health with `X-Client: buyer` returned online, and lanicenter.com returned 200. Phone APKs stay for the Mac rebuild. `main` @ `bc14615b`.
 - Main now includes the area branches and the payment fixes. The homeserver API is on that tree. `main` @ `3e15e76d`.
 - The live database was missing `app_remote_config`, so launch addresses could not be read. The migration adds that table.
 - A paid seller promo or badge is granted once. The status poll and the provider webhook can both confirm the same purchase.
