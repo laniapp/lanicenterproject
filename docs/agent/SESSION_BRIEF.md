@@ -1,3 +1,6 @@
+- Android buyer API calls work again. The Play ticket routes were blocked by the `/api` mount path check, and Play Integrity JWTs were dropped because `.` was rejected. Live API is restarted. `area/server` @ `a8425dada`.
+- Production FastPay and ZainCash no longer fall back to the published sandbox samples when the provider env is production. `area/server`.
+- Buyer, supplier, and POS on Android must be a licensed Play install or hold the SSO `/dl` grant. Lani OPS on Android is refused. The live API enforces this. iPhone is outside that Play check. `area/server`.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
 - Unslop and the copy ladder are applied on the missing-page lines in the buyer app, the server locales, the HTML fallback, and the supplier design 404. POS settings no longer use emoji as status icons. `area/buyer`.

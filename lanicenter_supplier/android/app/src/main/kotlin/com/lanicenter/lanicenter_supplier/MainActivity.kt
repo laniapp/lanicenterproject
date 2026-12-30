@@ -12,6 +12,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val channelName = "com.lanicenter/qa_smoke"
     private var pendingToken: String? = null
     private var pendingDeviceId: String? = null
+    private var installGrant: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -30,6 +31,17 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     else -> result.notImplemented()
                 }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lanicenter/install_grant")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "consume") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val grant = installGrant
+                installGrant = null
+                result.success(grant)
             }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lanicenter/play_integrity")
@@ -84,6 +96,11 @@ class MainActivity : FlutterFragmentActivity() {
             pendingDeviceId = if (deviceId.isNotEmpty()) deviceId else null
             intent?.removeExtra("lani_qa_token")
             intent?.removeExtra("lani_qa_device")
+        }
+        val grant = intent?.getStringExtra("lani_install_grant")?.trim().orEmpty()
+        if (!grant.isNullOrEmpty()) {
+            installGrant = grant
+            intent?.removeExtra("lani_install_grant")
         }
     }
 

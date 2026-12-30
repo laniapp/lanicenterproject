@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../providers/settings_provider.dart';
+import 'pos_distribution.dart';
 
 /// HTTP client for the NestJS tunnel API.
 class SyncApiClient {
@@ -39,8 +40,13 @@ class SyncApiClient {
     'User-Agent': 'LaniCenter-POS',
   };
 
+  String? _distributionTicket;
+
   Map<String, String> get _jsonHeaders => {
         ...posClientHeaders,
+        if (Platform.isAndroid) 'X-Platform': 'android',
+        if (_distributionTicket != null && _distributionTicket!.isNotEmpty)
+          'X-Distribution': _distributionTicket!,
         'Content-Type': 'application/json',
       };
 
@@ -50,7 +56,14 @@ class SyncApiClient {
           'Authorization': 'Bearer $accessToken',
       };
 
+  Future<void> _ensureDistribution() async {
+    if (!Platform.isAndroid) return;
+    if (_distributionTicket != null && _distributionTicket!.isNotEmpty) return;
+    _distributionTicket = await posDistributionTicket(baseUrl);
+  }
+
   Future<Map<String, dynamic>> login(String username, String password) async {
+    await _ensureDistribution();
     final res = await _client.post(
       _uri('/auth/login'),
       headers: _jsonHeaders,
@@ -78,6 +91,7 @@ class SyncApiClient {
   }
 
   Future<Map<String, dynamic>> health() async {
+    await _ensureDistribution();
     final res = await _client
         .get(_uri('/health'), headers: posClientHeaders)
         .timeout(const Duration(seconds: 8));
@@ -250,11 +264,16 @@ class SyncApiClient {
   }
 
   Future<Map<String, dynamic>> uploadImage(File file) async {
+    await _ensureDistribution();
     Future<http.StreamedResponse> send() async {
       final req = http.MultipartRequest('POST', _uri('/images/upload'));
       req.headers['Accept'] = 'application/json';
       req.headers['X-Client'] = 'LaniCenter-POS';
       req.headers['User-Agent'] = 'LaniCenter-POS';
+      if (Platform.isAndroid) req.headers['X-Platform'] = 'android';
+      if (_distributionTicket != null && _distributionTicket!.isNotEmpty) {
+        req.headers['X-Distribution'] = _distributionTicket!;
+      }
       if (accessToken != null) {
         req.headers['Authorization'] = 'Bearer $accessToken';
       }
@@ -272,6 +291,7 @@ class SyncApiClient {
   }
 
   Future<http.Response> _authed(Future<http.Response> Function() call) async {
+    await _ensureDistribution();
     var res = await call();
     if (res.statusCode == 401 && refreshToken != null) {
       await refreshAccessToken();
