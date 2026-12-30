@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../helpers/app_localizations.dart';
+import '../helpers/pos_user_label.dart';
 import '../widgets/row_skeleton.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/safe_date_format.dart';
@@ -167,7 +168,14 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             _buildHeaderRow('Date:', SafeDateFormat.dateTime(_invoice!.date)),
             if (_invoice is SaleInvoice)
               _buildHeaderRow('Customer:', (_invoice as SaleInvoice).customerName),
-            _buildHeaderRow('User:', _invoice!.userId),
+            _buildHeaderRow(
+              'User:',
+              posUserLabel(
+                Provider.of<UserProvider>(context, listen: false),
+                _invoice!.userId,
+                loc: loc,
+              ),
+            ),
             if (_invoice.totalAmount != null)
               _buildHeaderRow('Total:', '${currencyFormat.format(_invoice!.totalAmount)} ${settings.currencySymbol}'),
           ],
@@ -227,12 +235,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     String? cashierDisplay;
     if (invoice is SaleInvoice) {
       final userProvider = Provider.of<UserProvider>(context, listen: false);
-      try {
-        final user = userProvider.allUsers.firstWhere((u) => u.id == invoice.userId);
-        cashierDisplay = user.name;
-      } catch (e) {
-        cashierDisplay = invoice.userId;
-      }
+      cashierDisplay = posUserLabel(userProvider, invoice.userId, loc: loc);
     }
 
     try {
@@ -432,7 +435,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('${loc?.translate('date') ?? 'Date'}: ${SafeDateFormat.dateTime(_invoice.date)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('${loc?.translate('user') ?? 'User'}: ${_invoice.userId}'),
+                      Text('${loc?.translate('user') ?? 'User'}: ${posUserLabel(Provider.of<UserProvider>(context, listen: false), _invoice.userId, loc: loc)}'),
                       Text('${loc?.translate('reason_for_return') ?? 'Reason'}: ${_invoice.reason}'),
                       Text('${loc?.translate('items_returned') ?? 'Items Returned'}:'),
                       ..._invoice.items.map<Widget>((item) => Padding(
@@ -460,7 +463,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('${loc?.translate('date') ?? 'Date'}: ${SafeDateFormat.dateTime(r.date)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text('${loc?.translate('user') ?? 'User'}: ${r.userId}'),
+                      Text('${loc?.translate('user') ?? 'User'}: ${posUserLabel(Provider.of<UserProvider>(context, listen: false), r.userId, loc: loc)}'),
                       Text('${loc?.translate('reason_for_return') ?? 'Reason'}: ${r.reason}'),
                       Text('${loc?.translate('items_returned') ?? 'Items Returned'}:'),
                       ...r.items.map<Widget>((item) => Padding(

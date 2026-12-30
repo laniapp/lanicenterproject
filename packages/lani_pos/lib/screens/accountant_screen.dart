@@ -6,6 +6,7 @@ import '../helpers/accountant_report_pdf_helper.dart';
 import 'dart:io';
 import 'package:path/path.dart' as p;
 import '../helpers/app_localizations.dart';
+import '../helpers/pos_user_label.dart';
 import '../helpers/app_paths.dart';
 import '../models/accountant_invoice.dart';
 import '../models/invoice.dart';
@@ -51,24 +52,7 @@ class _AccountantScreenState extends State<AccountantScreen> {
 
       // If a plain userId string was passed
       if (invoiceOrUserId is String) {
-        final uid = invoiceOrUserId.trim();
-        if (uid.isEmpty) return unknown;
-        // First try treating it as an id
-        final byId = userProvider.getUserById(uid);
-        if (byId != null) {
-          if (byId.name.isNotEmpty) return byId.name; // prefer full name
-          return byId.username;
-        }
-        // If no user by id, try matching by username (some records stored username instead of id)
-        try {
-          // Try resolving username against full user list (includes hidden users like )
-          final byUsername = Provider.of<UserProvider>(context, listen: false).getUserByUsername(uid);
-          if (byUsername != null) return byUsername.name.isNotEmpty ? byUsername.name : byUsername.username;
-        } catch (_) {
-          // not found by username
-        }
-        // fallback to raw string
-        return uid;
+        return posUserLabel(userProvider, invoiceOrUserId, loc: loc);
       }
 
       // Treat as invoice-like object and try several common fields
@@ -79,9 +63,7 @@ class _AccountantScreenState extends State<AccountantScreen> {
       try {
         final dynamic possibleUserId = inv.userId;
         if (possibleUserId is String && possibleUserId.trim().isNotEmpty) {
-          final user = userProvider.getUserById(possibleUserId);
-          if (user != null && user.name.isNotEmpty) return user.name;
-          return user?.username ?? possibleUserId;
+          return posUserLabel(userProvider, possibleUserId, loc: loc);
         }
       } catch (_) {}
 

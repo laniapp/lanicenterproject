@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../helpers/app_localizations.dart';
+import '../helpers/pos_user_label.dart';
 import '../helpers/responsive.dart';
 import '../models/inventory_models.dart';
 import '../models/product.dart';
@@ -56,7 +57,7 @@ class _AdminCountDeskViewState extends State<AdminCountDeskView> {
 
   String _userName(UserProvider users, String? id) {
     if (id == null || id.isEmpty) return '—';
-    return users.getUserById(id)?.username ?? id;
+    return posUserLabel(users, id, loc: AppLocalizations.of(context));
   }
 
   String _placeName(StockLedgerProvider ledger, String? id) {

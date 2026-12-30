@@ -4,12 +4,12 @@ import 'package:intl/intl.dart';
 import '../helpers/safe_date_format.dart';
 
 import '../helpers/app_localizations.dart';
+import '../helpers/pos_user_label.dart';
 import '../helpers/report_printing_helper.dart';
 import '../providers/sale_invoice_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/sale_invoice.dart';
 import '../providers/user_provider.dart';
-import '../models/user.dart';
 // ...existing code...
 import '../helpers/cash_sell_pdf_invoice_helper.dart' as cash_sell;
 
@@ -27,11 +27,11 @@ class SalesReportScreen extends StatefulWidget {
 class _SalesReportScreenState extends State<SalesReportScreen> {
   String _getUserName(String userId) {
     final userProvider = Provider.of<UserProvider>(context, listen: false);
-    final user = userProvider.allUsers.firstWhere(
-      (u) => u.id == userId,
-      orElse: () => User(id: userId, username: userId, password: '', role: UserRole.cashier, name: userId, phoneNumber: '', idNumber: ''),
+    return posUserLabel(
+      userProvider,
+      userId,
+      loc: AppLocalizations.of(context),
     );
-    return user.name;
   }
   final _searchController = TextEditingController();
   DateTimeRange? _dateRange;

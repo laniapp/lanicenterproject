@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import '../../../helpers/app_localizations.dart';
+import '../../../helpers/pos_user_label.dart';
 import '../../../helpers/advanced_reports_pdf_helper.dart';
 import '../../../helpers/report_printing_helper.dart';
 import '../../../helpers/safe_date_format.dart';
@@ -58,9 +59,7 @@ class _DayReportTabState extends State<DayReportTab> {
   }
 
   String _userLabel(UserProvider users, String userId) {
-    final u = users.getUserById(userId);
-    if (u == null) return userId.isEmpty ? '—' : userId;
-    return u.name.isNotEmpty ? u.name : u.username;
+    return posUserLabel(users, userId, loc: AppLocalizations.of(context));
   }
 
   /// Users who can appear in the filter (cashiers / admins + anyone who sold that day).
@@ -81,10 +80,14 @@ class _DayReportTabState extends State<DayReportTab> {
         () => users.getUserById(inv.userId) ??
             User(
               id: inv.userId,
-              username: inv.userId,
+              username: '',
               password: '',
               role: UserRole.cashier,
-              name: inv.userId,
+              name: posUserLabel(
+                users,
+                inv.userId,
+                loc: AppLocalizations.of(context),
+              ),
               phoneNumber: '',
               idNumber: '',
             ),
@@ -299,7 +302,7 @@ class _DayReportTabState extends State<DayReportTab> {
             ),
             for (final u in filterUsers)
               FilterChip(
-                label: Text(u.name.isNotEmpty ? u.name : u.username),
+                label: Text(posUserLabel(users, u.id, loc: loc)),
                 selected: _selectedUserId == u.id,
                 onSelected: (_) => setState(() => _selectedUserId = u.id),
                 avatar: Icon(
