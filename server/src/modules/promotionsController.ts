@@ -32,6 +32,21 @@ import { toIntegerIqd } from '../services/payments/iqd.js';
 import { PaymentWebhookController } from './paymentWebhookController.js';
 import { resolveProductId } from '../utils/productVariants.js';
 
+/** Inquire open membership payments before a new checkout cancels them. */
+async function settlePendingMembershipPurchases(buyerId: string) {
+  const pending = await (prisma as any).membershipPurchase.findMany({
+    where: { buyerId, paymentStatus: 'PENDING' }
+  });
+  for (const row of pending || []) {
+    if (!isOnlineMethod(row.paymentMethod) || !row.externalPaymentId) continue;
+    try {
+      await PaymentWebhookController.confirmMembershipCapture(row);
+    } catch {
+      /* keep the row pending when the provider cannot be reached */
+    }
+  }
+}
+
 function sellerIdFrom(req: any): string {
   return String(req.user?.sellerId || req.sellerId || '').trim();
 }
@@ -174,6 +189,7 @@ export class PromotionsController {
         req.body?.resetPayments === true ||
         req.body?.resetPayments === 'true'
       ) {
+        await settlePendingMembershipPurchases(buyerId);
         const result = await (prisma as any).membershipPurchase.updateMany({
           where: { buyerId, paymentStatus: 'PENDING' },
           data: { paymentStatus: 'CANCELLED' },
@@ -192,7 +208,9 @@ export class PromotionsController {
 
       // Renew is allowed — activateMarketPlus extends endsAt when already active.
 
-      // A new checkout replaces an unfinished attempt. The old one never captured money.
+      // A new checkout replaces an unfinished attempt. Ask the provider first so a
+      // captured payment is not cancelled and then refused by markMembershipPaid.
+      await settlePendingMembershipPurchases(buyerId);
       await (prisma as any).membershipPurchase.updateMany({
         where: { buyerId, paymentStatus: 'PENDING' },
         data: { paymentStatus: 'CANCELLED' },
@@ -312,9 +330,15 @@ export class PromotionsController {
       if (!purchase) {
         return res.status(404).json({ error: 'Purchase not found.', errorKey: 'err_purchase_not_found' });
       }
-      if (purchase.paymentStatus === 'PENDING' && isOnlineMethod(purchase.paymentMethod)) {
-        await PaymentWebhookController.confirmMembershipPayment(purchase);
-        purchase = await (prisma as any).membershipPurchase.findUnique({ where: { id } });
+      const payStatus = String(purchase.paymentStatus || '').toUpperCase();
+      if (isOnlineMethod(purchase.paymentMethod)) {
+        if (payStatus === 'PENDING') {
+          await PaymentWebhookController.confirmMembershipPayment(purchase);
+          purchase = await (prisma as any).membershipPurchase.findUnique({ where: { id } });
+        } else if (payStatus === 'CANCELLED' || payStatus === 'FAILED' || payStatus === 'EXPIRED') {
+          await PaymentWebhookController.confirmMembershipCapture(purchase);
+          purchase = await (prisma as any).membershipPurchase.findUnique({ where: { id } });
+        }
       }
       res.json(publicPurchase(purchase));
     } catch (err: any) {
