@@ -5,6 +5,10 @@ import '../helpers/pos_password.dart';
 import '../sync/sync_hooks.dart';
 
 class UserProvider with ChangeNotifier {
+  /// Local till seed used only to create the first admin on an empty database.
+  static const seedAdminUsername = 'admin';
+  static const seedAdminPassword = 'Lonaxan21';
+
   List<User> _users = [];
 
   /// Set by [AuthScreen] / splash when local till is locked after grace expiry.
@@ -58,8 +62,8 @@ class UserProvider with ChangeNotifier {
     if (_users.isEmpty) {
       final admin = User(
         id: 'u1',
-        username: 'admin',
-        password: hashPosPassword('Lonaxan21'),
+        username: seedAdminUsername,
+        password: hashPosPassword(seedAdminPassword),
         role: UserRole.admin,
         name: 'شەنکار مەردان',
         phoneNumber: '07723853101',

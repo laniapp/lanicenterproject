@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
@@ -31,6 +32,16 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _fieldError;
   String? _pendingChallengeId;
   bool _awaiting2fa = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Debug tills skip typing the local seed login. Release stays blank.
+    if (kDebugMode) {
+      _usernameController.text = UserProvider.seedAdminUsername;
+      _passwordController.text = UserProvider.seedAdminPassword;
+    }
+  }
 
   @override
   void dispose() {
