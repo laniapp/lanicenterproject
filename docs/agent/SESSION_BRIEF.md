@@ -1,3 +1,4 @@
+- Debug POS login prefills the local admin username and password. Release login stays blank. `area/pos` @ `21920b6cd`.
 - POS default font is Noto Sans Arabic UI. Noto Naskh Arabic and Noto Naskh Arabic UI are removed because they break Sorani. Report fonts left: Noto Sans Arabic UI, Noto Sans Arabic, Amiri, Scheherazade. `area/pos` @ `a80eb70bd`.
 - Every prompt now pulls Forgejo first. Saying finished, done for today, save, commit, or push everything commits and pushes `origin` then `github-backup`. `area/server`.
 
