@@ -215,6 +215,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
                         ),
                       ),
                       borderData: FlBorderData(show: false),
+                      barTouchData: BarTouchData(enabled: false),
                     ),
                   ),
                 ),
