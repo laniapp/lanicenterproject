@@ -737,10 +737,11 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
     final filteredSales = reportProvider.getFilteredSales(_dateRange);
     final searched = filteredAndSearched(filteredSales);
     final headers = [loc.translate('invoice_number'), loc.translate('customer_name'), loc.translate('date'), loc.translate('total_sales_display')];
-    final rows = searched.map((inv) => [inv.id.toString(), inv.customerName ?? '', SafeDateFormat.date(inv.date), (inv.totalAmount - inv.discount).toString()]).toList();
+    final money = NumberFormat('#,##0');
+    final rows = searched.map((inv) => [inv.id.toString(), inv.customerName ?? '', SafeDateFormat.date(inv.date), money.format(inv.totalAmount - inv.discount)]).toList();
     final totalSales = searched.fold<double>(0.0, (sum, inv) => sum + (inv.totalAmount - inv.discount));
     final currency = Provider.of<SettingsProvider>(context, listen: false).currencySymbol;
-    final summary = {loc.translate('total_sales_display'): '${totalSales.toStringAsFixed(2)} $currency'};
+    final summary = {loc.translate('total_sales_display'): '${money.format(totalSales)} $currency'};
     return {'title': loc.translate('sales_report'), 'headers': headers, 'rows': rows, 'baseName': 'advanced_sales_report', 'summary': summary};
   }
 }

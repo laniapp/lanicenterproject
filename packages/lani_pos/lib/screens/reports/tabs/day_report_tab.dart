@@ -12,6 +12,22 @@ import '../../../providers/report_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/user_provider.dart';
 
+String localizePaymentMethod(AppLocalizations loc, String raw) {
+  switch (raw.toLowerCase()) {
+    case 'cash':
+      return loc.translate('cash');
+    case 'debt':
+    case 'credit':
+      return loc.translate('debt');
+    case 'card':
+      return loc.translate('card');
+    case 'mobile':
+      return loc.translate('mobile');
+    default:
+      return raw;
+  }
+}
+
 /// Fast one-day sales report with cashier filter + one-tap print.
 class DayReportTab extends StatefulWidget {
   const DayReportTab({super.key});
@@ -147,7 +163,7 @@ class _DayReportTabState extends State<DayReportTab> {
               SafeDateFormat.time(inv.date),
               inv.customerName,
               _userLabel(users, inv.userId),
-              inv.paymentMethod,
+              localizePaymentMethod(loc, inv.paymentMethod),
               nf.format(inv.totalAmount - inv.discount),
             ])
         .toList();
@@ -409,7 +425,7 @@ class _DayReportTabState extends State<DayReportTab> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          sales[i].paymentMethod,
+                          loc == null ? sales[i].paymentMethod : localizePaymentMethod(loc, sales[i].paymentMethod),
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
                         ),
                       ],

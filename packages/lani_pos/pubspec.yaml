@@ -72,6 +72,14 @@ flutter:
   assets:
     - assets/images/
     - assets/fonts/
+    - assets/fonts/LaniSansKurdishPdf/
+    - assets/fonts/LaniPdf/
+    - assets/fonts/NotoSansArabic/
+    - assets/fonts/NotoSansArabicUI/
+    - assets/fonts/NotoNaskhArabic/
+    - assets/fonts/NotoNaskhArabicUI/
+    - assets/fonts/Amiri/
+    - assets/fonts/Scheherazade/
   fonts:
     - family: NotoKufiArabic
       fonts:
@@ -95,3 +103,33 @@ flutter:
     - family: Rudaw
       fonts:
         - asset: assets/fonts/Rudaw-Regular.ttf
+    - family: NotoSansArabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic/NotoSansArabic-Regular.ttf
+        - asset: assets/fonts/NotoSansArabic/NotoSansArabic-Bold.ttf
+          weight: 700
+    - family: NotoSansArabicUI
+      fonts:
+        - asset: assets/fonts/NotoSansArabicUI/NotoSansArabicUI-Regular.ttf
+        - asset: assets/fonts/NotoSansArabicUI/NotoSansArabicUI-Bold.ttf
+          weight: 700
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic/NotoNaskhArabic-Regular.ttf
+        - asset: assets/fonts/NotoNaskhArabic/NotoNaskhArabic-Bold.ttf
+          weight: 700
+    - family: NotoNaskhArabicUI
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabicUI/NotoNaskhArabicUI-Regular.ttf
+        - asset: assets/fonts/NotoNaskhArabicUI/NotoNaskhArabicUI-Bold.ttf
+          weight: 700
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri/Amiri-Bold.ttf
+          weight: 700
+    - family: Scheherazade
+      fonts:
+        - asset: assets/fonts/Scheherazade/Scheherazade-Regular.ttf
+        - asset: assets/fonts/Scheherazade/Scheherazade-Bold.ttf
+          weight: 700

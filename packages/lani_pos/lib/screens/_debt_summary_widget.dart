@@ -33,52 +33,66 @@ class DebtSummaryWidget extends StatelessWidget {
       );
     }
 
-    final totalDebtIqd = customers.fold<double>(0, (sum, c) => sum + c.totalDebt);
+    final loc = AppLocalizations.maybeOf(context);
+    final customersOwe = customers.fold<double>(0, (sum, c) => sum + (c.totalDebt > 0 ? c.totalDebt : 0));
+    final shopOwes = customers.fold<double>(0, (sum, c) => sum + (c.totalDebt < 0 ? c.totalDebt.abs() : 0));
     final currentRate = settings.getCurrentExchangeRate();
-    final totalDebtUsd = currentRate > 0 ? totalDebtIqd / currentRate : 0.0;
+    final customersOweUsd = currentRate > 0 ? customersOwe / currentRate : 0.0;
+    final shopOwesUsd = currentRate > 0 ? shopOwes / currentRate : 0.0;
     final debtors = customers.where((c) => c.totalDebt > 0).length;
     final creditors = customers.where((c) => c.totalDebt < 0).length;
 
-    String getDebtLabel(double amount) {
-      if (amount > 0) {
-        return AppLocalizations.maybeOf(context)?.translate('total_debt_all_customers') ?? 'Total Debt of All Customers';
-      } else if (amount < 0) {
-        return AppLocalizations.maybeOf(context)?.translate('total_credit_all_customers') ?? 'Total Credit of All Customers';
-      } else {
-        return AppLocalizations.maybeOf(context)?.translate('no_debt_or_credit') ?? 'No Debt or Credit';
-      }
+    Widget amountLine(String label, double iqd, double usd, Color color) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: isDark ? color : null,
+            ),
+          ),
+          Wrap(
+            spacing: 12,
+            children: [
+              Text(
+                '${currencyFormat.format(iqd)} IQD',
+                style: TextStyle(
+                  fontSize: compact ? 16 : 18,
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                '${currencyFormat.format(usd)} USD',
+                style: TextStyle(
+                  fontSize: compact ? 16 : 18,
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
     }
 
     final amountBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          getDebtLabel(totalDebtIqd),
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: isDark ? LaniOcean.warning : null,
-          ),
+        amountLine(
+          loc?.translate('customers_owe_shop') ?? 'Customers owe the shop',
+          customersOwe,
+          customersOweUsd,
+          LaniOcean.warning,
         ),
-        Wrap(
-          spacing: 12,
-          children: [
-            Text(
-              '${currencyFormat.format(totalDebtIqd)} IQD',
-              style: TextStyle(
-                fontSize: compact ? 16 : 18,
-                color: LaniOcean.warning,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            Text(
-              '${currencyFormat.format(totalDebtUsd)} USD',
-              style: TextStyle(
-                fontSize: compact ? 16 : 18,
-                color: LaniOcean.warning,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+        const SizedBox(height: 8),
+        amountLine(
+          loc?.translate('shop_owes_customers') ?? 'Shop owes customers',
+          shopOwes,
+          shopOwesUsd,
+          Theme.of(context).colorScheme.primary,
         ),
       ],
     );
@@ -87,11 +101,11 @@ class DebtSummaryWidget extends StatelessWidget {
       crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.end,
       children: [
         Text(
-          '${AppLocalizations.maybeOf(context)?.translate('debtors') ?? 'Debtors'}: $debtors',
+          '${loc?.translate('debtors') ?? 'Debtors'}: $debtors',
           style: const TextStyle(color: LaniOcean.danger, fontWeight: FontWeight.w600),
         ),
         Text(
-          '${AppLocalizations.maybeOf(context)?.translate('creditors') ?? 'Creditors'}: $creditors',
+          '${loc?.translate('creditors') ?? 'Creditors'}: $creditors',
           style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600),
         ),
       ],

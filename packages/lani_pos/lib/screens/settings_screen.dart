@@ -10,6 +10,7 @@ import 'package:lani_pos/helpers/backup_helper.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/app_localizations.dart';
+import '../helpers/kurdish_printing_helper.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/google_drive_helper.dart';
 import '../helpers/backup_package_helper.dart';
@@ -1386,7 +1387,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             settingsProvider.updateFont(val);
                           }
                         },
-                        items: AppFont.values.map((font) => DropdownMenuItem(value: font, child: Text(font.displayName))).toList(),
+                        items: AppFontExtension.bundled.map((font) => DropdownMenuItem(value: font, child: Text(font.displayName))).toList(),
+                      ),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(Icons.picture_as_pdf_outlined),
+                      title: Text(AppLocalizations.of(context)?.translate('report_font') ?? 'Report font'),
+                      subtitle: Text(AppLocalizations.of(context)?.translate('report_font_sub') ?? 'Font for printed invoices and reports'),
+                      trailing: DropdownButton<String>(
+                        value: KurdishPrintingHelper.reportFonts.containsKey(settingsProvider.reportFont)
+                            ? settingsProvider.reportFont
+                            : KurdishPrintingHelper.defaultReportFont,
+                        onChanged: (val) {
+                          if (val != null) {
+                            settingsProvider.updateReportFont(val);
+                          }
+                        },
+                        items: KurdishPrintingHelper.reportFonts.entries
+                            .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
+                            .toList(),
                       ),
                     ),
                     const Divider(),

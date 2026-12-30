@@ -312,7 +312,7 @@ class PriceListPdfHelper {
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.fromLTRB(22, 24, 22, 28),
-          theme: pw.ThemeData.withFont(base: font),
+          theme: KurdishPrintingHelper.pdfTheme(),
           textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         ),
         header: (context) => _headerBlock(
@@ -456,7 +456,7 @@ class PriceListPdfHelper {
           pageTheme: pw.PageTheme(
             pageFormat: PdfPageFormat.a4,
             margin: const pw.EdgeInsets.fromLTRB(16, 16, 16, 16),
-            theme: pw.ThemeData.withFont(base: font),
+            theme: KurdishPrintingHelper.pdfTheme(),
             textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
           ),
           build: (context) {

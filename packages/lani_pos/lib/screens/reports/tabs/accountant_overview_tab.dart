@@ -27,6 +27,7 @@ class _AccountantOverviewTabState extends State<AccountantOverviewTab> {
   double _expenditure = 0;
   double _bankBalance = 0;
   double _totalDebt = 0;
+  double _shopOwesCustomers = 0;
   double _cashSales = 0;
   double _debtPayments = 0;
   int _txnCount = 0;
@@ -61,6 +62,7 @@ class _AccountantOverviewTabState extends State<AccountantOverviewTab> {
             !t.date.isAfter(range.end.add(const Duration(days: 1))))
         .fold(0.0, (sum, t) => sum + t.amountIqd);
     final totalDebt = customers.customers.fold(0.0, (sum, c) => sum + (c.totalDebt > 0 ? c.totalDebt : 0));
+    final shopOwesCustomers = customers.customers.fold(0.0, (sum, c) => sum + (c.totalDebt < 0 ? c.totalDebt.abs() : 0));
     final exp = await DatabaseHelper().getTotalExpenditureInRange(range.start, range.end);
 
     if (!mounted) return;
@@ -68,6 +70,7 @@ class _AccountantOverviewTabState extends State<AccountantOverviewTab> {
       _cashSales = cashSales;
       _debtPayments = debtPayments;
       _totalDebt = totalDebt;
+      _shopOwesCustomers = shopOwesCustomers;
       _bankBalance = bank.totalBalance;
       _expenditure = exp;
       _txnCount = sales.length;
@@ -146,8 +149,16 @@ class _AccountantOverviewTabState extends State<AccountantOverviewTab> {
                 context,
                 icon: Icons.book,
                 color: LaniOcean.danger,
-                title: loc?.translate('total_debt') ?? 'Total Debt',
+                title: loc?.translate('customers_owe_shop') ?? 'Customers owe the shop',
                 value: '${fmt.format(_totalDebt)} $symbol',
+                onTap: () => widget.onJumpToTab(5),
+              ),
+              _kpiCard(
+                context,
+                icon: Icons.savings_outlined,
+                color: LaniPos.primary,
+                title: loc?.translate('shop_owes_customers') ?? 'Shop owes customers',
+                value: '${fmt.format(_shopOwesCustomers)} $symbol',
                 onTap: () => widget.onJumpToTab(5),
               ),
               _kpiCard(

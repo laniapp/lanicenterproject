@@ -91,7 +91,9 @@ class CustomerManagementScreen extends StatelessWidget {
             return LaniPanel(
               margin: const EdgeInsets.symmetric(vertical: 4),
               padding: EdgeInsets.zero,
-              child: ListTile(
+              child: Material(
+                color: Colors.transparent,
+                child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: scheme.primary.withValues(alpha: 0.12),
                   child: Icon(Icons.person_outline, color: scheme.primary),
@@ -103,6 +105,7 @@ class CustomerManagementScreen extends StatelessWidget {
                   tooltip: AppLocalizations.of(context)?.edit ?? AppLocalizations.of(context)?.translate('edit_customer') ?? 'Edit Customer',
                   onPressed: () => _showAddEditDialog(context, customer: customer),
                 ),
+              ),
               ),
             );
           },

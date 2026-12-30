@@ -4,6 +4,7 @@ import 'package:kurdish_pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import '../models/inventory_models.dart';
 import '../providers/product_provider.dart';
+import 'app_localizations.dart';
 import 'app_paths.dart';
 import 'kurdish_printing_helper.dart';
 
@@ -28,12 +29,12 @@ class InventoryPdfHelper {
         fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
       );
 
-  static Future<void> printCountSheet(StockCount count, ProductProvider products) async {
+  static Future<void> printCountSheet(StockCount count, ProductProvider products, AppLocalizations loc) async {
     final font = await _font();
     final doc = pw.Document();
     doc.addPage(
       pw.MultiPage(
-        theme: font != null ? pw.ThemeData.withFont(base: font) : null,
+        theme: font != null ? KurdishPrintingHelper.pdfTheme() : null,
         textDirection: pw.TextDirection.rtl,
         build: (ctx) {
           final rows = <pw.Widget>[
@@ -54,7 +55,7 @@ class InventoryPdfHelper {
                 padding: const pw.EdgeInsets.symmetric(vertical: 2),
                 child: pw.Text(
                   '${i + 1}. $barcode | $name | '
-                  'sys ${count.blind ? '—' : line.systemQty} | counted ______',
+                  '${loc.translate('system_qty')} ${count.blind ? '—' : line.systemQty} | ${loc.translate('counted_qty')} ______',
                   style: _style(font, size: 9),
                   textDirection: pw.TextDirection.rtl,
                 ),
@@ -68,31 +69,31 @@ class InventoryPdfHelper {
     await _saveAndOpen(doc, 'count_sheet_${DateTime.now().millisecondsSinceEpoch}.pdf');
   }
 
-  static Future<void> printPeriodReport(Map<String, dynamic> report) async {
+  static Future<void> printPeriodReport(Map<String, dynamic> report, AppLocalizations loc) async {
     final font = await _font();
     final doc = pw.Document();
     doc.addPage(
       pw.MultiPage(
-        theme: font != null ? pw.ThemeData.withFont(base: font) : null,
+        theme: font != null ? KurdishPrintingHelper.pdfTheme() : null,
         textDirection: pw.TextDirection.rtl,
         build: (ctx) {
           final widgets = <pw.Widget>[
-            pw.Text('Inventory period report', style: _style(font, size: 16, bold: true)),
+            pw.Text(loc.translate('inventory_period_report'), style: _style(font, size: 16, bold: true)),
             pw.SizedBox(height: 8),
             pw.Text(
-              'Perfect: ${report['perfect']} (${(report['accuracyPct'] as num?)?.toStringAsFixed(1)}%)\n'
-              'Shortage: ${report['shortage']} qty ${report['lossQty']} value ${report['lossValue']}\n'
-              'Surplus: ${report['surplus']} qty ${report['surplusQty']} value ${report['surplusValue']}\n'
-              'Net: ${report['netValue']}',
+              '${loc.translate('perfect')}: ${report['perfect']} (${(report['accuracyPct'] as num?)?.toStringAsFixed(1)}%)\n'
+              '${loc.translate('shortage')}: ${report['shortage']} ${loc.translate('qty')} ${report['lossQty']} ${loc.translate('value')} ${report['lossValue']}\n'
+              '${loc.translate('surplus')}: ${report['surplus']} ${loc.translate('qty')} ${report['surplusQty']} ${loc.translate('value')} ${report['surplusValue']}\n'
+              '${loc.translate('total')}: ${report['netValue']}',
               style: _style(font, size: 11),
             ),
             pw.SizedBox(height: 12),
-            pw.Text('Losses', style: _style(font, size: 12, bold: true)),
+            pw.Text(loc.translate('losses'), style: _style(font, size: 12, bold: true)),
           ];
           for (final l in (report['lossLines'] as List? ?? [])) {
             widgets.add(
               pw.Text(
-                '${l['productName']}: sys ${l['systemQty']} counted ${l['countedQty']} var ${l['variance']} val ${l['varianceValue']}',
+                '${l['productName']}: ${loc.translate('system_qty')} ${l['systemQty']} ${loc.translate('counted_qty')} ${l['countedQty']} ${loc.translate('variance')} ${l['variance']} ${loc.translate('value')} ${l['varianceValue']}',
                 style: _style(font, size: 9),
                 textDirection: pw.TextDirection.rtl,
               ),
@@ -105,15 +106,15 @@ class InventoryPdfHelper {
     await _saveAndOpen(doc, 'inventory_period_${DateTime.now().millisecondsSinceEpoch}.pdf');
   }
 
-  static Future<void> printShelfLabels(List<Map<String, dynamic>> rows) async {
+  static Future<void> printShelfLabels(List<Map<String, dynamic>> rows, AppLocalizations loc) async {
     final font = await _font();
     final doc = pw.Document();
     doc.addPage(
       pw.MultiPage(
-        theme: font != null ? pw.ThemeData.withFont(base: font) : null,
+        theme: font != null ? KurdishPrintingHelper.pdfTheme() : null,
         textDirection: pw.TextDirection.rtl,
         build: (ctx) => [
-          pw.Text('Shelf / bin labels', style: _style(font, size: 14, bold: true)),
+          pw.Text(loc.translate('shelf_bin_labels'), style: _style(font, size: 14, bold: true)),
           pw.SizedBox(height: 8),
           pw.Wrap(
             spacing: 8,
@@ -136,7 +137,7 @@ class InventoryPdfHelper {
                       ),
                       pw.Text('${r['barcode']}', style: _style(font, size: 8)),
                       pw.Text(
-                        '${r['locationName']} · qty ${r['locationQty']}',
+                        '${r['locationName']} · ${loc.translate('qty')} ${r['locationQty']}',
                         style: _style(font, size: 8),
                         textDirection: pw.TextDirection.rtl,
                       ),

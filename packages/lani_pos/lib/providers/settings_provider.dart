@@ -9,19 +9,34 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import '../constants/app_constants.dart';
+import '../helpers/kurdish_printing_helper.dart';
 import '../helpers/platform_capabilities.dart';
 
 // ENUMS AND EXTENSIONS (must be at top-level, outside any class)
-enum AppFont { amiri, scheherazadeNew, lateef, notoNaskhArabic, notoSansArabic, speda, rudaw, notoKufiArabic }
+enum AppFont { amiri, scheherazadeNew, lateef, notoNaskhArabic, notoSansArabic, speda, rudaw, notoKufiArabic, notoSansArabicUi, notoNaskhArabicUi, scheherazade }
 
 extension AppFontExtension on AppFont {
+  static const bundled = <AppFont>[
+    AppFont.rudaw,
+    AppFont.notoSansArabic,
+    AppFont.notoSansArabicUi,
+    AppFont.notoNaskhArabic,
+    AppFont.notoNaskhArabicUi,
+    AppFont.notoKufiArabic,
+    AppFont.amiri,
+    AppFont.scheherazade,
+  ];
+
   String get displayName {
     switch (this) {
       case AppFont.amiri: return 'Amiri';
       case AppFont.scheherazadeNew: return 'Scheherazade';
+      case AppFont.scheherazade: return 'Scheherazade';
       case AppFont.lateef: return 'لەتیف (Lateef)';
       case AppFont.notoNaskhArabic: return 'نۆتۆ نەسخ عەرەبی';
+      case AppFont.notoNaskhArabicUi: return 'نۆتۆ نەسخ عەرەبی UI';
       case AppFont.notoSansArabic: return 'نۆتۆ سانس عەرەبی';
+      case AppFont.notoSansArabicUi: return 'نۆتۆ سانس عەرەبی UI';
       case AppFont.speda: return 'سپێدا (Speda)';
       case AppFont.rudaw: return 'ڕووداو (Rudaw)';
       case AppFont.notoKufiArabic: return 'نۆتۆ کوفی عەرەبی (NotoKufi)';
@@ -31,9 +46,12 @@ extension AppFontExtension on AppFont {
     switch (this) {
       case AppFont.amiri: return 'Amiri';
       case AppFont.scheherazadeNew: return 'ScheherazadeNew';
+      case AppFont.scheherazade: return 'Scheherazade';
       case AppFont.lateef: return 'Lateef';
       case AppFont.notoNaskhArabic: return 'NotoNaskhArabic';
+      case AppFont.notoNaskhArabicUi: return 'NotoNaskhArabicUI';
       case AppFont.notoSansArabic: return 'NotoSansArabic';
+      case AppFont.notoSansArabicUi: return 'NotoSansArabicUI';
       case AppFont.speda: return 'Speda';
       case AppFont.rudaw: return 'Rudaw';
       case AppFont.notoKufiArabic: return 'NotoKufiArabic';
@@ -266,6 +284,7 @@ class SettingsProvider with ChangeNotifier {
   // Business information
   double _textScaleFactor = 1.0;
   AppFont _appFont = AppFont.rudaw; // Use Rudaw for UI, NotoKufiArabic only for PDFs
+  String _reportFont = 'notoSansArabic';
   ThemeMode _themeMode = ThemeMode.light;
   
   // NEW: Add a setting for the fallback font
@@ -376,6 +395,7 @@ class SettingsProvider with ChangeNotifier {
   Currency get currency => _currency;
   double get textScaleFactor => _textScaleFactor;
   AppFont get appFont => _appFont;
+  String get reportFont => _reportFont;
   ThemeMode get themeMode => _themeMode;
   double get headerFontSize => _headerFontSize;
   double get bodyFontSize => _bodyFontSize;
@@ -467,8 +487,11 @@ class SettingsProvider with ChangeNotifier {
       case AppFont.lateef: return 'assets/fonts/Lateef-Regular.ttf';
       case AppFont.speda: return 'assets/fonts/Speda-Bold.ttf';
       case AppFont.rudaw: return 'assets/fonts/rudaw.ttf';
-      case AppFont.notoSansArabic: return 'assets/fonts/NotoSansArabic-Regular.ttf';
-      case AppFont.notoNaskhArabic: return 'assets/fonts/NotoNaskhArabic-Regular.ttf';
+      case AppFont.notoSansArabic: return 'assets/fonts/NotoSansArabic/NotoSansArabic-Regular.ttf';
+      case AppFont.notoSansArabicUi: return 'assets/fonts/NotoSansArabicUI/NotoSansArabicUI-Regular.ttf';
+      case AppFont.notoNaskhArabic: return 'assets/fonts/NotoNaskhArabic/NotoNaskhArabic-Regular.ttf';
+      case AppFont.notoNaskhArabicUi: return 'assets/fonts/NotoNaskhArabicUI/NotoNaskhArabicUI-Regular.ttf';
+      case AppFont.scheherazade: return 'assets/fonts/Scheherazade/Scheherazade-Regular.ttf';
       case AppFont.notoKufiArabic: return 'assets/fonts/NotoKufiArabic/NotoKufiArabic-Regular.ttf';
     }
   }
@@ -483,7 +506,10 @@ class SettingsProvider with ChangeNotifier {
       case AppFont.speda: return 'Speda';
       case AppFont.rudaw: return 'Rudaw';
       case AppFont.notoSansArabic: return 'NotoSansArabic';
+      case AppFont.notoSansArabicUi: return 'NotoSansArabicUI';
       case AppFont.notoNaskhArabic: return 'NotoNaskhArabic';
+      case AppFont.notoNaskhArabicUi: return 'NotoNaskhArabicUI';
+      case AppFont.scheherazade: return 'Scheherazade';
       case AppFont.notoKufiArabic: return 'NotoKufiArabic';
     }
   }
@@ -567,7 +593,17 @@ class SettingsProvider with ChangeNotifier {
   _deliveryCompanyCode = prefs.getString('deliveryCompanyCode') ?? '';
 
     _textScaleFactor = prefs.getDouble('textScaleFactor') ?? 1.0;
-    _appFont = AppFont.values[prefs.getInt('appFont') ?? AppFont.rudaw.index];
+    final appFontIndex = prefs.getInt('appFont') ?? AppFont.rudaw.index;
+    _appFont = (appFontIndex >= 0 && appFontIndex < AppFont.values.length)
+        ? AppFont.values[appFontIndex]
+        : AppFont.rudaw;
+    if (!AppFontExtension.bundled.contains(_appFont)) {
+      _appFont = AppFont.rudaw;
+    }
+    final savedReportFont = prefs.getString('reportFont') ?? KurdishPrintingHelper.defaultReportFont;
+    _reportFont = KurdishPrintingHelper.reportFonts.containsKey(savedReportFont)
+        ? savedReportFont
+        : KurdishPrintingHelper.defaultReportFont;
     _themeMode = ThemeMode.values[prefs.getInt('themeMode') ?? ThemeMode.light.index];
     _headerFontSize = prefs.getDouble('headerFontSize') ?? 22.0;
     _bodyFontSize = prefs.getDouble('bodyFontSize') ?? 10.0;
@@ -659,6 +695,14 @@ class SettingsProvider with ChangeNotifier {
   void updateFont(AppFont newFont) {
     _appFont = newFont;
     _saveSetting('appFont', newFont.index);
+    notifyListeners();
+  }
+
+  void updateReportFont(String newFont) {
+    if (!KurdishPrintingHelper.reportFonts.containsKey(newFont)) return;
+    _reportFont = newFont;
+    _saveSetting('reportFont', newFont);
+    KurdishPrintingHelper.reset();
     notifyListeners();
   }
 

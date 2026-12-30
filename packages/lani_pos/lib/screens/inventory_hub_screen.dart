@@ -391,10 +391,12 @@ class _StockByLocationViewState extends State<_StockByLocationView> {
             ),
             TextButton.icon(
               onPressed: () async {
-                await InventoryPdfHelper.printShelfLabels(_rows);
+                final loc = AppLocalizations.of(context);
+                if (loc == null) return;
+                await InventoryPdfHelper.printShelfLabels(_rows, loc);
               },
               icon: const Icon(Icons.label_outline),
-              label: const Text('Labels'),
+              label: Text(AppLocalizations.of(context)?.translate('shelf_bin_labels') ?? 'Labels'),
             ),
           ],
         ),
@@ -696,19 +698,23 @@ class _CountsViewState extends State<_CountsView> {
                           await showDialog(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: const Text('Period accuracy'),
+                              title: Text(AppLocalizations.of(ctx)?.translate('period_accuracy') ?? 'Period accuracy'),
                               content: Text(
-                                'Perfect ${report['perfect']} (${(report['accuracyPct'] as num?)?.toStringAsFixed(1)}%)\n'
-                                'Losses ${report['shortage']} · value ${report['lossValue']}\n'
-                                'Surplus ${report['surplus']} · value ${report['surplusValue']}\n'
-                                'Net ${report['netValue']}',
+                                '${AppLocalizations.of(ctx)?.translate('perfect') ?? 'Perfect'} ${report['perfect']} (${(report['accuracyPct'] as num?)?.toStringAsFixed(1)}%)\n'
+                                '${AppLocalizations.of(ctx)?.translate('shortage') ?? 'Shortage'} ${report['shortage']} · ${AppLocalizations.of(ctx)?.translate('value') ?? 'Value'} ${report['lossValue']}\n'
+                                '${AppLocalizations.of(ctx)?.translate('surplus') ?? 'Surplus'} ${report['surplus']} · ${AppLocalizations.of(ctx)?.translate('value') ?? 'Value'} ${report['surplusValue']}\n'
+                                '${AppLocalizations.of(ctx)?.translate('total') ?? 'Total'} ${report['netValue']}',
                               ),
                               actions: [
                                 TextButton(
-                                  onPressed: () => InventoryPdfHelper.printPeriodReport(report),
+                                  onPressed: () {
+                                    final loc = AppLocalizations.of(ctx);
+                                    if (loc == null) return;
+                                    InventoryPdfHelper.printPeriodReport(report, loc);
+                                  },
                                   child: const Text('PDF'),
                                 ),
-                                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+                                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(ctx)?.translate('close') ?? 'OK')),
                               ],
                             ),
                           );
@@ -968,8 +974,12 @@ class _CountsViewState extends State<_CountsView> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => InventoryPdfHelper.printCountSheet(count, products),
-                  child: const Text('Print sheet'),
+                  onPressed: () {
+                    final loc = AppLocalizations.of(context);
+                    if (loc == null) return;
+                    InventoryPdfHelper.printCountSheet(count, products, loc);
+                  },
+                  child: Text(AppLocalizations.of(context)?.translate('count_sheet') ?? 'Print sheet'),
                 ),
                 FilledButton(
                   onPressed: () async {

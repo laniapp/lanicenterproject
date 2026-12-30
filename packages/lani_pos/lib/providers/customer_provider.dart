@@ -107,11 +107,7 @@ class CustomerProvider with ChangeNotifier {
       } else if (type == TransactionType.payment) {
         nextDebt -= amountIqd.abs();
       }
-
-      // Keep debt ledger non-negative to avoid invalid accounting states.
-      if (nextDebt < 0) {
-        nextDebt = 0;
-      }
+      // Negative totalDebt means the shop owes the customer (prepay / overpay).
 
       await txn.update(
         'customers',

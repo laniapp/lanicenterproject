@@ -2,28 +2,164 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:kurdish_pdf/pdf.dart';
 import 'package:kurdish_pdf/widgets.dart' as pw;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class KurdishPrintingHelper {
-  // Helper class for Kurdish/Arabic text rendering in PDFs using hamreen_printing
-  // This provides proper right-to-left (RTL) text support for Kurdish and Arabic
-  
   static pw.Font? _kurdishFont;
-  
-  // Initialize fonts for Kurdish and Arabic text
+  static pw.Font? _kurdishFontBold;
+  static pw.Font? _latinFont;
+  static pw.Font? _latinFontBold;
+  static String? _loadedReportFont;
+
+  static const defaultReportFont = 'notoSansArabic';
+
+  /// Report faces that keep shaped Kurdish letters in kurdish_pdf.
+  static const reportFonts = <String, String>{
+    'notoSansArabic': 'Noto Sans Arabic',
+    'notoSansArabicUi': 'Noto Sans Arabic UI',
+    'notoNaskhArabic': 'Noto Naskh Arabic',
+    'notoNaskhArabicUi': 'Noto Naskh Arabic UI',
+    'amiri': 'Amiri',
+    'scheherazade': 'Scheherazade',
+  };
+
+  static const _faces = <String, List<String>>{
+    'notoSansArabic': <String>[
+      'packages/lani_pos/assets/fonts/LaniSansKurdishPdf/LaniSansKurdishPdf-Regular.ttf',
+      'assets/fonts/LaniSansKurdishPdf/LaniSansKurdishPdf-Regular.ttf',
+    ],
+    'notoSansArabicUi': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Regular.ttf',
+      'assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Regular.ttf',
+    ],
+    'notoNaskhArabic': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Regular.ttf',
+      'assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Regular.ttf',
+    ],
+    'notoNaskhArabicUi': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Regular.ttf',
+      'assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Regular.ttf',
+    ],
+    'amiri': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Regular.ttf',
+      'assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Regular.ttf',
+    ],
+    'scheherazade': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniScheherKurdishPdf-Regular.ttf',
+      'assets/fonts/LaniPdf/LaniScheherKurdishPdf-Regular.ttf',
+    ],
+  };
+
+  static const _boldFaces = <String, List<String>>{
+    'notoSansArabic': <String>[
+      'packages/lani_pos/assets/fonts/LaniSansKurdishPdf/LaniSansKurdishPdf-Bold.ttf',
+      'assets/fonts/LaniSansKurdishPdf/LaniSansKurdishPdf-Bold.ttf',
+    ],
+    'notoSansArabicUi': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Bold.ttf',
+      'assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Bold.ttf',
+    ],
+    'notoNaskhArabic': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Bold.ttf',
+      'assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Bold.ttf',
+    ],
+    'notoNaskhArabicUi': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Bold.ttf',
+      'assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Bold.ttf',
+    ],
+    'amiri': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Bold.ttf',
+      'assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Bold.ttf',
+    ],
+    'scheherazade': <String>[
+      'packages/lani_pos/assets/fonts/LaniPdf/LaniScheherKurdishPdf-Bold.ttf',
+      'assets/fonts/LaniPdf/LaniScheherKurdishPdf-Bold.ttf',
+    ],
+  };
+
+  static const _latinCandidates = <String>[
+    'packages/lani_pos/assets/fonts/NotoKufiArabic/NotoKufiArabic-Regular.ttf',
+    'assets/fonts/NotoKufiArabic/NotoKufiArabic-Regular.ttf',
+  ];
+
+  static const _latinBoldCandidates = <String>[
+    'packages/lani_pos/assets/fonts/NotoKufiArabic/NotoKufiArabic-Bold.ttf',
+    'assets/fonts/NotoKufiArabic/NotoKufiArabic-Bold.ttf',
+  ];
+
+  static Future<ByteData?> _loadFirst(List<String> paths) async {
+    for (final path in paths) {
+      try {
+        return await rootBundle.load(path);
+      } catch (_) {
+        // Try the next packaged path. App and package layouts differ.
+      }
+    }
+    return null;
+  }
+
+  static Future<String> _selectedReportFont() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('reportFont');
+    if (saved != null && reportFonts.containsKey(saved)) return saved;
+    return defaultReportFont;
+  }
+
+  /// Drop the cached PDF faces so the next print loads the settings choice.
+  static void reset() {
+    _kurdishFont = null;
+    _kurdishFontBold = null;
+    _latinFont = null;
+    _latinFontBold = null;
+    _loadedReportFont = null;
+  }
+
+  /// Load the report font chosen in settings.
   static Future<void> initialize() async {
+    final selected = await _selectedReportFont();
+    if (_kurdishFont != null && _loadedReportFont == selected) return;
+    reset();
     try {
-      // Load Rudaw font for Kurdish text as requested
-      final fontData = await rootBundle.load('assets/fonts/Rudaw-Regular.ttf');
+      final fontData = await _loadFirst(_faces[selected] ?? _faces[defaultReportFont]!);
+      if (fontData == null) {
+        debugPrint('Error loading Kurdish PDF font: no packaged font found');
+        return;
+      }
       _kurdishFont = pw.Font.ttf(fontData);
+      final boldData = await _loadFirst(_boldFaces[selected] ?? _boldFaces[defaultReportFont]!);
+      _kurdishFontBold = boldData == null ? _kurdishFont : pw.Font.ttf(boldData);
+      final latinData = await _loadFirst(_latinCandidates);
+      if (latinData != null) {
+        _latinFont = pw.Font.ttf(latinData);
+      }
+      final latinBoldData = await _loadFirst(_latinBoldCandidates);
+      _latinFontBold = latinBoldData == null ? _latinFont : pw.Font.ttf(latinBoldData);
+      _loadedReportFont = selected;
     } catch (e) {
-      debugPrint('Error loading Rudaw font: $e');
+      debugPrint('Error loading Kurdish PDF font: $e');
     }
   }
-  
-  // Get the Kurdish font
+
   static pw.Font? get kurdishFont => _kurdishFont;
-  
-  // Create a text widget with proper RTL support for Kurdish
+  static pw.Font? get kurdishFontBold => _kurdishFontBold ?? _kurdishFont;
+
+  static List<pw.Font> get fontFallback {
+    final fonts = <pw.Font>[];
+    if (_latinFont != null) fonts.add(_latinFont!);
+    if (_latinFontBold != null && _latinFontBold != _latinFont) {
+      fonts.add(_latinFontBold!);
+    }
+    return fonts;
+  }
+
+  static pw.ThemeData pdfTheme() {
+    return pw.ThemeData.withFont(
+      base: _kurdishFont,
+      bold: kurdishFontBold,
+      fontFallback: fontFallback,
+    );
+  }
+
   static pw.Widget kurdishText(
     String text, {
     double fontSize = 12,
@@ -34,7 +170,8 @@ class KurdishPrintingHelper {
     return pw.Text(
       text,
       style: pw.TextStyle(
-        font: _kurdishFont,
+        font: fontWeight == pw.FontWeight.bold ? kurdishFontBold : _kurdishFont,
+        fontFallback: fontFallback,
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
@@ -43,8 +180,7 @@ class KurdishPrintingHelper {
       textDirection: pw.TextDirection.rtl,
     );
   }
-  
-  // Create a text widget with proper RTL support for Arabic
+
   static pw.Widget arabicText(
     String text, {
     double fontSize = 12,
@@ -52,27 +188,20 @@ class KurdishPrintingHelper {
     PdfColor? color,
     pw.TextAlign textAlign = pw.TextAlign.right,
   }) {
-    return pw.Text(
+    return kurdishText(
       text,
-      style: pw.TextStyle(
-        font: _kurdishFont,
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        color: color,
-      ),
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
       textAlign: textAlign,
-      textDirection: pw.TextDirection.rtl,
     );
   }
-  
-  // Detect if text is Kurdish (contains Kurdish-specific characters)
+
   static bool isKurdishText(String text) {
-    // Kurdish-specific characters that are not in Arabic
     final kurdishChars = RegExp(r'[ڤگیۆێەئحھۊؤړپژٱٻټځچډکڻݬډغړ]');
     return kurdishChars.hasMatch(text);
   }
-  
-  // Create appropriate text widget based on language detection
+
   static pw.Widget smartText(
     String text, {
     double fontSize = 12,
@@ -80,17 +209,12 @@ class KurdishPrintingHelper {
     PdfColor? color,
     pw.TextAlign textAlign = pw.TextAlign.right,
   }) {
-    // Use Rudaw-Regular.ttf font for both Kurdish and Arabic reports
-    return pw.Text(
+    return kurdishText(
       text,
-      style: pw.TextStyle(
-        font: _kurdishFont,
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        color: color,
-      ),
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
       textAlign: textAlign,
-      textDirection: pw.TextDirection.rtl,
     );
   }
 }

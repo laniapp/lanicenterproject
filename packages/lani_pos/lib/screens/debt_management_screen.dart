@@ -8,6 +8,11 @@ import '../helpers/responsive.dart';
 import '../models/debt_transaction.dart';
 import '../providers/customer_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/user_provider.dart';
+import '../helpers/advanced_reports_pdf_helper.dart';
+import '../helpers/debt_statement.dart';
+import '../helpers/report_printing_helper.dart';
+import 'debt_statement_view.dart';
 import '_debt_summary_widget.dart';
 
 class DebtManagementScreen extends StatefulWidget {
@@ -21,144 +26,277 @@ class DebtManagementScreen extends StatefulWidget {
 
 class _DebtManagementScreenState extends State<DebtManagementScreen> {
   String _search = '';
+  bool _companyReport = false;
+
+  String _balanceLine(AppLocalizations? loc, double amount, NumberFormat currencyFormat) {
+    if (amount > 0) {
+      return '${loc?.translate('customer_owes') ?? 'Customer owes'}: ${currencyFormat.format(amount)} IQD';
+    }
+    if (amount < 0) {
+      return '${loc?.translate('we_owe_customer') ?? 'We owe this customer'}: ${currencyFormat.format(amount.abs())} IQD';
+    }
+    return loc?.translate('no_debt_or_credit') ?? 'No debt or credit';
+  }
 
   void _showReceiveDialog(BuildContext context, Customer customer) {
-  final amountController = TextEditingController();
-  final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final amountController = TextEditingController();
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final currencyFormat = NumberFormat('#,##0');
+    String? errorText;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.maybeOf(context)?.translate('payment_from') ?? 'Payment from ${customer.name}'),
-        content: TextField(
-          controller: amountController,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: "${AppLocalizations.maybeOf(context)?.translate('amount') ?? 'Amount'} (${settings.currencySymbol})",
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(AppLocalizations.maybeOf(context)?.translate('cancel') ?? 'Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final amountIqd = double.tryParse(amountController.text);
-              if (amountIqd != null && amountIqd > 0) {
-                final exchangeRate = settings.getCurrentExchangeRate();
-                await Provider.of<CustomerProvider>(context, listen: false)
-                    .addTransaction(customer.id, amountIqd, TransactionType.payment, AppLocalizations.maybeOf(context)?.translate('payment_received') ?? 'Payment received', exchangeRate);
-                if (ctx.mounted) Navigator.pop(ctx);
-              }
-            },
-            child: Text(AppLocalizations.maybeOf(context)?.translate('save') ?? 'Save'),
-          ),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final loc = AppLocalizations.maybeOf(context);
+          final typed = double.tryParse(amountController.text.replaceAll(',', ''));
+          final preview = (typed != null && typed > 0) ? customer.totalDebt - typed : customer.totalDebt;
+          return AlertDialog(
+            title: Text('${loc?.translate('payment_from') ?? 'Payment from'} ${customer.name}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(loc?.translate('current_balance') ?? 'Current balance'),
+                const SizedBox(height: 4),
+                Text(
+                  _balanceLine(loc, customer.totalDebt, currencyFormat),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                LaniTextField(
+                  controller: amountController,
+                  keyboardType: TextInputType.number,
+                  label: '${loc?.translate('amount') ?? 'Amount'} (${settings.currencySymbol})',
+                  hint: '',
+                  onChanged: (_) => setDialogState(() => errorText = null),
+                ),
+                if (errorText != null) ...[
+                  const SizedBox(height: 8),
+                  Text(errorText!, style: TextStyle(color: LaniOcean.danger)),
+                ],
+                if (typed != null && typed > 0) ...[
+                  const SizedBox(height: 12),
+                  Text(loc?.translate('balance_after_this_payment') ?? 'After this payment'),
+                  const SizedBox(height: 4),
+                  Text(
+                    _balanceLine(loc, preview, currencyFormat),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(loc?.translate('cancel') ?? 'Cancel'),
+              ),
+              LaniPrimaryButton(
+                expand: false,
+                label: loc?.translate('save') ?? 'Save',
+                onPress: () async {
+                  final amountIqd = double.tryParse(amountController.text.replaceAll(',', ''));
+                  if (amountIqd == null || amountIqd <= 0) {
+                    setDialogState(() {
+                      errorText = loc?.translate('enter_valid_amount') ?? 'Enter a valid amount';
+                    });
+                    return;
+                  }
+                  final exchangeRate = settings.getCurrentExchangeRate();
+                  await Provider.of<CustomerProvider>(context, listen: false).addTransaction(
+                    customer.id,
+                    amountIqd,
+                    TransactionType.payment,
+                    loc?.translate('payment_received') ?? 'Payment received',
+                    exchangeRate,
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            ],
+          );
+        },
       ),
-    );
+    ).whenComplete(amountController.dispose);
   }
 
   void _showDebtDialog(BuildContext context, Customer customer) {
     final amountController = TextEditingController();
     final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final currencyFormat = NumberFormat('#,##0');
+    String? errorText;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.maybeOf(context)?.translate('new_debt') ?? 'New debt for ${customer.name}'),
-        content: TextField(
-          controller: amountController,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: "${AppLocalizations.maybeOf(context)?.translate('amount') ?? 'Amount'} (${settings.currencySymbol})",
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(AppLocalizations.maybeOf(context)?.translate('cancel') ?? 'Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final amountIqd = double.tryParse(amountController.text);
-              if (amountIqd != null && amountIqd > 0) {
-                final exchangeRate = settings.getCurrentExchangeRate();
-                await Provider.of<CustomerProvider>(context, listen: false)
-                    .addTransaction(customer.id, amountIqd, TransactionType.debt, AppLocalizations.maybeOf(context)?.translate('new_debt_added') ?? 'New debt added', exchangeRate);
-                if (ctx.mounted) Navigator.pop(ctx);
-              }
-            },
-            child: Text(AppLocalizations.maybeOf(context)?.translate('save') ?? 'Save'),
-          ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final loc = AppLocalizations.maybeOf(context);
+          final typed = double.tryParse(amountController.text.replaceAll(',', ''));
+          final preview = (typed != null && typed > 0) ? customer.totalDebt + typed : customer.totalDebt;
+          return AlertDialog(
+            title: Text('${loc?.translate('new_debt') ?? 'New debt'} ${customer.name}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(loc?.translate('current_balance') ?? 'Current balance'),
+                const SizedBox(height: 4),
+                Text(
+                  _balanceLine(loc, customer.totalDebt, currencyFormat),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                LaniTextField(
+                  controller: amountController,
+                  keyboardType: TextInputType.number,
+                  label: '${loc?.translate('amount') ?? 'Amount'} (${settings.currencySymbol})',
+                  hint: '',
+                  onChanged: (_) => setDialogState(() => errorText = null),
+                ),
+                if (errorText != null) ...[
+                  const SizedBox(height: 8),
+                  Text(errorText!, style: TextStyle(color: LaniOcean.danger)),
+                ],
+                if (typed != null && typed > 0) ...[
+                  const SizedBox(height: 12),
+                  Text(loc?.translate('balance_after_this_payment') ?? 'After this payment'),
+                  const SizedBox(height: 4),
+                  Text(
+                    _balanceLine(loc, preview, currencyFormat),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(loc?.translate('cancel') ?? 'Cancel'),
+              ),
+              LaniPrimaryButton(
+                expand: false,
+                label: loc?.translate('save') ?? 'Save',
+                onPress: () async {
+                  final amountIqd = double.tryParse(amountController.text.replaceAll(',', ''));
+                  if (amountIqd == null || amountIqd <= 0) {
+                    setDialogState(() {
+                      errorText = loc?.translate('enter_valid_amount') ?? 'Enter a valid amount';
+                    });
+                    return;
+                  }
+                  final exchangeRate = settings.getCurrentExchangeRate();
+                  await Provider.of<CustomerProvider>(context, listen: false).addTransaction(
+                    customer.id,
+                    amountIqd,
+                    TransactionType.debt,
+                    loc?.translate('new_debt_added') ?? 'New debt added',
+                    exchangeRate,
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    ).whenComplete(amountController.dispose);
+  }
+
+  Future<void> _printCompanyReport(BuildContext context) async {
+    final loc = AppLocalizations.of(context);
+    if (loc == null) return;
+    final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final user = Provider.of<UserProvider>(context, listen: false).currentUser;
+    final position = buildCompanyDebtPosition(customerProvider.customers);
+    final open = customerProvider.customers.where((c) => c.totalDebt != 0).toList()
+      ..sort((a, b) => b.totalDebt.abs().compareTo(a.totalDebt.abs()));
+    final money = NumberFormat('#,##0');
+    await ReportPrintingHelper.printReport(
+      baseName: 'company_debt_report',
+      subfolder: 'debt_statements',
+      buildPdf: () async => AdvancedReportsPdfHelper.generateReportForTable(
+        loc: loc,
+        title: loc.translate('company_debt_report'),
+        headers: [
+          loc.translate('customer'),
+          loc.translate('phone'),
+          loc.translate('status_label'),
+          loc.translate('amount'),
         ],
+        rows: open.map((c) {
+          final label = c.totalDebt > 0 ? loc.translate('customer_owes') : loc.translate('we_owe_customer');
+          return [c.name, c.phone, label, money.format(c.totalDebt.abs())];
+        }).toList(),
+        preparedBy: user?.name ?? user?.username ?? '',
+        settings: settings,
+        summary: {
+          loc.translate('customers_owe_shop'): money.format(position.customersOwe),
+          loc.translate('shop_owes_customers'): money.format(position.shopOwes),
+          loc.translate('running_balance'): money.format(position.net),
+        },
+      ),
+    );
+  }
+
+  Future<void> _printCustomerStatement(BuildContext context, Customer customer) async {
+    final loc = AppLocalizations.of(context);
+    if (loc == null) return;
+    final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final user = Provider.of<UserProvider>(context, listen: false).currentUser;
+    final statement = buildDebtStatement(
+      currentBalance: customer.totalDebt,
+      transactions: customerProvider.getTransactionsForCustomer(customer.id),
+    );
+    final money = NumberFormat('#,##0');
+    await ReportPrintingHelper.printReport(
+      baseName: 'customer_debt_statement',
+      subfolder: 'debt_statements',
+      buildPdf: () async => AdvancedReportsPdfHelper.generateReportForTable(
+        loc: loc,
+        title: '${loc.translate('person_debt_report')} — ${customer.name}',
+        headers: [
+          loc.translate('date'),
+          loc.translate('description'),
+          loc.translate('debt_in'),
+          loc.translate('payment_out'),
+          loc.translate('running_balance'),
+        ],
+        rows: statement.lines
+            .map((line) => [
+                  '${line.date.day.toString().padLeft(2, '0')}/${line.date.month.toString().padLeft(2, '0')}/${line.date.year}',
+                  line.description,
+                  line.debtIn == 0 ? '' : money.format(line.debtIn),
+                  line.paymentOut == 0 ? '' : money.format(line.paymentOut),
+                  money.format(line.balance),
+                ])
+            .toList(),
+        preparedBy: user?.name ?? user?.username ?? '',
+        settings: settings,
+        summary: {
+          loc.translate('opening_balance'): money.format(statement.opening),
+          loc.translate('closing_balance'): money.format(statement.closing),
+        },
       ),
     );
   }
 
   void _showTransactionHistoryDialog(BuildContext context, Customer customer) {
-  final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
-  final transactions = customerProvider.getTransactionsForCustomer(customer.id);
-    
+    final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
+    final transactions = customerProvider.getTransactionsForCustomer(customer.id);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${AppLocalizations.maybeOf(context)?.translate('transaction_history') ?? 'Transaction History'} - ${customer.name}'),
+        title: Text(AppLocalizations.maybeOf(context)?.translate('debt_statement') ?? 'Debt statement'),
         content: SizedBox(
-          width: double.maxFinite,
-          height: AppResponsive.dialogMaxHeight(context, fraction: 0.55),
-          child: transactions.isEmpty
-              ? Center(child: Text(AppLocalizations.maybeOf(context)?.translate('no_transactions_for_customer') ?? 'No transactions recorded for this customer.'))
-              : ListView.builder(
-                  itemCount: transactions.length,
-                  itemBuilder: (ctx, index) {
-                    final transaction = transactions[index];
-                    final isDebt = transaction.type == TransactionType.debt;
-                    return ListTile(
-                      leading: Icon(
-                        isDebt ? Icons.add_circle : Icons.remove_circle,
-                        color: isDebt ? LaniOcean.danger : LaniOcean.success,
-                      ),
-                      title: Text(
-                        isDebt
-                          ? AppLocalizations.maybeOf(context)?.translate('debt') ?? 'قەرز'
-                          : AppLocalizations.maybeOf(context)?.translate('payment') ?? 'وەرگرتن',
-                        style: TextStyle(color: isDebt ? LaniOcean.danger : LaniOcean.success),
-                      ),
-                      subtitle: Text(transaction.description),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '${NumberFormat("#,##0").format(transaction.amountIqd.abs())} IQD',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: isDebt ? LaniOcean.danger : LaniOcean.success,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${NumberFormat("#,##0.00").format(transaction.amountUsd.abs())} USD',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: isDebt ? LaniOcean.danger : LaniOcean.success,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            DateFormat('dd/MM/yyyy HH:mm').format(transaction.date),
-                            style: TextStyle(fontSize: 12, color: LaniOcean.muted),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+          width: AppResponsive.dialogWidth(context, maxWidth: 640),
+          height: AppResponsive.dialogMaxHeight(context, fraction: 0.7),
+          child: SingleChildScrollView(
+            child: DebtStatementView(
+              customer: customer,
+              transactions: transactions,
+              onPrint: () => _printCustomerStatement(context, customer),
+            ),
+          ),
         ),
         actions: [
           TextButton(
@@ -185,17 +323,44 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
     String getDebtLabel(double amount) {
       final loc = AppLocalizations.maybeOf(context);
       if (amount > 0) {
-        return loc?.totalDebt ?? 'Total Debt';
+        return loc?.translate('customer_owes') ?? 'Customer owes';
       } else if (amount < 0) {
-        return loc?.translate('total_credit') ?? 'Total Credit';
+        return loc?.translate('we_owe_customer') ?? 'We owe this customer';
       } else {
         return loc?.translate('no_debt_or_credit') ?? 'No Debt or Credit';
       }
     }
 
+    final loc = AppLocalizations.maybeOf(context);
     final body = LaniFadeRise(
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+            child: LaniChoiceGroup(
+              children: [
+                LaniFilterChip(
+                  label: loc?.translate('debt_management') ?? 'Debt Management',
+                  selected: !_companyReport,
+                  onSelected: (_) => setState(() => _companyReport = false),
+                ),
+                LaniFilterChip(
+                  label: loc?.translate('company_debt_report') ?? 'Company debt report',
+                  selected: _companyReport,
+                  onSelected: (_) => setState(() => _companyReport = true),
+                ),
+              ],
+            ),
+          ),
+          if (_companyReport)
+            Expanded(
+              child: CompanyDebtReportView(
+                customers: customers,
+                onPrint: () => _printCompanyReport(context),
+                onOpenCustomer: (customer) => _showTransactionHistoryDialog(context, customer),
+              ),
+            )
+          else ...[
           DebtSummaryWidget(customers: customers),
           Padding(
             padding: const EdgeInsets.all(8.0),
@@ -224,7 +389,9 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
                       return LaniPanel(
                         margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         padding: EdgeInsets.zero,
-                        child: ListTile(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: statusColor,
                             child: Text(
@@ -300,11 +467,13 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
                             ],
                           ),
                           isThreeLine: true,
+                          ),
                         ),
                       );
                     },
                   ),
           ),
+          ],
         ],
       ),
     );

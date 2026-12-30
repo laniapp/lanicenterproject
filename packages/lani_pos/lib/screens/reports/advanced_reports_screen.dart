@@ -105,8 +105,11 @@ class _AdvancedReportsScreenState extends State<AdvancedReportsScreen> with Sing
           Map<String, dynamic>? dataC = dynC != null && dynC.exportReportData != null ? dynC.exportReportData(context) as Map<String, dynamic>? : null;
           final dataCMap = dataC ?? {
             'title': loc.translate('debt_report'),
-            'headers': [loc.translate('customer'), loc.translate('phone'), loc.translate('total_debt_all_customers')],
-            'rows': Provider.of<CustomerProvider>(context, listen: false).customers.where((c) => c.totalDebt > 0).map((c) => [c.name, c.phone.toString(), c.totalDebt.toString()]).toList(),
+            'headers': [loc.translate('customer'), loc.translate('phone'), loc.translate('status_label'), loc.translate('amount')],
+            'rows': Provider.of<CustomerProvider>(context, listen: false).customers.where((c) => c.totalDebt != 0).map((c) {
+              final label = c.totalDebt > 0 ? loc.translate('customer_owes') : loc.translate('we_owe_customer');
+              return [c.name, c.phone.toString(), label, NumberFormat('#,##0').format(c.totalDebt.abs())];
+            }).toList(),
             'baseName': 'advanced_customer_debt'
           };
           await ReportPrintingHelper.printReport(

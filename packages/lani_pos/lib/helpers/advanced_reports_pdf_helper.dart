@@ -22,7 +22,7 @@ class AdvancedReportsPdfHelper {
       pageTheme: pw.PageTheme(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(28),
-        theme: pw.ThemeData.withFont(base: font),
+        theme: KurdishPrintingHelper.pdfTheme(),
         textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       ),
       build: (context) {
@@ -104,7 +104,7 @@ class AdvancedReportsPdfHelper {
       pageTheme: pw.PageTheme(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(28),
-        theme: pw.ThemeData.withFont(base: font),
+        theme: KurdishPrintingHelper.pdfTheme(),
         textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         buildBackground: (pw.Context context) {
           if (!settings.watermarkEnabled) return pw.SizedBox();

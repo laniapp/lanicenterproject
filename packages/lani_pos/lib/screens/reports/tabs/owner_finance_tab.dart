@@ -42,8 +42,8 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
   final debts = customerProv.transactions.where((tx) => tx.type == TransactionType.debt && (_range == null || (tx.date.isAfter(_range!.start) && tx.date.isBefore(_range!.end.add(const Duration(days: 1))))));
   final debtsSum = debts.fold(0.0, (p, t) => p + t.amountIqd);
   totalSales += (paymentsSum - debtsSum);
-  // Compute total debt from customers aggregate (matches DebtSummaryWidget)
-  final totalDebt = customerProv.customers.fold<double>(0.0, (s, c) => s + c.totalDebt);
+  final totalDebt = customerProv.customers.fold<double>(0.0, (s, c) => s + (c.totalDebt > 0 ? c.totalDebt : 0));
+  final shopOwesCustomers = customerProv.customers.fold<double>(0.0, (s, c) => s + (c.totalDebt < 0 ? c.totalDebt.abs() : 0));
 
     final sent = bankProv.transactions.where((t) => _range == null ? t.type == 'send' : (t.type == 'send' && t.date.isAfter(_range!.start) && t.date.isBefore(_range!.end.add(const Duration(days: 1))))).fold(0.0, (s, t) => s + t.amount);
     final received = bankProv.transactions.where((t) => _range == null ? t.type == 'receive' : (t.type == 'receive' && t.date.isAfter(_range!.start) && t.date.isBefore(_range!.end.add(const Duration(days: 1))))).fold(0.0, (s, t) => s + t.amount);
@@ -60,7 +60,8 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
 
     final summary = {
       loc.translate('total_sales'): nf.format(totalSales),
-      loc.translate('total_debt'): nf.format(totalDebt),
+      loc.translate('customers_owe_shop'): nf.format(totalDebt),
+      loc.translate('shop_owes_customers'): nf.format(shopOwesCustomers),
       loc.translate('received_from_owner'): nf.format(received),
       loc.translate('sent_to_owner'): nf.format(sent),
       loc.translate('total_expenditure'): nf.format(totalExpend),
@@ -69,7 +70,8 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
 
     final rows = [
       [loc.translate('total_sales'), nf.format(totalSales)],
-      [loc.translate('total_debt'), nf.format(totalDebt)],
+      [loc.translate('customers_owe_shop'), nf.format(totalDebt)],
+      [loc.translate('shop_owes_customers'), nf.format(shopOwesCustomers)],
       [loc.translate('received_from_owner'), nf.format(received)],
       [loc.translate('sent_to_owner'), nf.format(sent)],
       [loc.translate('total_expenditure'), nf.format(totalExpend)],
@@ -121,8 +123,8 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
   final debts = customerProv.transactions.where((tx) => tx.type == TransactionType.debt && (_range == null || (tx.date.isAfter(_range!.start) && tx.date.isBefore(_range!.end.add(const Duration(days: 1))))));
   final debtsSum = debts.fold(0.0, (s, t) => s + t.amountIqd);
   totalSales += (paymentsSum - debtsSum);
-  // Total debt (aggregate from customers)
-  final totalDebt = customerProv.customers.fold<double>(0.0, (sum, c) => sum + c.totalDebt);
+  final totalDebt = customerProv.customers.fold<double>(0.0, (sum, c) => sum + (c.totalDebt > 0 ? c.totalDebt : 0));
+  final shopOwesCustomers = customerProv.customers.fold<double>(0.0, (sum, c) => sum + (c.totalDebt < 0 ? c.totalDebt.abs() : 0));
 
     // Sent to owner = sum of bank transactions where type == 'send'
     final sent = bankProv.transactions.where((t) {
@@ -146,6 +148,7 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
     return {
       'totalSales': totalSales,
       'totalDebt': totalDebt,
+      'shopOwesCustomers': shopOwesCustomers,
       'sentToOwner': sent,
   'ownerReceived': received,
   'totalExpenditure': totalExpend,
@@ -208,8 +211,14 @@ class _OwnerFinanceTabState extends State<OwnerFinanceTab> {
                   ),
                     Card(
                       child: ListTile(
-                        title: Text(loc?.translate('total_debt') ?? 'Total Debt'),
+                        title: Text(loc?.translate('customers_owe_shop') ?? 'Customers owe the shop'),
                         trailing: Text(nf.format(data['totalDebt'] ?? 0.0)),
+                      ),
+                    ),
+                    Card(
+                      child: ListTile(
+                        title: Text(loc?.translate('shop_owes_customers') ?? 'Shop owes customers'),
+                        trailing: Text(nf.format(data['shopOwesCustomers'] ?? 0.0)),
                       ),
                     ),
                     // Bank balance: use theme-aware colors so it remains readable in dark mode

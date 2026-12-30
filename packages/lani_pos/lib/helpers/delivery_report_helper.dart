@@ -39,7 +39,7 @@ class DeliveryReportHelper {
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(35),
-          theme: pw.ThemeData.withFont(base: font),
+          theme: KurdishPrintingHelper.pdfTheme(),
           textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         ),
         build: (ctx) => [

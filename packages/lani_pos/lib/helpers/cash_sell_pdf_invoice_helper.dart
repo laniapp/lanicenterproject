@@ -78,9 +78,7 @@ class PdfInvoiceHelper {
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(32),
-          theme: pw.ThemeData.withFont(
-            base: activeFont,
-          ),
+          theme: KurdishPrintingHelper.pdfTheme(),
           textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
           // draw a faint rotated watermark using the logo if available
           buildBackground: (pw.Context context) {

@@ -183,7 +183,7 @@ class PriceLabelPdfHelper {
           pw.Page(
             pageFormat: format,
             margin: pw.EdgeInsets.zero,
-            theme: font != null ? pw.ThemeData.withFont(base: font) : null,
+            theme: font != null ? KurdishPrintingHelper.pdfTheme() : null,
             textDirection: pw.TextDirection.rtl,
             build: (_) => _labelContent(
               layout: layout,
@@ -216,7 +216,7 @@ class PriceLabelPdfHelper {
         pw.Page(
           pageFormat: page,
           margin: pw.EdgeInsets.all(margin),
-          theme: font != null ? pw.ThemeData.withFont(base: font) : null,
+          theme: font != null ? KurdishPrintingHelper.pdfTheme() : null,
           textDirection: pw.TextDirection.rtl,
           build: (_) {
             final cells = <pw.Widget>[];

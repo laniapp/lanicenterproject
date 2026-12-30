@@ -42,6 +42,7 @@ class DebtInvoiceHelper {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
+        theme: KurdishPrintingHelper.pdfTheme(),
         textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
           build: (ctx) => pw.Padding(
             padding: const pw.EdgeInsets.all(28),

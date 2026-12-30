@@ -270,7 +270,7 @@ class MyApp extends StatelessWidget {
             localizationsDelegates: [
               AppLocalizations.delegate,
               ...CkbLocalizations.localizationsDelegates,
-              ...FLocalizations.localizationsDelegates,
+              const _PosForuiLocalizationsDelegate(),
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
@@ -344,4 +344,23 @@ class MyApp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Forui has no `ckb` strings. Load Arabic Forui copy for Sorani so the
+/// locale delegate warning does not fire on every POS frame.
+class _PosForuiLocalizationsDelegate extends LocalizationsDelegate<FLocalizations> {
+  const _PosForuiLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) =>
+      locale.languageCode == 'ckb' || FLocalizations.delegate.isSupported(locale);
+
+  @override
+  Future<FLocalizations> load(Locale locale) {
+    final resolved = locale.languageCode == 'ckb' ? const Locale('ar') : locale;
+    return FLocalizations.delegate.load(resolved);
+  }
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<FLocalizations> old) => false;
 }

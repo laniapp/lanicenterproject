@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
+import 'package:kurdish_pdf/pdf.dart';
+import 'package:kurdish_pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:barcode/barcode.dart';
 // ignore_for_file: use_build_context_synchronously
@@ -16,6 +16,7 @@ import '../helpers/windows_printer_helper.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/responsive.dart';
 import '../helpers/platform_capabilities.dart';
+import '../helpers/kurdish_printing_helper.dart';
 
 class BarcodeManagementScreen extends StatefulWidget {
   static const routeName = '/barcode-management';
@@ -490,11 +491,15 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
       }
       if (entries.isEmpty) return;
 
+      await KurdishPrintingHelper.initialize();
+      final font = KurdishPrintingHelper.kurdishFont;
       final bc = Barcode.code128();
       final doc = pw.Document();
       for (final e in entries) {
         final prod = prov.findByBarcode(e.key);
         final name = prod?.name ?? e.key;
+        final nameRtl = KurdishPrintingHelper.isKurdishText(name) ||
+            RegExp(r'[\u0600-\u06FF]').hasMatch(name);
         double? sp;
         if (prod != null) sp = invoiceProv.getLatestSellPrice(prod.id);
         final price = sp == null
@@ -505,15 +510,18 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
             pw.Page(
               pageFormat: const PdfPageFormat(39 * PdfPageFormat.mm, 24 * PdfPageFormat.mm),
               margin: const pw.EdgeInsets.all(2 * PdfPageFormat.mm),
+              theme: KurdishPrintingHelper.pdfTheme(),
+              textDirection: nameRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
               build: (_) => pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
                   pw.Text(name,
                       maxLines: 1,
-                      style: const pw.TextStyle(fontSize: 7),
-                      textAlign: pw.TextAlign.center),
+                      style: pw.TextStyle(font: font, fontSize: 7),
+                      textAlign: pw.TextAlign.center,
+                      textDirection: nameRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr),
                   if (price.isNotEmpty)
-                    pw.Text(price, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                    pw.Text(price, style: pw.TextStyle(font: font, fontSize: 9, fontWeight: pw.FontWeight.bold)),
                   pw.SizedBox(height: 2),
                   pw.BarcodeWidget(
                     barcode: bc,
@@ -521,7 +529,7 @@ class _BarcodeManagementScreenState extends State<BarcodeManagementScreen> {
                     width: 32 * PdfPageFormat.mm,
                     height: 10 * PdfPageFormat.mm,
                     drawText: true,
-                    textStyle: const pw.TextStyle(fontSize: 6),
+                    textStyle: pw.TextStyle(font: font, fontSize: 6),
                   ),
                 ],
               ),
