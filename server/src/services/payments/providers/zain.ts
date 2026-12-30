@@ -363,7 +363,7 @@ export function verifyZainRedirectToken(
     }
   }
   if (!payload) {
-    // Decode without verify — caller should confirm via inquiry when possible.
+    // Ids from an unsigned token can find the row. Status and amount cannot.
     payload = jwt.decode(token);
     verified = false;
   }
@@ -379,18 +379,28 @@ export function verifyZainRedirectToken(
     data.amount && typeof data.amount === 'object' ? data.amount : null;
   const statusRaw =
     data.currentStatus || data.status || data.msg || payload.status || '';
+  const orderId = String(data.orderId || data.orderid || payload.orderId || '').trim() || undefined;
+  const transactionId = String(
+    data.transactionId || data.id || payload.id || ''
+  ).trim() || undefined;
+  if (!verified) {
+    return {
+      status: 'PENDING',
+      orderId,
+      transactionId,
+      verified: false
+    };
+  }
   return {
     status: mapStatusString(String(statusRaw)),
-    orderId: String(data.orderId || data.orderid || payload.orderId || '').trim() || undefined,
+    orderId,
     amountIqd:
       amountObj?.value != null
         ? toIntegerIqd(amountObj.value)
         : data.amount != null && typeof data.amount !== 'object'
           ? toIntegerIqd(data.amount)
           : undefined,
-    transactionId: String(
-      data.transactionId || data.id || payload.id || ''
-    ).trim() || undefined,
+    transactionId,
     verified
   };
 }
