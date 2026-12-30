@@ -6,11 +6,14 @@
 import { randomUUID } from 'crypto';
 import { prisma } from '../db.js';
 import { membershipPaymentCanCapture } from './membershipCapture.js';
+import { resolveMembershipClaim } from './membershipRenew.js';
 import {
-  activePaidMembershipWhere,
-  nextRenewedTerm,
-  resolveMembershipClaim,
-} from './membershipRenew.js';
+  higherMembershipPlan,
+  membershipTierForPlanId,
+  paidMembershipPlans,
+  storedMembershipPlan,
+  type PaidMembershipPlan,
+} from './membershipPlan.js';
 
 export { membershipPaymentCanCapture };
 
@@ -895,20 +898,20 @@ export async function earlyDealProductIds(windowMs = 24 * 3600_000): Promise<Set
 
 export async function buyerMembershipTier(
   buyerId: string | null | undefined
-): Promise<'PRO' | 'PLUS' | null> {
+): Promise<PaidMembershipPlan | null> {
   if (!buyerId) return null;
   const now = new Date();
   const row = await (prisma as any).buyerMembership.findFirst({
     where: {
       buyerId,
-      plan: { in: ['PRO', 'PLUS'] },
+      plan: { in: paidMembershipPlans() },
       isActive: true,
       endsAt: { gte: now },
     },
     orderBy: { endsAt: 'desc' },
   });
   if (!row) return null;
-  return String(row.plan || '').toUpperCase() === 'PRO' ? 'PRO' : 'PLUS';
+  return storedMembershipPlan(String(row.plan || '')) ?? 'PLUS';
 }
 
 export async function activeBuyerPlus(buyerId: string | null | undefined): Promise<boolean> {
@@ -927,32 +930,34 @@ export async function activateMarketPlus(opts: {
   buyerId: string;
   amountIqd?: number;
   days?: number;
-  plan?: 'PLUS' | 'PRO';
+  plan?: PaidMembershipPlan;
 }): Promise<any> {
   const catalog = await getMonetizationCatalog();
   const days = Math.max(1, opts.days ?? catalog.marketPlus.days ?? 30);
   const amountIqd = opts.amountIqd ?? catalog.marketPlus.priceIqd;
   const now = new Date();
 
+  const incoming: PaidMembershipPlan =
+    opts.plan === 'PRO' ? 'PRO' : opts.plan === 'SHOP' ? 'SHOP' : 'PLUS';
   const existing = await (prisma as any).buyerMembership.findFirst({
-    where: activePaidMembershipWhere(opts.buyerId, now),
+    where: {
+      buyerId: opts.buyerId,
+      plan: { in: paidMembershipPlans() },
+      isActive: true,
+      endsAt: { gte: now },
+    },
     orderBy: { endsAt: 'desc' }
   });
 
   // Renew: extend from current endsAt (no stacking of separate active rows).
   if (existing) {
-    const term = nextRenewedTerm({
-      existingEndsAt: new Date(existing.endsAt),
-      existingPlan: String(existing.plan || 'PLUS'),
-      plan: opts.plan === 'PRO' ? 'PRO' : 'PLUS',
-      days,
-      now,
-    });
+    const existingEnd = new Date(existing.endsAt).getTime();
+    const base = existingEnd > now.getTime() ? existingEnd : now.getTime();
     return (prisma as any).buyerMembership.update({
       where: { id: existing.id },
       data: {
-        endsAt: term.endsAt,
-        plan: term.plan,
+        endsAt: new Date(base + days * 86400_000),
+        plan: higherMembershipPlan(String(existing.plan || ''), incoming),
         amountIqd: Number(existing.amountIqd || 0) + amountIqd,
         isActive: true
       }
@@ -969,7 +974,7 @@ export async function activateMarketPlus(opts: {
     data: {
       id: randomUUID(),
       buyerId: opts.buyerId,
-      plan: opts.plan === 'PRO' ? 'PRO' : 'PLUS',
+      plan: incoming,
       startsAt,
       endsAt,
       amountIqd,
@@ -1034,7 +1039,7 @@ export async function markMembershipPaid(
       buyerId: purchase.buyerId,
       amountIqd: purchase.amountIqd,
       days: purchase.planDays,
-      plan: String(purchase.planId || '').startsWith('care') || String(purchase.planId || '').startsWith('pro') ? 'PRO' : 'PLUS',
+      plan: membershipTierForPlanId(String(purchase.planId || '')),
     });
   } catch (err) {
     await (prisma as any).membershipPurchase.updateMany({

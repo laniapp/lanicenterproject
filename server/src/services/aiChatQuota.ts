@@ -7,6 +7,7 @@
 import crypto from 'crypto';
 import { ENV } from '../config/env.js';
 import { prisma } from '../db.js';
+import { aiAllowance } from './membershipPlan.js';
 import { buyerMembershipTier } from './promotions.js';
 import { baghdadDay } from './dailyAbuseService.js';
 
@@ -92,9 +93,10 @@ export async function getAiChatQuota(
     return { plusActive: false, limit, used: 0, remaining: limit, day };
   }
   const tier = await buyerMembershipTier(buyerId);
-  const plusActive = tier != null;
+  const allowance = aiAllowance(tier);
+  const plusActive = allowance !== 'free';
   const limit =
-    tier === 'PRO' ? aiChatProDaily() : plusActive ? aiChatPlusDaily() : aiChatFreeDaily();
+    allowance === 'pro' ? aiChatProDaily() : allowance === 'plus' ? aiChatPlusDaily() : aiChatFreeDaily();
   const used = await readCount(day, hashBuyer(buyerId));
   const remaining = Math.max(0, limit - used);
   return { plusActive, limit, used, remaining, day };
@@ -112,9 +114,10 @@ export async function consumeAiChatQuota(buyerId: string | null | undefined): Pr
   }
   const day = baghdadDay();
   const tier = await buyerMembershipTier(buyerId);
-  const plusActive = tier != null;
+  const allowance = aiAllowance(tier);
+  const plusActive = allowance !== 'free';
   const limit =
-    tier === 'PRO' ? aiChatProDaily() : plusActive ? aiChatPlusDaily() : aiChatFreeDaily();
+    allowance === 'pro' ? aiChatProDaily() : allowance === 'plus' ? aiChatPlusDaily() : aiChatFreeDaily();
   if (limit <= 0) {
     throw Object.assign(new Error('AI chat quota exceeded'), {
       status: 429,

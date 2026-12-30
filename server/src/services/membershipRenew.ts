@@ -1,7 +1,7 @@
 /** Plus and Pro both stay active until endsAt. A renew has to find either plan. */
-export const RENEWABLE_MEMBERSHIP_PLANS = ['PLUS', 'PRO'] as const;
+export const RENEWABLE_MEMBERSHIP_PLANS = ['SHOP', 'PLUS', 'PRO'] as const;
 
-export type MembershipPlan = 'PLUS' | 'PRO';
+export type MembershipPlan = 'SHOP' | 'PLUS' | 'PRO';
 
 export function activePaidMembershipWhere(buyerId: string, now: Date) {
   return {
@@ -28,8 +28,10 @@ export function nextRenewedTerm(opts: {
   const nowMs = opts.now.getTime();
   const baseMs = existingMs > nowMs ? existingMs : nowMs;
   const endsAt = new Date(baseMs + opts.days * 86400_000);
-  const kept: MembershipPlan = opts.existingPlan.toUpperCase() === 'PRO' ? 'PRO' : 'PLUS';
-  return { endsAt, plan: opts.plan === 'PRO' ? 'PRO' : kept };
+  const current = opts.existingPlan.toUpperCase();
+  const kept: MembershipPlan = current === 'PRO' ? 'PRO' : current === 'SHOP' ? 'SHOP' : 'PLUS';
+  const rank = (plan: MembershipPlan): number => (plan === 'PRO' ? 3 : plan === 'PLUS' ? 2 : 1);
+  return { endsAt, plan: rank(opts.plan) > rank(kept) ? opts.plan : kept };
 }
 
 export type MembershipClaim =
