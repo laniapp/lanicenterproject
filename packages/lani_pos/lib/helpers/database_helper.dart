@@ -390,7 +390,7 @@ class DatabaseHelper {
 
     final db = await openDatabase(
       path,
-      version: 21, // Advanced inventory: locations, ledger, counts, lots
+      version: 22, // Accountant close day and period lock
       onConfigure: (db) async {
         // Enforce relational integrity and better concurrent-read behavior.
         await db.execute('PRAGMA foreign_keys = ON');
@@ -414,6 +414,7 @@ class DatabaseHelper {
     await fixWholesalePackPricesStoredAsUnit(db);
     await InventorySchema.ensureInventorySchema(db);
     await ensureDeliveriesTable(db);
+    await ensureAccountantCloseTables(db);
     await ensureInvoiceItemRemoteIds(db);
     await SyncOutbox.instance.ensureTable(db);
     return db;
@@ -454,6 +455,27 @@ class DatabaseHelper {
       // Log and continue; other code will fall back to unordered queries where necessary
       Logger.info('⚠️ ensureCategoriesOrderIndex failed: $e');
     }
+  }
+
+  Future<void> ensureAccountantCloseTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS day_closes (
+        day TEXT PRIMARY KEY,
+        expectedCash REAL NOT NULL,
+        countedCash REAL NOT NULL,
+        difference REAL NOT NULL,
+        closedBy TEXT,
+        closedAt TEXT NOT NULL,
+        note TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS period_locks (
+        period TEXT PRIMARY KEY,
+        lockedBy TEXT,
+        lockedAt TEXT NOT NULL
+      )
+    ''');
   }
 
   /// Ensures the expenditures table exists and has necessary columns
@@ -618,6 +640,7 @@ class DatabaseHelper {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    await ensureAccountantCloseTables(db);
     // Ensure counters table exists for upgraded installations.
     await db.execute('''
       CREATE TABLE IF NOT EXISTS counters (

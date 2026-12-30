@@ -119,8 +119,8 @@ class BankProvider with ChangeNotifier {
     if (amount <= 0) {
       throw ArgumentError('Transaction amount must be greater than zero.');
     }
-    if (type != 'receive' && type != 'send') {
-      throw ArgumentError('Transaction type must be either receive or send.');
+    if (type != 'receive' && type != 'send' && type != 'deposit') {
+      throw ArgumentError('Transaction type must be receive, send, or deposit.');
     }
 
     final id = _uuid.v4();
@@ -140,7 +140,7 @@ class BankProvider with ChangeNotifier {
       }
 
       final currentBalance = ((rows.first['balance'] as num?) ?? 0).toDouble();
-      final nextBalance = type == 'receive' ? currentBalance + amount : currentBalance - amount;
+      final nextBalance = (type == 'receive' || type == 'deposit') ? currentBalance + amount : currentBalance - amount;
       await txn.update(
         'bank_accounts',
         {'balance': nextBalance},
@@ -152,7 +152,7 @@ class BankProvider with ChangeNotifier {
     // Keep in-memory account list in sync after atomic DB update.
     final idx = _accounts.indexWhere((a) => a.id == accountId);
     if (idx >= 0) {
-      _accounts[idx].balance += (type == 'receive' ? amount : -amount);
+      _accounts[idx].balance += ((type == 'receive' || type == 'deposit') ? amount : -amount);
       await SyncHooks.upsert('bank_accounts', _accounts[idx].id, _accounts[idx].toMap());
     }
 
@@ -176,7 +176,7 @@ class BankProvider with ChangeNotifier {
       }
 
       final currentBalance = ((rows.first['balance'] as num?) ?? 0).toDouble();
-      final revertedBalance = tx.type == 'receive' ? currentBalance - tx.amount : currentBalance + tx.amount;
+      final revertedBalance = (tx.type == 'receive' || tx.type == 'deposit') ? currentBalance - tx.amount : currentBalance + tx.amount;
 
       await txn.update(
         'bank_accounts',
@@ -189,7 +189,7 @@ class BankProvider with ChangeNotifier {
 
     final accIdx = _accounts.indexWhere((a) => a.id == tx.accountId);
     if (accIdx >= 0) {
-      _accounts[accIdx].balance += (tx.type == 'receive' ? -tx.amount : tx.amount);
+      _accounts[accIdx].balance += ((tx.type == 'receive' || tx.type == 'deposit') ? -tx.amount : tx.amount);
       await SyncHooks.upsert('bank_accounts', _accounts[accIdx].id, _accounts[accIdx].toMap());
     }
     _transactions.removeWhere((t) => t.id == id);

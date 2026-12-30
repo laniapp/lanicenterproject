@@ -78,6 +78,27 @@ void main() {
     expect(snap.bankBalance, isNot(125000));
   });
 
+  test('till deposit moves cash in hand into the bank without changing available', () {
+    final snap = computeOwnerFinance(
+      sales: [
+        _sale(id: 's1', method: 'cash', total: 100000, date: day),
+      ],
+      returns: const [],
+      debtTransactions: const [],
+      customers: const [],
+      expenditures: const [],
+      bankTransactions: [
+        BankTransaction(id: 'd1', accountId: 'a1', date: day, amount: 40000, type: 'deposit'),
+      ],
+      bankBalance: 40000,
+    );
+
+    expect(snap.tillDeposits, 40000);
+    expect(snap.cashInHand, 60000);
+    expect(snap.bankBalance, 40000);
+    expect(snap.available, 100000);
+  });
+
   test('card, mobile, debt, returns, and collections stay in their own totals', () {
     final snap = computeOwnerFinance(
       sales: [

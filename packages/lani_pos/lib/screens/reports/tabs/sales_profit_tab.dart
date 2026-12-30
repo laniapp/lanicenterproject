@@ -5,8 +5,11 @@ import 'package:provider/provider.dart';
 import 'package:lani_pos/providers/report_provider.dart';
 import 'package:lani_pos/providers/settings_provider.dart';
 import 'package:lani_pos/widgets/report_filter_bar.dart';
+import '../../../helpers/accountant_books.dart';
 import '../../../helpers/app_localizations.dart';
 import '../../../helpers/safe_date_format.dart';
+import '../../../models/sale_invoice.dart';
+import '../../../providers/return_invoice_provider.dart';
 
 class SalesProfitTab extends StatefulWidget {
   const SalesProfitTab({super.key});
@@ -33,7 +36,7 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
       final Map<int, double> profitMap = {for (var h = 0; h < 24; h++) h: 0.0};
       for (final sale in sales) {
         if (sale.date.year == _selectedDay!.year && sale.date.month == _selectedDay!.month && sale.date.day == _selectedDay!.day) {
-          profitMap[sale.date.hour] = profitMap[sale.date.hour]! + (sale.totalAmount - sale.discount);
+          profitMap[sale.date.hour] = profitMap[sale.date.hour]! + saleProfit(sale);
         }
       }
       return profitMap.entries.toList();
@@ -48,7 +51,7 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
       for (final sale in sales) {
         final date = DateTime(sale.date.year, sale.date.month, sale.date.day);
         if (profitMap.containsKey(date)) {
-          profitMap[date] = profitMap[date]! + (sale.totalAmount - sale.discount);
+          profitMap[date] = profitMap[date]! + saleProfit(sale);
         }
       }
       return profitMap.entries.toList();
@@ -62,7 +65,7 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
       for (final sale in sales) {
         if (sale.date.year == _selectedMonth!.year && sale.date.month == _selectedMonth!.month) {
           final date = DateTime(sale.date.year, sale.date.month, sale.date.day);
-          profitMap[date] = profitMap[date]! + (sale.totalAmount - sale.discount);
+          profitMap[date] = profitMap[date]! + saleProfit(sale);
         }
       }
       return profitMap.entries.toList();
@@ -117,6 +120,10 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
                 Text('${loc?.translate('customer_name') ?? 'Customer'}: ${invoice.customerName}'),
                 Text('${loc?.translate('date') ?? 'Date'}: ${SafeDateFormat.date(invoice.date)}'),
                 Text('${loc?.translate('total_sales_display') ?? 'Total Sales'}: ${currencyFormat.format(saleAmount)} ${settings.currencySymbol}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                if (invoice is SaleInvoice) ...[
+                  Text('${loc?.translate('cost_of_goods') ?? 'Cost of goods'}: ${currencyFormat.format(saleCost(invoice))} ${settings.currencySymbol}'),
+                  Text('${loc?.translate('gross_profit') ?? 'Gross profit'}: ${currencyFormat.format(saleProfit(invoice))} ${settings.currencySymbol}'),
+                ],
                 const SizedBox(height: 12),
                 Text(loc?.translate('products') ?? 'Products', style: const TextStyle(fontWeight: FontWeight.bold)),
                 const Divider(),
@@ -272,7 +279,12 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
     final currencyFormat = NumberFormat("#,##0");
     final loc = AppLocalizations.of(context);
     final filteredSales = reportProvider.getFilteredSales(_dateRange);
-    final totalSales = filteredSales.fold<double>(0.0, (sum, inv) => sum + (inv.totalAmount - inv.discount));
+    final returns = Provider.of<ReturnInvoiceProvider>(context).returnInvoices.where((ret) {
+      if (_dateRange == null) return true;
+      return !ret.date.isBefore(_dateRange!.start) && ret.date.isBefore(_dateRange!.end.add(const Duration(days: 1)));
+    }).toList();
+    final profit = computeProfit(sales: filteredSales, returns: returns);
+    final totalSales = profit.revenue;
   // Removed unused dailyProfits variable
     final searchedSales = filteredAndSearched(filteredSales);
     return Column(
@@ -612,6 +624,14 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
                     numeric: true,
                     onSort: (i, asc) => _onSort(i, asc, searchedSales, reportProvider),
                   ),
+                  DataColumn(
+                    label: Text(loc?.translate('cost_of_goods') ?? 'Cost of goods'),
+                    numeric: true,
+                  ),
+                  DataColumn(
+                    label: Text(loc?.translate('gross_profit') ?? 'Gross profit'),
+                    numeric: true,
+                  ),
                 ],
                 rows: [
                   for (final invoice in searchedSales)
@@ -624,6 +644,8 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
                           '${currencyFormat.format(invoice.totalAmount - invoice.discount)} ${settings.currencySymbol}',
                           style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
                         )),
+                        DataCell(Text('${currencyFormat.format(saleCost(invoice))} ${settings.currencySymbol}')),
+                        DataCell(Text('${currencyFormat.format(saleProfit(invoice))} ${settings.currencySymbol}')),
                       ],
                       onSelectChanged: (selected) {
                         if (selected == true) {
@@ -639,7 +661,9 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
         Padding(
           padding: const EdgeInsets.all(16.0),
           child: Text(
-            '${AppLocalizations.of(context)?.translate('total_sales_display') ?? 'Total Sales'}: ${currencyFormat.format(totalSales)} ${settings.currencySymbol}',
+            '${AppLocalizations.of(context)?.translate('total_sales_display') ?? 'Total Sales'}: ${currencyFormat.format(totalSales)} ${settings.currencySymbol}'
+            '   ${AppLocalizations.of(context)?.translate('cost_of_goods') ?? 'Cost of goods'}: ${currencyFormat.format(profit.cost - profit.returnCost)} ${settings.currencySymbol}'
+            '   ${AppLocalizations.of(context)?.translate('gross_profit') ?? 'Gross profit'}: ${currencyFormat.format(profit.grossProfit)} ${settings.currencySymbol}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
         ),
@@ -652,13 +676,18 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
     final loc = AppLocalizations.of(context)!;
     final reportProvider = Provider.of<ReportProvider>(context, listen: false);
     final filteredSales = reportProvider.getFilteredSales(_dateRange);
-    final searched = filteredAndSearched(filteredSales);
-    final headers = [loc.translate('invoice_number'), loc.translate('customer_name'), loc.translate('date'), loc.translate('total_sales_display')];
+    final searched = filteredAndSearched(filteredSales).whereType<SaleInvoice>().toList();
+    final headers = [loc.translate('invoice_number'), loc.translate('customer_name'), loc.translate('date'), loc.translate('total_sales_display'), loc.translate('cost_of_goods'), loc.translate('gross_profit')];
     final money = NumberFormat('#,##0');
-    final rows = searched.map((inv) => [inv.id.toString(), inv.customerName ?? '', SafeDateFormat.date(inv.date), money.format(inv.totalAmount - inv.discount)]).toList();
-    final totalSales = searched.fold<double>(0.0, (sum, inv) => sum + (inv.totalAmount - inv.discount));
+    final rows = searched.map((inv) => [inv.id.toString(), inv.customerName, SafeDateFormat.date(inv.date), money.format(inv.totalAmount - inv.discount), money.format(saleCost(inv)), money.format(saleProfit(inv))]).toList();
+    final returns = Provider.of<ReturnInvoiceProvider>(context, listen: false).returnInvoices;
+    final profit = computeProfit(sales: searched, returns: returns);
     final currency = Provider.of<SettingsProvider>(context, listen: false).currencySymbol;
-    final summary = {loc.translate('total_sales_display'): '${money.format(totalSales)} $currency'};
+    final summary = {
+      loc.translate('total_sales_display'): '${money.format(profit.revenue)} $currency',
+      loc.translate('cost_of_goods'): '${money.format(profit.cost - profit.returnCost)} $currency',
+      loc.translate('gross_profit'): '${money.format(profit.grossProfit)} $currency',
+    };
     return {'title': loc.translate('sales_report'), 'headers': headers, 'rows': rows, 'baseName': 'advanced_sales_report', 'summary': summary};
   }
 }

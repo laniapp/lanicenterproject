@@ -9,9 +9,11 @@ import '../models/debt_transaction.dart';
 import '../providers/customer_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/user_provider.dart';
+import '../helpers/accountant_books.dart';
 import '../helpers/advanced_reports_pdf_helper.dart';
 import '../helpers/debt_statement.dart';
 import '../helpers/report_printing_helper.dart';
+import '../providers/accountant_close_provider.dart';
 import 'debt_statement_view.dart';
 import '_debt_summary_widget.dart';
 
@@ -107,6 +109,7 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
                     return;
                   }
                   final exchangeRate = settings.getCurrentExchangeRate();
+                  if (!guardOpenPeriod(context, DateTime.now())) return;
                   await Provider.of<CustomerProvider>(context, listen: false).addTransaction(
                     customer.id,
                     amountIqd,
@@ -187,6 +190,7 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
                     });
                     return;
                   }
+                  if (!guardOpenPeriod(context, DateTime.now())) return;
                   final exchangeRate = settings.getCurrentExchangeRate();
                   await Provider.of<CustomerProvider>(context, listen: false).addTransaction(
                     customer.id,
@@ -443,6 +447,36 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
             )
           else ...[
           DebtSummaryWidget(customers: customers),
+          Builder(builder: (ctx) {
+            final aging = buildDebtAging(
+              customers: customers,
+              transactions: Provider.of<CustomerProvider>(context, listen: false).transactions,
+              asOf: DateTime.now(),
+            );
+            final money = NumberFormat('#,##0');
+            var current = 0.0, d31 = 0.0, d61 = 0.0, over = 0.0;
+            for (final row in aging) {
+              current += row.bucket.current;
+              d31 += row.bucket.days31to60;
+              d61 += row.bucket.days61to90;
+              over += row.bucket.over90;
+            }
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              child: LaniPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(loc?.translate('debt_aging') ?? 'Debt aging', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text('${loc?.translate('aging_current') ?? '0-30 days'}: ${money.format(current)}'),
+                    Text('${loc?.translate('aging_31_60') ?? '31-60 days'}: ${money.format(d31)}'),
+                    Text('${loc?.translate('aging_61_90') ?? '61-90 days'}: ${money.format(d61)}'),
+                    Text('${loc?.translate('aging_over_90') ?? 'Over 90 days'}: ${money.format(over)}'),
+                  ],
+                ),
+              ),
+            );
+          }),
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: TextField(

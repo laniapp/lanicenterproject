@@ -23,6 +23,7 @@ class OwnerFinanceSnapshot {
   final double expenditures;
   final double receivedFromOwner;
   final double sentToOwner;
+  final double tillDeposits;
   final double cashInHand;
   final double bankBalance;
   final double available;
@@ -41,6 +42,7 @@ class OwnerFinanceSnapshot {
     required this.expenditures,
     required this.receivedFromOwner,
     required this.sentToOwner,
+    required this.tillDeposits,
     required this.cashInHand,
     required this.bankBalance,
     required this.available,
@@ -130,14 +132,16 @@ OwnerFinanceSnapshot computeOwnerFinance({
 
   double receivedFromOwner = 0;
   double sentToOwner = 0;
+  double tillDeposits = 0;
   for (final tx in bankTransactions) {
     if (!ownerFinanceInRange(tx.date, range)) continue;
     if (tx.type == 'receive') receivedFromOwner += tx.amount;
     if (tx.type == 'send') sentToOwner += tx.amount;
+    if (tx.type == 'deposit') tillDeposits += tx.amount;
   }
 
   final netSales = cashSales + cardSales + mobileSales + debtSales - totalReturns;
-  final cashInHand = cashSales - cashReturns + debtCollections - expenditureTotal;
+  final cashInHand = cashSales - cashReturns + debtCollections - expenditureTotal - tillDeposits;
   final available = bankBalance + cashInHand;
 
   return OwnerFinanceSnapshot(
@@ -154,6 +158,7 @@ OwnerFinanceSnapshot computeOwnerFinance({
     expenditures: expenditureTotal,
     receivedFromOwner: receivedFromOwner,
     sentToOwner: sentToOwner,
+    tillDeposits: tillDeposits,
     cashInHand: cashInHand,
     bankBalance: bankBalance,
     available: available,

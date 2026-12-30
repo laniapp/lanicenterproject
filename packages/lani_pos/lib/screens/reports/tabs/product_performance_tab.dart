@@ -65,6 +65,9 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
         case 'revenue':
           cmp = a.totalRevenue.compareTo(b.totalRevenue);
           break;
+        case 'profit':
+          cmp = a.grossProfit.compareTo(b.grossProfit);
+          break;
         case 'unitsReturned':
           cmp = a.unitsReturned.compareTo(b.unitsReturned);
           break;
@@ -132,6 +135,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
                   DropdownMenuItem(value: 'unitsSold', child: Text(loc?.translate('units_sold') ?? 'Units Sold')),
                   DropdownMenuItem(value: 'netUnitsSold', child: Text(loc?.translate('net_units_sold') ?? 'Net Units Sold')),
                   DropdownMenuItem(value: 'revenue', child: Text(loc?.translate('total_sales_display') ?? 'Total Sales')),
+                  DropdownMenuItem(value: 'profit', child: Text(loc?.translate('gross_profit') ?? 'Gross profit')),
                   DropdownMenuItem(value: 'name', child: Text(loc?.translate('product_name') ?? 'Product Name')),
                   DropdownMenuItem(value: 'category', child: Text(loc?.translate('category') ?? loc?.translate('category_name') ?? 'Category')),
                   DropdownMenuItem(value: 'unitsReturned', child: Text(loc?.translate('units_returned') ?? 'Units Returned')),
@@ -254,6 +258,11 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
                   onSort: (i, asc) => setState(() { _sortBy = 'revenue'; _sortAsc = asc; }),
                 ),
                 DataColumn(
+                  label: Text(loc?.translate('gross_profit') ?? 'Gross profit'),
+                  numeric: true,
+                  onSort: (i, asc) => setState(() { _sortBy = 'profit'; _sortAsc = asc; }),
+                ),
+                DataColumn(
                   label: Text(loc?.translate('details') ?? loc?.translate('view_details') ?? 'Details'),
                 ),
               ],
@@ -267,6 +276,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
                       DataCell(Text('${stat.unitsReturned}')),
                       DataCell(Text('${stat.netUnitsSold}')),
                       DataCell(Text('${currencyFormat.format(stat.totalRevenue)} ${settings.currencySymbol}')),
+                      DataCell(Text('${currencyFormat.format(stat.grossProfit)} ${settings.currencySymbol}')),
                       DataCell(
                         IconButton(
                           icon: const Icon(Icons.info_outline),
@@ -292,6 +302,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
       case 'unitsReturned': return 3;
       case 'netUnitsSold': return 4;
       case 'revenue': return 5;
+      case 'profit': return 6;
       default: return null;
     }
   }
@@ -317,6 +328,8 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
               Text('${loc?.translate('units_returned') ?? 'Units Returned'}: ${stat.unitsReturned}'),
               Text('${loc?.translate('net_units_sold') ?? 'Net Units Sold'}: ${stat.netUnitsSold}'),
               Text('${loc?.translate('total_sales_display') ?? 'Total Sales'}: ${stat.totalRevenue}'),
+              Text('${loc?.translate('cost_of_goods') ?? 'Cost of goods'}: ${stat.netCost}'),
+              Text('${loc?.translate('gross_profit') ?? 'Gross profit'}: ${stat.grossProfit}'),
             ],
           ),
         ),
@@ -351,6 +364,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
       loc.translate('units_sold'),
       loc.translate('net_units_sold'),
       loc.translate('total_sales_display'),
+      loc.translate('gross_profit'),
     ];
     final rows = performance.map((p) {
       return [
@@ -358,6 +372,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
         p.unitsSold.toString(),
         p.netUnitsSold.toString(),
         '${currencyFormat.format(p.totalRevenue ?? 0)} ${settings.currencySymbol}',
+        '${currencyFormat.format(p.grossProfit ?? 0)} ${settings.currencySymbol}',
       ];
     }).toList();
 

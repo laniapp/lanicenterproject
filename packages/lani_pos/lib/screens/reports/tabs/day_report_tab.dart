@@ -7,7 +7,13 @@ import '../../../helpers/pos_user_label.dart';
 import '../../../helpers/safe_date_format.dart';
 import '../../../models/sale_invoice.dart';
 import '../../../models/user.dart';
+import '../../../helpers/owner_finance_math.dart';
+import '../../../providers/accountant_close_provider.dart';
+import '../../../providers/bank_provider.dart';
+import '../../../providers/customer_provider.dart';
+import '../../../providers/expenditure_provider.dart';
 import '../../../providers/report_provider.dart';
+import '../../../providers/return_invoice_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/user_provider.dart';
 
@@ -185,6 +191,100 @@ class _DayReportTabState extends State<DayReportTab> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<AccountantCloseProvider>(context, listen: false).load();
+    });
+  }
+
+  Future<void> _closeDay(double expectedCash) async {
+    final countedCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
+    final loc = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(loc?.translate('close_day') ?? 'Close day'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: countedCtrl,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: loc?.translate('counted_cash') ?? 'Counted cash'),
+            ),
+            TextField(
+              controller: noteCtrl,
+              decoration: InputDecoration(labelText: loc?.translate('note') ?? 'Note'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(loc?.translate('cancel') ?? 'Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: Text(loc?.translate('save') ?? 'Save')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final counted = double.tryParse(countedCtrl.text) ?? 0;
+    final user = Provider.of<UserProvider>(context, listen: false).currentUser;
+    await Provider.of<AccountantCloseProvider>(context, listen: false).closeDay(
+      day: _dayStart,
+      expectedCash: expectedCash,
+      countedCash: counted,
+      closedBy: user?.name ?? user?.username ?? '',
+      note: noteCtrl.text.trim().isEmpty ? null : noteCtrl.text.trim(),
+    );
+  }
+
+  Widget _closeDayCard(BuildContext context, AppLocalizations? loc, NumberFormat nf, String symbol) {
+    final reports = Provider.of<ReportProvider>(context, listen: false);
+    final customers = Provider.of<CustomerProvider>(context, listen: false);
+    final returns = Provider.of<ReturnInvoiceProvider>(context, listen: false);
+    final expenditures = Provider.of<ExpenditureProvider>(context, listen: false);
+    final bank = Provider.of<BankProvider>(context, listen: false);
+    final close = Provider.of<AccountantCloseProvider>(context);
+    final range = DateTimeRange(start: _dayStart, end: _dayStart);
+    final snap = computeOwnerFinance(
+      sales: reports.getFilteredSales(null),
+      returns: returns.returnInvoices,
+      debtTransactions: customers.transactions,
+      customers: customers.customers,
+      expenditures: expenditures.items,
+      bankTransactions: bank.transactions,
+      bankBalance: bank.totalBalance,
+      range: range,
+    );
+    final existing = close.closeFor(_dayStart);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(loc?.translate('close_day') ?? 'Close day', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text('${loc?.translate('cash_in_hand') ?? 'Cash in hand'}: ${nf.format(snap.cashInHand)} $symbol'),
+            if (existing != null) ...[
+              Text('${loc?.translate('counted_cash') ?? 'Counted cash'}: ${nf.format(existing.countedCash)} $symbol'),
+              Text('${loc?.translate('cash_difference') ?? 'Cash difference'}: ${nf.format(existing.difference)} $symbol'),
+              Text(loc?.translate('day_closed') ?? 'Day closed'),
+            ] else
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton(
+                  onPressed: () => _closeDay(snap.cashInHand),
+                  child: Text(loc?.translate('close_day') ?? 'Close day'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final settings = Provider.of<SettingsProvider>(context);
@@ -313,6 +413,8 @@ class _DayReportTabState extends State<DayReportTab> {
             ),
           ],
         ),
+        const SizedBox(height: 20),
+        _closeDayCard(context, loc, nf, symbol),
         const SizedBox(height: 20),
 
         Text(

@@ -1,4 +1,4 @@
-enum TransactionType { debt, payment }
+enum TransactionType { debt, payment, returnCredit }
 
 class DebtTransaction {
   final String id;

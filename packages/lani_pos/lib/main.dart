@@ -26,6 +26,7 @@ import 'providers/user_provider.dart';
 import 'providers/delivery_provider.dart';
 import 'providers/expenditure_provider.dart';
 import 'providers/bank_provider.dart';
+import 'providers/accountant_close_provider.dart';
 import 'providers/stock_ledger_provider.dart';
 import 'providers/inventory_ops_provider.dart';
 import 'providers/inventory_analytics_provider.dart';
@@ -185,6 +186,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (ctx) => UserProvider()),
   ChangeNotifierProvider(create: (ctx) => ExpenditureProvider()),
   ChangeNotifierProvider(create: (ctx) => BankProvider()),
+  ChangeNotifierProvider(create: (ctx) => AccountantCloseProvider()..load()),
         ChangeNotifierProvider(create: (ctx) => CategoryProvider()),
         ChangeNotifierProvider(create: (ctx) => CustomerProvider()),
         ChangeNotifierProvider(create: (ctx) => ProductProvider()),

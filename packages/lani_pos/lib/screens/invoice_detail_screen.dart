@@ -18,6 +18,7 @@ import '../models/invoice.dart';
 import '../models/return_invoice.dart';
 import '../models/sale_invoice.dart';
 import '../models/invoice_item.dart';
+import '../providers/accountant_close_provider.dart';
 import '../providers/return_invoice_provider.dart';
 import '../providers/sale_invoice_provider.dart';
 import '../providers/settings_provider.dart';
@@ -94,6 +95,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
   Future<void> _saveChanges() async {
     if (_invoice == null || _selectedStatus == null) return;
+    final invoiceDate = _invoice is SaleInvoice
+        ? (_invoice as SaleInvoice).date
+        : (_invoice is ReturnInvoice ? (_invoice as ReturnInvoice).date : DateTime.now());
+    if (!guardOpenPeriod(context, invoiceDate)) return;
     setState(() { _isLoading = true; });
     try {
       switch (widget.invoiceType) {

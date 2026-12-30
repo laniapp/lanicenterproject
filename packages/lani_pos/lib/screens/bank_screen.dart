@@ -51,7 +51,11 @@ class _BankScreenState extends State<BankScreen> {
     final ok = await showDialog<bool>(context: context, builder: (ctx) {
       final loc = AppLocalizations.of(ctx);
       return AlertDialog(
-        title: Text(type == 'receive' ? (loc?.translate('received_from_owner') ?? 'Received from owner') : (loc?.translate('sent_to_owner') ?? 'Sent to owner')),
+        title: Text(type == 'receive'
+            ? (loc?.translate('received_from_owner') ?? 'Received from owner')
+            : type == 'deposit'
+                ? (loc?.translate('till_deposit') ?? 'Deposit till cash to bank')
+                : (loc?.translate('sent_to_owner') ?? 'Sent to owner')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: loc?.translate('amount') ?? 'Amount')),
           TextField(controller: noteCtrl, decoration: InputDecoration(labelText: loc?.translate('note') ?? 'Note')),
@@ -125,6 +129,10 @@ class _BankScreenState extends State<BankScreen> {
                                     child: Text(loc?.translate('received_from_owner') ?? 'Receive'),
                                   ),
                                   TextButton(
+                                    onPressed: () => _record('deposit', a.id),
+                                    child: Text(loc?.translate('till_deposit') ?? 'Deposit till cash'),
+                                  ),
+                                  TextButton(
                                     onPressed: () => _record('send', a.id),
                                     child: Text(
                                       loc?.translate('sent_to_owner') ?? 'Send',
@@ -160,13 +168,13 @@ class _BankScreenState extends State<BankScreen> {
                       );
                       return ListTile(
                         title: Text(
-                          '${t.type == 'receive' ? (loc?.translate('received_from_owner') ?? 'Received') : (loc?.translate('sent_to_owner') ?? 'Sent')} • ${acc.name}',
+                          '${t.type == 'receive' ? (loc?.translate('received_from_owner') ?? 'Received') : t.type == 'deposit' ? (loc?.translate('till_deposit') ?? 'Till deposit') : (loc?.translate('sent_to_owner') ?? 'Sent')} • ${acc.name}',
                         ),
                         subtitle: Text('${SafeDateFormat.date(t.date.toLocal())} • ${t.note ?? ''}'),
                         trailing: Text(
                           t.amount.toStringAsFixed(0),
                           style: TextStyle(
-                            color: t.type == 'receive' ? LaniOcean.success : LaniOcean.danger,
+                            color: (t.type == 'receive' || t.type == 'deposit') ? LaniOcean.success : LaniOcean.danger,
                           ),
                         ),
                       );

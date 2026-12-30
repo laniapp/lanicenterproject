@@ -65,7 +65,7 @@ DebtStatement buildDebtStatement({
   final lines = <DebtStatementLine>[];
   for (final tx in chrono) {
     final debtIn = tx.type == TransactionType.debt ? tx.amountIqd : 0.0;
-    final paymentOut = tx.type == TransactionType.payment ? tx.amountIqd.abs() : 0.0;
+    final paymentOut = tx.type == TransactionType.debt ? 0.0 : tx.amountIqd.abs();
     running += debtIn - paymentOut;
     lines.add(
       DebtStatementLine(

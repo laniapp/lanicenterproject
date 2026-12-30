@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
+import '../providers/accountant_close_provider.dart';
 import '../providers/expenditure_provider.dart';
 import '../helpers/app_localizations.dart';
 import '../widgets/row_skeleton.dart';
@@ -97,6 +98,8 @@ class _ExpenditureListScreenState extends State<ExpenditureListScreen> {
                                     ),
                                   );
                                   if (ok == true) {
+                                    if (!context.mounted) return;
+                                    if (!guardOpenPeriod(context, e.date)) return;
                                     await provider.deleteExpenditure(e.id);
                                   }
                                 },

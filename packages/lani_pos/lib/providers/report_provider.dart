@@ -112,17 +112,28 @@ class ProductPerformance {
   int unitsSold = 0;
   int unitsReturned = 0;
   double totalRevenue = 0;
+  double totalCost = 0;
+  double returnRevenue = 0;
+  double returnCost = 0;
 
   ProductPerformance({required this.product});
 
   void addSale(InvoiceItem item) {
     unitsSold += item.quantity;
     totalRevenue += (item.salePrice * item.quantity);
+    final unitCost = (item.wacAtSale != null && item.wacAtSale! > 0) ? item.wacAtSale! : item.purchasePrice;
+    totalCost += unitCost * item.quantity;
   }
   
   void addReturn(InvoiceItem item) {
     unitsReturned += item.quantity;
+    returnRevenue += (item.salePrice * item.quantity);
+    final unitCost = (item.wacAtSale != null && item.wacAtSale! > 0) ? item.wacAtSale! : item.purchasePrice;
+    returnCost += unitCost * item.quantity;
   }
   
   int get netUnitsSold => unitsSold - unitsReturned;
+  double get netRevenue => totalRevenue - returnRevenue;
+  double get netCost => totalCost - returnCost;
+  double get grossProfit => netRevenue - netCost;
 }

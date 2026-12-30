@@ -7,6 +7,7 @@ import 'package:lani_pos/screens/reports/tabs/day_report_tab.dart';
 import 'package:lani_pos/screens/reports/tabs/product_performance_tab.dart';
 import 'package:lani_pos/screens/reports/tabs/sales_profit_tab.dart';
 import 'package:lani_pos/screens/reports/tabs/owner_finance_tab.dart';
+import 'package:lani_pos/screens/reports/tabs/purchases_tab.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/report_printing_helper.dart';
 import '../helpers/safe_date_format.dart';
@@ -41,8 +42,9 @@ class _AdvancedAccountantScreenState extends State<AdvancedAccountantScreen>
   final GlobalKey productPerfKey = GlobalKey();
   final GlobalKey debtKey = GlobalKey();
   final GlobalKey ownerFinanceKey = GlobalKey();
+  final GlobalKey purchasesKey = GlobalKey();
 
-  static const int _tabCount = 9;
+  static const int _tabCount = 10;
   bool _exporting = false;
 
   @override
@@ -201,6 +203,14 @@ class _AdvancedAccountantScreenState extends State<AdvancedAccountantScreen>
         return _bankData(loc);
       case 8:
         return _expenditureData(loc);
+      case 9:
+        return _tabData(purchasesKey) ??
+            {
+              'title': loc.translate('purchases'),
+              'headers': [loc.translate('supplier_debt'), loc.translate('amount')],
+              'rows': <List<String>>[],
+              'baseName': 'supplier_debt',
+            };
       default:
         return _overviewFallback(loc);
     }
@@ -350,6 +360,7 @@ class _AdvancedAccountantScreenState extends State<AdvancedAccountantScreen>
                     Tab(text: loc?.translate('owner_finance') ?? 'Finance'),
                     Tab(text: loc?.translate('bank_balance') ?? 'Bank'),
                     Tab(text: loc?.translate('expenditures') ?? 'Expenditures'),
+                    Tab(text: loc?.translate('purchases') ?? 'Purchases'),
                   ],
                 ),
               ),
@@ -380,6 +391,7 @@ class _AdvancedAccountantScreenState extends State<AdvancedAccountantScreen>
               OwnerFinanceTab(key: ownerFinanceKey),
               const BankScreen(embedded: true),
               const ExpenditureListScreen(embedded: true),
+              PurchasesTab(key: purchasesKey),
             ],
           ),
         ),

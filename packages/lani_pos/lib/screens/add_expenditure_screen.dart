@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../models/expenditure.dart';
+import '../providers/accountant_close_provider.dart';
 import '../providers/expenditure_provider.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/safe_date_format.dart';
@@ -38,6 +39,7 @@ class _AddExpenditureScreenState extends State<AddExpenditureScreen> {
       vendor: _vendorCtrl.text,
       note: _noteCtrl.text.isEmpty ? null : _noteCtrl.text,
     );
+    if (!guardOpenPeriod(context, _date)) return;
     await Provider.of<ExpenditureProvider>(context, listen: false).addExpenditure(exp);
   if (!mounted) return;
   Navigator.of(context).pop();

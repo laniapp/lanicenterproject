@@ -35,6 +35,7 @@ import '../models/debt_transaction.dart';
 import '../helpers/cash_sell_pdf_invoice_helper.dart';
 import '../helpers/debt_invoice_helper.dart';
 import '../helpers/currency_helper.dart';
+import '../providers/accountant_close_provider.dart';
 import '../providers/return_invoice_provider.dart';
 import '../providers/category_provider.dart';
 import '../models/category.dart';
@@ -1002,6 +1003,8 @@ class _CashierScreenState extends State<CashierScreen> {
   // Capture providers before awaiting any dialog to avoid using BuildContext after async gaps
   final returnProvider = Provider.of<ReturnInvoiceProvider>(context, listen: false);
   final userProvider = Provider.of<UserProvider>(context, listen: false);
+  final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
+  final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
 
   await showDialog(
       context: context,
@@ -1059,16 +1062,39 @@ class _CashierScreenState extends State<CashierScreen> {
     );
   String reason = selectedReason == reasonOptions.last ? reasonController.text.trim() : (selectedReason ?? '');
   if (reason.isEmpty) return;
+    if (!mounted) return;
+    if (!guardOpenPeriod(context, DateTime.now())) return;
+    final original = _foundReturnInvoice;
     final returnInvoice = ReturnInvoice(
       id: _uuid.v4(),
       returnInvoiceNumber: '',
-      originalSaleInvoiceId: _foundReturnInvoice!.id,
+      originalSaleInvoiceId: original!.id,
       date: DateTime.now(),
       items: _itemsToReturn,
       userId: userProvider.currentUser?.id ?? 'unknown',
       reason: reason,
     );
     await returnProvider.addReturnInvoice(returnInvoice);
+    if (!mounted) return;
+
+    if (original is SaleInvoice &&
+        original.customerId != null &&
+        original.customerId!.isNotEmpty &&
+        original.paymentMethod.toLowerCase().contains('debt')) {
+      final returnedAmount = _itemsToReturn.fold<double>(
+        0,
+        (sum, item) => sum + (item.salePrice * item.quantity),
+      );
+      if (returnedAmount > 0) {
+        await customerProvider.addTransaction(
+          original.customerId!,
+          returnedAmount,
+          TransactionType.returnCredit,
+          'Return ${original.id}',
+          settingsProvider.getCurrentExchangeRate(),
+        );
+      }
+    }
 
     if (!mounted) return;
 

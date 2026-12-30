@@ -104,7 +104,7 @@ class CustomerProvider with ChangeNotifier {
       double nextDebt = currentDebt;
       if (type == TransactionType.debt) {
         nextDebt += amountIqd;
-      } else if (type == TransactionType.payment) {
+      } else if (type == TransactionType.payment || type == TransactionType.returnCredit) {
         nextDebt -= amountIqd.abs();
       }
       // Negative totalDebt means the shop owes the customer (prepay / overpay).
