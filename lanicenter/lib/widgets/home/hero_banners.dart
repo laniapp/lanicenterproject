@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/network_image_headers.dart';
 import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
 import 'package:lanicenter/providers/core_providers.dart';
 import 'package:lanicenter/services/marketplace_api.dart';
+import 'package:lanicenter/widgets/home/offline_panel.dart';
 import 'package:lanicenter/widgets/shimmer_box.dart';
 
 final chromeProvider = FutureProvider<Map<String, dynamic>>((ref) async {
@@ -61,7 +63,11 @@ String _localizedBannerTitle(Map<String, dynamic> b, AppLang lang) {
 
 /// Full-bleed promo carousel — Amazon / AliExpress style.
 class HeroBanners extends ConsumerWidget {
-  const HeroBanners({super.key});
+  const HeroBanners({super.key, this.showDefaultPromo = true});
+
+  /// When the catalog is empty, skip the branded placeholder so the page
+  /// does not look stocked.
+  final bool showDefaultPromo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,10 +76,17 @@ class HeroBanners extends ConsumerWidget {
     final lang = ref.watch(localeProvider);
     return async.when(
       loading: () => const _HeroPlaceholder(),
-      error: (_, _) => _HeroRetry(
-        message: s.tr('retry'),
-        onRetry: () => ref.invalidate(chromeProvider),
-      ),
+      error: (e, _) => ApiErrors.isUnreachable(e)
+          ? HomeOfflinePanel(
+              title: s.tr('offline_title'),
+              body: s.tr('offline_body'),
+              retryLabel: s.tr('retry'),
+              onRetry: () => ref.invalidate(chromeProvider),
+            )
+          : _HeroRetry(
+              message: ApiErrors.message(e, s.valueOrNull),
+              onRetry: () => ref.invalidate(chromeProvider),
+            ),
       data: (chrome) {
         final raw = chrome['heroBanners'];
         final banners = <Map<String, dynamic>>[];
@@ -94,7 +107,9 @@ class HeroBanners extends ConsumerWidget {
         }
         // Empty / broken admin slots → branded default promo (never blank blue).
         if (banners.isEmpty) {
-          return _DefaultHeroPromo(s: s);
+          return showDefaultPromo
+              ? _DefaultHeroPromo(s: s)
+              : const SizedBox.shrink();
         }
         return _HeroCarousel(banners: banners, lang: lang);
       },
@@ -118,7 +133,7 @@ class _DefaultHeroPromo extends StatelessWidget {
       '',
     );
     return LaniPopIn(
-      duration: LaniMotion.dramatic,
+      duration: LaniMotion.fast,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           Responsive.pagePadding(context),
@@ -275,8 +290,8 @@ class _HeroCarouselState extends State<_HeroCarousel>
       final next = (_index + 1) % widget.banners.length;
       _controller.animateToPage(
         next,
-        duration: LaniMotion.slow,
-        curve: LaniMotion.easeOut,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
       );
     });
   }
@@ -294,7 +309,7 @@ class _HeroCarouselState extends State<_HeroCarousel>
     final banners = widget.banners;
     final scheme = Theme.of(context).colorScheme;
     return LaniPopIn(
-      duration: LaniMotion.dramatic,
+      duration: LaniMotion.fast,
       child: Padding(
       padding: EdgeInsets.fromLTRB(Responsive.pagePadding(context), 8, Responsive.pagePadding(context), 10),
       child: Column(

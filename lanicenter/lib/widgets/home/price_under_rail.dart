@@ -47,8 +47,7 @@ class PriceUnderRail extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(localeProvider);
     final pad = Responsive.pagePadding(context);
-    final amount =
-        '${Money.display(kPriceUnderCeilingIqd, tight: true)} ${Money.iqdLabel}';
+    final amount = Money.display(kPriceUnderCeilingIqd, tight: true);
     final title = s.tr('section_price_under', {'amount': amount});
 
     return async.when(

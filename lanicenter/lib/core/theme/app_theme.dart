@@ -186,6 +186,73 @@ class AppTheme {
         scaffoldBackgroundColor: scheme.surface,
         barBackgroundColor: scheme.surfaceContainerLowest,
         applyThemeToAll: true,
+        textTheme: CupertinoTextThemeData(
+          textStyle: theme.textTheme.bodyMedium,
+          actionTextStyle: theme.textTheme.bodyMedium,
+          navActionTextStyle: theme.textTheme.bodyMedium,
+          navTitleTextStyle: theme.textTheme.titleMedium,
+          navLargeTitleTextStyle: theme.textTheme.headlineSmall,
+          pickerTextStyle: theme.textTheme.titleMedium,
+          dateTimePickerTextStyle: theme.textTheme.titleMedium,
+          tabLabelTextStyle: theme.textTheme.labelMedium,
+        ),
+      ),
+    );
+  }
+}
+
+/// LaniAppShell installs its Material and Forui defaults after MaterialApp.
+/// Tune the content there, keeping the user's chosen family and fallbacks.
+class BuyerContentTheme extends StatelessWidget {
+  const BuyerContentTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final type = theme.textTheme;
+    TextStyle? heading(TextStyle? style) => style?.copyWith(
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0,
+      height: rtl ? 1.35 : 1.25,
+    );
+    TextStyle? body(TextStyle? style) => style?.copyWith(
+      fontWeight: FontWeight.w400,
+      letterSpacing: 0,
+      height: rtl ? 1.5 : 1.4,
+    );
+    final text = type.copyWith(
+      headlineMedium: heading(type.headlineMedium),
+      headlineSmall: heading(type.headlineSmall),
+      titleLarge: heading(type.titleLarge),
+      titleMedium: heading(type.titleMedium),
+      titleSmall: heading(type.titleSmall),
+      bodyLarge: body(type.bodyLarge),
+      bodyMedium: body(type.bodyMedium),
+      bodySmall: body(type.bodySmall)?.copyWith(fontSize: 13),
+    );
+    final pack = context.theme;
+    return FBasicTheme(
+      platform: context.platformVariant,
+      data: FThemeData(
+        touch: context.platformVariant == FPlatformVariant.iOS,
+        colors: pack.colors.copyWith(mutedForeground: scheme.onSurfaceVariant),
+        typography: pack.typography,
+        icons: pack.icons,
+        style: pack.style,
+      ),
+      child: Theme(
+        data: theme.copyWith(
+          textTheme: text,
+          primaryTextTheme: text,
+          colorScheme: scheme.copyWith(
+            surfaceContainerLow: scheme.surfaceContainerLowest,
+          ),
+        ),
+        child: child,
       ),
     );
   }

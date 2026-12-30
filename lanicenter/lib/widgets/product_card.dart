@@ -56,16 +56,20 @@ class ProductCard extends ConsumerWidget {
       fit: StackFit.expand,
       children: [
         ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerLowest,
-          child: Padding(
-            padding: EdgeInsets.all(compact ? 6 : 10),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                compact ? LaniSpace.radiusXs : LaniSpace.radiusSm,
-              ),
-              child: _buildImage(context),
-            ),
-          ),
+          color: _hasPhoto
+              ? Theme.of(context).colorScheme.surfaceContainerLowest
+              : LaniOcean.primarySoft2,
+          child: _hasPhoto
+              ? Padding(
+                  padding: EdgeInsets.all(compact ? 6 : 10),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      compact ? LaniSpace.radiusXs : LaniSpace.radiusSm,
+                    ),
+                    child: _buildImage(context),
+                  ),
+                )
+              : _buildImage(context),
         ),
         if (product.discountPercent > 0)
           Positioned.directional(
@@ -162,7 +166,7 @@ class ProductCard extends ConsumerWidget {
               if (canAdd)
                 LaniPrimaryIconButton(
                   icon: FLucideIcons.plus,
-                  size: compact ? 32 : 38,
+                  size: compact ? 44 : 44,
                   iconSize: compact ? 17 : 20,
                   onPress: () {
                     onAddToCart!();
@@ -186,7 +190,7 @@ class ProductCard extends ConsumerWidget {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: 5, child: image),
+              Expanded(flex: 3, child: image),
               bottom,
             ],
           );
@@ -214,18 +218,25 @@ class ProductCard extends ConsumerWidget {
           )
         : solidChrome;
 
-    final tappable = LaniTapScale(onTap: onTap, child: chrome);
+    final tappable = LaniTapScale(scale: 0.97, onTap: onTap, child: chrome);
     return Semantics(
       button: true,
       label: name,
       child: enableEnterAnim
           ? LaniFadeRise(
-              duration: LaniMotion.normal,
+              duration: LaniMotion.fast,
               offset: 0.018,
               child: tappable,
             )
           : tappable,
     );
+  }
+
+  bool get _hasPhoto {
+    final raw = (product.image ?? '').trim().isNotEmpty
+        ? product.image
+        : (product.images.isNotEmpty ? product.images.first : null);
+    return resolveMediaUrl(raw).isNotEmpty;
   }
 
   Widget _buildImage(BuildContext context) {
@@ -239,12 +250,12 @@ class ProductCard extends ConsumerWidget {
     // Soft brand well — not a "broken image" glyph (API demo SKUs often
     // ship with image:null; a slash-camera reads as a client bug).
     final placeholder = ColoredBox(
-      color: LaniColors.canvasOf(context),
+      color: LaniOcean.primarySoft2,
       child: Center(
         child: Icon(
           FLucideIcons.shoppingBag,
-          size: 28,
-          color: LaniOcean.primary.withValues(alpha: 0.28),
+          size: 32,
+          color: LaniOcean.primary.withValues(alpha: 0.8),
         ),
       ),
     );
@@ -282,6 +293,7 @@ class _WishlistHeart extends ConsumerWidget {
     );
     final scheme = Theme.of(context).colorScheme;
     return LaniLiquidPress(
+      pressedScale: 0.97,
       onTap: () async {
         await ref.read(wishlistProvider.notifier).toggle(productId);
       },

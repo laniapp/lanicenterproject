@@ -30,28 +30,37 @@ class VerticalSwitcher extends ConsumerWidget {
       (AppVertical.shop, s.softMin('vertical_shop', 'Lani')),
       (AppVertical.cars, s.softMin('vertical_cars', 'ئۆتۆمبێل')),
       (AppVertical.realEstate, s.softMin('vertical_real_estate', 'خانووبەرە')),
-      (AppVertical.marketplace, s.softMin('vertical_marketplace', 'مارکێت پڵەیس')),
+      (AppVertical.marketplace, s.softMin('vertical_marketplace', 'بازاڕ')),
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(padding, 10, padding, 2),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(
-              child: _VerticalChip(
-                label: items[i].$2,
-                selected: value == items[i].$1,
-                onTap: () {
-                  if (value == items[i].$1) return;
-                  HapticFeedback.selectionClick();
-                  onChanged(items[i].$1);
-                },
-              ),
-            ),
-          ],
-        ],
+      padding: EdgeInsetsDirectional.fromSTEB(padding, 8, padding, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = LaniSpace.sm;
+          final scaled = MediaQuery.textScalerOf(context).scale(13);
+          final columns = constraints.maxWidth < 24 * scaled ? 2 : 4;
+          final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final item in items)
+                SizedBox(
+                  width: width,
+                  child: _VerticalChip(
+                    label: item.$2,
+                    selected: value == item.$1,
+                    onTap: () {
+                      if (value == item.$1) return;
+                      HapticFeedback.selectionClick();
+                      onChanged(item.$1);
+                    },
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -71,51 +80,59 @@ class _VerticalChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final fill = selected
-        ? scheme.primary
-        : (dark ? scheme.surfaceContainerHigh : LaniOcean.surface);
+    final fill = selected ? scheme.primary : scheme.surfaceContainerLowest;
     final ink = selected ? scheme.onPrimary : scheme.onSurface;
-    final labelText = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    final duration = LaniMotion.reduced(context) ? Duration.zero : LaniMotion.fast;
+    final labelText = AnimatedDefaultTextStyle(
+      duration: duration,
+      curve: LaniMotion.easeOut,
       textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-        fontSize: 11.5,
-        fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+      style: (Theme.of(context).textTheme.labelLarge ?? const TextStyle())
+          .copyWith(
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        letterSpacing: 0,
+        height: 1.3,
         color: ink,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
     final content = SizedBox(
-      height: 40,
+      height: LaniSpace.touchTarget,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Center(child: labelText),
       ),
     );
-    return LaniTapScale(
-      onTap: onTap,
-      child: LaniLiquidGlassGate.useRealAppleGlass
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: LaniTapScale(
+        scale: 0.97,
+        onTap: onTap,
+        child: LaniLiquidGlassGate.useRealAppleGlass
           ? NativeGlassPane(
               shape: NativeGlassPaneShape.capsule,
               interactive: true,
               tint: selected ? scheme.primary : null,
-              height: 40,
+              height: LaniSpace.touchTarget,
               child: content,
             )
           : AnimatedContainer(
-              duration: LaniMotion.fast,
-              curve: LaniCurves.easeOutQuint,
-              height: 40,
-              alignment: Alignment.center,
+              duration: duration,
+              curve: LaniMotion.easeOut,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(LaniSpace.radiusLg),
                 color: fill,
+                boxShadow: LaniSurfaces.elevationSoft,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: labelText,
+              child: content,
             ),
+      ),
     );
   }
 }

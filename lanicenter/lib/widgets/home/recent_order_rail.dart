@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lanicenter/core/theme/app_theme.dart';
+import 'package:lanicenter/core/utils/api_errors.dart';
 import 'package:lanicenter/core/utils/order_labels.dart';
 import 'package:lanicenter/core/utils/responsive.dart';
 import 'package:lanicenter/l10n/app_locale.dart';
@@ -38,7 +39,9 @@ class RecentOrderRail extends ConsumerWidget {
       loading: () => RailSkeleton(
         padding: EdgeInsets.fromLTRB(pad, 12, pad, 4),
       ),
-      error: (_, _) => Padding(
+      error: (e, _) {
+        if (ApiErrors.isUnreachable(e)) return const SizedBox.shrink();
+        return Padding(
         padding: EdgeInsets.fromLTRB(pad, 12, pad, 4),
         child: LaniSpringTap(
           onTap: () => ref.invalidate(ordersProvider),
@@ -75,7 +78,8 @@ class RecentOrderRail extends ConsumerWidget {
             ),
           ),
         ),
-      ),
+      );
+      },
       data: (list) {
         if (list.isEmpty) return const SizedBox.shrink();
         Map<String, dynamic>? pick;

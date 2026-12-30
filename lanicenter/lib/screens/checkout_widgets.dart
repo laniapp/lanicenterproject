@@ -220,12 +220,7 @@ class _AddressStep extends StatelessWidget {
     // No LaniStagger/FadeRise here — PageView + delayed fade left the
     // address form blank in the buyer video review.
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       children: [
         if (saved.isNotEmpty)
           Column(

@@ -710,9 +710,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           SafeArea(
             top: false,
             bottom: false,
-            child: Column(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Keyboard and large type can leave too little room for the form.
+                final tight = constraints.maxHeight < 420;
+                return Column(
               children: [
-                Padding(
+                if (!tight)
+                  Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -727,7 +732,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                 ),
-                if (ref.watch(authProvider).buyer?.phoneVerified != true)
+                if (!tight && ref.watch(authProvider).buyer?.phoneVerified != true)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                     child: LaniBuyerPanel(
@@ -751,7 +756,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                     ),
                   ),
-                Padding(
+                if (!tight)
+                  Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: LaniProgressSteps(
                     labels: [
@@ -881,6 +887,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                 ),
               ],
+                );
+              },
             ),
           ),
           if (_busy)

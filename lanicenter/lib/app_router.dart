@@ -163,10 +163,12 @@ GoRouter createRouter() {
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) => _push(
           state,
-          child: const AuthRequiredGate(
+          child: AuthRequiredGate(
             reasonKey: 'ai_assistant_login_required',
             fallbackLocation: '/',
-            child: AiAssistantScreen(),
+            child: AiAssistantScreen(
+              initialPrompt: state.uri.queryParameters['ask'],
+            ),
           ),
         ),
       ),

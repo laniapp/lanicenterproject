@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:lanicenter/core/constants/api_constants.dart';
 import 'package:lanicenter/core/network/api_client.dart';
@@ -285,6 +288,7 @@ class AiAssistantService {
     String? orderId,
     Map<String, dynamic>? command,
     String? imageBase64,
+    bool spoken = false,
     CancelToken? cancelToken,
   }) async {
     final res = await _client.dio.post(
@@ -298,13 +302,62 @@ class AiAssistantService {
         if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
         if (command != null) 'command': command,
         if (imageBase64 != null && imageBase64.isNotEmpty) 'imageBase64': imageBase64,
+        if (spoken) 'spoken': true,
       },
       cancelToken: cancelToken,
       options: Options(
         sendTimeout: const Duration(seconds: 20),
-        receiveTimeout: const Duration(seconds: 35),
+        receiveTimeout: Duration(seconds: spoken ? 45 : 35),
       ),
     );
     return AiChatReply.fromJson(Map<String, dynamic>.from(res.data as Map));
+  }
+
+  /// هەڤین audio for one reply. The Giggy key stays on the server.
+  Future<Uint8List> speak(String text) async {
+    final res = await _client.dio.post<List<int>>(
+      ApiConstants.aiSpeech,
+      data: {'text': text.trim()},
+      options: Options(
+        responseType: ResponseType.bytes,
+        sendTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 25),
+      ),
+    );
+    final data = res.data;
+    if (data == null || data.length < 32) {
+      throw StateError('speech');
+    }
+    return Uint8List.fromList(data);
+  }
+
+  /// Spoken PCM starts before the sentence is finished. 24 kHz, 16-bit, mono.
+  Future<Stream<List<int>>> speakPcm(String text) async {
+    final res = await _client.dio.post<ResponseBody>(
+      ApiConstants.aiSpeech,
+      queryParameters: const {'stream': '1'},
+      data: {'text': text.trim()},
+      options: Options(
+        responseType: ResponseType.stream,
+        sendTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 25),
+      ),
+    );
+    final body = res.data;
+    if (body == null) throw StateError('speech');
+    return body.stream;
+  }
+
+  /// Giggy hears the wav. The phone's own speech engine is not used.
+  Future<String> transcribe(Uint8List wav) async {
+    final res = await _client.dio.post<Map<String, dynamic>>(
+      ApiConstants.aiTranscribe,
+      data: {'wavBase64': base64Encode(wav)},
+      options: Options(
+        sendTimeout: const Duration(seconds: 20),
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
+    return (res.data?['text'] ?? '').toString().trim();
   }
 }

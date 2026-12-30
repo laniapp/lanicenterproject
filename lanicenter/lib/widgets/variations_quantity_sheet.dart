@@ -12,6 +12,8 @@ import 'package:lanicenter/models/product.dart';
 import 'package:lanicenter/models/product_variant.dart';
 import 'package:lanicenter/providers/app_providers.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
+import 'package:lanicenter/widgets/buyer_frost_pane.dart';
+import 'package:lanicenter/widgets/buyer_qty_stepper.dart';
 import 'package:lanicenter/widgets/image_album_viewer.dart';
 import 'package:lanicenter/widgets/moq_price_block.dart';
 import 'package:lanicenter/widgets/native_glass/lani_liquid_glass_gate.dart';
@@ -524,8 +526,33 @@ class _VariationsQuantitySheetState
                 final disabled =
                     !v.isAvailable || (tracks && avail <= 0);
                 final rowMax = disabled ? 0 : kMaxBuyQuantity;
-                return DecoratedBox(
-                  decoration: LaniSurfaces.cardM3(Theme.of(context).colorScheme, selected: selected),
+                final dark =
+                    Theme.of(context).brightness == Brightness.dark;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? (dark
+                              ? Theme.of(context)
+                                    .colorScheme
+                                    .primary
+                                    .withValues(alpha: 0.22)
+                              : LaniOcean.primarySoft)
+                        : (dark
+                              ? Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHigh
+                              : LaniOcean.surface),
+                    borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
+                    border: Border.all(
+                      color: const Color(0xFFFFFFFF).withValues(
+                        alpha: dark ? 0.16 : 0.96,
+                      ),
+                      width: 1,
+                    ),
+                    boxShadow: LaniSurfaces.elevationSoft,
+                  ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(LaniSpace.radiusMd),
                     child: Column(
@@ -576,21 +603,37 @@ class _VariationsQuantitySheetState
                                 PositionedDirectional(
                                   top: 8,
                                   start: 8,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.primary,
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                    child: Text(
-                                      '×$q',
-                                      style: TextStyle(
-                                        color: Theme.of(context).colorScheme.onPrimary,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 12,
+                                  child: BuyerSwap(
+                                    swapKey: q,
+                                    alignment: Alignment.center,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                        borderRadius: BorderRadius.circular(99),
+                                        border: Border.all(
+                                          color: const Color(0xFFFFFFFF)
+                                              .withValues(alpha: 0.55),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '×$q',
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -718,13 +761,17 @@ class _VariationsQuantitySheetState
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(width: 8),
-                    PriceText(
-                      _subtotal,
-                      tight: true,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 18,
-                        color: Theme.of(context).colorScheme.primary,
+                    BuyerSwap(
+                      swapKey: _subtotal,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: PriceText(
+                        _subtotal,
+                        tight: true,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     ),
                   ],
@@ -787,7 +834,7 @@ class _RowQty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LaniQuantityStepper(
+    return BuyerQtyStepper(
       quantity: quantity,
       min: 0,
       max: max,

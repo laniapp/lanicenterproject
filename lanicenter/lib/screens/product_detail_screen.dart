@@ -18,6 +18,8 @@ import 'package:lanicenter/screens/supplier_screen.dart'
     show storefrontMediaUrl, supplierDetailProvider;
 import 'package:lanicenter/services/marketplace_api.dart';
 import 'package:lanicenter/services/product_share.dart';
+import 'package:lanicenter/widgets/ai/ask_lani_suggest.dart';
+import 'package:lanicenter/widgets/buyer_qty_stepper.dart';
 import 'package:lanicenter/widgets/app_network_image.dart';
 import 'package:lanicenter/widgets/auth_guard.dart';
 import 'package:lanicenter/widgets/marketplace/reco_rail.dart';
@@ -171,21 +173,55 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
     // Prefer viewPadding — parent shells may zero MediaQuery.padding.
     final viewPad = MediaQuery.viewPaddingOf(context);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final startInset = (rtl ? viewPad.right : viewPad.left) + 16;
 
     return Scaffold(
       backgroundColor: LaniColors.canvasOf(context),
       body: async.when(
         loading: () => Padding(
           padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),
-          child: Center(child: ShimmerBox(height: 240, width: 240)),
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: startInset,
+                    top: 8,
+                  ),
+                  child: _PdpBackButton(label: s.tr('back')),
+                ),
+              ),
+              const Expanded(
+                child: Center(child: ShimmerBox(height: 240, width: 240)),
+              ),
+            ],
+          ),
         ),
         error: (e, _) => Padding(
           padding: EdgeInsets.only(top: viewPad.top, bottom: viewPad.bottom),
-          child: AppErrorView(
-            message: ApiErrors.message(e, s.valueOrNull),
-            retryLabel: s.tr('retry'),
-            onRetry: () =>
-                ref.invalidate(productDetailProvider(widget.productId)),
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: startInset,
+                    top: 8,
+                  ),
+                  child: _PdpBackButton(label: s.tr('back')),
+                ),
+              ),
+              Expanded(
+                child: AppErrorView(
+                  message: ApiErrors.message(e, s.valueOrNull),
+                  retryLabel: s.tr('retry'),
+                  onRetry: () =>
+                      ref.invalidate(productDetailProvider(widget.productId)),
+                ),
+              ),
+            ],
           ),
         ),
         data: (product) {
@@ -280,32 +316,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                 ),
                               ),
                               Positioned(
-                                top: viewPad.top + 8,
+                                // The gallery is already inset by the notch.
+                                top: 8,
                                 left: viewPad.left + 16,
                                 right: viewPad.right + 16,
                                 child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    NativeGlassIconButton(
-                                      icon:
-                                          LaniDirectionalIcons.arrowBackDataOf(
-                                            context,
-                                          ),
-                                      iconWidget:
-                                          LaniDirectionalIcons.arrowBack(
-                                            size: 21,
-                                            color: Theme.of(
-                                              context,
-                                            ).colorScheme.onSurface,
-                                          ),
-                                      symbol: 'chevron.backward',
-                                      onTap: () {
-                                        if (context.canPop()) {
-                                          context.pop();
-                                        } else {
-                                          context.go('/');
-                                        }
-                                      },
-                                    ),
+                                    _PdpBackButton(label: s.tr('back')),
                                     const Spacer(),
                                     LaniFrostActionPill(
                                       children: [
@@ -478,6 +496,15 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                     ],
                                   ),
                                 ),
+                                const SizedBox(height: 12),
+                                AskLaniSuggest(
+                                  suggestionKey: 'ask_suggest_product',
+                                  vars: {
+                                    'name': askLaniClip(
+                                      product.localizedName(lang),
+                                    ),
+                                  },
+                                ),
                                 if (product.isDropship) ...[
                                   const SizedBox(height: 8),
                                   _fadeSlide(
@@ -589,7 +616,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                             ),
                                           ),
                                         ),
-                                        LaniQuantityStepper(
+                                        BuyerQtyStepper(
                                           quantity: _previewQty.clamp(
                                             1,
                                             _buyMax(product, variant) <= 0
@@ -643,9 +670,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
                                         children: [
                                           Flexible(
                                             child: AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 240,
-                                              ),
+                                              duration: LaniMotion.fast,
+                                              curve: LaniMotion.easeOut,
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 10,
@@ -877,6 +903,35 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen>
               ),
             ],
           );
+        },
+      ),
+    );
+  }
+}
+
+class _PdpBackButton extends StatelessWidget {
+  const _PdpBackButton({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: label,
+      child: NativeGlassIconButton(
+        blur: true,
+        icon: LaniDirectionalIcons.arrowBackDataOf(context),
+        iconWidget: LaniDirectionalIcons.arrowBack(
+          size: 21,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+        symbol: 'chevron.backward',
+        onTap: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/');
+          }
         },
       ),
     );

@@ -124,6 +124,13 @@ class _ReportBugScreenState extends ConsumerState<ReportBugScreen> {
     return LaniPage(
       nested: true,
       title: Text(s.tr('report_bug_title')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/settings');
+        }
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

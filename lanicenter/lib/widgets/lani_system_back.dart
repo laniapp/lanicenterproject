@@ -171,13 +171,10 @@ class LaniSystemBack extends StatelessWidget {
   final String fallbackLocation;
 
   void _handle(BuildContext context) {
+    // Prefer go_router. Navigator.pop hits this same PopScope(canPop: false)
+    // and no-ops, which left nested headers (Loyalty, etc.) stuck.
     if (context.canPop()) {
       context.pop();
-      return;
-    }
-    final nav = Navigator.maybeOf(context);
-    if (nav != null && nav.canPop()) {
-      nav.pop();
       return;
     }
     final dest =

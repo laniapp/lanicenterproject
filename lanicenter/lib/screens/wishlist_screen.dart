@@ -73,6 +73,8 @@ class WishlistScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final lang = ref.watch(localeProvider);
     final cols = Responsive.productColumns(context);
+    final pad = Responsive.pagePadding(context);
+    final dockPad = NativeGlassTabBar.contentBottomPadding(context);
 
     ref.listen<AsyncValue<WishlistResult>>(wishlistProductsProvider, (
       prev,
@@ -97,11 +99,12 @@ class WishlistScreen extends ConsumerWidget {
       },
       child: async.when(
         loading: () => Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsetsDirectional.fromSTEB(pad, 16, pad, dockPad),
           child: GridView.count(
             crossAxisCount: cols,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: Responsive.gridAspect(context),
             children: const [
               ShimmerBox(height: 200),
               ShimmerBox(height: 200),
@@ -112,6 +115,7 @@ class WishlistScreen extends ConsumerWidget {
           message: ApiErrors.message(e, s.valueOrNull),
           retryLabel: s.tr('retry'),
           onRetry: () => ref.invalidate(wishlistProductsProvider),
+          bottomInset: dockPad,
         ),
         data: (result) {
           final items = result.items;
@@ -120,22 +124,18 @@ class WishlistScreen extends ConsumerWidget {
               message: s.tr('wishlist_empty'),
               icon: FLucideIcons.heart,
               lottie: LaniLottieAsset.wishlist,
-              actionLabel: s.tr('shop_now'),
+              actionLabel: s.tr('browse_products'),
               onAction: () => context.go('/'),
+              bottomInset: dockPad,
             );
           }
           return GridView.builder(
-            padding: EdgeInsets.fromLTRB(
-              12,
-              10,
-              12,
-              NativeGlassTabBar.contentBottomPadding(context),
-            ),
+            padding: EdgeInsetsDirectional.fromSTEB(pad, 8, pad, dockPad),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: cols,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 16,
-              childAspectRatio: 0.68,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: Responsive.gridAspect(context),
             ),
             itemCount: items.length,
             itemBuilder: (_, i) {

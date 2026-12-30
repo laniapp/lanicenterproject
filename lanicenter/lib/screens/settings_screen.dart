@@ -34,6 +34,13 @@ class SettingsScreen extends ConsumerWidget {
       nested: true,
       childPad: false,
       title: Text(s.tr('settings_title')),
+      onBack: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/profile');
+        }
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
@@ -48,7 +55,7 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     for (final l in AppLang.buyerPicker)
                       LaniFilterChip(
-                        label: s.tr('lang_${l.code}'),
+                        label: l.nativeLabel,
                         avatar: LanguageFlag(l, size: 22),
                         selected: lang == l,
                         onSelected: (_) {
@@ -139,7 +146,7 @@ class SettingsScreen extends ConsumerWidget {
                 },
               ),
               _SettingsCell(
-                icon: FLucideIcons.sparkles,
+                icon: FLucideIcons.messageCircle,
                 title: s.tr('ai_assistant_title'),
                 subtitle: s.tr('ai_assistant_hint'),
                 onTap: () {
@@ -358,18 +365,12 @@ class _ChipPreference extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      padding: const EdgeInsets.all(LaniSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 8),
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: LaniSpace.md),
           child,
         ],
       ),

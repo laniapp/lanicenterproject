@@ -21,6 +21,7 @@ import 'package:lanicenter/widgets/living_canvas.dart';
 import 'package:lanicenter/widgets/force_update_gate.dart';
 import 'package:lanicenter/widgets/native_glass/native_liquid_glass.dart';
 import 'package:lanicenter/widgets/offline_banner.dart';
+import 'package:lanicenter/widgets/home/collapse_with_scroll.dart';
 import 'package:lanicenter/widgets/phone_verify_banner.dart';
 import 'package:lanicenter/widgets/shell/lani_fab_nav.dart';
 import 'package:lanicenter/widgets/supplier_apply_sheet.dart';
@@ -435,8 +436,11 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
         ? _LockGate(s: s, error: _lockError, onUnlock: _promptUnlock)
         : Column(
             children: [
-              const OfflineBanner(),
-              const PhoneVerifyBanner(),
+              // The shop already shows the full, actionable offline panel.
+              if (topPath != '/' || classified) const OfflineBanner(),
+              topPath == '/'
+                  ? const CollapseWithHomeScroll(child: PhoneVerifyBanner())
+                  : const PhoneVerifyBanner(),
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,
@@ -449,23 +453,21 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
             ],
           );
 
-    // Stack: body clipped between status bar + dock; nav floats on top.
+    // Tab content can scroll behind the floating dock.
     final Widget shell;
     if (showDock && tabBar != null) {
       final media = MediaQuery.of(context);
       final scrollTop = ref.watch(scrollToTopChromeProvider);
-      final showScrollTop = scrollTop?.visible == true;
-      final rtl = Directionality.of(context) == TextDirection.rtl;
+      final showScrollTop = topPath == '/' && scrollTop?.visible == true;
       final topInset = LaniFabNav.statusTopInset(context);
       final navReserve = LaniFabNav.reservedHeight(context);
       final scrollTopBottom = navReserve + 16;
-      // Body lives below a hard top limit and above the dock (+ gap).
-      // Column (not Stack) so insets can't be painted over by children.
+      // Consume the status bar only. Keep the gesture inset available to
+      // LaniFabNav so the last row and the dock use the same measurement.
       final pageMedia = media.copyWith(
         padding: EdgeInsets.zero,
-        viewPadding: EdgeInsets.zero,
+        viewPadding: EdgeInsets.only(bottom: media.viewPadding.bottom),
       );
-      // Dock: iOS 26+ = SwiftUI Liquid Glass overlay; Android = M3 NavigationBar.
       shell = Stack(
         fit: StackFit.expand,
         children: [
@@ -478,26 +480,25 @@ class _ShellScreenState extends ConsumerState<ShellScreen>
                 Expanded(
                   child: MediaQuery(
                     data: pageMedia,
-                    child: body,
+                    child: _ShellBranchMotion(index: index, child: body),
                   ),
                 ),
               ],
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
+          PositionedDirectional(
+            start: 0,
+            end: 0,
             bottom: 0,
             child: tabBar,
           ),
           if (showScrollTop)
-            Positioned(
+            PositionedDirectional(
               bottom: scrollTopBottom,
-              right: rtl ? null : NativeGlassTabBar.sideInset + 6,
-              left: rtl ? NativeGlassTabBar.sideInset + 6 : null,
+              end: NativeGlassTabBar.sideInset + LaniSpace.sm,
               child: Semantics(
                 button: true,
-                label: 'Back to top',
+                label: s.tr('scroll_to_top'),
                 child: NativeGlassIconButton(
                   icon: FLucideIcons.chevronUp,
                   size: 44,
@@ -576,6 +577,72 @@ class _LockGate extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Slides the current shell branch in from the side.
+///
+/// The shell [child] is go_router's nested navigator, keyed with
+/// `GlobalObjectKey(navigatorKey.hashCode)`. An [AnimatedSwitcher] that keeps
+/// the previous branch mounts that int key twice (home after /profile).
+class _ShellBranchMotion extends StatefulWidget {
+  const _ShellBranchMotion({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_ShellBranchMotion> createState() => _ShellBranchMotionState();
+}
+
+class _ShellBranchMotionState extends State<_ShellBranchMotion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: LaniMotion.fast,
+    value: 1,
+  );
+  late final CurvedAnimation _curved = CurvedAnimation(
+    parent: _controller,
+    curve: LaniMotion.easeOut,
+  );
+  double _enterSign = 1;
+
+  @override
+  void didUpdateWidget(covariant _ShellBranchMotion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index == widget.index) return;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final forward = widget.index >= oldWidget.index;
+    _enterSign = (forward ? 1.0 : -1.0) * (rtl ? -1.0 : 1.0);
+    if (LaniMotion.reduced(context)) {
+      _controller.value = 1;
+      return;
+    }
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: _curved,
+        child: widget.child,
+        builder: (context, child) {
+          return FractionalTranslation(
+            translation: Offset(_enterSign * (1 - _curved.value), 0),
+            child: child,
+          );
+        },
       ),
     );
   }

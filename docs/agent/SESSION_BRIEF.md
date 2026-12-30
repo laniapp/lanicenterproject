@@ -3,6 +3,9 @@
 - Buyer, supplier, and POS on Android must be a licensed Play install or hold the SSO `/dl` grant. Lani OPS on Android is refused. The live API enforces this. iPhone is outside that Play check. `area/server`.
 - Lani OPS (`lanicenter_admin`) is desktop only. Never install it on a phone. Phone apps are buyer, supplier, and POS.
 - The Lani lockup chip hugs the word. The old width was for “Lani Center” and left an empty stretch after the name. `area/design` @ `b42be1ce`.
+- Buyer analyze is clean of the four warnings: unused installment strip, unawaited store launch, and two dead null checks on the pay sheet. `area/buyer`.
+- Nested buyer pages now leave with go_router: settings, edit profile, addresses, notifications, following, legal, support chat, report bug, repair, and not found. `area/buyer`.
+- Loyalty back button was stuck: header used Navigator.pop behind PopScope(canPop:false). Fixed with go_router pop + /profile fallback. `area/buyer` @ `2bd00e4b`.
 - Buyer and server are merged. The visible name on the public pages is Lani. A dead link says the link is broken. `main` @ `06e92ac5`.
 - An unknown public language code stays on Kurdish instead of hiding the page. `area/server` @ `4c020e0`. Live script is `lang.js?v=9`.
 - Unslop and the copy ladder are applied on the missing-page lines in the buyer app, the server locales, the HTML fallback, and the supplier design 404. POS settings no longer use emoji as status icons. `area/buyer`.

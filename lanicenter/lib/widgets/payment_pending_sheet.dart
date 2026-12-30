@@ -375,14 +375,14 @@ class _PaymentPendingSheetState extends ConsumerState<PaymentPendingSheet>
       if (appLink != null) {
         _awaitingWalletReturn = true;
         final ok = await _launchExternal(appLink);
-        if (!ok && https && web != null && mounted) {
+        if (!ok && https && mounted) {
           _awaitingWalletReturn = true;
           await _launchExternal(web);
         }
         return;
       }
 
-      if (https && web != null) {
+      if (https) {
         _awaitingWalletReturn = true;
         if (mounted) {
           await WalletPayWebViewScreen.open(
