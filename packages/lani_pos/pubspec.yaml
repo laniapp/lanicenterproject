@@ -76,8 +76,6 @@ flutter:
     - assets/fonts/LaniPdf/
     - assets/fonts/NotoSansArabic/
     - assets/fonts/NotoSansArabicUI/
-    - assets/fonts/NotoNaskhArabic/
-    - assets/fonts/NotoNaskhArabicUI/
     - assets/fonts/Amiri/
     - assets/fonts/Scheherazade/
   fonts:
@@ -112,16 +110,6 @@ flutter:
       fonts:
         - asset: assets/fonts/NotoSansArabicUI/NotoSansArabicUI-Regular.ttf
         - asset: assets/fonts/NotoSansArabicUI/NotoSansArabicUI-Bold.ttf
-          weight: 700
-    - family: NotoNaskhArabic
-      fonts:
-        - asset: assets/fonts/NotoNaskhArabic/NotoNaskhArabic-Regular.ttf
-        - asset: assets/fonts/NotoNaskhArabic/NotoNaskhArabic-Bold.ttf
-          weight: 700
-    - family: NotoNaskhArabicUI
-      fonts:
-        - asset: assets/fonts/NotoNaskhArabicUI/NotoNaskhArabicUI-Regular.ttf
-        - asset: assets/fonts/NotoNaskhArabicUI/NotoNaskhArabicUI-Bold.ttf
           weight: 700
     - family: Amiri
       fonts:

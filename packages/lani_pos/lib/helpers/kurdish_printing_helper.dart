@@ -11,14 +11,12 @@ class KurdishPrintingHelper {
   static pw.Font? _latinFontBold;
   static String? _loadedReportFont;
 
-  static const defaultReportFont = 'notoSansArabic';
+  static const defaultReportFont = 'notoSansArabicUi';
 
   /// Report faces that keep shaped Kurdish letters in kurdish_pdf.
   static const reportFonts = <String, String>{
-    'notoSansArabic': 'Noto Sans Arabic',
     'notoSansArabicUi': 'Noto Sans Arabic UI',
-    'notoNaskhArabic': 'Noto Naskh Arabic',
-    'notoNaskhArabicUi': 'Noto Naskh Arabic UI',
+    'notoSansArabic': 'Noto Sans Arabic',
     'amiri': 'Amiri',
     'scheherazade': 'Scheherazade',
   };
@@ -31,14 +29,6 @@ class KurdishPrintingHelper {
     'notoSansArabicUi': <String>[
       'packages/lani_pos/assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Regular.ttf',
       'assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Regular.ttf',
-    ],
-    'notoNaskhArabic': <String>[
-      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Regular.ttf',
-      'assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Regular.ttf',
-    ],
-    'notoNaskhArabicUi': <String>[
-      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Regular.ttf',
-      'assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Regular.ttf',
     ],
     'amiri': <String>[
       'packages/lani_pos/assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Regular.ttf',
@@ -58,14 +48,6 @@ class KurdishPrintingHelper {
     'notoSansArabicUi': <String>[
       'packages/lani_pos/assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Bold.ttf',
       'assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Bold.ttf',
-    ],
-    'notoNaskhArabic': <String>[
-      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Bold.ttf',
-      'assets/fonts/LaniPdf/LaniNaskhKurdishPdf-Bold.ttf',
-    ],
-    'notoNaskhArabicUi': <String>[
-      'packages/lani_pos/assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Bold.ttf',
-      'assets/fonts/LaniPdf/LaniNaskhUiKurdishPdf-Bold.ttf',
     ],
     'amiri': <String>[
       'packages/lani_pos/assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Bold.ttf',

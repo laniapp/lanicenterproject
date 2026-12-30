@@ -17,11 +17,9 @@ enum AppFont { amiri, scheherazadeNew, lateef, notoNaskhArabic, notoSansArabic, 
 
 extension AppFontExtension on AppFont {
   static const bundled = <AppFont>[
+    AppFont.notoSansArabicUi,
     AppFont.rudaw,
     AppFont.notoSansArabic,
-    AppFont.notoSansArabicUi,
-    AppFont.notoNaskhArabic,
-    AppFont.notoNaskhArabicUi,
     AppFont.notoKufiArabic,
     AppFont.amiri,
     AppFont.scheherazade,
@@ -283,8 +281,8 @@ class SettingsProvider with ChangeNotifier {
 
   // Business information
   double _textScaleFactor = 1.0;
-  AppFont _appFont = AppFont.rudaw; // Use Rudaw for UI, NotoKufiArabic only for PDFs
-  String _reportFont = 'notoSansArabic';
+  AppFont _appFont = AppFont.notoSansArabicUi;
+  String _reportFont = KurdishPrintingHelper.defaultReportFont;
   ThemeMode _themeMode = ThemeMode.light;
   
   // NEW: Add a setting for the fallback font
@@ -593,12 +591,12 @@ class SettingsProvider with ChangeNotifier {
   _deliveryCompanyCode = prefs.getString('deliveryCompanyCode') ?? '';
 
     _textScaleFactor = prefs.getDouble('textScaleFactor') ?? 1.0;
-    final appFontIndex = prefs.getInt('appFont') ?? AppFont.rudaw.index;
+    final appFontIndex = prefs.getInt('appFont') ?? AppFont.notoSansArabicUi.index;
     _appFont = (appFontIndex >= 0 && appFontIndex < AppFont.values.length)
         ? AppFont.values[appFontIndex]
-        : AppFont.rudaw;
+        : AppFont.notoSansArabicUi;
     if (!AppFontExtension.bundled.contains(_appFont)) {
-      _appFont = AppFont.rudaw;
+      _appFont = AppFont.notoSansArabicUi;
     }
     final savedReportFont = prefs.getString('reportFont') ?? KurdishPrintingHelper.defaultReportFont;
     _reportFont = KurdishPrintingHelper.reportFonts.containsKey(savedReportFont)

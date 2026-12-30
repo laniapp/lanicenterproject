@@ -32,7 +32,7 @@ void main() {
     expect(bytes.length, greaterThan(500));
     final asText = String.fromCharCodes(bytes);
     expect(asText.contains('Helvetica'), isFalse);
-    expect(asText.contains('LaniSansKurdishPdf'), isTrue);
+    expect(asText.contains('LaniSansUiKurdishPdf'), isTrue);
   });
 
   test('POS PDF font keeps shaped Kurdish letters ە ڕ ڵ ێ', () async {
@@ -67,7 +67,7 @@ void main() {
     final out = File('/tmp/lani-pos-verify/ckb-shaped-letters.pdf');
     await out.parent.create(recursive: true);
     await out.writeAsBytes(bytes, flush: true);
-    expect(String.fromCharCodes(bytes).contains('LaniSansKurdishPdf'), isTrue);
+    expect(String.fromCharCodes(bytes).contains('LaniSansUiKurdishPdf'), isTrue);
   });
 
   test('ckb table report PDF keeps Sorani labels', () async {
@@ -143,16 +143,15 @@ void main() {
     await out.writeAsBytes(bytes, flush: true);
     final asText = String.fromCharCodes(bytes);
     expect(asText.contains('Helvetica'), isFalse);
-    expect(asText.contains('LaniSansKurdishPdf'), isTrue);
+    expect(asText.contains('LaniSansUiKurdishPdf'), isTrue);
     expect(asText.contains('NotoKufiArabic'), isFalse);
     settings.dispose();
   });
 
   test('settings report font choice is embedded in the PDF', () async {
     const faces = <String, String>{
+      'notoSansArabic': 'LaniSansKurdishPdf',
       'notoSansArabicUi': 'LaniSansUiKurdishPdf',
-      'notoNaskhArabic': 'LaniNaskhKurdishPdf',
-      'notoNaskhArabicUi': 'LaniNaskhUiKurdishPdf',
       'amiri': 'LaniAmiriKurdishPdf',
       'scheherazade': 'LaniScheherKurdishPdf',
     };

@@ -1,5 +1,4 @@
-These PDF fonts are modified copies of Noto Sans Arabic UI, Noto Naskh Arabic,
-Noto Naskh Arabic UI, Amiri, and Scheherazade.
+These PDF fonts are modified copies of Noto Sans Arabic UI, Amiri, and Scheherazade.
 Private-use cmap entries U+E000..U+E009 point at shaped Kurdish glyphs, and Latin letters
 plus report punctuation were copied in so invoice ids, dates, and dashes stay in order.
 Scheherazade presentation-form cmap entries point at that font's own shaped glyphs.
