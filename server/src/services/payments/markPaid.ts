@@ -2,7 +2,7 @@
 import { prisma } from '../../db.js';
 import { amountsMatchIqd, toIntegerIqd } from './iqd.js';
 import { deductOnHand, finalizeStock, releaseStock, type ReserveLine } from './stock.js';
-import { holdAlreadyReleased, providerPaymentApplies } from './paymentApply.js';
+import { holdAlreadyReleased, PAID_CLAIM_STATUSES, providerPaymentApplies } from './paymentApply.js';
 import type { PaymentMethodId } from './types.js';
 import { appendTimeline } from '../orderTracking.js';
 import { resolvePaidClaim } from './paymentClaim.js';
@@ -98,7 +98,7 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
     where: {
       id: orderId,
       paymentMethod: { not: 'COD' },
-      paymentStatus: { in: ['PENDING', 'FAILED'] }
+      paymentStatus: { in: [...PAID_CLAIM_STATUSES] }
     },
     data: {
       paymentStatus: 'PAID',

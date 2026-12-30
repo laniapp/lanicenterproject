@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { holdAlreadyReleased, providerPaymentApplies } from './paymentApply.js';
+import { holdAlreadyReleased, PAID_CLAIM_STATUSES, providerPaymentApplies } from './paymentApply.js';
 
 describe('providerPaymentApplies', () => {
   it('keeps a pending or failed online payment payable', () => {
@@ -21,5 +21,15 @@ describe('providerPaymentApplies', () => {
     assert.equal(providerPaymentApplies('FIB', 'PAID'), false);
     assert.equal(holdAlreadyReleased('PENDING'), false);
     assert.equal(holdAlreadyReleased('FAILED'), false);
+  });
+
+  it('claims every status a provider capture is allowed to apply', () => {
+    for (const status of ['PENDING', 'FAILED', 'CANCELLED'] as const) {
+      assert.equal(providerPaymentApplies('FIB', status), true);
+      assert.equal(PAID_CLAIM_STATUSES.includes(status), true);
+    }
+    const claimable = PAID_CLAIM_STATUSES as readonly string[];
+    assert.equal(claimable.includes('EXPIRED'), false);
+    assert.equal(claimable.includes('PAID'), false);
   });
 });
