@@ -13,7 +13,7 @@ Applies to: UI copy, l10n JSON, AI system prompts, AI output, notifications, pro
 
 ## A. Universal Kurdish Unicode orthography (ڕێنووسی یەکگرتووی کوردی — 34 letters)
 
-Allowed alphabet ONLY: ئ، ا، ب، پ، ت، ج، چ، ح، خ، د، ر، ڕ، ز، ژ، س، ش، ع، غ، ف، ڤ، ق، ک، گ، ل، ڵ، م، ن، و، وو، ۆ، ھ، ە، ی، ێ.
+Allowed alphabet ONLY: ئ، ا، ب، پ، ت، ج، چ، ح، خ، د، ر، ڕ، ز، ژ، س، ش، ع، غ، ف، ڤ، ق، ک، گ، ل، ڵ، م، ن، و، وو، ۆ، ه، ە، ی، ێ.
 
 ### Forbidden Arabic/Persian characters (zero tolerance)
 
@@ -24,10 +24,11 @@ Allowed alphabet ONLY: ئ، ا، ب، پ، ت، ج، چ، ح، خ، د، ر، ڕ
 - NEVER `ؤ` (U+0624) → ALWAYS `ۆ` (U+06C6)
 - NEVER `أ` (U+0623) or `إ` (U+0625) → ALWAYS `ئـ` (U+0626) + vowel (`ئا`, `ئی`, `ئە`, `ئۆ`, `ئێ`, `ئوو`)
 
-### Vowel `ە` (U+06D5) vs consonant `ھ` (U+06BE)
+### Vowel `ە` (U+06D5) vs consonant `ه` (U+0647)
 
 - `ە` is a non-joining vowel ("ئەمە", "کڕیارە", "باشە"). Never put ZWNJ (`\u200c`) after `ە`.
-- `ھ` is the consonant "h" ("هەرزان", "بەرهەم", "هاوڕێ", "دهۆک", "بەفرەهـ").
+- `ه` (U+0647) is the consonant "h" ("هەرزان", "بەرهەم", "هاوڕێ", "دهۆک"). KRG IT / AsoSoft standardize this code. `ھ` (U+06BE) is not the KRG standard.
+- Buyer `ckb.json` used `ھ` until the buyer copy pass converts those files to `ه`. Other trees may still use `ھ`.
 
 ### Trilled `ڕ` vs tap `ر` & velar `ڵ` vs clear `ل`
 
@@ -48,9 +49,8 @@ Allowed alphabet ONLY: ئ، ا، ب، پ، ت، ج، چ، ح، خ، د، ر، ڕ
    - WRONG: "ئێمە وەرمانگرت داواکارییەکەت" / "من کڕیم ئەم کاڵایە"
    - RIGHT: "داواکارییەکەتمان وەرگرت" / "ئەم کاڵایەم کڕی" / "نرخەکەمان بۆ کەم کردیتەوە"
 
-3. **Ban robotic "لەلایەن …ـەوە"** English calques. Prefer active voice or natural Kurdish passive.
-   - WRONG: "داواکارییەکەت پەسەندکرا لەلایەن فرۆشیارەوە."
-   - RIGHT: "فرۆشیارەکە داواکارییەکەتی پەسەند کرد." or "داواکارییەکەت پەسەند کرا."
+3. **Passive agent "لەلایەن …ـەوە"** — Thackston documents this as a passive agent. Prefer active voice or a bare passive as style, not as a grammar ban. Do not ban the suffix `ـەوە`.
+   - STYLE: "فرۆشیارەکە داواکارییەکەتی پەسەند کرد." or "داواکارییەکەت پەسەند کرا."
 
 4. **Izafe & vowel hiatus** — word ending in `ی` + `-ەکە`/`-ەکان`/`-ێک`/izafe → double `یی` ("داواکارییەکە", "زانیاریی گرنگ"). Word ending in `ە`/`ا` → drop initial `ە` of `-ەکە` ("کاڵاکە", "پەڕەکە").
 

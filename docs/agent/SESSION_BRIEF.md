@@ -1,3 +1,4 @@
+- Buyer Badini copy is on `area/buyer` @ `7d680ac3`. The Kurdish rule pack is on `owner/kurdish-pack` @ `bb5df461`. Chat and Cursor edits are not fine-tuning.
 - Header wordmark no longer has an empty blue tail after the name. `area/site`.
 - Native supplier barcode, KYC, close-day, and the remaining seller screens are Swift and Kotlin source. `area/supplier` @ `d046c2dc`.
 - Android buyer API calls work again. The Play ticket routes were blocked by the `/api` mount path check, and Play Integrity JWTs were dropped because `.` was rejected. Live API is restarted. `area/server` @ `a8425dada`.
