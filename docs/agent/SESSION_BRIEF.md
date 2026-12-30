@@ -1,3 +1,4 @@
+- POS product edit no longer crashes when the category is stored by name. `area/pos` @ `ac8993108`.
 - POS dashboard KPI cards keep labels and values readable at every text size, and the till home shows period totals, average sale, low stock, and open debt. `area/pos` @ `db762a8f0`.
 - POS Settings text size now scales every till screen, including labels with a fixed size. `area/pos` @ `64de354da`.
 - Debug POS login prefills the local admin username and password. Release login stays blank. `area/pos` @ `21920b6cd`.
