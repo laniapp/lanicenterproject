@@ -26,7 +26,9 @@ class ProductListItem extends StatelessWidget {
 
     return LaniPanel(
       padding: EdgeInsets.zero,
-      child: ListTile(
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
         dense: true,
         contentPadding: EdgeInsets.symmetric(
           horizontal: compact ? 10 : 12,
@@ -107,6 +109,7 @@ class ProductListItem extends StatelessWidget {
               },
             ),
           ],
+        ),
         ),
       ),
     );

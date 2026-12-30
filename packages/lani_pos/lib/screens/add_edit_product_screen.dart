@@ -49,10 +49,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
         final foundProduct = Provider.of<ProductProvider>(context, listen: false).findById(productId);
         if (foundProduct != null) {
           _editedProduct = foundProduct;
-          // Ensure selected category holds the category ID (provider can map name->id)
-          final categoryProvider = Provider.of<CategoryProvider>(context, listen: false);
-          _selectedCategoryName = categoryProvider.getCategoryId(_editedProduct.categoryName);
-        // --- FIX ENDS HERE ---
+          _selectedCategoryName = _editedProduct.categoryName;
           _nameController.text = _editedProduct.name;
           _barcodeController.text = _editedProduct.barcode;
           _summaryController.text = _editedProduct.summary ?? '';
@@ -64,7 +61,6 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
           _priceController.text = _editedProduct.price.toString();
           _wholesalePriceController.text = _packPriceText(_editedProduct.wholesalePrice);
           _wholesalerPriceController.text = _packPriceText(_editedProduct.wholesalerPrice);
-          _selectedCategoryName = _editedProduct.categoryName;
           _imagePaths = List<String>.from(_editedProduct.imagePaths);
         }
       } else {
@@ -92,6 +88,18 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   _wholesalePriceController.dispose();
   _wholesalerPriceController.dispose();
   super.dispose();
+  }
+
+  /// Dropdown items use category ids. Products store the category name.
+  String? _categoryIdForDropdown(List<Category> categories, String stored) {
+    if (stored.isEmpty) return null;
+    final byId = categories.where((c) => c.id == stored).toList();
+    if (byId.length == 1) return byId.first.id;
+    final byName = categories
+        .where((c) => c.name.toLowerCase() == stored.toLowerCase())
+        .toList();
+    if (byName.isEmpty) return null;
+    return byName.first.id;
   }
 
   /// Form fields always show 12-piece pack price (= stored per-piece × 12).
@@ -228,16 +236,17 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
     final wholesalerPerPiece = wholesalerPackInput > 0 ? (wholesalerPackInput / 12.0) : 0.0;
 
     final productProvider = Provider.of<ProductProvider>(context, listen: false);
+    final categoryProvider = Provider.of<CategoryProvider>(context, listen: false);
     var barcode = _barcodeController.text.trim();
     if (barcode.isEmpty) {
       barcode = await productProvider.nextInternalBarcode();
     }
-
+    if (!mounted) return;
     final newProduct = Product(
       id: _editedProduct.id,
       name: _nameController.text,
       barcode: barcode,
-      categoryName: _selectedCategoryName!,
+      categoryName: categoryProvider.getCategoryName(_selectedCategoryName!),
       summary: _summaryController.text,
       size: _sizeController.text,
       stock: int.tryParse(_stockController.text) ?? 0,
@@ -347,7 +356,7 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                         ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      value: _selectedCategoryName,
+                      value: _categoryIdForDropdown(categories, _selectedCategoryName ?? ''),
                       hint: Text(AppLocalizations.of(context)?.translate('select_category_hint') ?? 'Select a category'),
                       items: () {
                         // Deduplicate by id in case of unexpected duplicates from DB
