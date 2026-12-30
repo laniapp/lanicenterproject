@@ -1,3 +1,4 @@
+- A paid seller promo or badge is granted once. The status poll and the provider webhook can both confirm the same purchase.
 - A seller wallet top-up is claimed before the ledger credit, so the status poll and the provider webhook cannot credit that payment twice.
 - Seller delete of an unpaid card or wallet order releases the reserved SKU. A paid order, or one that already has escrow, stays.
 - Expired online checkouts release reserved stock after the provider is asked, even when the buyer never polls.
