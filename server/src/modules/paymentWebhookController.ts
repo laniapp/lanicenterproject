@@ -110,7 +110,7 @@ async function confirmWalletTopupByRefs(refs: string[]) {
   return null;
 }
 
-async function confirmViaProvider(
+export async function confirmViaProvider(
   order: any,
   opts?: { persistFailure?: boolean }
 ) {

@@ -190,7 +190,7 @@ export async function markOrderFailedOrExpired(
   const meta = (order.paymentMeta as any) || {};
   const lines = linesFromMeta(meta);
 
-  // Claim PENDING first so a second expire/cancel cannot release the same hold.
+  // Claim PENDING first so a poll and the expiry sweep cannot both subtract the same reservation.
   const claimed = await (prisma as any).order.updateMany({
     where: { id: orderId, paymentStatus: 'PENDING' },
     data: {

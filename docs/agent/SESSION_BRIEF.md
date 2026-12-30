@@ -1,3 +1,4 @@
+- Expired online checkouts release reserved stock after the provider is asked, even when the buyer never polls.
 - POS sync no longer returns staff passwords in plaintext. Snapshot and pull send bcrypt hashes only.
 - A provider webhook and the buyer payment poll can no longer both deduct stock and credit the seller for one order.
 - A payment hold no longer expires before the provider is asked, so a captured FIB, Zain, Qi, FastPay, or AsiaPay charge is still applied after the 15-minute window.
