@@ -18,7 +18,12 @@ import '_debt_summary_widget.dart';
 class DebtManagementScreen extends StatefulWidget {
   static const String routeName = '/debt-management';
   final bool embedded;
-  const DebtManagementScreen({super.key, this.embedded = false});
+  final bool showInlineExport;
+  const DebtManagementScreen({
+    super.key,
+    this.embedded = false,
+    this.showInlineExport = true,
+  });
 
   @override
   State<DebtManagementScreen> createState() => _DebtManagementScreenState();
@@ -200,6 +205,62 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
     ).whenComplete(amountController.dispose);
   }
 
+  Map<String, dynamic> exportReportData(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final customerProvider = Provider.of<CustomerProvider>(context, listen: false);
+    final money = NumberFormat('#,##0');
+    if (_companyReport) {
+      final position = buildCompanyDebtPosition(customerProvider.customers);
+      final open = customerProvider.customers.where((c) => c.totalDebt != 0).toList()
+        ..sort((a, b) => b.totalDebt.abs().compareTo(a.totalDebt.abs()));
+      return {
+        'title': loc.translate('company_debt_report'),
+        'headers': [
+          loc.translate('customer'),
+          loc.translate('phone'),
+          loc.translate('status_label'),
+          loc.translate('amount'),
+        ],
+        'rows': open.map((c) {
+          final label = c.totalDebt > 0 ? loc.translate('customer_owes') : loc.translate('we_owe_customer');
+          return [c.name, c.phone, label, money.format(c.totalDebt.abs())];
+        }).toList(),
+        'summary': {
+          loc.translate('customers_owe_shop'): money.format(position.customersOwe),
+          loc.translate('shop_owes_customers'): money.format(position.shopOwes),
+          loc.translate('running_balance'): money.format(position.net),
+        },
+        'baseName': 'company_debt_report',
+      };
+    }
+
+    final filtered = _search.isEmpty
+        ? customerProvider.customers
+        : customerProvider.customers
+            .where((c) =>
+                c.name.toLowerCase().contains(_search.toLowerCase()) ||
+                c.phone.contains(_search))
+            .toList();
+    return {
+      'title': loc.translate('debt_management'),
+      'headers': [
+        loc.translate('customer'),
+        loc.translate('phone'),
+        loc.translate('status_label'),
+        loc.translate('amount'),
+      ],
+      'rows': filtered.map((c) {
+        final label = c.totalDebt > 0
+            ? loc.translate('customer_owes')
+            : c.totalDebt < 0
+                ? loc.translate('we_owe_customer')
+                : loc.translate('no_debt_or_credit');
+        return [c.name, c.phone, label, money.format(c.totalDebt.abs())];
+      }).toList(),
+      'baseName': 'debt_management',
+    };
+  }
+
   Future<void> _printCompanyReport(BuildContext context) async {
     final loc = AppLocalizations.of(context);
     if (loc == null) return;
@@ -210,6 +271,7 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
     final open = customerProvider.customers.where((c) => c.totalDebt != 0).toList()
       ..sort((a, b) => b.totalDebt.abs().compareTo(a.totalDebt.abs()));
     final money = NumberFormat('#,##0');
+    try {
     await ReportPrintingHelper.printReport(
       baseName: 'company_debt_report',
       subfolder: 'debt_statements',
@@ -235,6 +297,15 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
         },
       ),
     );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${loc.translate('failed_to_export_pdf')}: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Future<void> _printCustomerStatement(BuildContext context, Customer customer) async {
@@ -248,36 +319,46 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
       transactions: customerProvider.getTransactionsForCustomer(customer.id),
     );
     final money = NumberFormat('#,##0');
-    await ReportPrintingHelper.printReport(
-      baseName: 'customer_debt_statement',
-      subfolder: 'debt_statements',
-      buildPdf: () async => AdvancedReportsPdfHelper.generateReportForTable(
-        loc: loc,
-        title: '${loc.translate('person_debt_report')} — ${customer.name}',
-        headers: [
-          loc.translate('date'),
-          loc.translate('description'),
-          loc.translate('debt_in'),
-          loc.translate('payment_out'),
-          loc.translate('running_balance'),
-        ],
-        rows: statement.lines
-            .map((line) => [
-                  '${line.date.day.toString().padLeft(2, '0')}/${line.date.month.toString().padLeft(2, '0')}/${line.date.year}',
-                  line.description,
-                  line.debtIn == 0 ? '' : money.format(line.debtIn),
-                  line.paymentOut == 0 ? '' : money.format(line.paymentOut),
-                  money.format(line.balance),
-                ])
-            .toList(),
-        preparedBy: user?.name ?? user?.username ?? '',
-        settings: settings,
-        summary: {
-          loc.translate('opening_balance'): money.format(statement.opening),
-          loc.translate('closing_balance'): money.format(statement.closing),
-        },
-      ),
-    );
+    try {
+      await ReportPrintingHelper.printReport(
+        baseName: 'customer_debt_statement',
+        subfolder: 'debt_statements',
+        buildPdf: () async => AdvancedReportsPdfHelper.generateReportForTable(
+          loc: loc,
+          title: '${loc.translate('person_debt_report')} — ${customer.name}',
+          headers: [
+            loc.translate('date'),
+            loc.translate('description'),
+            loc.translate('debt_in'),
+            loc.translate('payment_out'),
+            loc.translate('running_balance'),
+          ],
+          rows: statement.lines
+              .map((line) => [
+                    '${line.date.day.toString().padLeft(2, '0')}/${line.date.month.toString().padLeft(2, '0')}/${line.date.year}',
+                    line.description,
+                    line.debtIn == 0 ? '' : money.format(line.debtIn),
+                    line.paymentOut == 0 ? '' : money.format(line.paymentOut),
+                    money.format(line.balance),
+                  ])
+              .toList(),
+          preparedBy: user?.name ?? user?.username ?? '',
+          settings: settings,
+          summary: {
+            loc.translate('opening_balance'): money.format(statement.opening),
+            loc.translate('closing_balance'): money.format(statement.closing),
+          },
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${loc.translate('failed_to_export_pdf')}: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   void _showTransactionHistoryDialog(BuildContext context, Customer customer) {
@@ -356,7 +437,7 @@ class _DebtManagementScreenState extends State<DebtManagementScreen> {
             Expanded(
               child: CompanyDebtReportView(
                 customers: customers,
-                onPrint: () => _printCompanyReport(context),
+                onPrint: widget.showInlineExport ? () => _printCompanyReport(context) : null,
                 onOpenCustomer: (customer) => _showTransactionHistoryDialog(context, customer),
               ),
             )

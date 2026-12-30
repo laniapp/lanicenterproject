@@ -6,7 +6,6 @@ import 'package:lani_pos/providers/report_provider.dart';
 import 'package:lani_pos/providers/settings_provider.dart';
 import 'package:lani_pos/widgets/report_filter_bar.dart';
 import '../../../helpers/app_localizations.dart';
-import '../../../helpers/csv_helper.dart';
 import '../../../helpers/safe_date_format.dart';
 
 class SalesProfitTab extends StatefulWidget {
@@ -98,75 +97,6 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
           break;
       }
     });
-  }
-
-  Future<void> _showExportDialog(List sales, BuildContext context, ReportProvider reportProvider, SettingsProvider settings) async {
-    final loc = AppLocalizations.of(context);
-    final columns = [
-      {'key': 'id', 'label': loc?.translate('invoice_number') ?? 'Invoice ID'},
-      {'key': 'customerName', 'label': loc?.translate('customer_name') ?? 'Customer'},
-      {'key': 'date', 'label': loc?.translate('date') ?? 'Date'},
-      {'key': 'amount', 'label': loc?.translate('total_sales_display') ?? 'Total Sales'},
-    ];
-    final selected = Set<String>.from(columns.map((c) => c['key']!));
-    final result = await showDialog<Set<String>>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(loc?.translate('select_columns_export') ?? 'Select columns to export'),
-          content: SizedBox(
-            width: 300,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final col in columns)
-                  CheckboxListTile(
-                    value: selected.contains(col['key']),
-                    title: Text(col['label']!),
-                    onChanged: (checked) {
-                      if (checked == true) {
-                        selected.add(col['key']!);
-                      } else {
-                        selected.remove(col['key']!);
-                      }
-                      (ctx as Element).markNeedsBuild();
-                    },
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              child: Text(loc?.translate('cancel') ?? 'Cancel'),
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-            ElevatedButton(
-              child: Text(loc?.translate('export') ?? 'Export'),
-              onPressed: () => Navigator.of(ctx).pop(Set<String>.from(selected)),
-            ),
-          ],
-        );
-      },
-    );
-    if (!mounted) return;
-    if (result == null || result.isEmpty) return;
-    // Prepare data for CSV export
-    final rows = [
-      [
-        if (result.contains('id')) loc?.translate('invoice_number') ?? 'Invoice ID',
-        if (result.contains('customerName')) loc?.translate('customer_name') ?? 'Customer',
-        if (result.contains('date')) loc?.translate('date') ?? 'Date',
-        if (result.contains('amount')) loc?.translate('total_sales_display') ?? 'Total Sales',
-      ],
-      for (final invoice in sales)
-        [
-          if (result.contains('id')) invoice.id,
-          if (result.contains('customerName')) invoice.customerName,
-          if (result.contains('date')) SafeDateFormat.date(invoice.date),
-          if (result.contains('amount')) '${NumberFormat("#,##0").format(invoice.totalAmount - invoice.discount)} ${settings.currencySymbol}',
-        ]
-    ];
-  await CsvHelper.exportCustomRows(rows, this.context, filePrefix: 'sales_profit');
   }
 
   void _showSaleDetailDialog(BuildContext context, dynamic invoice, ReportProvider reportProvider, SettingsProvider settings) {
@@ -647,27 +577,14 @@ class _SalesProfitTabState extends State<SalesProfitTab> {
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: loc?.translate('search') ?? 'Search',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    isDense: true,
-                  ),
-                  onChanged: (val) => setState(() => _searchQuery = val),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.download),
-                label: Text(loc?.translate('export_csv') ?? loc?.translate('export') ?? 'Export CSV'),
-                onPressed: () => _showExportDialog(searchedSales, context, reportProvider, settings),
-                style: ElevatedButton.styleFrom(minimumSize: const Size(40, 40)),
-              ),
-            ],
+          child: TextField(
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: loc?.translate('search') ?? 'Search',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              isDense: true,
+            ),
+            onChanged: (val) => setState(() => _searchQuery = val),
           ),
         ),
         Expanded(

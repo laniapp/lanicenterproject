@@ -78,6 +78,31 @@ class _AccountantOverviewTabState extends State<AccountantOverviewTab> {
     });
   }
 
+  Map<String, dynamic> exportReportData(BuildContext ctx) {
+    final loc = AppLocalizations.of(ctx)!;
+    final money = NumberFormat('#,##0');
+    final available = _cashSales + _debtPayments - _expenditure;
+    return {
+      'title': loc.translate('accountant_overview'),
+      'headers': [loc.translate('metric'), loc.translate('value')],
+      'rows': [
+        [loc.translate('total_sales_display'), money.format(_cashSales)],
+        [loc.translate('transactions'), '$_txnCount'],
+        [loc.translate('debt_payments'), money.format(_debtPayments)],
+        [loc.translate('expenditures'), money.format(_expenditure)],
+        [loc.translate('available_balance'), money.format(available)],
+        [loc.translate('customers_owe_shop'), money.format(_totalDebt)],
+        [loc.translate('shop_owes_customers'), money.format(_shopOwesCustomers)],
+        [loc.translate('bank_balance'), money.format(_bankBalance)],
+      ],
+      'summary': {
+        loc.translate('available_balance'): money.format(available),
+        loc.translate('bank_balance'): money.format(_bankBalance),
+      },
+      'baseName': 'accountant_overview',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);

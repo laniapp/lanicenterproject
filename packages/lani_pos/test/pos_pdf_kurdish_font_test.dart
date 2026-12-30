@@ -187,4 +187,32 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     KurdishPrintingHelper.reset();
   });
+
+  test('table report PDF builds with an empty row and a wide summary', () async {
+    final loc = AppLocalizations(const Locale('ckb'));
+    final settings = SettingsProvider();
+    final bytes = await AdvancedReportsPdfHelper.generateReportForTable(
+      loc: loc,
+      title: loc.translate('accountant_overview'),
+      headers: [loc.translate('metric'), loc.translate('value')],
+      rows: [
+        [loc.translate('no_data_available'), ''],
+      ],
+      preparedBy: 'Admin',
+      settings: settings,
+      summary: {
+        loc.translate('total_sales_display'): '0',
+        loc.translate('transactions'): '0',
+        loc.translate('debt_payments'): '0',
+        loc.translate('expenditures'): '0',
+        loc.translate('available_balance'): '0',
+        loc.translate('customers_owe_shop'): '0',
+        loc.translate('shop_owes_customers'): '0',
+        loc.translate('bank_balance'): '0',
+      },
+    );
+    expect(bytes.length, greaterThan(500));
+    expect(String.fromCharCodes(bytes).contains('LaniSansUiKurdishPdf'), isTrue);
+    settings.dispose();
+  });
 }

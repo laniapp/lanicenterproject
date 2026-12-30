@@ -121,7 +121,19 @@ class AccountantReportPdfHelper {
               loc.translate('user'),
               loc.translate('status'),
             ],
-            data: invoices.map((inv) => [
+            data: invoices.isEmpty
+                ? [
+                    [
+                      loc.translate('no_data_available'),
+                      '',
+                      '',
+                      '',
+                      '',
+                      '',
+                      '',
+                    ]
+                  ]
+                : invoices.map((inv) => [
               inv.id,
               _localizedType(inv.type, loc),
               _formatDate(inv.date),

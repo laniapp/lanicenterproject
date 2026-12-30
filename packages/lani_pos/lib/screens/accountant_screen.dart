@@ -3,11 +3,9 @@ import 'package:intl/intl.dart';
 import '../helpers/safe_date_format.dart';
 import 'package:provider/provider.dart';
 import '../helpers/accountant_report_pdf_helper.dart';
-import 'dart:io';
-import 'package:path/path.dart' as p;
 import '../helpers/app_localizations.dart';
 import '../helpers/pos_user_label.dart';
-import '../helpers/app_paths.dart';
+import '../helpers/report_printing_helper.dart';
 import '../models/accountant_invoice.dart';
 import '../models/invoice.dart';
 import '../models/sale_invoice.dart';
@@ -191,7 +189,51 @@ class _AccountantScreenState extends State<AccountantScreen> {
     }
   }
   
-  // CSV export helper still available via context menu; PDF export is handled by AppBar action.
+  Future<void> exportPdf() async {
+    final loc = AppLocalizations.of(context);
+    if (loc == null) return;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final preparedBy = userProvider.currentUser?.name ?? userProvider.currentUser?.username ?? '';
+    await ReportPrintingHelper.printReport(
+      baseName: 'accountant_report',
+      subfolder: 'accountant_reports',
+      buildPdf: () => AccountantReportPdfHelper.generateReport(
+        invoices: _filteredInvoices,
+        settings: settings,
+        loc: loc,
+        dateRange: _dateRangeFilter,
+        preparedBy: preparedBy,
+      ),
+    );
+  }
+
+  Map<String, dynamic> exportReportData(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    final money = NumberFormat('#,##0');
+    return {
+      'title': loc.translate('accounting_panel_title'),
+      'headers': [
+        loc.translate('invoice_number'),
+        loc.translate('type'),
+        loc.translate('date'),
+        loc.translate('customer'),
+        loc.translate('total'),
+        loc.translate('user'),
+      ],
+      'rows': _filteredInvoices
+          .map((inv) => [
+                inv.id,
+                inv.type,
+                SafeDateFormat.date(inv.date),
+                inv.customerName,
+                money.format(inv.totalAmount),
+                inv.userId,
+              ])
+          .toList(),
+      'baseName': 'accountant_invoices',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -238,31 +280,6 @@ class _AccountantScreenState extends State<AccountantScreen> {
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.download_outlined),
-                  onPressed: _filteredInvoices.isEmpty
-                      ? null
-                      : () async {
-                          final settings = Provider.of<SettingsProvider>(context, listen: false);
-                          final userProvider = Provider.of<UserProvider>(context, listen: false);
-                          final preparedBy = userProvider.currentUser?.name ?? '';
-                          final bytes = await AccountantReportPdfHelper.generateReport(
-                            invoices: _filteredInvoices,
-                            settings: settings,
-                            loc: loc!,
-                            dateRange: _dateRangeFilter,
-                            preparedBy: preparedBy,
-                          );
-                          final folder = await AppPaths.invoicesSubfolder('accountant_reports');
-                          final filename = 'accountant_report_${DateTime.now().toIso8601String().replaceAll(':', '-')}.pdf';
-                          final filePath = p.join(folder, filename);
-                          await File(filePath).writeAsBytes(bytes);
-                          try {
-                            await AppPaths.openFile(filePath);
-                          } catch (_) {}
-                        },
-                  tooltip: loc?.translate('export') ?? 'Export',
-                ),
               ],
             ),
           ),
@@ -277,28 +294,21 @@ class _AccountantScreenState extends State<AccountantScreen> {
         title: Text(loc?.translate('accounting_panel_title') ?? 'Accounting Panel'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.download_outlined),
-            onPressed: _filteredInvoices.isEmpty ? null : () async {
-              // Generate a professional PDF and save to invoices folder
-              final settings = Provider.of<SettingsProvider>(context, listen: false);
-              final userProvider = Provider.of<UserProvider>(context, listen: false);
-              final preparedBy = userProvider.currentUser?.name ?? '';
-              final bytes = await AccountantReportPdfHelper.generateReport(
-                invoices: _filteredInvoices,
-                settings: settings,
-                loc: loc!,
-                dateRange: _dateRangeFilter,
-                preparedBy: preparedBy,
-              );
-
-              final folder = await AppPaths.invoicesSubfolder('accountant_reports');
-              final filename = 'accountant_report_${DateTime.now().toIso8601String().replaceAll(':','-')}.pdf';
-              final filePath = p.join(folder, filename);
-              final file = File(filePath);
-              await file.writeAsBytes(bytes);
-              try { await AppPaths.openFile(filePath); } catch (_) {}
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: () async {
+              try {
+                await exportPdf();
+              } catch (e) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${loc?.translate('failed_to_export_pdf') ?? 'Failed to export PDF'}: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
             },
-            tooltip: loc?.translate('export') ?? 'Export',
+            tooltip: loc?.translate('export_pdf') ?? 'Export PDF',
           ),
         ],
       ),

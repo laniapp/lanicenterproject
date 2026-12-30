@@ -11,9 +11,11 @@ import '../helpers/pos_user_label.dart';
 import '../widgets/row_skeleton.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/safe_date_format.dart';
+import '../helpers/advanced_reports_pdf_helper.dart';
 import '../helpers/cash_sell_pdf_invoice_helper.dart';
 import '../helpers/debt_invoice_helper.dart';
 import '../models/invoice.dart';
+import '../models/return_invoice.dart';
 import '../models/sale_invoice.dart';
 import '../models/invoice_item.dart';
 import '../providers/return_invoice_provider.dart';
@@ -233,8 +235,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
     // Lookup cashier's display name and role
     String? cashierDisplay;
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
     if (invoice is SaleInvoice) {
-      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      cashierDisplay = posUserLabel(userProvider, invoice.userId, loc: loc);
+    } else if (invoice is ReturnInvoice) {
       cashierDisplay = posUserLabel(userProvider, invoice.userId, loc: loc);
     }
 
@@ -273,6 +277,34 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         );
         filename = 'invoice_${invoice.id}.pdf';
         subfolder = 'cash sells';
+      } else if (invoice is ReturnInvoice) {
+        final money = NumberFormat('#,##0');
+        pdfBytes = await AdvancedReportsPdfHelper.generateReportForTable(
+          loc: loc!,
+          title: loc.translate('return'),
+          headers: [
+            loc.translate('product_name'),
+            loc.translate('qty'),
+            loc.translate('sale_price'),
+            loc.translate('total'),
+          ],
+          rows: invoice.items
+              .map((item) => [
+                    item.productName,
+                    item.quantity.toString(),
+                    money.format(item.salePrice),
+                    money.format(item.salePrice * item.quantity),
+                  ])
+              .toList(),
+          preparedBy: cashierDisplay ?? '',
+          settings: settings,
+          summary: {
+            loc.translate('invoice_number'): invoice.id,
+            loc.translate('total'): money.format(invoice.totalAmount),
+          },
+        );
+        filename = 'return_invoice_${invoice.id}.pdf';
+        subfolder = 'returns';
       } else {
         throw Exception(AppLocalizations.of(context)?.translate('unsupported_invoice_type') ?? 'Unsupported invoice type for PDF export');
       }
@@ -407,12 +439,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       appBar: AppBar(
         title: Text(loc?.translate('invoice_details') ?? 'Invoice Details'),
         actions: [
-          if (_invoice is SaleInvoice)
-            IconButton(
-              icon: const Icon(Icons.picture_as_pdf),
-              tooltip: loc?.translate('export_pdf') ?? 'Export PDF',
-              onPressed: _exportPdf,
-            ),
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf),
+            tooltip: loc?.translate('export_pdf') ?? 'Export PDF',
+            onPressed: _exportPdf,
+          ),
         ],
       ),
       body: SingleChildScrollView(

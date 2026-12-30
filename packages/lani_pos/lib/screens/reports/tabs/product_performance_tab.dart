@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:lani_pos/providers/report_provider.dart';
 import 'package:lani_pos/providers/settings_provider.dart';
 import 'package:lani_pos/widgets/report_filter_bar.dart';
-import 'package:lani_pos/helpers/csv_helper.dart';
 import 'package:lani_pos/providers/category_provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../helpers/app_localizations.dart';
@@ -32,82 +31,6 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  Future<void> _showExportDialog(List performance, BuildContext context, CategoryProvider categoryProvider) async {
-    final loc = AppLocalizations.of(context);
-    final columns = [
-      {'key': 'name', 'label': loc?.translate('product_name') ?? 'Product Name'},
-      {'key': 'category', 'label': loc?.translate('category') ?? 'Category'},
-      {'key': 'unitsSold', 'label': loc?.translate('units_sold') ?? 'Units Sold'},
-      {'key': 'unitsReturned', 'label': loc?.translate('units_returned') ?? 'Units Returned'},
-      {'key': 'netUnitsSold', 'label': loc?.translate('net_units_sold') ?? 'Net Units Sold'},
-      {'key': 'totalRevenue', 'label': loc?.translate('total_sales_display') ?? 'Total Sales'},
-    ];
-    final selected = Set<String>.from(columns.map((c) => c['key']!));
-    final result = await showDialog<Set<String>>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(loc?.translate('select_columns_export') ?? 'Select columns to export'),
-          content: SizedBox(
-            width: 300,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final col in columns)
-                  CheckboxListTile(
-                    value: selected.contains(col['key']),
-                    title: Text(col['label']!),
-                    onChanged: (val) {
-                      if (val == true) {
-                        selected.add(col['key']!);
-                      } else {
-                        selected.remove(col['key']!);
-                      }
-                      (ctx as Element).markNeedsBuild();
-                    },
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              child: Text(loc?.translate('cancel') ?? 'Cancel'),
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-            ElevatedButton(
-              child: Text(loc?.translate('export') ?? 'Export'),
-              onPressed: () => Navigator.of(ctx).pop(Set<String>.from(selected)),
-            ),
-          ],
-        );
-      },
-    );
-    if (result == null || result.isEmpty) return;
-    if (!mounted) return;
-    // Prepare data for CSV export
-    final List<String> header = [
-      if (result.contains('name')) loc?.translate('product_name') ?? 'Product Name',
-      if (result.contains('category')) loc?.translate('category') ?? 'Category',
-      if (result.contains('unitsSold')) loc?.translate('units_sold') ?? 'Units Sold',
-      if (result.contains('unitsReturned')) loc?.translate('units_returned') ?? 'Units Returned',
-      if (result.contains('netUnitsSold')) loc?.translate('net_units_sold') ?? 'Net Units Sold',
-      if (result.contains('totalRevenue')) loc?.translate('total_sales_display') ?? 'Total Sales',
-    ];
-    final List<List<dynamic>> rows = [header];
-    for (final stat in performance) {
-      final row = [
-        if (result.contains('name')) stat.product.name,
-        if (result.contains('category')) categoryProvider.getCategoryName(stat.product.categoryName),
-        if (result.contains('unitsSold')) stat.unitsSold,
-        if (result.contains('unitsReturned')) stat.unitsReturned,
-        if (result.contains('netUnitsSold')) stat.netUnitsSold,
-        if (result.contains('totalRevenue')) stat.totalRevenue,
-      ];
-      rows.add(row);
-    }
-  await CsvHelper.exportCustomRows(rows, this.context, filePrefix: 'product_performance');
   }
 
   @override
@@ -229,13 +152,6 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
                   final ids = performance.map<String>((s) => s.product.id as String).toSet();
                   PriceListComposerScreen.open(context, preselectedIds: ids);
                 },
-              ),
-              const SizedBox(width: 8),
-              // Export
-              ElevatedButton.icon(
-                icon: const Icon(Icons.download),
-                label: Text(loc?.translate('export_csv') ?? loc?.translate('export') ?? 'Export CSV'),
-                onPressed: () => _showExportDialog(performance, context, categoryProvider),
               ),
             ],
           ),

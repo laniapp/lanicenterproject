@@ -198,25 +198,33 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
           icon: const Icon(Icons.picture_as_pdf, color: Colors.deepOrange),
           tooltip: loc?.translate('export_pdf') ?? 'Export PDF',
           onPressed: () async {
-            // Use the new cash sell invoice helper
-            final pdfBytes = await cash_sell.PdfInvoiceHelper.generateInvoice(
-              invoiceId: invoice.id,
-              cartItems: invoice.items,
-              subtotal: invoice.items.fold(0.0, (sum, item) => sum + (item.salePrice * item.quantity)),
-              discountAmount: invoice.discount,
-              totalAmount: invoice.totalAmount,
-              amountPaid: invoice.amountPaid,
-              changeDue: invoice.changeDue,
-              settingsProvider: settings,
-              loc: loc!,
-              cashierName: _getUserName(invoice.userId),
-            );
-            // Save to AppData invoices 'cash sells' and open via ReportPrintingHelper
-            await ReportPrintingHelper.printReport(
-              baseName: 'invoice_${invoice.id}',
-              subfolder: 'cash sells',
-              buildPdf: () async => pdfBytes,
-            );
+            try {
+              final pdfBytes = await cash_sell.PdfInvoiceHelper.generateInvoice(
+                invoiceId: invoice.id,
+                cartItems: invoice.items,
+                subtotal: invoice.items.fold(0.0, (sum, item) => sum + (item.salePrice * item.quantity)),
+                discountAmount: invoice.discount,
+                totalAmount: invoice.totalAmount,
+                amountPaid: invoice.amountPaid,
+                changeDue: invoice.changeDue,
+                settingsProvider: settings,
+                loc: loc!,
+                cashierName: _getUserName(invoice.userId),
+              );
+              await ReportPrintingHelper.printReport(
+                baseName: 'invoice_${invoice.id}',
+                subfolder: 'cash sells',
+                buildPdf: () async => pdfBytes,
+              );
+            } catch (e) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('${loc?.translate('failed_to_export_pdf') ?? 'Failed to export PDF'}: $e'),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
           },
         ),
       ],

@@ -143,14 +143,25 @@ class AdvancedReportsPdfHelper {
             ],
           ),
           pw.SizedBox(height: 10),
-          // Optional summary box (totals, counts)
+          // Optional summary box (totals, counts). Wrap so many KPI labels stay on the page.
           if (summary != null && summary.isNotEmpty) pw.Container(
             padding: const pw.EdgeInsets.all(8),
             decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey300), borderRadius: pw.BorderRadius.circular(6)),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            child: pw.Wrap(
+              spacing: 16,
+              runSpacing: 8,
               children: [
-                for (final entry in summary.entries) pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [pw.Text(entry.key, style: pw.TextStyle(font: font, fontSize: 10, fontWeight: pw.FontWeight.bold)), pw.Text(entry.value, style: pw.TextStyle(font: font, fontSize: 10))]),
+                for (final entry in summary.entries)
+                  pw.SizedBox(
+                    width: 120,
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(entry.key, style: pw.TextStyle(font: font, fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                        pw.Text(entry.value, style: pw.TextStyle(font: font, fontSize: 10)),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),

@@ -3,13 +3,9 @@ import 'package:intl/intl.dart';
 import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 
-import 'package:lani_pos/helpers/advanced_reports_pdf_helper.dart';
 import 'package:lani_pos/helpers/debt_statement.dart';
-import 'package:lani_pos/helpers/report_printing_helper.dart';
 import 'package:lani_pos/models/customer.dart';
 import 'package:lani_pos/providers/customer_provider.dart';
-import 'package:lani_pos/providers/settings_provider.dart';
-import 'package:lani_pos/providers/user_provider.dart';
 import '../../../helpers/app_localizations.dart';
 import '../../debt_statement_view.dart';
 
@@ -31,28 +27,6 @@ class _CustomerDebtTabState extends State<CustomerDebtTab> {
     return customers
         .where((c) => c.name.toLowerCase().contains(q) || c.phone.contains(_search))
         .toList();
-  }
-
-  Future<void> _print(BuildContext context) async {
-    final data = exportReportData(context);
-    final loc = AppLocalizations.of(context)!;
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
-    final user = Provider.of<UserProvider>(context, listen: false).currentUser;
-    await ReportPrintingHelper.printReport(
-      baseName: (data['baseName'] ?? data['title']).toString(),
-      subfolder: 'advanced_reports',
-      buildPdf: () async => AdvancedReportsPdfHelper.generateReportForTable(
-        loc: loc,
-        title: data['title'].toString(),
-        headers: List<String>.from(data['headers'] as List),
-        rows: List<List<String>>.from(
-          (data['rows'] as List).map((r) => List<String>.from((r as List).map((c) => c?.toString() ?? ''))),
-        ),
-        preparedBy: user?.name ?? user?.username ?? '',
-        settings: settings,
-        summary: data['summary'] != null ? Map<String, String>.from(data['summary'] as Map) : null,
-      ),
-    );
   }
 
   @override
@@ -93,7 +67,6 @@ class _CustomerDebtTabState extends State<CustomerDebtTab> {
           child: _companyMode
               ? CompanyDebtReportView(
                   customers: customers,
-                  onPrint: () => _print(context),
                   onOpenCustomer: (customer) => setState(() {
                     _companyMode = false;
                     _selected = customer;
@@ -113,7 +86,6 @@ class _CustomerDebtTabState extends State<CustomerDebtTab> {
                         DebtStatementView(
                           customer: selected,
                           transactions: customerProvider.getTransactionsForCustomer(selected.id),
-                          onPrint: () => _print(context),
                         ),
                       ],
                     )

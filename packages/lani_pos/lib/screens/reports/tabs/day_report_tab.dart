@@ -4,8 +4,6 @@ import 'package:lani_design/lani_design.dart';
 import 'package:provider/provider.dart';
 import '../../../helpers/app_localizations.dart';
 import '../../../helpers/pos_user_label.dart';
-import '../../../helpers/advanced_reports_pdf_helper.dart';
-import '../../../helpers/report_printing_helper.dart';
 import '../../../helpers/safe_date_format.dart';
 import '../../../models/sale_invoice.dart';
 import '../../../models/user.dart';
@@ -41,7 +39,6 @@ class _DayReportTabState extends State<DayReportTab> {
   DateTime _day = DateTime.now();
   /// null = all cashiers / users
   String? _selectedUserId;
-  bool _printing = false;
 
   DateTime get _dayStart => DateTime(_day.year, _day.month, _day.day);
 
@@ -187,40 +184,6 @@ class _DayReportTabState extends State<DayReportTab> {
     };
   }
 
-  Future<void> _printDayReport() async {
-    if (_printing) return;
-    setState(() => _printing = true);
-    try {
-      final loc = AppLocalizations.of(context);
-      if (loc == null) return;
-      final settings = Provider.of<SettingsProvider>(context, listen: false);
-      final userProvider = Provider.of<UserProvider>(context, listen: false);
-      final data = exportReportData(context);
-      final preparedBy =
-          userProvider.currentUser?.name ?? userProvider.currentUser?.username ?? '';
-
-      await ReportPrintingHelper.printReport(
-        baseName: 'day_report_${SafeDateFormat.date(_dayStart).replaceAll('/', '-')}',
-        subfolder: 'advanced_reports',
-        buildPdf: () async => AdvancedReportsPdfHelper.generateReportForTable(
-          loc: loc,
-          title: data['title'].toString(),
-          headers: List<String>.from(data['headers'] as List),
-          rows: List<List<String>>.from(
-            (data['rows'] as List).map(
-              (r) => List<String>.from((r as List).map((c) => c?.toString() ?? '')),
-            ),
-          ),
-          preparedBy: preparedBy,
-          settings: settings,
-          summary: Map<String, String>.from(data['summary'] as Map),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _printing = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
@@ -349,29 +312,6 @@ class _DayReportTabState extends State<DayReportTab> {
               emphasize: true,
             ),
           ],
-        ),
-        const SizedBox(height: 20),
-
-        // Print CTA
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: _printing ? null : _printDayReport,
-            icon: _printing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.print_outlined),
-            label: Text(
-              loc?.translate('print_day_report') ?? 'Print day report',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
-            ),
-          ),
         ),
         const SizedBox(height: 20),
 
