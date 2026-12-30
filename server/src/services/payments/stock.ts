@@ -4,6 +4,7 @@ import { linesFromOrder, stockCloseAction, type ReserveLine } from './stockClose
 
 export { linesFromOrder, stockCloseAction } from './stockClose.js';
 export type { ReserveLine, StockCloseAction } from './stockClose.js';
+export { reserveLinesFromPaymentMeta } from './reserveLines.js';
 
 /** Soft-reserve / finalize lines keyed by SKU when possible. */
 

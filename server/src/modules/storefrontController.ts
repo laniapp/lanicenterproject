@@ -42,6 +42,7 @@ import {
   reserveStock,
   releaseStock,
   applyOrderStockClose,
+  reserveLinesFromPaymentMeta,
   toIntegerIqd
 } from '../services/payments/index.js';
 import { stockLinesFromMeta, codStockHeld } from '../services/payments/stockMeta.js';
