@@ -18,6 +18,9 @@ import { resolveZainCallback, storedZainPaymentId, zainInquiryId } from '../serv
 import { markMembershipFailedOrExpired, markMembershipPaid, markSellerMonetizationFailedOrExpired, markSellerMonetizationPaid } from '../services/promotions.js';
 import { resolveStorefrontOrgId } from '../services/storefrontOrg.js';
 import { recordPaymentWebhookFail } from '../services/opsEventService.js';
+import { walletTopupLookupRefs } from './paymentWebhookTopup.js';
+
+export { walletTopupLookupRefs };
 
 function assertOptionalWebhookSecret(req: Request, res: Response): boolean {
   const expected = String(process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
@@ -84,6 +87,26 @@ async function zainCallbackOutcome(
     inquired,
     inquiredAmountIqd
   });
+}
+
+/** Confirm a wallet top-up by its id or provider payment id. Null when none matches. */
+export async function confirmWalletTopupByRef(ref: string) {
+  const id = String(ref || '').trim();
+  if (!id) return null;
+  const { confirmWalletTopup } = await import('./walletController.js');
+  const { findWalletTopup } = await import('../services/laniBank.js');
+  const topup = await findWalletTopup(id);
+  if (!topup) return null;
+  const result = await confirmWalletTopup(topup);
+  return { topup, result };
+}
+
+async function confirmWalletTopupByRefs(refs: string[]) {
+  for (const ref of refs) {
+    const hit = await confirmWalletTopupByRef(ref);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 async function confirmViaProvider(
@@ -201,12 +224,9 @@ export class PaymentWebhookController {
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
-      const { confirmWalletTopup } = await import('./walletController.js');
-      const { findWalletTopup } = await import('../services/laniBank.js');
-      const topup = await findWalletTopup(paymentId);
-      if (topup) {
-        const result = await confirmWalletTopup(topup);
-        return res.json({ status: 'ok', result });
+      const topupHit = await confirmWalletTopupByRef(paymentId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
@@ -246,12 +266,9 @@ export class PaymentWebhookController {
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
-      const { confirmWalletTopup } = await import('./walletController.js');
-      const { findWalletTopup } = await import('../services/laniBank.js');
-      const topup = await findWalletTopup(merchantOrderId);
-      if (topup) {
-        const result = await confirmWalletTopup(topup);
-        return res.json({ status: 'ok', result });
+      const topupHit = await confirmWalletTopupByRef(merchantOrderId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
       }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
@@ -434,6 +451,22 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         }
       }
 
+      const topupHit = await confirmWalletTopupByRefs(
+        walletTopupLookupRefs(verified.orderId, verified.transactionId)
+      );
+      if (topupHit) {
+        const { findWalletTopup } = await import('../services/laniBank.js');
+        const refreshed = await findWalletTopup(String(topupHit.topup.id));
+        if (String(refreshed?.paymentStatus || '') === 'PAID') return finish(true);
+        if (
+          String(refreshed?.paymentStatus || '') === 'FAILED' ||
+          String(refreshed?.paymentStatus || '') === 'EXPIRED'
+        ) {
+          return finish(false, 'failed');
+        }
+        return finish(false, 'pending');
+      }
+
       // Last resort: pending ZAIN orders + inquiry by external id from token
       if (verified.transactionId && creds) {
         const pending = await (prisma as any).order.findMany({
@@ -497,6 +530,10 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
+      const topupHit = await confirmWalletTopupByRef(paymentId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
+      }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       await recordPaymentWebhookFail('qi', err);
@@ -542,6 +579,10 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
         const result = await confirmSellerMonetizationViaProvider(sellerPurchase);
         return res.json({ status: 'ok', result });
       }
+      const topupHit = await confirmWalletTopupByRef(merchOrderId);
+      if (topupHit) {
+        return res.json({ status: 'ok', result: topupHit.result });
+      }
       res.status(404).json({ error: 'order not found' });
     } catch (err: any) {
       await recordPaymentWebhookFail('asiapay', err);
@@ -582,7 +623,15 @@ h1{font-size:1.2rem;margin:0 0 .75rem}p{color:#475569;line-height:1.5;margin:0}<
       if (!order && paymentId) {
         order = await findOrderByExternalId(paymentId);
       }
-      if (!order) return finish(false);
+      if (!order) {
+        const topupHit = await confirmWalletTopupByRefs(
+          walletTopupLookupRefs(orderId, paymentId)
+        );
+        if (!topupHit) return finish(false);
+        const { findWalletTopup } = await import('../services/laniBank.js');
+        const refreshed = await findWalletTopup(String(topupHit.topup.id));
+        return finish(String(refreshed?.paymentStatus || '') === 'PAID');
+      }
 
       await confirmViaProvider(order, { persistFailure: true });
       const refreshed = await (prisma as any).order.findUnique({

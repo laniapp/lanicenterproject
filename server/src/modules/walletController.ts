@@ -9,6 +9,7 @@ import {
   findWalletTopup,
   isBankRail,
   listBuyerEntries,
+  listPendingTopups,
   markTopupPaid,
   postLedger,
   publicTopup,
@@ -105,11 +106,31 @@ export async function confirmWalletTopup(topup: any) {
   return { ok: false as const, reason: 'still_pending' };
 }
 
+/** Credit any captured top-up the 24s client poll already stopped watching. */
+export async function confirmPendingWalletTopups(opts: {
+  buyerId?: string | null;
+  sellerId?: string | null;
+}) {
+  const pending = await listPendingTopups({ ...opts, take: 5 });
+  for (const topup of pending) {
+    try {
+      await confirmWalletTopup(topup);
+    } catch (err: any) {
+      console.warn('[wallet] pending top-up confirm skipped', err?.message || err);
+    }
+  }
+}
+
 export class WalletController {
   static async buyerWallet(req: any, res: Response) {
     try {
       const buyerId = String(req.buyer?.id || '').trim();
       if (!buyerId) return res.status(401).json({ error: 'Login required', errorKey: 'err_login_required' });
+      try {
+        await confirmPendingWalletTopups({ buyerId });
+      } catch (err: any) {
+        console.warn('[wallet] pending top-up sweep skipped', err?.message || err);
+      }
       const [balanceIqd, entries] = await Promise.all([
         buyerBalanceIqd(buyerId),
         listBuyerEntries(buyerId)
