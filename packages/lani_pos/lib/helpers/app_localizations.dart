@@ -732,6 +732,9 @@ class AppLocalizations {
   'recent_transactions': 'مامەڵەکان',
   'top_selling_products': 'فرۆشراوترین بەرھەمەکان',
   'low_stock_products': 'بەرھەمە کەمەکانی کۆگا',
+  'average_sale': 'تێکڕای پسووڵە',
+  'no_low_stock_now': 'هیچ کاڵایەکی کەم لە کۆگادا نییە',
+  'no_open_debt': 'هیچ قەرزێکی کراوە نییە',
   'select_date_range': 'ماوەی بەروار ھەڵبژێرە',
   'no_sales_found': 'ھیچ فرۆشتنێک نەدۆزرایەوە',
   'decrease_quantity': 'کەمکردنەوەی ژمارە',
@@ -1870,6 +1873,9 @@ class AppLocalizations {
   'recent_transactions': 'المعاملات الأخيرة',
   'top_selling_products': 'المنتجات الأعلى مبيعاً',
   'low_stock_products': 'المنتجات منخفضة المخزون',
+  'average_sale': 'متوسط الفاتورة',
+  'no_low_stock_now': 'لا توجد منتجات منخفضة المخزون',
+  'no_open_debt': 'لا يوجد دين مفتوح',
   
   // PDF Management
   'pdf_storage_location': 'موقع تخزين ملفات PDF',
@@ -2477,6 +2483,9 @@ class AppLocalizations {
   'recent_transactions': 'Recent Transactions',
   'top_selling_products': 'Top Selling Products',
   'low_stock_products': 'Low Stock Products',
+  'average_sale': 'Average sale',
+  'no_low_stock_now': 'No low-stock products',
+  'no_open_debt': 'No open debt',
       
       // Authentication
       'username': 'Username',
