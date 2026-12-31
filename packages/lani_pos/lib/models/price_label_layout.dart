@@ -119,6 +119,14 @@ class PriceLabelLayout {
 
   double get logoWidthMm => logoHeightMm * 2.2;
 
+  /// PDF drops a line that is taller than the label. Keep preview and print on the same size.
+  double fitFontPt(double requestedPt) {
+    final innerMm = (heightMm - marginMm * 2).clamp(5.0, 200.0);
+    final maxPt = innerMm * 1.25;
+    if (requestedPt <= maxPt) return requestedPt;
+    return maxPt;
+  }
+
   double clampedLogoXMm() {
     final maxX = (widthMm - marginMm * 2 - logoWidthMm).clamp(0.0, widthMm);
     return logoXMm.clamp(0.0, maxX);

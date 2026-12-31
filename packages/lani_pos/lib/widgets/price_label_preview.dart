@@ -48,18 +48,28 @@ class PriceLabelPreview extends StatelessWidget {
     );
   }
 
-  Widget? _logoWidget(double mm, double maxW) {
-    if (!layout.showLogo) return null;
-    final path = layout.resolvedLogoPath(companyLogoPath);
-    if (path.isEmpty) return null;
-    final h = layout.logoHeightMm * mm;
-    final w = (h * 2.2).clamp(h, maxW);
+  static final Map<String, ImageProvider> _logoCache = {};
+
+  static ImageProvider? _logoProvider(String path) {
+    final cached = _logoCache[path];
+    if (cached != null) return cached;
     ImageProvider? provider;
     if (path.startsWith('assets/')) {
       provider = AssetImage(path, package: 'lani_pos');
     } else if (File(path).existsSync()) {
       provider = FileImage(File(path));
     }
+    if (provider != null) _logoCache[path] = provider;
+    return provider;
+  }
+
+  Widget? _logoWidget(double mm, double maxW) {
+    if (!layout.showLogo) return null;
+    final path = layout.resolvedLogoPath(companyLogoPath);
+    if (path.isEmpty) return null;
+    final h = layout.logoHeightMm * mm;
+    final w = (h * 2.2).clamp(h, maxW);
+    final provider = _logoProvider(path);
     if (provider == null) return null;
     return Padding(
       padding: EdgeInsets.only(bottom: 2 * mm / 3),
@@ -99,10 +109,11 @@ class PriceLabelPreview extends StatelessWidget {
           if (layout.showShopName && layout.shopName.trim().isNotEmpty) {
             children.add(Text(
               layout.shopName,
+              textDirection: TextDirection.rtl,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _style(layout.shopFontPt, mm, bold: layout.boldShop),
+              style: _style(layout.fitFontPt(layout.shopFontPt), mm, bold: layout.boldShop),
             ));
           }
           break;
@@ -110,10 +121,11 @@ class PriceLabelPreview extends StatelessWidget {
           if (layout.showProductName) {
             children.add(Text(
               item.name,
+              textDirection: TextDirection.rtl,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: _style(layout.nameFontPt, mm, bold: layout.boldName),
+              style: _style(layout.fitFontPt(layout.nameFontPt), mm, bold: layout.boldName),
             ));
           }
           break;
@@ -124,7 +136,7 @@ class PriceLabelPreview extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _style(layout.digitsFontPt, mm, bold: false),
+              style: _style(layout.fitFontPt(layout.digitsFontPt), mm, bold: false),
             ));
           }
           break;
@@ -135,7 +147,7 @@ class PriceLabelPreview extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _style(layout.digitsFontPt, mm, bold: false),
+              style: _style(layout.fitFontPt(layout.digitsFontPt), mm, bold: false),
             ));
           }
           break;
@@ -158,7 +170,7 @@ class PriceLabelPreview extends StatelessWidget {
               children.add(Text(
                 item.barcode,
                 textAlign: TextAlign.center,
-                style: _style(layout.digitsFontPt, mm, bold: false),
+                style: _style(layout.fitFontPt(layout.digitsFontPt), mm, bold: false),
               ));
             }
           }
@@ -167,9 +179,10 @@ class PriceLabelPreview extends StatelessWidget {
           if (layout.showPrice) {
             children.add(Text(
               _formatPrice(item.price),
-              textAlign: layout.priceCentered ? TextAlign.center : TextAlign.start,
+              textDirection: TextDirection.rtl,
+              textAlign: layout.priceCentered ? TextAlign.center : TextAlign.right,
               maxLines: 1,
-              style: _style(layout.priceFontPt, mm, bold: layout.boldPrice),
+              style: _style(layout.fitFontPt(layout.priceFontPt), mm, bold: layout.boldPrice),
             ));
           }
           break;
@@ -180,7 +193,7 @@ class PriceLabelPreview extends StatelessWidget {
               '×$pcs: ${_formatPrice(item.wholesalePackTotal!)}',
               textAlign: TextAlign.center,
               maxLines: 1,
-              style: _style(layout.digitsFontPt, mm, bold: false),
+              style: _style(layout.fitFontPt(layout.digitsFontPt), mm, bold: false),
             ));
           }
           break;
@@ -190,7 +203,7 @@ class PriceLabelPreview extends StatelessWidget {
               _formatPrice(item.wholesalerPrice!),
               textAlign: TextAlign.center,
               maxLines: 1,
-              style: _style(layout.digitsFontPt, mm, bold: false),
+              style: _style(layout.fitFontPt(layout.digitsFontPt), mm, bold: false),
             ));
           }
           break;
@@ -200,7 +213,7 @@ class PriceLabelPreview extends StatelessWidget {
               '${item.stock}',
               textAlign: TextAlign.center,
               maxLines: 1,
-              style: _style(layout.digitsFontPt, mm, bold: false),
+              style: _style(layout.fitFontPt(layout.digitsFontPt), mm, bold: false),
             ));
           }
           break;
@@ -209,9 +222,7 @@ class PriceLabelPreview extends StatelessWidget {
 
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Container(
+      child: Container(
           width: w,
           height: h,
           decoration: BoxDecoration(
@@ -245,7 +256,6 @@ class PriceLabelPreview extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 }

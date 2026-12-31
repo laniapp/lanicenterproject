@@ -108,7 +108,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               layout.shopName,
               textAlign: pw.TextAlign.center,
-              style: _textStyle(font: font, boldFont: boldFont, size: layout.shopFontPt, bold: layout.boldShop),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.shopFontPt), bold: layout.boldShop),
               maxLines: 1,
             ));
           }
@@ -118,7 +118,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               item.name,
               textAlign: pw.TextAlign.center,
-              style: _textStyle(font: font, boldFont: boldFont, size: layout.nameFontPt, bold: layout.boldName),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.nameFontPt), bold: layout.boldName),
               maxLines: 2,
             ));
           }
@@ -128,7 +128,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               item.category,
               textAlign: pw.TextAlign.center,
-              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.digitsFontPt), bold: false),
               maxLines: 1,
             ));
           }
@@ -138,7 +138,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               item.size,
               textAlign: pw.TextAlign.center,
-              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.digitsFontPt), bold: false),
               maxLines: 1,
             ));
           }
@@ -160,7 +160,7 @@ class PriceLabelPdfHelper {
               children.add(pw.Text(
                 item.barcode,
                 textAlign: pw.TextAlign.center,
-                style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
+                style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.digitsFontPt), bold: false),
               ));
             }
           }
@@ -173,7 +173,7 @@ class PriceLabelPdfHelper {
               style: _textStyle(
                 font: font,
                 boldFont: boldFont,
-                size: layout.priceFontPt,
+                size: layout.fitFontPt(layout.priceFontPt),
                 bold: layout.boldPrice,
               ),
               maxLines: 1,
@@ -186,7 +186,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               '×$pcs: ${_formatPrice(layout, item.wholesalePackTotal!)}',
               textAlign: pw.TextAlign.center,
-              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.digitsFontPt), bold: false),
             ));
           }
           break;
@@ -195,7 +195,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               _formatPrice(layout, item.wholesalerPrice!),
               textAlign: pw.TextAlign.center,
-              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.digitsFontPt), bold: false),
             ));
           }
           break;
@@ -204,7 +204,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               '${item.stock}',
               textAlign: pw.TextAlign.center,
-              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.fitFontPt(layout.digitsFontPt), bold: false),
             ));
           }
           break;
@@ -219,27 +219,33 @@ class PriceLabelPdfHelper {
       decoration: layout.showBorder
           ? pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey700, width: 0.4))
           : null,
-      child: pw.Stack(
-        children: [
-          pw.Center(
-            child: pw.Column(
-              mainAxisAlignment: pw.MainAxisAlignment.center,
-              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-              children: children,
-            ),
-          ),
-          if (layout.showLogo && layout.logoFreeMove && logo != null)
-            pw.Positioned(
-              left: layout.clampedLogoXMm() * PdfPageFormat.mm,
-              top: layout.clampedLogoYMm() * PdfPageFormat.mm,
-              child: pw.Image(
-                logo,
-                height: logoH,
-                width: layout.logoWidthMm * PdfPageFormat.mm,
-                fit: pw.BoxFit.contain,
+      child: pw.SizedBox(
+        width: labelW - margin * 2,
+        height: labelH - margin * 2,
+        child: pw.Stack(
+          children: [
+            pw.Positioned.fill(
+              child: pw.Center(
+                child: pw.Column(
+                  mainAxisAlignment: pw.MainAxisAlignment.center,
+                  crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                  children: children,
+                ),
               ),
             ),
-        ],
+            if (layout.showLogo && layout.logoFreeMove && logo != null)
+              pw.Positioned(
+                left: layout.clampedLogoXMm() * PdfPageFormat.mm,
+                top: layout.clampedLogoYMm() * PdfPageFormat.mm,
+                child: pw.Image(
+                  logo,
+                  height: logoH,
+                  width: layout.logoWidthMm * PdfPageFormat.mm,
+                  fit: pw.BoxFit.contain,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

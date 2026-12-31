@@ -174,4 +174,10 @@ void main() {
     expect(bytes.length, greaterThan(500));
     expect(asText.contains('LaniAmiriKurdishPdf'), isTrue);
   });
+
+  test('too-large price type is fitted to the label height', () {
+    final layout = PriceLabelLayout(widthMm: 90, heightMm: 20, marginMm: 1.5, priceFontPt: 28);
+    expect(layout.fitFontPt(28), lessThan(28));
+    expect(layout.fitFontPt(12), 12);
+  });
 }

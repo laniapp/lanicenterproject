@@ -998,15 +998,15 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
                   ? PriceLabelSheetPreview(
                       layout: _layout,
                       items: sheetItems,
-                      maxWidth: 280,
-                      maxHeight: 360,
+                      maxWidth: 420,
+                      maxHeight: 560,
                       companyLogoPath: Provider.of<SettingsProvider>(context, listen: false).logoPath,
                     )
                   : PriceLabelPreview(
                       layout: _layout,
                       item: item,
-                      maxWidth: 320,
-                      maxHeight: 260,
+                      maxWidth: 360,
+                      maxHeight: 280,
                       companyLogoPath: Provider.of<SettingsProvider>(context, listen: false).logoPath,
                     ),
             ),

@@ -4,6 +4,7 @@ import '../models/price_label_layout.dart';
 import 'price_label_preview.dart';
 
 /// A4 sheet preview: repeats the queued labels the same way print will.
+/// Drawn with widgets so the till stays light. No PDF raster on every change.
 class PriceLabelSheetPreview extends StatelessWidget {
   final PriceLabelLayout layout;
   final List<PriceLabelItem> items;
@@ -16,8 +17,8 @@ class PriceLabelSheetPreview extends StatelessWidget {
     required this.layout,
     required this.items,
     this.companyLogoPath = '',
-    this.maxWidth = 280,
-    this.maxHeight = 380,
+    this.maxWidth = 420,
+    this.maxHeight = 560,
   });
 
   @override
@@ -39,7 +40,9 @@ class PriceLabelSheetPreview extends StatelessWidget {
     final labelW = layout.widthMm * mm;
     final labelH = layout.heightMm * mm;
 
-    return Container(
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Container(
       width: w,
       height: h,
       decoration: BoxDecoration(
@@ -69,6 +72,7 @@ class PriceLabelSheetPreview extends StatelessWidget {
             ),
         ],
       ),
+    ),
     );
   }
 }
