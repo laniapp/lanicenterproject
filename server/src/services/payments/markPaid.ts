@@ -69,8 +69,8 @@ async function creditLedger(
 /**
  * Idempotent: only one transition to PAID.
  * Never trust the client — call only after provider confirmation.
- * CANCELLED online orders are included so a payment that completes after
- * the buyer cancels is still fulfilled instead of leaving the capture stuck.
+ * EXPIRED online orders are included so a payment that completes after the
+ * hold closes is still fulfilled instead of leaving the capture stuck.
  */
 export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number) {
   const order = await (prisma as any).order.findUnique({ where: { id: orderId } });
@@ -98,7 +98,7 @@ export async function markOrderPaid(orderId: string, confirmedAmountIqd?: number
     where: {
       id: orderId,
       paymentMethod: { not: 'COD' },
-      paymentStatus: { in: ['PENDING', 'FAILED'] }
+      paymentStatus: { in: ['PENDING', 'FAILED', 'EXPIRED'] }
     },
     data: {
       paymentStatus: 'PAID',

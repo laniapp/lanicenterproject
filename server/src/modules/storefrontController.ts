@@ -47,6 +47,7 @@ import {
   toIntegerIqd
 } from '../services/payments/index.js';
 import { stockLinesFromMeta, codStockHeld } from '../services/payments/stockMeta.js';
+import { onlinePaymentPollConfirms } from '../services/payments/paymentApply.js';
 import { providerDemoEnabled } from '../services/payments/demoMode.js';
 import { appendTimeline, seedTimeline, publicTracking } from '../services/orderTracking.js';
 import { quoteCoupon, incrementCouponUse, releaseCouponUse } from '../services/couponService.js';
@@ -3787,7 +3788,7 @@ export class StorefrontController {
         }
       }
 
-      if (order.paymentStatus === 'PENDING' && isOnlineMethod(order.paymentMethod)) {
+      if (onlinePaymentPollConfirms(order.paymentStatus) && isOnlineMethod(order.paymentMethod)) {
         try {
           await PaymentWebhookController.confirmOrderPayment(order, {
             persistFailure: false
