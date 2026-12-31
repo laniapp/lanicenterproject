@@ -6,7 +6,30 @@ import 'package:printing/printing.dart';
 import '../models/price_label_layout.dart';
 import 'kurdish_printing_helper.dart';
 
+class PriceLabelSheetFit {
+  final int columns;
+  final int rows;
+  final int perPage;
+  const PriceLabelSheetFit({
+    required this.columns,
+    required this.rows,
+    required this.perPage,
+  });
+}
+
 class PriceLabelPdfHelper {
+  /// How many labels of this size fit on one A4 page.
+  static PriceLabelSheetFit sheetFit(PriceLabelLayout layout, {bool autoColumns = false}) {
+    const pageW = 210.0;
+    const pageH = 297.0;
+    final usableW = pageW - layout.pageMarginMm * 2;
+    final usableH = pageH - layout.pageMarginMm * 2;
+    final fitCols = ((usableW + layout.gapMm) / (layout.widthMm + layout.gapMm)).floor().clamp(1, 12);
+    final cols = autoColumns ? fitCols : layout.columns.clamp(1, 12);
+    final rows = ((usableH + layout.gapMm) / (layout.heightMm + layout.gapMm)).floor().clamp(1, 40);
+    return PriceLabelSheetFit(columns: cols, rows: rows, perPage: cols * rows);
+  }
+
   static PdfPageFormat _stickerFormat(PriceLabelLayout layout) {
     double mm(double v) => v * PdfPageFormat.mm;
     return PdfPageFormat(mm(layout.widthMm), mm(layout.heightMm), marginAll: 0);
@@ -249,10 +272,8 @@ class PriceLabelPdfHelper {
     final gap = layout.gapMm * PdfPageFormat.mm;
     final labelW = layout.widthMm * PdfPageFormat.mm;
     final labelH = layout.heightMm * PdfPageFormat.mm;
-    final cols = layout.columns.clamp(1, 8);
-    final usableH = page.height - margin * 2;
-    final rows = ((usableH + gap) / (labelH + gap)).floor().clamp(1, 40);
-    final perPage = cols * rows;
+    final fit = sheetFit(layout);
+    final perPage = fit.perPage;
 
     for (var i = 0; i < expanded.length; i += perPage) {
       final chunk = expanded.skip(i).take(perPage).toList();

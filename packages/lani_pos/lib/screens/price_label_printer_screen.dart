@@ -23,6 +23,7 @@ import '../providers/invoice_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/price_label_preview.dart';
+import '../widgets/price_label_sheet_preview.dart';
 
 class PriceLabelPrinterScreen extends StatefulWidget {
   static const routeName = '/price-label-printer';
@@ -42,6 +43,8 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   final _currencyCtrl = TextEditingController();
   final _widthCtrl = TextEditingController();
   final _heightCtrl = TextEditingController();
+  final _quickPriceCtrl = TextEditingController();
+  final _quickCopiesCtrl = TextEditingController();
   final Map<String, TextEditingController> _priceCtrls = {};
   final Map<String, TextEditingController> _wholesaleCtrls = {};
   final Map<String, TextEditingController> _packPcsCtrls = {};
@@ -60,7 +63,27 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   @override
   void initState() {
     super.initState();
+    _quickPriceCtrl.addListener(_syncQuickFillQueue);
+    _quickCopiesCtrl.addListener(_syncQuickFillQueue);
     _loadPersisted();
+  }
+
+  void _syncQuickFillQueue() {
+    if (_queue.length != 1 || _queue.first.productId != '_quick_price') return;
+    final price = double.tryParse(_quickPriceCtrl.text.replaceAll(',', ''));
+    final copies = int.tryParse(_quickCopiesCtrl.text.trim());
+    var changed = false;
+    if (price != null && price > 0 && _queue.first.price != price) {
+      _queue.first.price = price;
+      _priceCtrls['_quick_price']?.text = price.round().toString();
+      changed = true;
+    }
+    if (copies != null && copies > 0 && _queue.first.copies != copies) {
+      _queue.first.copies = copies;
+      _copiesCtrls['_quick_price']?.text = copies.toString();
+      changed = true;
+    }
+    if (changed && mounted) setState(() {});
   }
 
   @override
@@ -70,6 +93,8 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     _currencyCtrl.dispose();
     _widthCtrl.dispose();
     _heightCtrl.dispose();
+    _quickPriceCtrl.dispose();
+    _quickCopiesCtrl.dispose();
     for (final c in _priceCtrls.values) {
       c.dispose();
     }
@@ -108,6 +133,8 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     _currencyCtrl.text = _layout.currencySuffix;
     _widthCtrl.text = _layout.widthMm.toStringAsFixed(0);
     _heightCtrl.text = _layout.heightMm.toStringAsFixed(0);
+    if (_quickPriceCtrl.text.isEmpty) _quickPriceCtrl.text = '2500';
+    _refreshQuickCopies();
     if (mounted) {
       setState(() => _loaded = true);
     }
@@ -507,6 +534,78 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   int get _labelCount =>
       _queue.fold<int>(0, (sum, item) => sum + (item.copies < 1 ? 1 : item.copies));
 
+  void _refreshQuickCopies() {
+    final fit = PriceLabelPdfHelper.sheetFit(_layout, autoColumns: true);
+    if (_quickCopiesCtrl.text.trim().isEmpty) {
+      _quickCopiesCtrl.text = fit.perPage.toString();
+    }
+  }
+
+  void _applyPriceLogoLayout() {
+    final w = double.tryParse(_widthCtrl.text) ?? _layout.widthMm;
+    final h = double.tryParse(_heightCtrl.text) ?? _layout.heightMm;
+    _layout
+      ..widthMm = w > 5 ? w : _layout.widthMm
+      ..heightMm = h > 5 ? h : _layout.heightMm
+      ..sheetMode = true
+      ..showLogo = true
+      ..showPrice = true
+      ..showCurrency = true
+      ..showProductName = false
+      ..showShopName = false
+      ..showBarcode = false
+      ..showBarcodeDigits = false
+      ..showCategory = false
+      ..showSize = false
+      ..showWholesale = false
+      ..showWholesaler = false
+      ..showStock = false
+      ..showBorder = true
+      ..priceCentered = true
+      ..boldPrice = true;
+    final fit = PriceLabelPdfHelper.sheetFit(_layout, autoColumns: true);
+    _layout.columns = fit.columns;
+  }
+
+  void _fillA4WithPrice() {
+    final price = double.tryParse(_quickPriceCtrl.text.replaceAll(',', ''));
+    if (price == null || price <= 0) return;
+    _applyPriceLogoLayout();
+    final fit = PriceLabelPdfHelper.sheetFit(_layout);
+    final copies = int.tryParse(_quickCopiesCtrl.text.trim()) ?? fit.perPage;
+    _clearQueue();
+    final item = PriceLabelItem(
+      productId: '_quick_price',
+      name: '',
+      barcode: '',
+      price: price,
+      copies: copies < 1 ? fit.perPage : copies,
+    );
+    final priceCtrl = TextEditingController(text: price.round().toString());
+    priceCtrl.addListener(() {
+      final v = double.tryParse(priceCtrl.text.replaceAll(',', '')) ?? item.price;
+      item.price = v;
+      _quickPriceCtrl.text = priceCtrl.text;
+      setState(() {});
+    });
+    final copiesCtrl = TextEditingController(text: item.copies.toString());
+    copiesCtrl.addListener(() {
+      final v = int.tryParse(copiesCtrl.text.trim()) ?? 1;
+      item.copies = v < 1 ? 1 : v;
+      setState(() {});
+    });
+    _priceCtrls[item.productId] = priceCtrl;
+    _copiesCtrls[item.productId] = copiesCtrl;
+    _wholesaleCtrls[item.productId] = TextEditingController();
+    _packPcsCtrls[item.productId] = TextEditingController(text: '1');
+    setState(() {
+      _queue.add(item);
+      _previewIndex = 0;
+      _quickCopiesCtrl.text = item.copies.toString();
+    });
+    _saveLayout();
+  }
+
   Widget _buildQueuePane(AppLocalizations? loc, ProductProvider products) {
     final cats = Provider.of<CategoryProvider>(context);
     final filtered = _filteredProducts(products, cats);
@@ -755,6 +854,20 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
           )
         : _queue[_previewIndex.clamp(0, _queue.length - 1)];
 
+    final fit = PriceLabelPdfHelper.sheetFit(_layout, autoColumns: _layout.sheetMode);
+    final pages = _labelCount == 0 ? 1 : ((_labelCount + fit.perPage - 1) ~/ fit.perPage);
+    final sheetItems = _queue.isEmpty
+        ? [
+            PriceLabelItem(
+              productId: '_demo',
+              name: item.name,
+              barcode: item.barcode,
+              price: double.tryParse(_quickPriceCtrl.text.replaceAll(',', '')) ?? item.price,
+              copies: fit.perPage,
+            )
+          ]
+        : _queue;
+
     return Column(
       children: [
         Text(
@@ -764,22 +877,115 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
         const SizedBox(height: 4),
         Text(
           '${_layout.widthMm.toStringAsFixed(0)}×${_layout.heightMm.toStringAsFixed(0)} mm · ${_layout.dpi} dpi'
-          '${_layout.sheetMode ? ' · A4 ×${_layout.columns}' : ''}'
+          '${_layout.sheetMode ? ' · A4 ×${fit.columns} · ${loc?.translate('labels_per_page') ?? 'Labels per page'}: ${fit.perPage} · ${loc?.translate('a4_pages') ?? 'Pages'}: $pages' : ''}'
           ' · ${loc?.translate('labels_to_print') ?? 'Labels to print'}: $_labelCount',
           style: TextStyle(fontSize: 12, color: LaniOcean.muted),
+        ),
+        const SizedBox(height: 8),
+        LaniPanel(
+          margin: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                loc?.translate('quick_a4_fill') ?? 'Fill A4 with one price',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _quickPriceCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText: loc?.translate('quick_price') ?? 'Price',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _quickCopiesCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText: loc?.translate('copies') ?? 'Qty',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _presetChip('25×15', () {
+                    _widthCtrl.text = '25';
+                    _heightCtrl.text = '15';
+                    setState(() {
+                      _layout.widthMm = 25;
+                      _layout.heightMm = 15;
+                    });
+                    _quickCopiesCtrl.clear();
+                    _refreshQuickCopies();
+                  }),
+                  _presetChip('30×20', () {
+                    _widthCtrl.text = '30';
+                    _heightCtrl.text = '20';
+                    setState(() {
+                      _layout.widthMm = 30;
+                      _layout.heightMm = 20;
+                    });
+                    _quickCopiesCtrl.clear();
+                    _refreshQuickCopies();
+                  }),
+                  _presetChip('35×20', () {
+                    _widthCtrl.text = '35';
+                    _heightCtrl.text = '20';
+                    setState(() {
+                      _layout.widthMm = 35;
+                      _layout.heightMm = 20;
+                    });
+                    _quickCopiesCtrl.clear();
+                    _refreshQuickCopies();
+                  }),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  onPressed: _fillA4WithPrice,
+                  icon: const Icon(Icons.grid_on, size: 18),
+                  label: Text(loc?.translate('fill_a4') ?? 'Fill A4'),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Expanded(
           child: Center(
             child: Transform.scale(
               scale: _zoom,
-              child: PriceLabelPreview(
-                layout: _layout,
-                item: item,
-                maxWidth: 320,
-                maxHeight: 260,
-                companyLogoPath: Provider.of<SettingsProvider>(context, listen: false).logoPath,
-              ),
+              child: _layout.sheetMode
+                  ? PriceLabelSheetPreview(
+                      layout: _layout,
+                      items: sheetItems,
+                      maxWidth: 280,
+                      maxHeight: 360,
+                      companyLogoPath: Provider.of<SettingsProvider>(context, listen: false).logoPath,
+                    )
+                  : PriceLabelPreview(
+                      layout: _layout,
+                      item: item,
+                      maxWidth: 320,
+                      maxHeight: 260,
+                      companyLogoPath: Provider.of<SettingsProvider>(context, listen: false).logoPath,
+                    ),
             ),
           ),
         ),

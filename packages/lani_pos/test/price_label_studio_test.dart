@@ -71,4 +71,13 @@ void main() {
       PriceLabelItem(productId: 'p1', name: 'A', barcode: '1', price: 1, copies: 3),
     ]).length, 3);
   });
+
+  test('small price stickers fill more of an A4 page', () {
+    final small = PriceLabelLayout(widthMm: 30, heightMm: 20, sheetMode: true, pageMarginMm: 8, gapMm: 2);
+    final large = PriceLabelLayout(widthMm: 70, heightMm: 50, sheetMode: true, pageMarginMm: 8, gapMm: 2);
+    final smallFit = PriceLabelPdfHelper.sheetFit(small, autoColumns: true);
+    final largeFit = PriceLabelPdfHelper.sheetFit(large, autoColumns: true);
+    expect(smallFit.perPage, greaterThan(largeFit.perPage));
+    expect(smallFit.perPage, greaterThan(20));
+  });
 }
