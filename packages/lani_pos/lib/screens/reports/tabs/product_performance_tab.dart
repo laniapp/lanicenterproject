@@ -41,45 +41,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
     final loc = AppLocalizations.of(context);
     final categoryProvider = Provider.of<CategoryProvider>(context, listen: false);
 
-    // Get and filter performance data
-    List performance = reportProvider.getProductPerformance(_dateRange);
-    if (_categoryFilter != null && _categoryFilter!.isNotEmpty) {
-      performance = performance.where((p) => categoryProvider.getCategoryName(p.product.categoryName) == _categoryFilter).toList();
-    }
-    if (_search.isNotEmpty) {
-      performance = performance.where((p) =>
-        p.product.name.toLowerCase().contains(_search.toLowerCase()) ||
-        (p.product.barcode.isNotEmpty && p.product.barcode.contains(_search))
-      ).toList();
-    }
-    // Sorting
-    performance.sort((a, b) {
-      int cmp;
-      switch (_sortBy) {
-        case 'name':
-          cmp = a.product.name.toLowerCase().compareTo(b.product.name.toLowerCase());
-          break;
-        case 'category':
-          cmp = a.product.categoryName.toLowerCase().compareTo(b.product.categoryName.toLowerCase());
-          break;
-        case 'revenue':
-          cmp = a.totalRevenue.compareTo(b.totalRevenue);
-          break;
-        case 'profit':
-          cmp = a.grossProfit.compareTo(b.grossProfit);
-          break;
-        case 'unitsReturned':
-          cmp = a.unitsReturned.compareTo(b.unitsReturned);
-          break;
-        case 'netUnitsSold':
-          cmp = a.netUnitsSold.compareTo(b.netUnitsSold);
-          break;
-        case 'unitsSold':
-        default:
-          cmp = a.unitsSold.compareTo(b.unitsSold);
-      }
-      return _sortAsc ? cmp : -cmp;
-    });
+    final performance = _visiblePerformance(reportProvider, categoryProvider);
 
   // Collect categories for filter dropdown
   final categories = performance.map((p) => categoryProvider.getCategoryName(p.product.categoryName)).toSet().toList()..sort();
@@ -295,6 +257,51 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
     );
   }
 
+  /// Same filter and sort the table uses, so the PDF matches the screen.
+  List _visiblePerformance(
+    ReportProvider reportProvider,
+    CategoryProvider categoryProvider,
+  ) {
+    List performance = reportProvider.getProductPerformance(_dateRange);
+    if (_categoryFilter != null && _categoryFilter!.isNotEmpty) {
+      performance = performance.where((p) => categoryProvider.getCategoryName(p.product.categoryName) == _categoryFilter).toList();
+    }
+    if (_search.isNotEmpty) {
+      performance = performance.where((p) =>
+        p.product.name.toLowerCase().contains(_search.toLowerCase()) ||
+        (p.product.barcode.isNotEmpty && p.product.barcode.contains(_search))
+      ).toList();
+    }
+    performance.sort((a, b) {
+      int cmp;
+      switch (_sortBy) {
+        case 'name':
+          cmp = a.product.name.toLowerCase().compareTo(b.product.name.toLowerCase());
+          break;
+        case 'category':
+          cmp = a.product.categoryName.toLowerCase().compareTo(b.product.categoryName.toLowerCase());
+          break;
+        case 'revenue':
+          cmp = a.totalRevenue.compareTo(b.totalRevenue);
+          break;
+        case 'profit':
+          cmp = a.grossProfit.compareTo(b.grossProfit);
+          break;
+        case 'unitsReturned':
+          cmp = a.unitsReturned.compareTo(b.unitsReturned);
+          break;
+        case 'netUnitsSold':
+          cmp = a.netUnitsSold.compareTo(b.netUnitsSold);
+          break;
+        case 'unitsSold':
+        default:
+          cmp = a.unitsSold.compareTo(b.unitsSold);
+      }
+      return _sortAsc ? cmp : -cmp;
+    });
+    return performance;
+  }
+
   int? _getSortColumnIndex() {
     switch (_sortBy) {
       case 'name': return 0;
@@ -352,13 +359,7 @@ class _ProductPerformanceTabState extends State<ProductPerformanceTab> {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final currencyFormat = NumberFormat("#,##0");
 
-    List performance = reportProvider.getProductPerformance(_dateRange);
-    if (_categoryFilter != null && _categoryFilter!.isNotEmpty) {
-      performance = performance.where((p) => categoryProvider.getCategoryName(p.product.categoryName) == _categoryFilter).toList();
-    }
-    if (_search.isNotEmpty) {
-      performance = performance.where((p) => p.product.name.toLowerCase().contains(_search.toLowerCase()) || (p.product.barcode.isNotEmpty && p.product.barcode.contains(_search))).toList();
-    }
+    final performance = _visiblePerformance(reportProvider, categoryProvider);
     // Build headers including profit (exclude Category for PDF export)
     final headers = [
       loc.translate('product_name'),
