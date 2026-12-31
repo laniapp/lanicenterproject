@@ -13,6 +13,7 @@ import '../widgets/row_skeleton.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/picked_file_helper.dart';
 import '../helpers/platform_capabilities.dart';
+import '../helpers/kurdish_printing_helper.dart';
 import '../helpers/price_label_bitmap_helper.dart';
 import '../helpers/price_label_digits.dart';
 import '../helpers/price_label_pdf_helper.dart';
@@ -1379,6 +1380,14 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
           setState(() => _layout.boldPrice = v);
           _saveLayout();
         }),
+        _fieldToggle(loc?.translate('bold_name') ?? 'Bold product name', _layout.boldName, (v) {
+          setState(() => _layout.boldName = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('bold_shop') ?? 'Bold shop name', _layout.boldShop, (v) {
+          setState(() => _layout.boldShop = v);
+          _saveLayout();
+        }),
         _fieldToggle(loc?.translate('price_centered') ?? 'Center the price', _layout.priceCentered, (v) {
           setState(() => _layout.priceCentered = v);
           _saveLayout();
@@ -1392,6 +1401,25 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
         ..._fieldOrderEditor(loc),
         const Divider(),
         Text(loc?.translate('typography') ?? 'Typography', style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Text(loc?.translate('label_font') ?? 'Font', style: const TextStyle(fontSize: 12)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final entry in KurdishPrintingHelper.reportFonts.entries)
+              LaniFilterChip(
+                label: entry.value,
+                selected: KurdishPrintingHelper.resolveFontKey(_layout.labelFont) == entry.key,
+                onSelected: (_) {
+                  setState(() => _layout.labelFont = entry.key);
+                  _saveLayout();
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
         _fontSlider(loc?.translate('shop_font') ?? 'Shop', _layout.shopFontPt, 5, 14, (v) {
           setState(() => _layout.shopFontPt = v);
           _saveLayout();

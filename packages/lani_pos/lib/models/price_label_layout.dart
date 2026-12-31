@@ -25,6 +25,8 @@ class PriceLabelLayout {
   bool showWholesaler;
   bool showStock;
   bool boldPrice;
+  bool boldShop;
+  bool boldName;
   bool priceCentered;
   bool showBorder;
   bool useQr;
@@ -34,6 +36,8 @@ class PriceLabelLayout {
   double nameFontPt;
   double priceFontPt;
   double digitsFontPt;
+  /// Report/print face key from [KurdishPrintingHelper.reportFonts].
+  String labelFont;
   /// Logo height on the label (mm).
   double logoHeightMm;
   /// Free logo placement from the inner left/top edge (mm).
@@ -85,6 +89,8 @@ class PriceLabelLayout {
     this.showWholesaler = false,
     this.showStock = false,
     this.boldPrice = true,
+    this.boldShop = true,
+    this.boldName = false,
     this.priceCentered = true,
     this.showBorder = false,
     this.useQr = false,
@@ -93,6 +99,7 @@ class PriceLabelLayout {
     this.nameFontPt = 8,
     this.priceFontPt = 14,
     this.digitsFontPt = 7,
+    this.labelFont = 'notoSansArabicUi',
     this.logoHeightMm = 6,
     this.logoFreeMove = false,
     this.logoXMm = 0,
@@ -175,6 +182,8 @@ class PriceLabelLayout {
     bool? showWholesaler,
     bool? showStock,
     bool? boldPrice,
+    bool? boldShop,
+    bool? boldName,
     bool? priceCentered,
     bool? showBorder,
     bool? useQr,
@@ -183,6 +192,7 @@ class PriceLabelLayout {
     double? nameFontPt,
     double? priceFontPt,
     double? digitsFontPt,
+    String? labelFont,
     double? logoHeightMm,
     bool? logoFreeMove,
     double? logoXMm,
@@ -215,6 +225,8 @@ class PriceLabelLayout {
       showWholesaler: showWholesaler ?? this.showWholesaler,
       showStock: showStock ?? this.showStock,
       boldPrice: boldPrice ?? this.boldPrice,
+      boldShop: boldShop ?? this.boldShop,
+      boldName: boldName ?? this.boldName,
       priceCentered: priceCentered ?? this.priceCentered,
       showBorder: showBorder ?? this.showBorder,
       useQr: useQr ?? this.useQr,
@@ -223,6 +235,7 @@ class PriceLabelLayout {
       nameFontPt: nameFontPt ?? this.nameFontPt,
       priceFontPt: priceFontPt ?? this.priceFontPt,
       digitsFontPt: digitsFontPt ?? this.digitsFontPt,
+      labelFont: labelFont ?? this.labelFont,
       logoHeightMm: logoHeightMm ?? this.logoHeightMm,
       logoFreeMove: logoFreeMove ?? this.logoFreeMove,
       logoXMm: logoXMm ?? this.logoXMm,
@@ -257,6 +270,8 @@ class PriceLabelLayout {
         'showWholesaler': showWholesaler,
         'showStock': showStock,
         'boldPrice': boldPrice,
+        'boldShop': boldShop,
+        'boldName': boldName,
         'priceCentered': priceCentered,
         'showBorder': showBorder,
         'useQr': useQr,
@@ -265,6 +280,7 @@ class PriceLabelLayout {
         'nameFontPt': nameFontPt,
         'priceFontPt': priceFontPt,
         'digitsFontPt': digitsFontPt,
+        'labelFont': labelFont,
         'logoHeightMm': logoHeightMm,
         'logoFreeMove': logoFreeMove,
         'logoXMm': logoXMm,
@@ -298,6 +314,8 @@ class PriceLabelLayout {
         showWholesaler: j['showWholesaler'] as bool? ?? false,
         showStock: j['showStock'] as bool? ?? false,
         boldPrice: j['boldPrice'] as bool? ?? true,
+        boldShop: j['boldShop'] as bool? ?? true,
+        boldName: j['boldName'] as bool? ?? false,
         priceCentered: j['priceCentered'] as bool? ?? true,
         showBorder: j['showBorder'] as bool? ?? false,
         useQr: j['useQr'] as bool? ?? false,
@@ -306,6 +324,7 @@ class PriceLabelLayout {
         nameFontPt: (j['nameFontPt'] as num?)?.toDouble() ?? 8,
         priceFontPt: (j['priceFontPt'] as num?)?.toDouble() ?? 14,
         digitsFontPt: (j['digitsFontPt'] as num?)?.toDouble() ?? 7,
+        labelFont: j['labelFont'] as String? ?? 'notoSansArabicUi',
         logoHeightMm: (j['logoHeightMm'] as num?)?.toDouble() ?? 6,
         logoFreeMove: j['logoFreeMove'] as bool? ?? false,
         logoXMm: (j['logoXMm'] as num?)?.toDouble() ?? 0,

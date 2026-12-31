@@ -121,3 +121,23 @@ flutter:
         - asset: assets/fonts/Scheherazade/Scheherazade-Regular.ttf
         - asset: assets/fonts/Scheherazade/Scheherazade-Bold.ttf
           weight: 700
+    - family: LaniSansUiKurdishPdf
+      fonts:
+        - asset: assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Regular.ttf
+        - asset: assets/fonts/LaniPdf/LaniSansUiKurdishPdf-Bold.ttf
+          weight: 700
+    - family: LaniSansKurdishPdf
+      fonts:
+        - asset: assets/fonts/LaniSansKurdishPdf/LaniSansKurdishPdf-Regular.ttf
+        - asset: assets/fonts/LaniSansKurdishPdf/LaniSansKurdishPdf-Bold.ttf
+          weight: 700
+    - family: LaniAmiriKurdishPdf
+      fonts:
+        - asset: assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Regular.ttf
+        - asset: assets/fonts/LaniPdf/LaniAmiriKurdishPdf-Bold.ttf
+          weight: 700
+    - family: LaniScheherKurdishPdf
+      fonts:
+        - asset: assets/fonts/LaniPdf/LaniScheherKurdishPdf-Regular.ttf
+        - asset: assets/fonts/LaniPdf/LaniScheherKurdishPdf-Bold.ttf
+          weight: 700

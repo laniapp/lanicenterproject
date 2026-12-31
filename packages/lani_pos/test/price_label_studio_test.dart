@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lani_pos/helpers/kurdish_printing_helper.dart';
 import 'package:lani_pos/helpers/price_label_digits.dart';
 import 'package:lani_pos/helpers/price_label_pdf_helper.dart';
 import 'package:lani_pos/models/price_label_layout.dart';
+import 'package:lani_pos/widgets/price_label_preview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -134,5 +136,42 @@ void main() {
       ],
     );
     expect(bytes.length, greaterThan(400));
+  });
+
+  test('label font and bold flags survive save and load', () {
+    final layout = PriceLabelLayout(
+      labelFont: 'amiri',
+      boldName: true,
+      boldShop: false,
+      boldPrice: false,
+      nameFontPt: 11,
+      priceFontPt: 18,
+    );
+    final decoded = PriceLabelLayout.decode(layout.encode());
+    expect(decoded.labelFont, 'amiri');
+    expect(decoded.boldName, isTrue);
+    expect(decoded.boldShop, isFalse);
+    expect(decoded.boldPrice, isFalse);
+    expect(decoded.nameFontPt, 11);
+    expect(decoded.priceFontPt, 18);
+    expect(KurdishPrintingHelper.previewFamily('amiri'), 'LaniAmiriKurdishPdf');
+    expect(PriceLabelPreview.previewFontPx(14, 2.8), closeTo(14 * 2.8 * 25.4 / 72.0, 0.001));
+  });
+
+  test('label PDF embeds the chosen print font', () async {
+    final layout = PriceLabelLayout.preset50x30()
+      ..labelFont = 'amiri'
+      ..boldName = true
+      ..showProductName = true
+      ..showPrice = true;
+    final bytes = await PriceLabelPdfHelper.buildPdf(
+      layout: layout,
+      items: [
+        PriceLabelItem(productId: 'p1', name: 'کراس', barcode: '123', price: 2500),
+      ],
+    );
+    final asText = String.fromCharCodes(bytes);
+    expect(bytes.length, greaterThan(500));
+    expect(asText.contains('LaniAmiriKurdishPdf'), isTrue);
   });
 }

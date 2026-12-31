@@ -10,6 +10,8 @@ class KurdishPrintingHelper {
   static pw.Font? _latinFont;
   static pw.Font? _latinFontBold;
   static String? _loadedReportFont;
+  static final Map<String, pw.Font> _labelFonts = {};
+  static final Map<String, pw.Font> _labelBoldFonts = {};
 
   static const defaultReportFont = 'notoSansArabicUi';
 
@@ -20,6 +22,22 @@ class KurdishPrintingHelper {
     'amiri': 'Amiri',
     'scheherazade': 'Scheherazade',
   };
+
+  /// Flutter families registered from the same TTF files the PDF embeds.
+  static const previewFamilies = <String, String>{
+    'notoSansArabicUi': 'LaniSansUiKurdishPdf',
+    'notoSansArabic': 'LaniSansKurdishPdf',
+    'amiri': 'LaniAmiriKurdishPdf',
+    'scheherazade': 'LaniScheherKurdishPdf',
+  };
+
+  static String resolveFontKey(String? key) {
+    if (key != null && reportFonts.containsKey(key)) return key;
+    return defaultReportFont;
+  }
+
+  static String previewFamily(String? key) =>
+      previewFamilies[resolveFontKey(key)] ?? previewFamilies[defaultReportFont]!;
 
   static const _faces = <String, List<String>>{
     'notoSansArabic': <String>[
@@ -94,6 +112,29 @@ class KurdishPrintingHelper {
     _latinFont = null;
     _latinFontBold = null;
     _loadedReportFont = null;
+    _labelFonts.clear();
+    _labelBoldFonts.clear();
+  }
+
+  /// Load one label/report face without changing the Settings report font cache.
+  static Future<void> ensureLabelFont(String? key) async {
+    final selected = resolveFontKey(key);
+    if (_labelFonts[selected] != null) return;
+    final fontData = await _loadFirst(_faces[selected] ?? _faces[defaultReportFont]!);
+    if (fontData == null) {
+      debugPrint('Error loading label PDF font: no packaged font found');
+      return;
+    }
+    _labelFonts[selected] = pw.Font.ttf(fontData);
+    final boldData = await _loadFirst(_boldFaces[selected] ?? _boldFaces[defaultReportFont]!);
+    _labelBoldFonts[selected] =
+        boldData == null ? _labelFonts[selected]! : pw.Font.ttf(boldData);
+  }
+
+  static pw.Font? labelFont(String? key, {bool bold = false}) {
+    final selected = resolveFontKey(key);
+    if (bold) return _labelBoldFonts[selected] ?? _labelFonts[selected];
+    return _labelFonts[selected];
   }
 
   /// Load the report font chosen in settings.

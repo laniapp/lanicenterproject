@@ -65,10 +65,25 @@ class PriceLabelPdfHelper {
     return null;
   }
 
+  static pw.TextStyle _textStyle({
+    required pw.Font? font,
+    required pw.Font? boldFont,
+    required double size,
+    required bool bold,
+  }) {
+    return pw.TextStyle(
+      font: bold ? (boldFont ?? font) : font,
+      fontFallback: KurdishPrintingHelper.fontFallback,
+      fontSize: size,
+      fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+    );
+  }
+
   static pw.Widget _labelContent({
     required PriceLabelLayout layout,
     required PriceLabelItem item,
     required pw.Font? font,
+    required pw.Font? boldFont,
     required double labelW,
     required double labelH,
     pw.MemoryImage? logo,
@@ -93,7 +108,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               layout.shopName,
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, fontSize: layout.shopFontPt, fontWeight: pw.FontWeight.bold),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.shopFontPt, bold: layout.boldShop),
               maxLines: 1,
             ));
           }
@@ -103,7 +118,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               item.name,
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, fontSize: layout.nameFontPt),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.nameFontPt, bold: layout.boldName),
               maxLines: 2,
             ));
           }
@@ -113,7 +128,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               item.category,
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
               maxLines: 1,
             ));
           }
@@ -123,7 +138,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               item.size,
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
               maxLines: 1,
             ));
           }
@@ -145,7 +160,7 @@ class PriceLabelPdfHelper {
               children.add(pw.Text(
                 item.barcode,
                 textAlign: pw.TextAlign.center,
-                style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+                style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
               ));
             }
           }
@@ -155,10 +170,11 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               _formatPrice(layout, item.price),
               textAlign: layout.priceCentered ? pw.TextAlign.center : pw.TextAlign.left,
-              style: pw.TextStyle(
+              style: _textStyle(
                 font: font,
-                fontSize: layout.priceFontPt,
-                fontWeight: layout.boldPrice ? pw.FontWeight.bold : pw.FontWeight.normal,
+                boldFont: boldFont,
+                size: layout.priceFontPt,
+                bold: layout.boldPrice,
               ),
               maxLines: 1,
             ));
@@ -170,7 +186,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               '×$pcs: ${_formatPrice(layout, item.wholesalePackTotal!)}',
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
             ));
           }
           break;
@@ -179,7 +195,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               _formatPrice(layout, item.wholesalerPrice!),
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
             ));
           }
           break;
@@ -188,7 +204,7 @@ class PriceLabelPdfHelper {
             children.add(pw.Text(
               '${item.stock}',
               textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+              style: _textStyle(font: font, boldFont: boldFont, size: layout.digitsFontPt, bold: false),
             ));
           }
           break;
@@ -246,7 +262,10 @@ class PriceLabelPdfHelper {
     String companyLogoPath = '',
   }) async {
     await KurdishPrintingHelper.initialize();
-    final font = KurdishPrintingHelper.kurdishFont;
+    await KurdishPrintingHelper.ensureLabelFont(layout.labelFont);
+    final font = KurdishPrintingHelper.labelFont(layout.labelFont) ?? KurdishPrintingHelper.kurdishFont;
+    final boldFont = KurdishPrintingHelper.labelFont(layout.labelFont, bold: true) ??
+        KurdishPrintingHelper.kurdishFontBold;
     final logo = await _loadLogo(layout, companyLogoPath);
     final doc = pw.Document();
     final expanded = expandCopies(items);
@@ -265,12 +284,19 @@ class PriceLabelPdfHelper {
           pw.Page(
             pageFormat: format,
             margin: pw.EdgeInsets.zero,
-            theme: font != null ? KurdishPrintingHelper.pdfTheme() : null,
+            theme: font != null
+                ? pw.ThemeData.withFont(
+                    base: font,
+                    bold: boldFont ?? font,
+                    fontFallback: KurdishPrintingHelper.fontFallback,
+                  )
+                : null,
             textDirection: pw.TextDirection.rtl,
             build: (_) => _labelContent(
               layout: layout,
               item: item,
               font: font,
+              boldFont: boldFont,
               labelW: format.width,
               labelH: format.height,
               logo: logo,
@@ -296,7 +322,13 @@ class PriceLabelPdfHelper {
         pw.Page(
           pageFormat: page,
           margin: pw.EdgeInsets.all(margin),
-          theme: font != null ? KurdishPrintingHelper.pdfTheme() : null,
+          theme: font != null
+              ? pw.ThemeData.withFont(
+                  base: font,
+                  bold: boldFont ?? font,
+                  fontFallback: KurdishPrintingHelper.fontFallback,
+                )
+              : null,
           textDirection: pw.TextDirection.rtl,
           build: (_) {
             final cells = <pw.Widget>[];
@@ -312,6 +344,7 @@ class PriceLabelPdfHelper {
                     layout: layout,
                     item: item,
                     font: font,
+                    boldFont: boldFont,
                     labelW: labelW,
                     labelH: labelH,
                     logo: logo,
