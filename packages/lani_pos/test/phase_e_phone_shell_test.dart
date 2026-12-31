@@ -510,6 +510,9 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
+        await tester.tap(find.byKey(const Key('settings_cat_display')));
+        await tester.pumpAndSettle();
+
         final dataEntrySwitch =
             find.byKey(const Key('settings_phone_data_entry_switch'));
         await tester.scrollUntilVisible(
@@ -550,6 +553,9 @@ void main() {
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
+
+        await tester.tap(find.byKey(const Key('settings_cat_sync')));
+        await tester.pumpAndSettle();
 
         final syncSwitch =
             find.byKey(const Key('settings_live_cloud_sync_switch'));
@@ -628,6 +634,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
 
+        await tester.tap(find.byKey(const Key('settings_cat_drive')));
+        await tester.pumpAndSettle();
+
         final publish = find.byKey(const Key('settings_publish_bridge_tile'));
         await tester.scrollUntilVisible(
           publish,
@@ -699,6 +708,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         await tester.pumpAndSettle();
 
+        await tester.tap(find.byKey(const Key('settings_cat_backup')));
+        await tester.pumpAndSettle();
+
         // Prefer the Settings ListView Scrollable — after scrolling, TextFields
         // introduce nested Scrollables that make find.byType(Scrollable).first brittle.
         final settingsScrollable = find.descendant(
@@ -736,14 +748,19 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect(settings.cloudSyncEnabled, isTrue);
 
+        await tester.tap(find.byKey(const Key('settings_cat_drive')));
+        await tester.pumpAndSettle();
+
+        final driveScrollable = find.descendant(
+          of: find.byKey(const Key('settings_list_view')),
+          matching: find.byType(Scrollable),
+        ).first;
         final emergency =
             find.byKey(const Key('settings_emergency_restore_tile'));
-        // Scroll upward: after local restore, the emergency tile (above) is
-        // unmounted from the ListView viewport; downward scroll cannot remount it.
         await tester.scrollUntilVisible(
           emergency,
-          -400,
-          scrollable: settingsScrollable,
+          400,
+          scrollable: driveScrollable,
         );
         await tester.ensureVisible(emergency);
         await tester.pump();

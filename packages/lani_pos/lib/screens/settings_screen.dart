@@ -36,10 +36,24 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+enum _SettingsSection {
+  general,
+  display,
+  money,
+  receipts,
+  backup,
+  sync,
+  drive,
+  advanced,
+}
+
 class _SettingsScreenState extends State<SettingsScreen> {
   final GoogleDriveHelper _googleDriveHelper = GoogleDriveHelper();
   bool _isLoading = false;
   final _cloudUrlController = TextEditingController();
+  final _searchController = TextEditingController();
+  String _query = '';
+  _SettingsSection? _section;
 
   @override
   void initState() {
@@ -58,8 +72,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _cloudUrlController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
+
+  String _tr(String key, String fallback) =>
+      AppLocalizations.of(context)?.translate(key) ?? fallback;
 
   Future<void> _enableCloudSync(bool enabled) async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
@@ -692,84 +710,326 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+
+  List<_SettingsSection> _sectionsFor({required bool isCashier}) {
+    if (isCashier) {
+      return const [_SettingsSection.display, _SettingsSection.money];
+    }
+    return const [
+      _SettingsSection.general,
+      _SettingsSection.display,
+      _SettingsSection.money,
+      _SettingsSection.receipts,
+      _SettingsSection.backup,
+      _SettingsSection.sync,
+      _SettingsSection.drive,
+      _SettingsSection.advanced,
+    ];
+  }
+
+  String _sectionTitle(_SettingsSection section) {
+    switch (section) {
+      case _SettingsSection.general:
+        return _tr('settings_cat_general', 'General');
+      case _SettingsSection.display:
+        return _tr('settings_cat_display', 'Display');
+      case _SettingsSection.money:
+        return _tr('settings_cat_money', 'Money');
+      case _SettingsSection.receipts:
+        return _tr('settings_cat_receipts', 'Receipts and PDFs');
+      case _SettingsSection.backup:
+        return _tr('settings_cat_backup', 'Backup');
+      case _SettingsSection.sync:
+        return _tr('settings_cat_sync', 'Live sync');
+      case _SettingsSection.drive:
+        return _tr('settings_cat_drive', 'Drive Bridge');
+      case _SettingsSection.advanced:
+        return _tr('settings_cat_advanced', 'Advanced');
+    }
+  }
+
+  String _sectionSubtitle(_SettingsSection section) {
+    switch (section) {
+      case _SettingsSection.general:
+        return _tr('settings_cat_general_sub', 'Shop name, phone, and receipt details');
+      case _SettingsSection.display:
+        return _tr('settings_cat_display_sub', 'Theme, font, and text size');
+      case _SettingsSection.money:
+        return _tr('settings_cat_money_sub', 'Dinar, dollar, and market rate');
+      case _SettingsSection.receipts:
+        return _tr('settings_cat_receipts_sub', 'Print font, file location, and cleanup');
+      case _SettingsSection.backup:
+        return _tr('settings_cat_backup_sub', 'Local copy and restore');
+      case _SettingsSection.sync:
+        return _tr('settings_cat_sync_sub', 'Sales and stock across tills');
+      case _SettingsSection.drive:
+        return _tr('settings_cat_drive_sub', 'Move catalog between phone and PC');
+      case _SettingsSection.advanced:
+        return _tr('settings_cat_advanced_sub', 'Look lab');
+    }
+  }
+
+  IconData _sectionIcon(_SettingsSection section) {
+    switch (section) {
+      case _SettingsSection.general:
+        return Icons.storefront_outlined;
+      case _SettingsSection.display:
+        return Icons.tune_outlined;
+      case _SettingsSection.money:
+        return Icons.payments_outlined;
+      case _SettingsSection.receipts:
+        return Icons.receipt_long_outlined;
+      case _SettingsSection.backup:
+        return Icons.save_alt_outlined;
+      case _SettingsSection.sync:
+        return Icons.cloud_sync_outlined;
+      case _SettingsSection.drive:
+        return Icons.phonelink_outlined;
+      case _SettingsSection.advanced:
+        return Icons.science_outlined;
+    }
+  }
+
+  LaniTone _sectionTone(_SettingsSection section) {
+    switch (section) {
+      case _SettingsSection.general:
+        return LaniTone.primary;
+      case _SettingsSection.display:
+        return LaniTone.info;
+      case _SettingsSection.money:
+        return LaniTone.success;
+      case _SettingsSection.receipts:
+        return LaniTone.warning;
+      case _SettingsSection.backup:
+        return LaniTone.primary;
+      case _SettingsSection.sync:
+        return LaniTone.info;
+      case _SettingsSection.drive:
+        return LaniTone.success;
+      case _SettingsSection.advanced:
+        return LaniTone.muted;
+    }
+  }
+
+  bool _sectionMatches(_SettingsSection section) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return _sectionTitle(section).toLowerCase().contains(q) ||
+        _sectionSubtitle(section).toLowerCase().contains(q);
+  }
+
   @override
   Widget build(BuildContext context) {
     final settingsProvider = Provider.of<SettingsProvider>(context);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final isCashier = userProvider.isCashier;
 
-  // Only show allowed settings for cashier
-  final isCashier = userProvider.isCashier;
-
-    // Force IQD currency for cashiers
     if (isCashier && settingsProvider.currency != Currency.iqd) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         settingsProvider.updateCurrency(Currency.iqd);
       });
     }
 
-    Future<void> pickLogo() async {
-      try {
-        final paths = await PickedFileHelper.pickAndMaterialize(type: FileType.image);
-        if (paths.isEmpty) return;
-        final sourceFile = File(paths.first);
-        final brandDir = await AppPaths.brandDir();
-        final fileExtension = p.extension(sourceFile.path);
-        final newPath = p.join(brandDir, 'custom_logo$fileExtension');
-        // Drop older custom_logo.* so Drive Bridge has one clear logo file.
-        await for (final entity in Directory(brandDir).list()) {
-          if (entity is File && p.basename(entity.path).startsWith('custom_logo')) {
-            try {
-              await entity.delete();
-            } catch (_) {}
-          }
-        }
-        await sourceFile.copy(newPath);
-        if (context.mounted) {
-          settingsProvider.updateLogo(newPath);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)?.logoUpdated ?? 'Logo updated'), backgroundColor: Colors.green),
-          );
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${AppLocalizations.of(context)?.errorOccurred ?? 'An error occurred:'} $e'), backgroundColor: Colors.red),
-          );
-        }
-      }
+    final sections = _sectionsFor(isCashier: isCashier).where(_sectionMatches).toList();
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final selected = _section ?? (wide ? (sections.isEmpty ? null : sections.first) : null);
+    if (wide && _section == null && selected != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _section == null) setState(() => _section = selected);
+      });
     }
 
-    Future<void> pickAutoBackupPath() async {
-      if (PosPlatform.isMobile) {
-        // Android directory pickers are unreliable — use app-local folder.
-        final dir = await AppPaths.autoBackupsDir();
-        settingsProvider.setAutoBackupPath(dir);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context)?.translate('auto_backup_app_folder') ??
-                    'Using app folder for automatic backups (works offline on phone).',
+    final hub = _buildHub(settingsProvider, sections, selected, wide: wide);
+    final detail = selected == null
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                _tr('settings_pick_group', 'Choose a group.'),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
-          );
-        }
-        return;
-      }
-      final directoryPath = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: AppLocalizations.of(context)?.translate('choose_auto_backup_folder') ??
-            'Choose a folder for automatic backups',
-      );
-      if (directoryPath != null) {
-        settingsProvider.setAutoBackupPath(directoryPath);
-      }
-    }
+          )
+        : _buildDetail(settingsProvider, selected, isCashier: isCashier, showBack: !wide);
 
-    List<Widget> allowedSettings = [
-      const SizedBox(height: 8),
-      const SizedBox(height: 16),
-      // Cashier Currency Information (Read-only)
-      _SettingsGroup(
+    final body = ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: wide
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 320, child: hub),
+                VerticalDivider(width: 1, color: Theme.of(context).dividerColor.withValues(alpha: 0.4)),
+                Expanded(child: detail),
+              ],
+            )
+          : (selected == null ? hub : detail),
+    );
+
+    final faded = LaniFadeRise(child: body);
+    if (widget.embedded) return faded;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: LaniPos.onPrimary,
+        title: Text(
+          selected != null && !wide
+              ? _sectionTitle(selected)
+              : (AppLocalizations.of(context)?.settings ?? 'Settings'),
+        ),
+        leading: selected != null && !wide
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => setState(() => _section = null),
+              )
+            : null,
+      ),
+      body: faded,
+    );
+  }
+
+  Widget _buildHub(
+    SettingsProvider settingsProvider,
+    List<_SettingsSection> sections,
+    _SettingsSection? selected, {
+    required bool wide,
+  }) {
+    return ListView(
+      key: const Key('settings_hub_list'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        LaniPanel(
+          child: Row(
+            children: [
+              _logoThumb(settingsProvider.logoPath),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      settingsProvider.businessName,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _tr('settings_hub_hint', 'Choose a group to change those settings.'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        LaniSearchField(
+          hint: _tr('settings_search', 'Search settings'),
+          controller: _searchController,
+          onChanged: (val) => setState(() => _query = val),
+        ),
+        const SizedBox(height: 12),
+        if (sections.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(_tr('settings_no_match', 'No settings match that search.')),
+          )
+        else
+          LaniPanel(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < sections.length; i++)
+                  LaniMenuTile(
+                    key: Key('settings_cat_${sections[i].name}'),
+                    icon: _sectionIcon(sections[i]),
+                    title: _sectionTitle(sections[i]),
+                    subtitle: _sectionSubtitle(sections[i]),
+                    tone: _sectionTone(sections[i]),
+                    trailing: wide && selected == sections[i]
+                        ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary, size: 18)
+                        : null,
+                    onTap: () => setState(() => _section = sections[i]),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _logoThumb(String path) {
+    final file = File(path);
+    final image = path.startsWith('assets/')
+        ? Image.asset(path, width: 48, height: 48, fit: BoxFit.cover)
+        : (file.existsSync()
+            ? Image.file(file, width: 48, height: 48, fit: BoxFit.cover)
+            : const Icon(Icons.storefront_outlined, size: 28));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(width: 48, height: 48, child: image),
+    );
+  }
+
+  Widget _buildDetail(
+    SettingsProvider settingsProvider,
+    _SettingsSection section, {
+    required bool isCashier,
+    required bool showBack,
+  }) {
+    final children = <Widget>[
+      if (showBack)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _section = null),
+            icon: const Icon(Icons.arrow_back),
+            label: Text(AppLocalizations.of(context)?.settings ?? 'Settings'),
+          ),
+        ),
+      ..._sectionChildren(settingsProvider, section, isCashier: isCashier),
+    ];
+    return ListView(
+      key: const Key('settings_list_view'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: children,
+    );
+  }
+
+  List<Widget> _sectionChildren(
+    SettingsProvider settingsProvider,
+    _SettingsSection section, {
+    required bool isCashier,
+  }) {
+    switch (section) {
+      case _SettingsSection.general:
+        return [_generalGroup(settingsProvider)];
+      case _SettingsSection.display:
+        return [_displayGroup(settingsProvider, isCashier: isCashier)];
+      case _SettingsSection.money:
+        return [isCashier ? _cashierMoneyGroup(settingsProvider) : _moneyGroup(settingsProvider)];
+      case _SettingsSection.receipts:
+        return [_receiptsGroup(settingsProvider), const SizedBox(height: 12), _pdfGroup(settingsProvider)];
+      case _SettingsSection.backup:
+        return [_backupGroup(settingsProvider)];
+      case _SettingsSection.sync:
+        return [_syncGroup()];
+      case _SettingsSection.drive:
+        return [
+          if (_googleDriveHelper.isSignedIn) _driveReadyBanner(),
+          if (_googleDriveHelper.isSignedIn) const SizedBox(height: 12),
+          _driveGroup(),
+        ];
+      case _SettingsSection.advanced:
+        return [_advancedGroup()];
+    }
+  }
+
+  Widget _cashierMoneyGroup(SettingsProvider settingsProvider) {
+    return _SettingsGroup(
         title: AppLocalizations.of(context)?.translate('currency_information') ?? 'Currency Information',
         children: [
           Container(
@@ -819,64 +1079,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
-      ),
-      const SizedBox(height: 12),
-  // Barcode Printing moved to admin settings below so admins keep full settings view
-    ];
+      );
+  }
 
-    final body = ListView(
-        key: const Key('settings_list_view'),
-        padding: const EdgeInsets.all(16),
-    children: isCashier
-      ? allowedSettings
-      : [
-        ...allowedSettings,
-                // Cloud connection status indicator
-                if (_googleDriveHelper.isSignedIn)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: LaniOcean.success.withValues(alpha: 0.1),
-                      border: Border.all(color: LaniOcean.success, width: 2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.cloud_done, color: LaniOcean.success, size: 40),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppLocalizations.of(context)?.translate('phone_pc_bridge_active') ??
-                                    'Phone ↔ PC Drive bridge ready',
-                                style: const TextStyle(
-                                  color: LaniOcean.success,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              Text(
-                                AppLocalizations.of(context)?.translate('phone_pc_bridge_active_desc') ??
-                                    'Publish / Import merges catalog & counts. Sales stay on each device until live API.',
-                                style: TextStyle(
-                                  color: LaniOcean.success,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.verified, color: LaniOcean.success, size: 24),
-                      ],
-                    ),
-                  ),
-
-                // Printer selection moved to Barcode Management screen
-
-                _SettingsGroup(
+  Widget _advancedGroup() {
+    return _SettingsGroup(
                   title: 'Liquid Glass',
                   children: [
                     ListTile(
@@ -893,11 +1100,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
                   ],
-                ),
-                const SizedBox(height: 16),
+                );
+  }
 
-                // 1. PHONE ↔ PC DRIVE BRIDGE (until live API)
-                _SettingsGroup(
+  Widget _driveGroup() {
+    return _SettingsGroup(
                   title: AppLocalizations.of(context)?.translate('phone_pc_drive_bridge') ??
                       'Phone ↔ PC Drive Bridge',
                   children: [
@@ -1029,12 +1236,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ],
-                ),
+                );
+  }
 
-                const SizedBox(height: 12),
-
-                // Live online sync — full-domain multi-device POS sync
-                _SettingsGroup(
+  Widget _syncGroup() {
+    return _SettingsGroup(
                   title: AppLocalizations.of(context)?.translate('future_live_online_sync') ??
                       'Live Online Sync',
                   children: [
@@ -1135,12 +1341,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
                   ],
-                ),
+                );
+  }
 
-                const SizedBox(height: 12),
-
-                // Local backups + rest of old backup group content
-                _SettingsGroup(
+  Widget _backupGroup(SettingsProvider settingsProvider) {
+    return _SettingsGroup(
                   title: AppLocalizations.of(context)?.translate('local_backup_section') ??
                       'Local Backup',
                   children: [
@@ -1169,7 +1374,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onChanged: (value) {
                               settingsProvider.setAutoBackupEnabled(value);
                               if (value && settingsProvider.autoBackupPath == null) {
-                                pickAutoBackupPath();
+                                _pickAutoBackupPath();
                               }
                             },
                           ),
@@ -1183,7 +1388,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             enabled: settingsProvider.autoBackupEnabled,
-                            onTap: pickAutoBackupPath,
+                            onTap: _pickAutoBackupPath,
                           ),
                           ListTile(
                             enabled: settingsProvider.autoBackupEnabled,
@@ -1246,11 +1451,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 16),
+                );
+  }
 
-                // 2. PDF MANAGEMENT
-                _SettingsGroup(
+  Widget _pdfGroup(SettingsProvider settingsProvider) {
+    return _SettingsGroup(
                   title: AppLocalizations.of(context)?.translate('pdf_management') ?? 'PDF Management',
                   children: [
                     ListTile(
@@ -1335,11 +1540,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         : const Icon(Icons.chevron_right, color: Colors.red),
                     ),
                   ],
-                ),
-                const SizedBox(height: 16),
+                );
+  }
 
-                // 3. APPEARANCE & DISPLAY
-                _SettingsGroup(
+  Widget _appearanceGroup(SettingsProvider settingsProvider, {required bool isCashier}) {
+    return _SettingsGroup(
                   title: AppLocalizations.of(context)?.translate('appearance_and_display') ?? 'Appearance & Display',
                   children: [
                     SwitchListTile(
@@ -1349,6 +1554,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (value) => settingsProvider.updateThemeMode(value ? ThemeMode.dark : ThemeMode.light),
                     ),
                     const Divider(),
+                    if (!isCashier)
                     SwitchListTile(
                       key: const Key('settings_phone_data_entry_switch'),
                       title: Text(AppLocalizations.of(context)?.translate('phone_data_entry_mode') ??
@@ -1392,25 +1598,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const Divider(),
                     ListTile(
-                      leading: const Icon(Icons.picture_as_pdf_outlined),
-                      title: Text(AppLocalizations.of(context)?.translate('report_font') ?? 'Report font'),
-                      subtitle: Text(AppLocalizations.of(context)?.translate('report_font_sub') ?? 'Font for printed invoices and reports'),
-                      trailing: DropdownButton<String>(
-                        value: KurdishPrintingHelper.reportFonts.containsKey(settingsProvider.reportFont)
-                            ? settingsProvider.reportFont
-                            : KurdishPrintingHelper.defaultReportFont,
-                        onChanged: (val) {
-                          if (val != null) {
-                            settingsProvider.updateReportFont(val);
-                          }
-                        },
-                        items: KurdishPrintingHelper.reportFonts.entries
-                            .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
-                            .toList(),
-                      ),
-                    ),
-                    const Divider(),
-                    ListTile(
                       leading: const Icon(Icons.font_download_outlined),
                       title: Text(AppLocalizations.of(context)?.translate('text_size') ?? 'Text Size'),
                       subtitle: Text('${AppLocalizations.of(context)?.translate('current_text_scale') ?? 'Current'}: ${settingsProvider.textScaleFactor.toStringAsFixed(1)}x'),
@@ -1426,29 +1613,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onChanged: (value) => settingsProvider.updateTextScale(value),
                       ),
                     ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.image_outlined),
-                      title: Text(AppLocalizations.of(context)?.translate('company_logo') ?? 'Company Logo'),
-                      subtitle: Text(AppLocalizations.of(context)?.translate('change_logo') ?? 'Change your business logo for reports and receipts'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: pickLogo,
-                    ),
-                    const Divider(),
-                    SwitchListTile(
-                      title: Text(AppLocalizations.of(context)?.translate('watermark_enabled') ?? 'Enable Watermark', style: Theme.of(context).textTheme.bodyLarge),
-                      subtitle: Text(AppLocalizations.of(context)?.translate('watermark_enabled_sub') ?? 'Show watermark on generated PDF invoices', style: Theme.of(context).textTheme.bodySmall),
-                      value: settingsProvider.watermarkEnabled,
-                      onChanged: (val) => settingsProvider.setWatermarkEnabled(val),
-                      secondary: Icon(Icons.water_drop, color: Theme.of(context).colorScheme.onSurface),
-                      visualDensity: VisualDensity.compact,
-                    ),
                   ],
-                ),
-                const SizedBox(height: 16),
+                );
+  }
 
-                // 4. BUSINESS INFORMATION
-                _SettingsGroup(
+  Widget _businessGroup(SettingsProvider settingsProvider) {
+    return _SettingsGroup(
                   title: AppLocalizations.of(context)?.translate('business_information') ?? 'Business Information',
                   children: [
                     // Delivery Company Code
@@ -1463,6 +1633,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (val) => settingsProvider.deliveryCompanyCode = val,
                     ),
                     const SizedBox(height: 12),
+                    ListTile(
+                      leading: const Icon(Icons.image_outlined),
+                      title: Text(AppLocalizations.of(context)?.translate('company_logo') ?? 'Company Logo'),
+                      subtitle: Text(AppLocalizations.of(context)?.translate('change_logo') ?? 'Change your business logo for reports and receipts'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _pickLogo,
+                    ),
+                    const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppLocalizations.of(context)?.translate('business_details') ?? 'Business Details',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            AppLocalizations.of(context)?.translate('info_on_receipts_reports') ?? 'This information appears on receipts and reports',
+                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            initialValue: settingsProvider.businessName,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)?.translate('business_name') ?? 'Business Name',
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.business),
+                            ),
+                            onChanged: (val) => settingsProvider.businessName = val,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            initialValue: settingsProvider.businessBio,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)?.translate('business_description') ?? 'Business Description',
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.description),
+                            ),
+                            maxLines: 2,
+                            onChanged: (val) => settingsProvider.businessBio = val,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            initialValue: settingsProvider.phoneNumber,
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)?.translate('phone_number') ?? 'Phone Number',
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.phone),
+                            ),
+                            onChanged: (val) => settingsProvider.phoneNumber = val,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            initialValue: settingsProvider.email ?? '',
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context)?.translate('email') ?? 'Email',
+                              border: const OutlineInputBorder(),
+                              prefixIcon: const Icon(Icons.email),
+                            ),
+                            keyboardType: TextInputType.emailAddress,
+                            onChanged: (val) => settingsProvider.email = val,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+  }
+
+
+  Widget _moneyGroup(SettingsProvider settingsProvider) {
+    return _SettingsGroup(
+      title: AppLocalizations.of(context)?.translate('settings_cat_money') ?? 'Money',
+      children: [
                     ListTile(
                       leading: const Icon(Icons.attach_money_outlined),
                       title: Text(AppLocalizations.of(context)?.translate('display_currency') ?? 'Display Currency'),
@@ -1691,81 +1937,75 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                     ),
-                    const Divider(),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppLocalizations.of(context)?.translate('business_details') ?? 'Business Details',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            AppLocalizations.of(context)?.translate('info_on_receipts_reports') ?? 'This information appears on receipts and reports',
-                            style: TextStyle(color: Colors.grey, fontSize: 12),
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            initialValue: settingsProvider.businessName,
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)?.translate('business_name') ?? 'Business Name',
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.business),
-                            ),
-                            onChanged: (val) => settingsProvider.businessName = val,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            initialValue: settingsProvider.businessBio,
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)?.translate('business_description') ?? 'Business Description',
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.description),
-                            ),
-                            maxLines: 2,
-                            onChanged: (val) => settingsProvider.businessBio = val,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            initialValue: settingsProvider.phoneNumber,
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)?.translate('phone_number') ?? 'Phone Number',
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.phone),
-                            ),
-                            onChanged: (val) => settingsProvider.phoneNumber = val,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            initialValue: settingsProvider.email ?? '',
-                            decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)?.translate('email') ?? 'Email',
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(Icons.email),
-                            ),
-                            keyboardType: TextInputType.emailAddress,
-                            onChanged: (val) => settingsProvider.email = val,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-      );
+      ],
+    );
+  }
 
-    final faded = LaniFadeRise(child: body);
-    if (widget.embedded) return faded;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: LaniPos.onPrimary,
-        title: Text(AppLocalizations.of(context)?.settings ?? 'Settings'),
+  Widget _generalGroup(SettingsProvider settingsProvider) => _businessGroup(settingsProvider);
+  Widget _displayGroup(SettingsProvider settingsProvider, {required bool isCashier}) =>
+      _appearanceGroup(settingsProvider, isCashier: isCashier);
+  Widget _receiptsGroup(SettingsProvider settingsProvider) {
+    return _SettingsGroup(
+      title: AppLocalizations.of(context)?.translate('report_font') ?? 'Report font',
+      children: [
+        ListTile(
+          leading: const Icon(Icons.picture_as_pdf_outlined),
+          title: Text(AppLocalizations.of(context)?.translate('report_font') ?? 'Report font'),
+          subtitle: Text(AppLocalizations.of(context)?.translate('report_font_sub') ?? 'Font for printed invoices and reports'),
+          trailing: DropdownButton<String>(
+            value: KurdishPrintingHelper.reportFonts.containsKey(settingsProvider.reportFont)
+                ? settingsProvider.reportFont
+                : KurdishPrintingHelper.defaultReportFont,
+            onChanged: (val) {
+              if (val != null) {
+                settingsProvider.updateReportFont(val);
+              }
+            },
+            items: KurdishPrintingHelper.reportFonts.entries
+                .map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value)))
+                .toList(),
+          ),
+        ),
+        SwitchListTile(
+          title: Text(AppLocalizations.of(context)?.translate('watermark_enabled') ?? 'Enable Watermark'),
+          subtitle: Text(AppLocalizations.of(context)?.translate('watermark_enabled_sub') ?? 'Show watermark on generated PDF invoices'),
+          value: settingsProvider.watermarkEnabled,
+          onChanged: (val) => settingsProvider.setWatermarkEnabled(val),
+          secondary: const Icon(Icons.water_drop),
+        ),
+      ],
+    );
+  }
+
+  Widget _driveReadyBanner() {
+    return LaniPanel(
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_done, color: LaniOcean.success, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocalizations.of(context)?.translate('phone_pc_bridge_active') ??
+                      'Phone ↔ PC Drive bridge ready',
+                  style: const TextStyle(
+                    color: LaniOcean.success,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                Text(
+                  AppLocalizations.of(context)?.translate('phone_pc_bridge_active_desc') ??
+                      'Publish / Import merges catalog & counts. Sales stay on each device until live API.',
+                  style: const TextStyle(color: LaniOcean.success, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      body: faded,
     );
   }
 
@@ -1788,6 +2028,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
+  }
+
+
+  Future<void> _pickLogo() async {
+    final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
+    try {
+      final paths = await PickedFileHelper.pickAndMaterialize(type: FileType.image);
+      if (paths.isEmpty) return;
+      final sourceFile = File(paths.first);
+      final brandDir = await AppPaths.brandDir();
+      final fileExtension = p.extension(sourceFile.path);
+      final newPath = p.join(brandDir, 'custom_logo$fileExtension');
+      await for (final entity in Directory(brandDir).list()) {
+        if (entity is File && p.basename(entity.path).startsWith('custom_logo')) {
+          try {
+            await entity.delete();
+          } catch (_) {}
+        }
+      }
+      await sourceFile.copy(newPath);
+      if (context.mounted) {
+        settingsProvider.updateLogo(newPath);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)?.logoUpdated ?? 'Logo updated'), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${AppLocalizations.of(context)?.errorOccurred ?? 'An error occurred:'} $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickAutoBackupPath() async {
+    final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
+    if (PosPlatform.isMobile) {
+      final dir = await AppPaths.autoBackupsDir();
+      settingsProvider.setAutoBackupPath(dir);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)?.translate('auto_backup_app_folder') ??
+                  'Using app folder for automatic backups (works offline on phone).',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final directoryPath = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: AppLocalizations.of(context)?.translate('choose_auto_backup_folder') ??
+          'Choose a folder for automatic backups',
+    );
+    if (directoryPath != null) {
+      settingsProvider.setAutoBackupPath(directoryPath);
+    }
   }
 
   String _getAutoDeleteIntervalText(BuildContext context, PdfAutoDeleteInterval interval) {
@@ -1814,19 +2113,26 @@ class _SettingsGroup extends StatelessWidget {
   const _SettingsGroup({required this.title, required this.children});
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      elevation: 2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.primary)),
-          ),
-          ...children
-        ],
+    return LaniPanel(
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ),
+            ...children
+          ],
+        ),
       ),
     );
   }
