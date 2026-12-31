@@ -5,6 +5,7 @@ import '../helpers/kurdish_printing_helper.dart';
 import '../helpers/app_localizations.dart';
 import '../providers/settings_provider.dart';
 import '../models/delivery.dart';
+import 'report_brand.dart';
 
 class DeliveryReportHelper {
   static Future<Uint8List> generateDeliveryReport({
@@ -42,7 +43,13 @@ class DeliveryReportHelper {
           theme: KurdishPrintingHelper.pdfTheme(),
           textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         ),
+        footer: (ctx) => ReportBrand.madeByFooter(loc, font),
         build: (ctx) => [
+          pw.Text(
+            ReportBrand.businessName(settingsProvider),
+            style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 6),
           if (logoImage != null)
             pw.Align(
               alignment: pw.Alignment.topRight,

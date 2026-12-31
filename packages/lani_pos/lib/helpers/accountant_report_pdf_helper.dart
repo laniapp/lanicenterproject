@@ -6,6 +6,7 @@ import '../models/accountant_invoice.dart';
 import '../providers/settings_provider.dart';
 import '../helpers/app_localizations.dart';
 import 'kurdish_printing_helper.dart';
+import 'report_brand.dart';
 
 class AccountantReportPdfHelper {
   static String _formatDate(DateTime d) {
@@ -44,6 +45,7 @@ class AccountantReportPdfHelper {
         theme: KurdishPrintingHelper.pdfTheme(),
         textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       ),
+      footer: (context) => ReportBrand.madeByFooter(loc, font),
       build: (context) {
         return [
           // Header
@@ -54,7 +56,7 @@ class AccountantReportPdfHelper {
               pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text(loc.translate('business_name'), style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                  pw.Text(ReportBrand.businessName(settings), style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
                   pw.SizedBox(height: 4),
                   pw.Text(loc.translate('accounting_panel_title'), style: pw.TextStyle(font: font, fontSize: 12, color: PdfColors.grey700)),
                 ],

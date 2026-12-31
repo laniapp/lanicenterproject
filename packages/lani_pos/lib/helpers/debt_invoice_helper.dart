@@ -8,6 +8,7 @@ import '../providers/settings_provider.dart';
 import '../helpers/kurdish_printing_helper.dart';
 import '../helpers/app_localizations.dart';
 import '../helpers/kurdish_number_words.dart';
+import 'report_brand.dart';
 
 class DebtInvoiceHelper {
   static Future<Uint8List> generateDebtInvoice({
@@ -65,7 +66,7 @@ class DebtInvoiceHelper {
                           crossAxisAlignment: pw.CrossAxisAlignment.start,
                           children: [
                             pw.Text(
-                              loc.translate('business_name'),
+                              ReportBrand.businessName(settingsProvider),
                               style: pw.TextStyle(font: font, fontWeight: pw.FontWeight.bold, fontSize: 20, color: primaryColor),
                             ),
                             if (loc.translate('business_bio').isNotEmpty) ...[
@@ -360,6 +361,8 @@ class DebtInvoiceHelper {
                     style: pw.TextStyle(font: font, fontSize: 11, color: PdfColor.fromHex('#9a3412')),
                   ),
                 ),
+                pw.SizedBox(height: 8),
+                ReportBrand.madeByFooter(loc, font),
               ],
             ),
           ),

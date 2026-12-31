@@ -13,6 +13,7 @@ import '../providers/product_provider.dart';
 import '../providers/stock_ledger_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/invoice_provider.dart';
+import '../providers/settings_provider.dart';
 import '../models/invoice.dart';
 import '../models/invoice_item.dart';
 import '../helpers/inventory_pdf_helper.dart';
@@ -393,7 +394,11 @@ class _StockByLocationViewState extends State<_StockByLocationView> {
               onPressed: () async {
                 final loc = AppLocalizations.of(context);
                 if (loc == null) return;
-                await InventoryPdfHelper.printShelfLabels(_rows, loc);
+                await InventoryPdfHelper.printShelfLabels(
+                  _rows,
+                  loc,
+                  settings: Provider.of<SettingsProvider>(context, listen: false),
+                );
               },
               icon: const Icon(Icons.label_outline),
               label: Text(AppLocalizations.of(context)?.translate('shelf_bin_labels') ?? 'Labels'),
@@ -710,7 +715,11 @@ class _CountsViewState extends State<_CountsView> {
                                   onPressed: () {
                                     final loc = AppLocalizations.of(ctx);
                                     if (loc == null) return;
-                                    InventoryPdfHelper.printPeriodReport(report, loc);
+                                    InventoryPdfHelper.printPeriodReport(
+                                      report,
+                                      loc,
+                                      settings: Provider.of<SettingsProvider>(ctx, listen: false),
+                                    );
                                   },
                                   child: const Text('PDF'),
                                 ),
@@ -977,7 +986,12 @@ class _CountsViewState extends State<_CountsView> {
                   onPressed: () {
                     final loc = AppLocalizations.of(context);
                     if (loc == null) return;
-                    InventoryPdfHelper.printCountSheet(count, products, loc);
+                    InventoryPdfHelper.printCountSheet(
+                      count,
+                      products,
+                      loc,
+                      settings: Provider.of<SettingsProvider>(context, listen: false),
+                    );
                   },
                   child: Text(AppLocalizations.of(context)?.translate('count_sheet') ?? 'Print sheet'),
                 ),

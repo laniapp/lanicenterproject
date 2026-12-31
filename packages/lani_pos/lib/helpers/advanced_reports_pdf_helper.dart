@@ -8,10 +8,14 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'app_localizations.dart';
 import 'kurdish_printing_helper.dart';
+import 'report_brand.dart';
 import 'safe_date_format.dart';
 
 class AdvancedReportsPdfHelper {
-  static Future<Uint8List> generateReport({required AppLocalizations loc}) async {
+  static Future<Uint8List> generateReport({
+    required AppLocalizations loc,
+    SettingsProvider? settings,
+  }) async {
     await KurdishPrintingHelper.initialize();
     final font = KurdishPrintingHelper.kurdishFont;
     final isRtl = loc.locale.languageCode == 'ar' || loc.locale.languageCode == 'ckb';
@@ -25,13 +29,14 @@ class AdvancedReportsPdfHelper {
         theme: KurdishPrintingHelper.pdfTheme(),
         textDirection: isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
       ),
+      footer: (context) => ReportBrand.madeByFooter(loc, font),
       build: (context) {
         return [
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                pw.Text(loc.translate('business_name'), style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                pw.Text(settings == null ? loc.translate('business_name') : ReportBrand.businessName(settings), style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 4),
                 pw.Text(loc.translate('advanced_reports_title'), style: pw.TextStyle(font: font, fontSize: 12, color: PdfColors.grey700)),
               ]),
@@ -125,13 +130,14 @@ class AdvancedReportsPdfHelper {
           );
         },
       ),
+      footer: (context) => ReportBrand.madeByFooter(loc, font),
       build: (context) {
         return [
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                pw.Text(loc.translate('business_name'), style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
+                pw.Text(ReportBrand.businessName(settings), style: pw.TextStyle(font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
                 pw.SizedBox(height: 4),
                 pw.Text(title, style: pw.TextStyle(font: font, fontSize: 12, color: PdfColors.grey700)),
               ]),

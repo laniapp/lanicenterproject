@@ -9,6 +9,7 @@ import '../providers/settings_provider.dart';
 import '../helpers/kurdish_printing_helper.dart';
 import 'app_localizations.dart';
 import 'kurdish_number_words.dart';
+import 'report_brand.dart';
 
 class PdfInvoiceHelper {
   // Safe date formatting without locale dependencies
@@ -116,7 +117,7 @@ class PdfInvoiceHelper {
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(loc.translate('business_name'), style: pw.TextStyle(font: activeFont, fontWeight: pw.FontWeight.bold, fontSize: 20, color: effectiveBlackAndWhite ? PdfColors.black : PdfColor.fromHex('#f97316'))),
+                    pw.Text(ReportBrand.businessName(settingsProvider), style: pw.TextStyle(font: activeFont, fontWeight: pw.FontWeight.bold, fontSize: 20, color: effectiveBlackAndWhite ? PdfColors.black : PdfColor.fromHex('#f97316'))),
                     if (loc.translate('business_bio').isNotEmpty)
                       pw.Text(loc.translate('business_bio'), style: pw.TextStyle(font: activeFont, fontSize: 10, color: effectiveBlackAndWhite ? PdfColors.black : PdfColors.grey600)),
                     if ((settingsProvider.phoneNumber ?? '').isNotEmpty)
@@ -307,6 +308,7 @@ class PdfInvoiceHelper {
                 ),
               ),
             ),
+            ReportBrand.madeByFooter(loc, activeFont),
           ];
         },
       ),

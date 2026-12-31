@@ -7,6 +7,7 @@ import 'package:kurdish_pdf/widgets.dart' as pw;
 import 'package:lani_pos/helpers/app_localizations.dart';
 import 'package:lani_pos/helpers/app_paths.dart';
 import 'package:lani_pos/helpers/kurdish_printing_helper.dart';
+import 'package:lani_pos/helpers/report_brand.dart';
 import 'package:lani_pos/helpers/safe_date_format.dart';
 import 'package:lani_pos/models/product.dart';
 import 'package:lani_pos/providers/settings_provider.dart';
@@ -152,9 +153,7 @@ class PriceListPdfHelper {
     }
 
     final pdf = pw.Document();
-    final business = settings.businessName.isNotEmpty
-        ? settings.businessName
-        : loc.translate('business_name');
+    final business = ReportBrand.businessName(settings);
 
     if (layout == PriceListLayout.photoCatalog) {
       _addCatalogPages(
@@ -336,6 +335,7 @@ class PriceListPdfHelper {
           page: context.pageNumber,
           pages: context.pagesCount,
           pageLabel: loc.translate('page'),
+          madeBy: ReportBrand.madeBy(loc),
         ),
         build: (context) => [
           pw.SizedBox(height: 6),
@@ -494,6 +494,7 @@ class PriceListPdfHelper {
                   page: pageIndex,
                   pages: pageCount,
                   pageLabel: loc.translate('page'),
+                  madeBy: ReportBrand.madeBy(loc),
                 ),
               ],
             );
@@ -738,6 +739,7 @@ class PriceListPdfHelper {
     required int page,
     required int pages,
     required String pageLabel,
+    required String madeBy,
   }) {
     return pw.Container(
       margin: const pw.EdgeInsets.only(top: 8),
@@ -745,11 +747,17 @@ class PriceListPdfHelper {
       decoration: const pw.BoxDecoration(
         border: pw.Border(top: pw.BorderSide(color: PdfColors.grey400, width: 0.5)),
       ),
-      child: pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      child: pw.Column(
         children: [
-          pw.Text('$preparedLabel: $preparedBy', style: pw.TextStyle(font: font, fontSize: 7.5, color: PdfColors.grey700)),
-          pw.Text('$pageLabel $page / $pages', style: pw.TextStyle(font: font, fontSize: 7.5, color: PdfColors.grey700)),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('$preparedLabel: $preparedBy', style: pw.TextStyle(font: font, fontSize: 7.5, color: PdfColors.grey700)),
+              pw.Text('$pageLabel $page / $pages', style: pw.TextStyle(font: font, fontSize: 7.5, color: PdfColors.grey700)),
+            ],
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(madeBy, style: pw.TextStyle(font: font, fontSize: 6, color: PdfColors.grey500)),
         ],
       ),
     );
