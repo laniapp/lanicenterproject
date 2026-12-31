@@ -80,4 +80,20 @@ void main() {
     expect(smallFit.perPage, greaterThan(largeFit.perPage));
     expect(smallFit.perPage, greaterThan(20));
   });
+
+  test('logo slider position is saved on the layout', () {
+    final layout = PriceLabelLayout(
+      widthMm: 30,
+      heightMm: 20,
+      showLogo: true,
+      logoFreeMove: true,
+      logoXMm: 4,
+      logoYMm: 1.5,
+    );
+    final decoded = PriceLabelLayout.decode(layout.encode());
+    expect(decoded.logoFreeMove, isTrue);
+    expect(decoded.logoXMm, 4);
+    expect(decoded.logoYMm, 1.5);
+    expect(decoded.clampedLogoXMm(), lessThanOrEqualTo(30));
+  });
 }

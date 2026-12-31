@@ -562,7 +562,11 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
       ..showStock = false
       ..showBorder = true
       ..priceCentered = true
-      ..boldPrice = true;
+      ..boldPrice = true
+      ..logoFreeMove = true
+      ..logoYMm = 0.6
+      ..logoXMm = ((_layout.widthMm - _layout.marginMm * 2 - _layout.logoWidthMm) / 2)
+          .clamp(0.0, _layout.widthMm);
     final fit = PriceLabelPdfHelper.sheetFit(_layout, autoColumns: true);
     _layout.columns = fit.columns;
   }
@@ -1228,6 +1232,39 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
             setState(() => _layout.logoHeightMm = v);
             _saveLayout();
           }),
+          _fieldToggle(loc?.translate('logo_free_move') ?? 'Move logo with sliders', _layout.logoFreeMove, (v) {
+            setState(() {
+              _layout.logoFreeMove = v;
+              if (v) {
+                _layout.logoXMm = ((_layout.widthMm - _layout.marginMm * 2 - _layout.logoWidthMm) / 2)
+                    .clamp(0.0, _layout.widthMm);
+                _layout.logoYMm = 0.6;
+              }
+            });
+            _saveLayout();
+          }),
+          if (_layout.logoFreeMove) ...[
+            _fontSlider(
+              loc?.translate('logo_x') ?? 'Logo X',
+              _layout.clampedLogoXMm(),
+              0,
+              (_layout.widthMm - _layout.marginMm * 2 - _layout.logoWidthMm).clamp(1.0, _layout.widthMm),
+              (v) {
+                setState(() => _layout.logoXMm = v);
+                _saveLayout();
+              },
+            ),
+            _fontSlider(
+              loc?.translate('logo_y') ?? 'Logo Y',
+              _layout.clampedLogoYMm(),
+              0,
+              (_layout.heightMm - _layout.marginMm * 2 - _layout.logoHeightMm).clamp(1.0, _layout.heightMm),
+              (v) {
+                setState(() => _layout.logoYMm = v);
+                _saveLayout();
+              },
+            ),
+          ],
         ],
         _fieldToggle(loc?.translate('show_shop_name') ?? 'Shop name', _layout.showShopName, (v) {
           setState(() => _layout.showShopName = v);

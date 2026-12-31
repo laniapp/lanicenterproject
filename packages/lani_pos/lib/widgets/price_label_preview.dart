@@ -79,6 +79,7 @@ class PriceLabelPreview extends StatelessWidget {
     for (final key in layout.resolvedFieldOrder()) {
       switch (key) {
         case 'logo':
+          if (layout.logoFreeMove) break;
           final logo = _logoWidget(mm, w - pad * 2);
           if (logo != null) children.add(logo);
           break;
@@ -219,17 +220,29 @@ class PriceLabelPreview extends StatelessWidget {
             : null,
       ),
       padding: EdgeInsets.all(pad),
-      child: FittedBox(
-        fit: BoxFit.contain,
-        child: SizedBox(
-          width: w - pad * 2,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+      child: Stack(
+        children: [
+          Center(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              child: SizedBox(
+                width: w - pad * 2,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
+              ),
+            ),
           ),
-        ),
+          if (layout.showLogo && layout.logoFreeMove)
+            Positioned(
+              left: layout.clampedLogoXMm() * mm,
+              top: layout.clampedLogoYMm() * mm,
+              child: _logoWidget(mm, w - pad * 2) ?? const SizedBox.shrink(),
+            ),
+        ],
       ),
     );
   }

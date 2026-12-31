@@ -35,6 +35,10 @@ class PriceLabelLayout {
   double digitsFontPt;
   /// Logo height on the label (mm).
   double logoHeightMm;
+  /// Free logo placement from the inner left/top edge (mm).
+  bool logoFreeMove;
+  double logoXMm;
+  double logoYMm;
 
   double marginMm;
   String shopName;
@@ -88,6 +92,9 @@ class PriceLabelLayout {
     this.priceFontPt = 14,
     this.digitsFontPt = 7,
     this.logoHeightMm = 6,
+    this.logoFreeMove = false,
+    this.logoXMm = 0,
+    this.logoYMm = 0,
     this.marginMm = 1.5,
     this.shopName = '',
     this.currencySuffix = 'IQD',
@@ -99,6 +106,18 @@ class PriceLabelLayout {
   String resolvedLogoPath(String companyLogoPath) {
     if (logoPath.trim().isNotEmpty) return logoPath.trim();
     return companyLogoPath.trim();
+  }
+
+  double get logoWidthMm => logoHeightMm * 2.2;
+
+  double clampedLogoXMm() {
+    final maxX = (widthMm - marginMm * 2 - logoWidthMm).clamp(0.0, widthMm);
+    return logoXMm.clamp(0.0, maxX);
+  }
+
+  double clampedLogoYMm() {
+    final maxY = (heightMm - marginMm * 2 - logoHeightMm).clamp(0.0, heightMm);
+    return logoYMm.clamp(0.0, maxY);
   }
 
   /// Saved templates may miss newly added field keys.
@@ -162,6 +181,9 @@ class PriceLabelLayout {
     double? priceFontPt,
     double? digitsFontPt,
     double? logoHeightMm,
+    bool? logoFreeMove,
+    double? logoXMm,
+    double? logoYMm,
     double? marginMm,
     String? shopName,
     String? currencySuffix,
@@ -198,6 +220,9 @@ class PriceLabelLayout {
       priceFontPt: priceFontPt ?? this.priceFontPt,
       digitsFontPt: digitsFontPt ?? this.digitsFontPt,
       logoHeightMm: logoHeightMm ?? this.logoHeightMm,
+      logoFreeMove: logoFreeMove ?? this.logoFreeMove,
+      logoXMm: logoXMm ?? this.logoXMm,
+      logoYMm: logoYMm ?? this.logoYMm,
       marginMm: marginMm ?? this.marginMm,
       shopName: shopName ?? this.shopName,
       currencySuffix: currencySuffix ?? this.currencySuffix,
@@ -236,6 +261,9 @@ class PriceLabelLayout {
         'priceFontPt': priceFontPt,
         'digitsFontPt': digitsFontPt,
         'logoHeightMm': logoHeightMm,
+        'logoFreeMove': logoFreeMove,
+        'logoXMm': logoXMm,
+        'logoYMm': logoYMm,
         'marginMm': marginMm,
         'shopName': shopName,
         'currencySuffix': currencySuffix,
@@ -273,6 +301,9 @@ class PriceLabelLayout {
         priceFontPt: (j['priceFontPt'] as num?)?.toDouble() ?? 14,
         digitsFontPt: (j['digitsFontPt'] as num?)?.toDouble() ?? 7,
         logoHeightMm: (j['logoHeightMm'] as num?)?.toDouble() ?? 6,
+        logoFreeMove: j['logoFreeMove'] as bool? ?? false,
+        logoXMm: (j['logoXMm'] as num?)?.toDouble() ?? 0,
+        logoYMm: (j['logoYMm'] as num?)?.toDouble() ?? 0,
         marginMm: (j['marginMm'] as num?)?.toDouble() ?? 1.5,
         shopName: j['shopName'] as String? ?? '',
         currencySuffix: j['currencySuffix'] as String? ?? 'IQD',

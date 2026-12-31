@@ -83,6 +83,7 @@ class PriceLabelPdfHelper {
     for (final key in layout.resolvedFieldOrder()) {
       switch (key) {
         case 'logo':
+          if (layout.logoFreeMove) break;
           if (layout.showLogo && logo != null) {
             children.add(pw.Center(
               child: pw.Image(logo, height: logoH, fit: pw.BoxFit.contain),
@@ -205,10 +206,27 @@ class PriceLabelPdfHelper {
       decoration: layout.showBorder
           ? pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey700, width: 0.4))
           : null,
-      child: pw.Column(
-        mainAxisAlignment: pw.MainAxisAlignment.center,
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: children,
+      child: pw.Stack(
+        children: [
+          pw.Center(
+            child: pw.Column(
+              mainAxisAlignment: pw.MainAxisAlignment.center,
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+          if (layout.showLogo && layout.logoFreeMove && logo != null)
+            pw.Positioned(
+              left: layout.clampedLogoXMm() * PdfPageFormat.mm,
+              top: layout.clampedLogoYMm() * PdfPageFormat.mm,
+              child: pw.Image(
+                logo,
+                height: logoH,
+                width: layout.logoWidthMm * PdfPageFormat.mm,
+                fit: pw.BoxFit.contain,
+              ),
+            ),
+        ],
       ),
     );
   }
