@@ -57,7 +57,7 @@ class PriceLabelPdfHelper {
     final children = <pw.Widget>[];
     final logoH = layout.logoHeightMm * PdfPageFormat.mm;
 
-    for (final key in layout.fieldOrder) {
+    for (final key in layout.resolvedFieldOrder()) {
       switch (key) {
         case 'logo':
           if (layout.showLogo && logo != null) {
@@ -87,15 +87,38 @@ class PriceLabelPdfHelper {
             ));
           }
           break;
+        case 'category':
+          if (layout.showCategory && item.category.trim().isNotEmpty) {
+            children.add(pw.Text(
+              item.category,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+              maxLines: 1,
+            ));
+          }
+          break;
+        case 'size':
+          if (layout.showSize && item.size.trim().isNotEmpty) {
+            children.add(pw.Text(
+              item.size,
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+              maxLines: 1,
+            ));
+          }
+          break;
         case 'barcode':
           if (layout.showBarcode && item.barcode.trim().isNotEmpty) {
             children.add(pw.SizedBox(height: 2));
-            children.add(pw.BarcodeWidget(
-              barcode: pw.Barcode.code128(),
-              data: item.barcode,
-              width: labelW - margin * 2,
-              height: labelH * 0.28,
-              drawText: false,
+            final codeH = layout.useQr ? labelH * 0.34 : labelH * 0.28;
+            children.add(pw.Center(
+              child: pw.BarcodeWidget(
+                barcode: layout.useQr ? pw.Barcode.qrCode() : pw.Barcode.code128(),
+                data: item.barcode,
+                width: layout.useQr ? codeH : labelW - margin * 2,
+                height: codeH,
+                drawText: false,
+              ),
             ));
             if (layout.showBarcodeDigits) {
               children.add(pw.Text(
@@ -130,6 +153,24 @@ class PriceLabelPdfHelper {
             ));
           }
           break;
+        case 'wholesaler':
+          if (layout.showWholesaler && (item.wholesalerPrice ?? 0) > 0) {
+            children.add(pw.Text(
+              _formatPrice(layout, item.wholesalerPrice!),
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+            ));
+          }
+          break;
+        case 'stock':
+          if (layout.showStock) {
+            children.add(pw.Text(
+              '${item.stock}',
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(font: font, fontSize: layout.digitsFontPt),
+            ));
+          }
+          break;
       }
     }
 
@@ -138,6 +179,9 @@ class PriceLabelPdfHelper {
       height: labelH,
       padding: pw.EdgeInsets.all(margin),
       alignment: pw.Alignment.center,
+      decoration: layout.showBorder
+          ? pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey700, width: 0.4))
+          : null,
       child: pw.Column(
         mainAxisAlignment: pw.MainAxisAlignment.center,
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
@@ -225,7 +269,7 @@ class PriceLabelPdfHelper {
                 pw.Container(
                   width: labelW,
                   height: labelH,
-                  decoration: layout.cropMarks
+                  decoration: (layout.cropMarks || layout.showBorder)
                       ? pw.BoxDecoration(border: pw.Border.all(color: PdfColors.grey400, width: 0.3))
                       : null,
                   child: _labelContent(

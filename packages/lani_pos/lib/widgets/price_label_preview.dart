@@ -76,7 +76,7 @@ class PriceLabelPreview extends StatelessWidget {
     final pad = layout.marginMm * mm;
 
     final children = <Widget>[];
-    for (final key in layout.fieldOrder) {
+    for (final key in layout.resolvedFieldOrder()) {
       switch (key) {
         case 'logo':
           final logo = _logoWidget(mm, w - pad * 2);
@@ -111,15 +111,40 @@ class PriceLabelPreview extends StatelessWidget {
             ));
           }
           break;
+        case 'category':
+          if (layout.showCategory && item.category.trim().isNotEmpty) {
+            children.add(Text(
+              item.category,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: layout.digitsFontPt * (mm / 2.8), height: 1.1),
+            ));
+          }
+          break;
+        case 'size':
+          if (layout.showSize && item.size.trim().isNotEmpty) {
+            children.add(Text(
+              item.size,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: layout.digitsFontPt * (mm / 2.8), height: 1.1),
+            ));
+          }
+          break;
         case 'barcode':
           if (layout.showBarcode && item.barcode.trim().isNotEmpty) {
+            final codeH = layout.useQr
+                ? (layout.heightMm * 0.34) * mm
+                : (layout.heightMm * 0.28) * mm;
             children.add(Padding(
               padding: EdgeInsets.symmetric(vertical: 2 * mm / 3),
               child: BarcodeWidget(
-                barcode: Barcode.code128(),
+                barcode: layout.useQr ? Barcode.qrCode() : Barcode.code128(),
                 data: item.barcode,
-                width: w - pad * 2,
-                height: (layout.heightMm * 0.28) * mm,
+                width: layout.useQr ? codeH : w - pad * 2,
+                height: codeH,
                 drawText: false,
               ),
             ));
@@ -160,6 +185,26 @@ class PriceLabelPreview extends StatelessWidget {
             ));
           }
           break;
+        case 'wholesaler':
+          if (layout.showWholesaler && (item.wholesalerPrice ?? 0) > 0) {
+            children.add(Text(
+              _formatPrice(item.wholesalerPrice!),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: TextStyle(fontSize: layout.digitsFontPt * (mm / 2.8)),
+            ));
+          }
+          break;
+        case 'stock':
+          if (layout.showStock) {
+            children.add(Text(
+              '${item.stock}',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: TextStyle(fontSize: layout.digitsFontPt * (mm / 2.8)),
+            ));
+          }
+          break;
       }
     }
 
@@ -168,7 +213,7 @@ class PriceLabelPreview extends StatelessWidget {
       height: h,
       decoration: BoxDecoration(
         color: Colors.white,
-        border: showBorder ? Border.all(color: Colors.black26) : null,
+        border: (showBorder || layout.showBorder) ? Border.all(color: Colors.black26) : null,
         boxShadow: showBorder
             ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 2))]
             : null,

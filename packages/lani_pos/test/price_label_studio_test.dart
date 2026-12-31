@@ -1,0 +1,74 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lani_pos/helpers/price_label_pdf_helper.dart';
+import 'package:lani_pos/models/price_label_layout.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
+  test('saved label layouts keep new studio fields', () {
+    final layout = PriceLabelLayout(
+      showCategory: true,
+      showSize: true,
+      showStock: true,
+      showWholesaler: true,
+      showBorder: true,
+      useQr: true,
+      fieldOrder: ['name', 'price', 'barcode'],
+    );
+    final decoded = PriceLabelLayout.decode(layout.encode());
+    expect(decoded.showCategory, isTrue);
+    expect(decoded.showSize, isTrue);
+    expect(decoded.showStock, isTrue);
+    expect(decoded.showWholesaler, isTrue);
+    expect(decoded.showBorder, isTrue);
+    expect(decoded.useQr, isTrue);
+    expect(decoded.resolvedFieldOrder().first, 'name');
+    expect(decoded.resolvedFieldOrder(), contains('stock'));
+  });
+
+  test('old templates still open and gain the new field keys', () {
+    final decoded = PriceLabelLayout.decode(
+      '{"widthMm":50,"heightMm":30,"showPrice":true,"fieldOrder":["name","price"]}',
+    );
+    expect(decoded.widthMm, 50);
+    expect(decoded.showCategory, isFalse);
+    expect(decoded.resolvedFieldOrder(), containsAll(['name', 'price', 'barcode', 'stock']));
+  });
+
+  test('label PDF builds with category, QR, and extra prices', () async {
+    final layout = PriceLabelLayout.preset50x30()
+      ..showCategory = true
+      ..showSize = true
+      ..showStock = true
+      ..showWholesaler = true
+      ..showWholesale = true
+      ..useQr = true
+      ..showBorder = true
+      ..showShopName = true
+      ..shopName = 'بازاڕی ئازادی';
+    final bytes = await PriceLabelPdfHelper.buildPdf(
+      layout: layout,
+      items: [
+        PriceLabelItem(
+          productId: 'p1',
+          name: 'کراس',
+          barcode: '1234567890123',
+          category: 'جل',
+          size: 'L',
+          stock: 4,
+          price: 15000,
+          wholesalePrice: 12000,
+          wholesalerPrice: 11000,
+          packPcs: 6,
+          copies: 2,
+        ),
+      ],
+    );
+    expect(bytes.length, greaterThan(500));
+    expect(PriceLabelPdfHelper.expandCopies([
+      PriceLabelItem(productId: 'p1', name: 'A', barcode: '1', price: 1, copies: 3),
+    ]).length, 3);
+  });
+}

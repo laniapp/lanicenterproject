@@ -15,13 +15,19 @@ class PriceLabelLayout {
   bool showLogo;
   bool showShopName;
   bool showProductName;
+  bool showCategory;
+  bool showSize;
   bool showBarcode;
   bool showBarcodeDigits;
   bool showPrice;
   bool showCurrency;
   bool showWholesale;
+  bool showWholesaler;
+  bool showStock;
   bool boldPrice;
   bool priceCentered;
+  bool showBorder;
+  bool useQr;
 
   double shopFontPt;
   double nameFontPt;
@@ -36,8 +42,21 @@ class PriceLabelLayout {
   /// Custom logo file path. Empty = fall back to company logo from Settings.
   String logoPath;
 
-  /// Field order: logo, shop, name, barcode, price, wholesale
+  /// Field order: logo, shop, name, category, size, barcode, price, wholesale, wholesaler, stock
   List<String> fieldOrder;
+
+  static const defaultFieldOrder = <String>[
+    'logo',
+    'shop',
+    'name',
+    'category',
+    'size',
+    'barcode',
+    'price',
+    'wholesale',
+    'wholesaler',
+    'stock',
+  ];
 
   PriceLabelLayout({
     this.widthMm = 39,
@@ -51,13 +70,19 @@ class PriceLabelLayout {
     this.showLogo = false,
     this.showShopName = false,
     this.showProductName = true,
+    this.showCategory = false,
+    this.showSize = false,
     this.showBarcode = true,
     this.showBarcodeDigits = false,
     this.showPrice = true,
     this.showCurrency = true,
     this.showWholesale = false,
+    this.showWholesaler = false,
+    this.showStock = false,
     this.boldPrice = true,
     this.priceCentered = true,
+    this.showBorder = false,
+    this.useQr = false,
     this.shopFontPt = 7,
     this.nameFontPt = 8,
     this.priceFontPt = 14,
@@ -68,13 +93,24 @@ class PriceLabelLayout {
     this.currencySuffix = 'IQD',
     this.logoPath = '',
     List<String>? fieldOrder,
-  }) : fieldOrder = fieldOrder ??
-            ['logo', 'shop', 'name', 'barcode', 'price', 'wholesale'];
+  }) : fieldOrder = fieldOrder ?? List<String>.from(defaultFieldOrder);
 
   /// Prefer custom label logo; otherwise [companyLogoPath] (Settings).
   String resolvedLogoPath(String companyLogoPath) {
     if (logoPath.trim().isNotEmpty) return logoPath.trim();
     return companyLogoPath.trim();
+  }
+
+  /// Saved templates may miss newly added field keys.
+  List<String> resolvedFieldOrder() {
+    final order = <String>[];
+    for (final key in fieldOrder) {
+      if (!order.contains(key)) order.add(key);
+    }
+    for (final key in defaultFieldOrder) {
+      if (!order.contains(key)) order.add(key);
+    }
+    return order;
   }
 
   static PriceLabelLayout preset39x24() => PriceLabelLayout();
@@ -108,13 +144,19 @@ class PriceLabelLayout {
     bool? showLogo,
     bool? showShopName,
     bool? showProductName,
+    bool? showCategory,
+    bool? showSize,
     bool? showBarcode,
     bool? showBarcodeDigits,
     bool? showPrice,
     bool? showCurrency,
     bool? showWholesale,
+    bool? showWholesaler,
+    bool? showStock,
     bool? boldPrice,
     bool? priceCentered,
+    bool? showBorder,
+    bool? useQr,
     double? shopFontPt,
     double? nameFontPt,
     double? priceFontPt,
@@ -138,13 +180,19 @@ class PriceLabelLayout {
       showLogo: showLogo ?? this.showLogo,
       showShopName: showShopName ?? this.showShopName,
       showProductName: showProductName ?? this.showProductName,
+      showCategory: showCategory ?? this.showCategory,
+      showSize: showSize ?? this.showSize,
       showBarcode: showBarcode ?? this.showBarcode,
       showBarcodeDigits: showBarcodeDigits ?? this.showBarcodeDigits,
       showPrice: showPrice ?? this.showPrice,
       showCurrency: showCurrency ?? this.showCurrency,
       showWholesale: showWholesale ?? this.showWholesale,
+      showWholesaler: showWholesaler ?? this.showWholesaler,
+      showStock: showStock ?? this.showStock,
       boldPrice: boldPrice ?? this.boldPrice,
       priceCentered: priceCentered ?? this.priceCentered,
+      showBorder: showBorder ?? this.showBorder,
+      useQr: useQr ?? this.useQr,
       shopFontPt: shopFontPt ?? this.shopFontPt,
       nameFontPt: nameFontPt ?? this.nameFontPt,
       priceFontPt: priceFontPt ?? this.priceFontPt,
@@ -170,13 +218,19 @@ class PriceLabelLayout {
         'showLogo': showLogo,
         'showShopName': showShopName,
         'showProductName': showProductName,
+        'showCategory': showCategory,
+        'showSize': showSize,
         'showBarcode': showBarcode,
         'showBarcodeDigits': showBarcodeDigits,
         'showPrice': showPrice,
         'showCurrency': showCurrency,
         'showWholesale': showWholesale,
+        'showWholesaler': showWholesaler,
+        'showStock': showStock,
         'boldPrice': boldPrice,
         'priceCentered': priceCentered,
+        'showBorder': showBorder,
+        'useQr': useQr,
         'shopFontPt': shopFontPt,
         'nameFontPt': nameFontPt,
         'priceFontPt': priceFontPt,
@@ -201,13 +255,19 @@ class PriceLabelLayout {
         showLogo: j['showLogo'] as bool? ?? false,
         showShopName: j['showShopName'] as bool? ?? false,
         showProductName: j['showProductName'] as bool? ?? true,
+        showCategory: j['showCategory'] as bool? ?? false,
+        showSize: j['showSize'] as bool? ?? false,
         showBarcode: j['showBarcode'] as bool? ?? true,
         showBarcodeDigits: j['showBarcodeDigits'] as bool? ?? false,
         showPrice: j['showPrice'] as bool? ?? true,
         showCurrency: j['showCurrency'] as bool? ?? true,
         showWholesale: j['showWholesale'] as bool? ?? false,
+        showWholesaler: j['showWholesaler'] as bool? ?? false,
+        showStock: j['showStock'] as bool? ?? false,
         boldPrice: j['boldPrice'] as bool? ?? true,
         priceCentered: j['priceCentered'] as bool? ?? true,
+        showBorder: j['showBorder'] as bool? ?? false,
+        useQr: j['useQr'] as bool? ?? false,
         shopFontPt: (j['shopFontPt'] as num?)?.toDouble() ?? 7,
         nameFontPt: (j['nameFontPt'] as num?)?.toDouble() ?? 8,
         priceFontPt: (j['priceFontPt'] as num?)?.toDouble() ?? 14,
@@ -229,9 +289,13 @@ class PriceLabelItem {
   final String productId;
   final String name;
   final String barcode;
+  final String category;
+  final String size;
+  final int stock;
   double price;
   /// Unit wholesale price (editable). Pack line prints [wholesalePrice] × [packPcs].
   double? wholesalePrice;
+  double? wholesalerPrice;
   /// Pieces per pack on the wholesale line (default 12; editable).
   int packPcs;
   int copies;
@@ -240,8 +304,12 @@ class PriceLabelItem {
     required this.productId,
     required this.name,
     required this.barcode,
+    this.category = '',
+    this.size = '',
+    this.stock = 0,
     required this.price,
     this.wholesalePrice,
+    this.wholesalerPrice,
     this.packPcs = 12,
     this.copies = 1,
   });
@@ -251,5 +319,27 @@ class PriceLabelItem {
     if (wholesalePrice == null) return null;
     final pcs = packPcs < 1 ? 1 : packPcs;
     return wholesalePrice! * pcs;
+  }
+
+  PriceLabelItem copyWith({
+    double? price,
+    double? wholesalePrice,
+    double? wholesalerPrice,
+    int? packPcs,
+    int? copies,
+  }) {
+    return PriceLabelItem(
+      productId: productId,
+      name: name,
+      barcode: barcode,
+      category: category,
+      size: size,
+      stock: stock,
+      price: price ?? this.price,
+      wholesalePrice: wholesalePrice ?? this.wholesalePrice,
+      wholesalerPrice: wholesalerPrice ?? this.wholesalerPrice,
+      packPcs: packPcs ?? this.packPcs,
+      copies: copies ?? this.copies,
+    );
   }
 }

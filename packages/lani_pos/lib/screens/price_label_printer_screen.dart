@@ -18,6 +18,7 @@ import '../helpers/price_label_pdf_helper.dart';
 import '../helpers/windows_printer_helper.dart';
 import '../models/price_label_layout.dart';
 import '../models/product.dart';
+import '../providers/category_provider.dart';
 import '../providers/invoice_provider.dart';
 import '../providers/product_provider.dart';
 import '../providers/settings_provider.dart';
@@ -38,6 +39,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
 
   final _searchCtrl = TextEditingController();
   final _shopCtrl = TextEditingController();
+  final _currencyCtrl = TextEditingController();
   final _widthCtrl = TextEditingController();
   final _heightCtrl = TextEditingController();
   final Map<String, TextEditingController> _priceCtrls = {};
@@ -50,6 +52,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   int _previewIndex = 0;
   double _zoom = 1.0;
   String _search = '';
+  String? _categoryFilter;
   bool _busy = false;
   bool _loaded = false;
   Map<String, String> _templates = {}; // name -> json
@@ -64,6 +67,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   void dispose() {
     _searchCtrl.dispose();
     _shopCtrl.dispose();
+    _currencyCtrl.dispose();
     _widthCtrl.dispose();
     _heightCtrl.dispose();
     for (final c in _priceCtrls.values) {
@@ -101,6 +105,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
       } catch (_) {}
     }
     _shopCtrl.text = _layout.shopName;
+    _currencyCtrl.text = _layout.currencySuffix;
     _widthCtrl.text = _layout.widthMm.toStringAsFixed(0);
     _heightCtrl.text = _layout.heightMm.toStringAsFixed(0);
     if (mounted) {
@@ -142,13 +147,19 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     }
     final price = _resolvePrice(p);
     final unitWs = p.wholesalePrice > 0 ? p.wholesalePrice : price;
+    final cats = Provider.of<CategoryProvider>(context, listen: false);
+    final packPcs = p.unitsPerPack > 1 ? p.unitsPerPack : 12;
     final item = PriceLabelItem(
       productId: p.id,
       name: p.name,
       barcode: p.barcode,
+      category: cats.getCategoryName(p.categoryName),
+      size: p.size ?? '',
+      stock: p.stock,
       price: price,
       wholesalePrice: unitWs,
-      packPcs: 12,
+      wholesalerPrice: p.wholesalerPrice > 0 ? p.wholesalerPrice : null,
+      packPcs: packPcs,
       copies: 1,
     );
     final priceCtrl = TextEditingController(text: price.round().toString());
@@ -163,7 +174,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
       item.wholesalePrice = v;
       setState(() {});
     });
-    final packCtrl = TextEditingController(text: '12');
+    final packCtrl = TextEditingController(text: packPcs.toString());
     packCtrl.addListener(() {
       final v = int.tryParse(packCtrl.text.trim()) ?? 12;
       item.packPcs = v < 1 ? 1 : v;
@@ -255,17 +266,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
       await _saveLayout();
       final settings = Provider.of<SettingsProvider>(context, listen: false);
       final items = testOne
-          ? [
-              PriceLabelItem(
-                productId: _queue[_previewIndex].productId,
-                name: _queue[_previewIndex].name,
-                barcode: _queue[_previewIndex].barcode,
-                price: _queue[_previewIndex].price,
-                wholesalePrice: _queue[_previewIndex].wholesalePrice,
-                packPcs: _queue[_previewIndex].packPcs,
-                copies: 1,
-              )
-            ]
+          ? [_queue[_previewIndex].copyWith(copies: 1)]
           : _queue;
       await PriceLabelPdfHelper.previewAndPrint(
         layout: _layout,
@@ -296,17 +297,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     }
 
     final items = testOne
-        ? [
-            PriceLabelItem(
-              productId: _queue[_previewIndex].productId,
-              name: _queue[_previewIndex].name,
-              barcode: _queue[_previewIndex].barcode,
-              price: _queue[_previewIndex].price,
-              wholesalePrice: _queue[_previewIndex].wholesalePrice,
-              packPcs: _queue[_previewIndex].packPcs,
-              copies: 1,
-            )
-          ]
+        ? [_queue[_previewIndex].copyWith(copies: 1)]
         : _queue;
 
     setState(() => _busy = true);
@@ -465,6 +456,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
       setState(() {
         _layout = PriceLabelLayout.decode(_templates[picked]!);
         _shopCtrl.text = _layout.shopName;
+        _currencyCtrl.text = _layout.currencySuffix;
         _syncSizeCtrls();
       });
       await _saveLayout();
@@ -479,17 +471,51 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
       _layout.shopName = shop;
       _layout.currencySuffix = currency;
       _shopCtrl.text = shop;
+      _currencyCtrl.text = currency;
       _syncSizeCtrls();
     });
     _saveLayout();
   }
 
-  Widget _buildQueuePane(AppLocalizations? loc, ProductProvider products) {
-    final filtered = products.items.where((p) {
+  List<Product> _filteredProducts(ProductProvider products, CategoryProvider cats) {
+    return products.items.where((p) {
+      if (_categoryFilter != null &&
+          cats.getCategoryName(p.categoryName) != _categoryFilter) {
+        return false;
+      }
       if (_search.isEmpty) return true;
       final q = _search.toLowerCase();
       return p.name.toLowerCase().contains(q) || p.barcode.toLowerCase().contains(q);
     }).toList();
+  }
+
+  void _addVisible(ProductProvider products, CategoryProvider cats) {
+    for (final p in _filteredProducts(products, cats).take(80)) {
+      _addProduct(p);
+    }
+  }
+
+  void _copiesFromStock() {
+    for (final item in _queue) {
+      final n = item.stock < 1 ? 1 : item.stock;
+      item.copies = n;
+      _copiesCtrls[item.productId]?.text = n.toString();
+    }
+    setState(() {});
+  }
+
+  int get _labelCount =>
+      _queue.fold<int>(0, (sum, item) => sum + (item.copies < 1 ? 1 : item.copies));
+
+  Widget _buildQueuePane(AppLocalizations? loc, ProductProvider products) {
+    final cats = Provider.of<CategoryProvider>(context);
+    final filtered = _filteredProducts(products, cats);
+    final shown = filtered.take(80).toList();
+    final categories = products.items
+        .map((p) => cats.getCategoryName(p.categoryName))
+        .toSet()
+        .toList()
+      ..sort();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -538,15 +564,54 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
           },
         ),
         const SizedBox(height: 6),
+        SizedBox(
+          height: 36,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: LaniFilterChip(
+                  label: loc?.translate('all_categories') ?? 'All categories',
+                  selected: _categoryFilter == null,
+                  onSelected: (_) => setState(() => _categoryFilter = null),
+                ),
+              ),
+              for (final cat in categories)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: LaniFilterChip(
+                    label: cat,
+                    selected: _categoryFilter == cat,
+                    onSelected: (_) => setState(() => _categoryFilter = cat),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          children: [
+            TextButton(
+              onPressed: shown.isEmpty ? null : () => _addVisible(products, cats),
+              child: Text(loc?.translate('add_visible') ?? 'Add visible'),
+            ),
+            TextButton(
+              onPressed: _queue.isEmpty ? null : _copiesFromStock,
+              child: Text(loc?.translate('copies_from_stock') ?? 'Copies from stock'),
+            ),
+          ],
+        ),
         Expanded(
           flex: 3,
           child: LaniPanel(
             margin: EdgeInsets.zero,
             padding: EdgeInsets.zero,
             child: ListView.builder(
-              itemCount: filtered.length,
+              itemCount: shown.length,
               itemBuilder: (_, i) {
-                final p = filtered[i];
+                final p = shown[i];
                 final inQ = _queue.any((e) => e.productId == p.id);
                 return ListTile(
                   dense: true,
@@ -564,7 +629,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
         Row(
           children: [
             Text(
-              '${loc?.translate('selected') ?? 'Selected'}: ${_queue.length}',
+              '${loc?.translate('selected') ?? 'Selected'}: ${_queue.length} · ${loc?.translate('labels_to_print') ?? 'Labels to print'}: $_labelCount',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const Spacer(),
@@ -680,8 +745,12 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
             productId: '_demo',
             name: loc?.translate('sample_product') ?? 'Sample product',
             barcode: '1234567890123',
+            category: loc?.translate('show_category') ?? 'Category',
+            size: 'M',
+            stock: 8,
             price: 2500,
             wholesalePrice: 2200,
+            wholesalerPrice: 2000,
             packPcs: 12,
           )
         : _queue[_previewIndex.clamp(0, _queue.length - 1)];
@@ -695,7 +764,8 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
         const SizedBox(height: 4),
         Text(
           '${_layout.widthMm.toStringAsFixed(0)}×${_layout.heightMm.toStringAsFixed(0)} mm · ${_layout.dpi} dpi'
-          '${_layout.sheetMode ? ' · A4 ×${_layout.columns}' : ''}',
+          '${_layout.sheetMode ? ' · A4 ×${_layout.columns}' : ''}'
+          ' · ${loc?.translate('labels_to_print') ?? 'Labels to print'}: $_labelCount',
           style: TextStyle(fontSize: 12, color: LaniOcean.muted),
         ),
         const SizedBox(height: 12),
@@ -873,7 +943,19 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
               _saveLayout();
             },
           ),
+          _fontSlider(loc?.translate('label_gap_mm') ?? 'Gap mm', _layout.gapMm, 0, 8, (v) {
+            setState(() => _layout.gapMm = v);
+            _saveLayout();
+          }),
+          _fontSlider(loc?.translate('page_margin_mm') ?? 'Page margin mm', _layout.pageMarginMm, 4, 20, (v) {
+            setState(() => _layout.pageMarginMm = v);
+            _saveLayout();
+          }),
         ],
+        _fontSlider(loc?.translate('label_dpi') ?? 'DPI', _layout.dpi.toDouble(), 150, 300, (v) {
+          setState(() => _layout.dpi = v.round());
+          _saveLayout();
+        }),
         const Divider(),
         Text(loc?.translate('fields') ?? 'Fields', style: const TextStyle(fontWeight: FontWeight.w600)),
         _fieldToggle(loc?.translate('show_logo') ?? 'Logo', _layout.showLogo, (v) {
@@ -945,7 +1027,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
           setState(() => _layout.showShopName = v);
           _saveLayout();
         }),
-        if (_layout.showShopName)
+        if (_layout.showShopName) ...[
           TextField(
             controller: _shopCtrl,
             decoration: InputDecoration(
@@ -957,12 +1039,39 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
               _saveLayout();
             },
           ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () {
+                final name = settings.businessName;
+                setState(() {
+                  _layout.shopName = name;
+                  _shopCtrl.text = name;
+                });
+                _saveLayout();
+              },
+              child: Text(loc?.translate('use_settings_shop') ?? 'Shop name from Settings'),
+            ),
+          ),
+        ],
         _fieldToggle(loc?.translate('show_product_name') ?? 'Product name', _layout.showProductName, (v) {
           setState(() => _layout.showProductName = v);
           _saveLayout();
         }),
+        _fieldToggle(loc?.translate('show_category') ?? 'Category', _layout.showCategory, (v) {
+          setState(() => _layout.showCategory = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_size') ?? 'Size', _layout.showSize, (v) {
+          setState(() => _layout.showSize = v);
+          _saveLayout();
+        }),
         _fieldToggle(loc?.translate('show_barcode') ?? 'Barcode', _layout.showBarcode, (v) {
           setState(() => _layout.showBarcode = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('use_qr') ?? 'QR code instead of barcode', _layout.useQr, (v) {
+          setState(() => _layout.useQr = v);
           _saveLayout();
         }),
         _fieldToggle(loc?.translate('show_barcode_digits') ?? 'Barcode digits', _layout.showBarcodeDigits, (v) {
@@ -977,14 +1086,45 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
           setState(() => _layout.showCurrency = v);
           _saveLayout();
         }),
+        if (_layout.showCurrency)
+          TextField(
+            controller: _currencyCtrl,
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: loc?.translate('currency_suffix') ?? 'Currency suffix',
+            ),
+            onChanged: (v) {
+              setState(() => _layout.currencySuffix = v.trim().isEmpty ? 'IQD' : v.trim());
+              _saveLayout();
+            },
+          ),
         _fieldToggle(loc?.translate('show_wholesale') ?? 'Wholesale (unit × pcs)', _layout.showWholesale, (v) {
           setState(() => _layout.showWholesale = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_wholesaler') ?? 'Wholesaler price', _layout.showWholesaler, (v) {
+          setState(() => _layout.showWholesaler = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_stock') ?? 'Stock', _layout.showStock, (v) {
+          setState(() => _layout.showStock = v);
           _saveLayout();
         }),
         _fieldToggle(loc?.translate('bold_price') ?? 'Bold price', _layout.boldPrice, (v) {
           setState(() => _layout.boldPrice = v);
           _saveLayout();
         }),
+        _fieldToggle(loc?.translate('price_centered') ?? 'Center the price', _layout.priceCentered, (v) {
+          setState(() => _layout.priceCentered = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('show_border') ?? 'Label border', _layout.showBorder, (v) {
+          setState(() => _layout.showBorder = v);
+          _saveLayout();
+        }),
+        const Divider(),
+        Text(loc?.translate('field_order') ?? 'Field order', style: const TextStyle(fontWeight: FontWeight.w600)),
+        ..._fieldOrderEditor(loc),
         const Divider(),
         Text(loc?.translate('typography') ?? 'Typography', style: const TextStyle(fontWeight: FontWeight.w600)),
         _fontSlider(loc?.translate('shop_font') ?? 'Shop', _layout.shopFontPt, 5, 14, (v) {
@@ -997,6 +1137,10 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
         }),
         _fontSlider(loc?.translate('price_font') ?? 'Price', _layout.priceFontPt, 8, 28, (v) {
           setState(() => _layout.priceFontPt = v);
+          _saveLayout();
+        }),
+        _fontSlider(loc?.translate('digits_font') ?? 'Digits', _layout.digitsFontPt, 5, 14, (v) {
+          setState(() => _layout.digitsFontPt = v);
           _saveLayout();
         }),
         const Divider(),
@@ -1026,11 +1170,105 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
               icon: const Icon(Icons.folder_open, size: 18),
               label: Text(loc?.translate('load_template') ?? 'Load'),
             ),
+            OutlinedButton.icon(
+              onPressed: _templates.isEmpty ? null : _deleteTemplatePicker,
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: Text(loc?.translate('delete_template') ?? 'Delete template'),
+            ),
           ],
         ),
         const SizedBox(height: 24),
       ],
     );
+  }
+
+  List<Widget> _fieldOrderEditor(AppLocalizations? loc) {
+    final order = _layout.resolvedFieldOrder();
+    String labelFor(String key) {
+      switch (key) {
+        case 'logo':
+          return loc?.translate('show_logo') ?? 'Logo';
+        case 'shop':
+          return loc?.translate('show_shop_name') ?? 'Shop name';
+        case 'name':
+          return loc?.translate('show_product_name') ?? 'Product name';
+        case 'category':
+          return loc?.translate('show_category') ?? 'Category';
+        case 'size':
+          return loc?.translate('show_size') ?? 'Size';
+        case 'barcode':
+          return loc?.translate('show_barcode') ?? 'Barcode';
+        case 'price':
+          return loc?.translate('show_price') ?? 'Price';
+        case 'wholesale':
+          return loc?.translate('show_wholesale') ?? 'Wholesale';
+        case 'wholesaler':
+          return loc?.translate('show_wholesaler') ?? 'Wholesaler price';
+        case 'stock':
+          return loc?.translate('show_stock') ?? 'Stock';
+        default:
+          return key;
+      }
+    }
+
+    return [
+      for (var i = 0; i < order.length; i++)
+        ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(labelFor(order[i]), style: const TextStyle(fontSize: 13)),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_upward, size: 18),
+                onPressed: i == 0
+                    ? null
+                    : () {
+                        final next = List<String>.from(order);
+                        final tmp = next[i - 1];
+                        next[i - 1] = next[i];
+                        next[i] = tmp;
+                        setState(() => _layout.fieldOrder = next);
+                        _saveLayout();
+                      },
+              ),
+              IconButton(
+                icon: const Icon(Icons.arrow_downward, size: 18),
+                onPressed: i == order.length - 1
+                    ? null
+                    : () {
+                        final next = List<String>.from(order);
+                        final tmp = next[i + 1];
+                        next[i + 1] = next[i];
+                        next[i] = tmp;
+                        setState(() => _layout.fieldOrder = next);
+                        _saveLayout();
+                      },
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _deleteTemplatePicker() async {
+    final loc = AppLocalizations.of(context);
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(loc?.translate('delete_template') ?? 'Delete template'),
+        children: _templates.keys
+            .map((k) => SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, k),
+                  child: Text(k),
+                ))
+            .toList(),
+      ),
+    );
+    if (picked == null) return;
+    setState(() => _templates.remove(picked));
+    await _saveTemplates();
   }
 
   Widget _presetChip(String label, VoidCallback onTap) {
