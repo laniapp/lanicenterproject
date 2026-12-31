@@ -5,6 +5,7 @@ import 'package:kurdish_pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/price_label_layout.dart';
 import 'kurdish_printing_helper.dart';
+import 'price_label_digits.dart';
 
 class PriceLabelSheetFit {
   final int columns;
@@ -36,16 +37,12 @@ class PriceLabelPdfHelper {
   }
 
   static String _formatPrice(PriceLabelLayout layout, double price) {
-    final digits = price.round().toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buf.write(',');
-      buf.write(digits[i]);
-    }
-    if (layout.showCurrency && layout.currencySuffix.isNotEmpty) {
-      return '${buf.toString()} ${layout.currencySuffix}';
-    }
-    return buf.toString();
+    return PriceLabelDigits.formatPrice(
+      price,
+      kurdishDigits: layout.kurdishDigits,
+      showCurrency: layout.showCurrency,
+      currencySuffix: layout.currencySuffix,
+    );
   }
 
   static Future<pw.MemoryImage?> _loadLogo(

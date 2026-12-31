@@ -14,6 +14,7 @@ import '../helpers/app_paths.dart';
 import '../helpers/picked_file_helper.dart';
 import '../helpers/platform_capabilities.dart';
 import '../helpers/price_label_bitmap_helper.dart';
+import '../helpers/price_label_digits.dart';
 import '../helpers/price_label_pdf_helper.dart';
 import '../helpers/windows_printer_helper.dart';
 import '../models/price_label_layout.dart';
@@ -70,8 +71,8 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
 
   void _syncQuickFillQueue() {
     if (_queue.length != 1 || _queue.first.productId != '_quick_price') return;
-    final price = double.tryParse(_quickPriceCtrl.text.replaceAll(',', ''));
-    final copies = int.tryParse(_quickCopiesCtrl.text.trim());
+    final price = PriceLabelDigits.parsePrice(_quickPriceCtrl.text);
+    final copies = PriceLabelDigits.parseInt(_quickCopiesCtrl.text);
     var changed = false;
     if (price != null && price > 0 && _queue.first.price != price) {
       _queue.first.price = price;
@@ -134,6 +135,11 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     _widthCtrl.text = _layout.widthMm.toStringAsFixed(0);
     _heightCtrl.text = _layout.heightMm.toStringAsFixed(0);
     if (_quickPriceCtrl.text.isEmpty) _quickPriceCtrl.text = '2500';
+    final locCode = AppLocalizations.of(context)?.locale.languageCode;
+    final savedHasDigitChoice = raw != null && raw.contains('kurdishDigits');
+    if (!savedHasDigitChoice && (locCode == 'ckb' || locCode == 'ar')) {
+      _layout.kurdishDigits = true;
+    }
     _refreshQuickCopies();
     if (mounted) {
       setState(() => _loaded = true);
@@ -191,25 +197,25 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     );
     final priceCtrl = TextEditingController(text: price.round().toString());
     priceCtrl.addListener(() {
-      final v = double.tryParse(priceCtrl.text.replaceAll(',', '')) ?? item.price;
+      final v = PriceLabelDigits.parsePrice(priceCtrl.text) ?? item.price;
       item.price = v;
       setState(() {});
     });
     final wsCtrl = TextEditingController(text: unitWs.round().toString());
     wsCtrl.addListener(() {
-      final v = double.tryParse(wsCtrl.text.replaceAll(',', ''));
+      final v = PriceLabelDigits.parsePrice(wsCtrl.text);
       item.wholesalePrice = v;
       setState(() {});
     });
     final packCtrl = TextEditingController(text: packPcs.toString());
     packCtrl.addListener(() {
-      final v = int.tryParse(packCtrl.text.trim()) ?? 12;
+      final v = PriceLabelDigits.parseInt(packCtrl.text) ?? 12;
       item.packPcs = v < 1 ? 1 : v;
       setState(() {});
     });
     final copiesCtrl = TextEditingController(text: '1');
     copiesCtrl.addListener(() {
-      final v = int.tryParse(copiesCtrl.text.trim()) ?? 1;
+      final v = PriceLabelDigits.parseInt(copiesCtrl.text) ?? 1;
       item.copies = v < 1 ? 1 : v;
       setState(() {});
     });
@@ -542,8 +548,8 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   }
 
   void _applyPriceLogoLayout() {
-    final w = double.tryParse(_widthCtrl.text) ?? _layout.widthMm;
-    final h = double.tryParse(_heightCtrl.text) ?? _layout.heightMm;
+    final w = PriceLabelDigits.parsePrice(_widthCtrl.text) ?? _layout.widthMm;
+    final h = PriceLabelDigits.parsePrice(_heightCtrl.text) ?? _layout.heightMm;
     _layout
       ..widthMm = w > 5 ? w : _layout.widthMm
       ..heightMm = h > 5 ? h : _layout.heightMm
@@ -572,11 +578,17 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
   }
 
   void _fillA4WithPrice() {
-    final price = double.tryParse(_quickPriceCtrl.text.replaceAll(',', ''));
-    if (price == null || price <= 0) return;
+    final loc = AppLocalizations.of(context);
+    final price = PriceLabelDigits.parsePrice(_quickPriceCtrl.text);
+    if (price == null || price <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(loc?.translate('enter_label_price') ?? 'Write a price first.')),
+      );
+      return;
+    }
     _applyPriceLogoLayout();
     final fit = PriceLabelPdfHelper.sheetFit(_layout);
-    final copies = int.tryParse(_quickCopiesCtrl.text.trim()) ?? fit.perPage;
+    final copies = PriceLabelDigits.parseInt(_quickCopiesCtrl.text) ?? fit.perPage;
     _clearQueue();
     final item = PriceLabelItem(
       productId: '_quick_price',
@@ -587,14 +599,13 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
     );
     final priceCtrl = TextEditingController(text: price.round().toString());
     priceCtrl.addListener(() {
-      final v = double.tryParse(priceCtrl.text.replaceAll(',', '')) ?? item.price;
+      final v = PriceLabelDigits.parsePrice(priceCtrl.text) ?? item.price;
       item.price = v;
-      _quickPriceCtrl.text = priceCtrl.text;
       setState(() {});
     });
     final copiesCtrl = TextEditingController(text: item.copies.toString());
     copiesCtrl.addListener(() {
-      final v = int.tryParse(copiesCtrl.text.trim()) ?? 1;
+      final v = PriceLabelDigits.parseInt(copiesCtrl.text) ?? 1;
       item.copies = v < 1 ? 1 : v;
       setState(() {});
     });
@@ -866,7 +877,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
               productId: '_demo',
               name: item.name,
               barcode: item.barcode,
-              price: double.tryParse(_quickPriceCtrl.text.replaceAll(',', '')) ?? item.price,
+              price: PriceLabelDigits.parsePrice(_quickPriceCtrl.text) ?? item.price,
               copies: fit.perPage,
             )
           ]
@@ -901,10 +912,13 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
                   Expanded(
                     child: TextField(
                       controller: _quickPriceCtrl,
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.text,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _fillA4WithPrice(),
                       decoration: InputDecoration(
                         isDense: true,
                         labelText: loc?.translate('quick_price') ?? 'Price',
+                        hintText: loc?.translate('price_digits_hint') ?? '2500 or ٢٥٠٠',
                       ),
                     ),
                   ),
@@ -912,7 +926,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
                   Expanded(
                     child: TextField(
                       controller: _quickCopiesCtrl,
-                      keyboardType: TextInputType.number,
+                      keyboardType: TextInputType.text,
                       decoration: InputDecoration(
                         isDense: true,
                         labelText: loc?.translate('copies') ?? 'Qty',
@@ -959,6 +973,10 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
                 ],
               ),
               const SizedBox(height: 8),
+              _fieldToggle(loc?.translate('kurdish_digits') ?? 'Kurdish numbers', _layout.kurdishDigits, (v) {
+                setState(() => _layout.kurdishDigits = v);
+                _saveLayout();
+              }),
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: FilledButton.icon(
@@ -1083,7 +1101,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
                   labelText: loc?.translate('label_width_mm') ?? 'Width mm',
                 ),
                 onChanged: (v) {
-                  final n = double.tryParse(v);
+                  final n = PriceLabelDigits.parsePrice(v);
                   if (n != null && n > 5) {
                     setState(() => _layout.widthMm = n);
                     _saveLayout();
@@ -1101,7 +1119,7 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
                   labelText: loc?.translate('label_height_mm') ?? 'Height mm',
                 ),
                 onChanged: (v) {
-                  final n = double.tryParse(v);
+                  final n = PriceLabelDigits.parsePrice(v);
                   if (n != null && n > 5) {
                     setState(() => _layout.heightMm = n);
                     _saveLayout();
@@ -1323,6 +1341,10 @@ class _PriceLabelPrinterScreenState extends State<PriceLabelPrinterScreen> {
         }),
         _fieldToggle(loc?.translate('show_price') ?? 'Price', _layout.showPrice, (v) {
           setState(() => _layout.showPrice = v);
+          _saveLayout();
+        }),
+        _fieldToggle(loc?.translate('kurdish_digits') ?? 'Kurdish numbers', _layout.kurdishDigits, (v) {
+          setState(() => _layout.kurdishDigits = v);
           _saveLayout();
         }),
         _fieldToggle(loc?.translate('show_currency') ?? 'Currency suffix', _layout.showCurrency, (v) {

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lani_pos/helpers/price_label_digits.dart';
 import 'package:lani_pos/helpers/price_label_pdf_helper.dart';
 import 'package:lani_pos/models/price_label_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -95,5 +96,43 @@ void main() {
     expect(decoded.logoXMm, 4);
     expect(decoded.logoYMm, 1.5);
     expect(decoded.clampedLogoXMm(), lessThanOrEqualTo(30));
+  });
+
+  test('quick price accepts Kurdish digits and prints them', () async {
+    expect(PriceLabelDigits.parsePrice('٢٥٠٠'), 2500);
+    expect(PriceLabelDigits.parsePrice('۲,۵۰۰'), 2500);
+    expect(PriceLabelDigits.parseInt('١٢'), 12);
+    expect(
+      PriceLabelDigits.formatPrice(
+        2500,
+        kurdishDigits: true,
+        showCurrency: true,
+        currencySuffix: 'IQD',
+      ),
+      '٢,٥٠٠ IQD',
+    );
+    final layout = PriceLabelLayout(
+      widthMm: 30,
+      heightMm: 20,
+      sheetMode: true,
+      showLogo: false,
+      showProductName: false,
+      showBarcode: false,
+      showPrice: true,
+      kurdishDigits: true,
+    );
+    final bytes = await PriceLabelPdfHelper.buildPdf(
+      layout: layout,
+      items: [
+        PriceLabelItem(
+          productId: '_quick_price',
+          name: '',
+          barcode: '',
+          price: PriceLabelDigits.parsePrice('٢٥٠٠')!,
+          copies: 2,
+        ),
+      ],
+    );
+    expect(bytes.length, greaterThan(400));
   });
 }

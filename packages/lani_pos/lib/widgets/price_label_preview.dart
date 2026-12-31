@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
+import '../helpers/price_label_digits.dart';
 import '../models/price_label_layout.dart';
 
 /// Live WYSIWYG preview of one price label (mm-accurate aspect ratio).
@@ -24,16 +25,12 @@ class PriceLabelPreview extends StatelessWidget {
   });
 
   String _formatPrice(double price) {
-    final digits = price.round().toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buf.write(',');
-      buf.write(digits[i]);
-    }
-    if (layout.showCurrency && layout.currencySuffix.isNotEmpty) {
-      return '${buf.toString()} ${layout.currencySuffix}';
-    }
-    return buf.toString();
+    return PriceLabelDigits.formatPrice(
+      price,
+      kurdishDigits: layout.kurdishDigits,
+      showCurrency: layout.showCurrency,
+      currencySuffix: layout.currencySuffix,
+    );
   }
 
   Widget? _logoWidget(double mm, double maxW) {

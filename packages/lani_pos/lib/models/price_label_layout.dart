@@ -28,6 +28,7 @@ class PriceLabelLayout {
   bool priceCentered;
   bool showBorder;
   bool useQr;
+  bool kurdishDigits;
 
   double shopFontPt;
   double nameFontPt;
@@ -87,6 +88,7 @@ class PriceLabelLayout {
     this.priceCentered = true,
     this.showBorder = false,
     this.useQr = false,
+    this.kurdishDigits = false,
     this.shopFontPt = 7,
     this.nameFontPt = 8,
     this.priceFontPt = 14,
@@ -176,6 +178,7 @@ class PriceLabelLayout {
     bool? priceCentered,
     bool? showBorder,
     bool? useQr,
+    bool? kurdishDigits,
     double? shopFontPt,
     double? nameFontPt,
     double? priceFontPt,
@@ -215,6 +218,7 @@ class PriceLabelLayout {
       priceCentered: priceCentered ?? this.priceCentered,
       showBorder: showBorder ?? this.showBorder,
       useQr: useQr ?? this.useQr,
+      kurdishDigits: kurdishDigits ?? this.kurdishDigits,
       shopFontPt: shopFontPt ?? this.shopFontPt,
       nameFontPt: nameFontPt ?? this.nameFontPt,
       priceFontPt: priceFontPt ?? this.priceFontPt,
@@ -256,6 +260,7 @@ class PriceLabelLayout {
         'priceCentered': priceCentered,
         'showBorder': showBorder,
         'useQr': useQr,
+        'kurdishDigits': kurdishDigits,
         'shopFontPt': shopFontPt,
         'nameFontPt': nameFontPt,
         'priceFontPt': priceFontPt,
@@ -296,6 +301,7 @@ class PriceLabelLayout {
         priceCentered: j['priceCentered'] as bool? ?? true,
         showBorder: j['showBorder'] as bool? ?? false,
         useQr: j['useQr'] as bool? ?? false,
+        kurdishDigits: j['kurdishDigits'] as bool? ?? false,
         shopFontPt: (j['shopFontPt'] as num?)?.toDouble() ?? 7,
         nameFontPt: (j['nameFontPt'] as num?)?.toDouble() ?? 8,
         priceFontPt: (j['priceFontPt'] as num?)?.toDouble() ?? 14,
