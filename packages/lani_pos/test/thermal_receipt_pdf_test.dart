@@ -32,8 +32,8 @@ void main() {
     settings.businessName = 'بازاڕی ئازادی';
     final loc = AppLocalizations(const Locale('ckb'));
     final bytes = await ThermalReceiptPdfHelper.generateCashReceipt(
-      invoiceId: 'sal-1001',
       cartItems: [item()],
+      soldAt: DateTime(2027, 1, 1, 18, 32, 45),
       subtotal: 3000,
       discountAmount: 0,
       totalAmount: 3000,
@@ -68,8 +68,8 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     final loc = AppLocalizations(const Locale('ckb'));
     final bytes = await ThermalReceiptPdfHelper.generateDebtReceipt(
-      invoiceId: 'sal-1002',
       cartItems: [item()],
+      soldAt: DateTime(2027, 1, 1, 18, 33, 10),
       subtotal: 3000,
       discountAmount: 0,
       totalAmount: 3000,
@@ -92,7 +92,6 @@ void main() {
     settings.businessName = 'nawendy sana';
     final loc = AppLocalizations(const Locale('en'));
     final bytes = await ThermalReceiptPdfHelper.generateCashReceipt(
-      invoiceId: 'sal-1003',
       cartItems: [
         InvoiceItem(
           productId: 'p2',
@@ -110,12 +109,19 @@ void main() {
       settingsProvider: settings,
       loc: loc,
       cashierName: 'شەنکار مەردان',
+      soldAt: DateTime(2027, 1, 1, 18, 32, 45),
     );
     final out = File('/tmp/lani-pos-verify/en-thermal-kurdish-receipt.pdf');
     await out.parent.create(recursive: true);
     await out.writeAsBytes(bytes, flush: true);
+    final asText = String.fromCharCodes(bytes);
     expect(bytes.length, greaterThan(800));
-    expect(String.fromCharCodes(bytes).contains('LaniSansUiKurdishPdf'), isTrue);
+    expect(asText.contains('LaniSansUiKurdishPdf'), isTrue);
+    expect(asText.contains('64a390c8-5335-42ae-9543-488114057be4'), isFalse);
+    expect(
+      ThermalReceiptPdfHelper.shortReceiptNumber(DateTime(2027, 1, 1, 18, 32, 45)),
+      '010127-183245',
+    );
   });
 
   test('cashier receipt paper persists thermal 80 mm', () async {

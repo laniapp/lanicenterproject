@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show Locale;
 
 import 'package:intl/intl.dart';
 import 'package:kurdish_pdf/pdf.dart';
@@ -32,7 +33,6 @@ class ThermalReceiptPdfHelper {
       );
 
   static Future<Uint8List> generateCashReceipt({
-    required String invoiceId,
     required List<InvoiceItem> cartItems,
     required double subtotal,
     required double discountAmount,
@@ -42,9 +42,9 @@ class ThermalReceiptPdfHelper {
     required SettingsProvider settingsProvider,
     required AppLocalizations loc,
     String? cashierName,
+    DateTime? soldAt,
   }) {
     return _build(
-      invoiceId: invoiceId,
       cartItems: cartItems,
       subtotal: subtotal,
       discountAmount: discountAmount,
@@ -54,12 +54,12 @@ class ThermalReceiptPdfHelper {
       settingsProvider: settingsProvider,
       loc: loc,
       cashierName: cashierName,
+      soldAt: soldAt,
       debt: false,
     );
   }
 
   static Future<Uint8List> generateDebtReceipt({
-    required String invoiceId,
     required List<InvoiceItem> cartItems,
     required double subtotal,
     required double discountAmount,
@@ -70,9 +70,9 @@ class ThermalReceiptPdfHelper {
     String? customerName,
     String? customerPhone,
     DateTime? dueDate,
+    DateTime? soldAt,
   }) {
     return _build(
-      invoiceId: invoiceId,
       cartItems: cartItems,
       subtotal: subtotal,
       discountAmount: discountAmount,
@@ -85,12 +85,19 @@ class ThermalReceiptPdfHelper {
       customerName: customerName,
       customerPhone: customerPhone,
       dueDate: dueDate,
+      soldAt: soldAt,
       debt: true,
     );
   }
 
+  /// Short slip number from the sale clock, unique to the second.
+  static String shortReceiptNumber(DateTime at) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final yy = (at.year % 100).toString().padLeft(2, '0');
+    return '${two(at.day)}${two(at.month)}$yy-${two(at.hour)}${two(at.minute)}${two(at.second)}';
+  }
+
   static Future<Uint8List> _build({
-    required String invoiceId,
     required List<InvoiceItem> cartItems,
     required double subtotal,
     required double discountAmount,
@@ -104,6 +111,7 @@ class ThermalReceiptPdfHelper {
     String? customerName,
     String? customerPhone,
     DateTime? dueDate,
+    DateTime? soldAt,
   }) async {
     await KurdishPrintingHelper.initialize();
     await KurdishPrintingHelper.ensureLabelFont(
@@ -119,15 +127,21 @@ class ThermalReceiptPdfHelper {
         ) ??
         KurdishPrintingHelper.kurdishFontBold ??
         font;
-    final localeRtl =
-        loc.locale.languageCode == 'ar' || loc.locale.languageCode == 'ckb';
+    final sold = soldAt ?? DateTime.now();
+    final shortId = shortReceiptNumber(sold);
     final amountWords = KurdishNumberWords.iqdCurrency(totalAmount);
-    final pageRtl = localeRtl ||
+    final kurdishSlip = loc.locale.languageCode == 'ckb' ||
         _hasArabic(ReportBrand.businessName(settingsProvider)) ||
         _hasArabic(cashierName ?? '') ||
         _hasArabic(customerName ?? '') ||
         _hasArabic(amountWords) ||
         cartItems.any((item) => _hasArabic(item.displayName));
+    final receiptLoc = kurdishSlip && loc.locale.languageCode == 'en'
+        ? AppLocalizations(const Locale('ckb'))
+        : loc;
+    final pageRtl = receiptLoc.locale.languageCode == 'ar' ||
+        receiptLoc.locale.languageCode == 'ckb' ||
+        kurdishSlip;
     final pdf = pw.Document();
     final black = PdfColors.black;
 
@@ -181,29 +195,29 @@ class ThermalReceiptPdfHelper {
               if (debt)
                 pw.Center(
                   child: _text(
-                    loc.translate('debt_invoice'),
+                    receiptLoc.translate('debt_invoice'),
                     style(size: 11, heavy: true),
                     pageRtl: pageRtl,
                     align: pw.TextAlign.center,
                   ),
                 ),
-              _meta(loc.translate('invoice_number'), invoiceId, style(), pageRtl: pageRtl, ltrValue: true),
+              _meta(receiptLoc.translate('invoice_number'), shortId, style(), pageRtl: pageRtl, ltrValue: true),
               _meta(
-                loc.translate('date'),
-                _formatDate(DateTime.now()),
+                receiptLoc.translate('date'),
+                _formatDate(sold),
                 style(),
                 pageRtl: pageRtl,
                 ltrValue: true,
               ),
               if ((cashierName ?? '').trim().isNotEmpty)
-                _meta(loc.translate('cashier'), cashierName!.trim(), style(), pageRtl: pageRtl),
+                _meta(receiptLoc.translate('cashier'), cashierName!.trim(), style(), pageRtl: pageRtl),
               if ((customerName ?? '').trim().isNotEmpty)
-                _meta(loc.translate('customer'), customerName!.trim(), style(), pageRtl: pageRtl),
+                _meta(receiptLoc.translate('customer'), customerName!.trim(), style(), pageRtl: pageRtl),
               if ((customerPhone ?? '').trim().isNotEmpty)
-                _meta(loc.translate('phone'), customerPhone!.trim(), style(), pageRtl: pageRtl, ltrValue: true),
+                _meta(receiptLoc.translate('phone'), customerPhone!.trim(), style(), pageRtl: pageRtl, ltrValue: true),
               if (dueDate != null)
                 _meta(
-                  loc.translate('due_date'),
+                  receiptLoc.translate('due_date'),
                   _formatDate(dueDate, time: false),
                   style(),
                   pageRtl: pageRtl,
@@ -212,27 +226,27 @@ class ThermalReceiptPdfHelper {
               pw.SizedBox(height: 4),
               _rule(),
               pw.SizedBox(height: 4),
-              ...cartItems.map((item) => _itemRow(item, loc, style, pageRtl: pageRtl)),
+              ...cartItems.map((item) => _itemRow(item, receiptLoc, style, pageRtl: pageRtl)),
               pw.SizedBox(height: 2),
               _rule(),
               pw.SizedBox(height: 4),
               if (discountAmount > 0) ...[
                 _amountRow(
-                  loc.translate('subtotal'),
-                  _money(subtotal, loc, cartItems),
+                  receiptLoc.translate('subtotal'),
+                  _money(subtotal, receiptLoc, cartItems),
                   style(),
                   pageRtl: pageRtl,
                 ),
                 _amountRow(
-                  loc.translate('discount'),
-                  '-${_money(discountAmount, loc, cartItems)}',
+                  receiptLoc.translate('discount'),
+                  '-${_money(discountAmount, receiptLoc, cartItems)}',
                   style(),
                   pageRtl: pageRtl,
                 ),
               ],
               _amountRow(
-                loc.translate('total'),
-                _money(totalAmount, loc, cartItems),
+                receiptLoc.translate('total'),
+                _money(totalAmount, receiptLoc, cartItems),
                 style(size: 12, heavy: true),
                 pageRtl: pageRtl,
               ),
@@ -247,23 +261,23 @@ class ThermalReceiptPdfHelper {
               ),
               if (!debt) ...[
                 _amountRow(
-                  loc.translate('paid'),
-                  _money(amountPaid, loc, cartItems),
+                  receiptLoc.translate('paid'),
+                  _money(amountPaid, receiptLoc, cartItems),
                   style(),
                   pageRtl: pageRtl,
                 ),
                 _amountRow(
-                  loc.translate('change'),
-                  _money(changeDue, loc, cartItems),
+                  receiptLoc.translate('change'),
+                  _money(changeDue, receiptLoc, cartItems),
                   style(heavy: true),
                   pageRtl: pageRtl,
                 ),
               ],
               if (debt) ...[
                 pw.SizedBox(height: 4),
-                _text(loc.translate('open_debt'), style(heavy: true), pageRtl: pageRtl),
+                _text(receiptLoc.translate('open_debt'), style(heavy: true), pageRtl: pageRtl),
                 pw.SizedBox(height: 2),
-                _text(loc.translate('debt_invoice_note'), style(size: 8), pageRtl: pageRtl),
+                _text(receiptLoc.translate('debt_invoice_note'), style(size: 8), pageRtl: pageRtl),
               ],
               pw.SizedBox(height: 6),
               _rule(),
@@ -271,18 +285,17 @@ class ThermalReceiptPdfHelper {
               pw.Center(
                 child: pw.BarcodeWidget(
                   barcode: pw.Barcode.code128(),
-                  data: invoiceId,
-                  drawText: true,
+                  data: shortId,
+                  drawText: false,
                   width: 62 * PdfPageFormat.mm,
                   height: 12 * PdfPageFormat.mm,
                   color: black,
-                  textStyle: style(size: 7),
                 ),
               ),
               pw.SizedBox(height: 6),
               pw.Center(
                 child: _text(
-                  loc.translate('thank_you_for_your_purchase'),
+                  receiptLoc.translate('thank_you_for_your_purchase'),
                   style(size: 10, heavy: true),
                   pageRtl: pageRtl,
                   align: pw.TextAlign.center,
@@ -291,7 +304,7 @@ class ThermalReceiptPdfHelper {
               pw.SizedBox(height: 3),
               pw.Center(
                 child: _text(
-                  ReportBrand.madeBy(loc),
+                  ReportBrand.madeBy(receiptLoc),
                   style(size: 7),
                   pageRtl: pageRtl,
                   align: pw.TextAlign.center,
@@ -341,17 +354,22 @@ class ThermalReceiptPdfHelper {
     return pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 1.5),
       child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
         children: [
-          _text('$label:', style, pageRtl: pageRtl),
-          pw.SizedBox(width: 4),
+          _text(
+            label,
+            style,
+            pageRtl: pageRtl,
+            align: pageRtl ? pw.TextAlign.right : pw.TextAlign.left,
+          ),
+          pw.SizedBox(width: 6),
           pw.Expanded(
             child: _text(
               value,
               style,
               pageRtl: pageRtl,
               forceLtr: ltrValue,
-              align: pageRtl ? pw.TextAlign.right : pw.TextAlign.left,
+              align: pageRtl ? pw.TextAlign.left : pw.TextAlign.right,
             ),
           ),
         ],
@@ -454,6 +472,6 @@ class ThermalReceiptPdfHelper {
     final day =
         '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
     if (!time) return day;
-    return '$day ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    return '$day ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}:${date.second.toString().padLeft(2, '0')}';
   }
 }

@@ -623,7 +623,6 @@ class _CashierScreenState extends State<CashierScreen> {
                 final thermal = settings.cashierReceiptThermal;
                 final pdfBytes = thermal
                     ? await ThermalReceiptPdfHelper.generateCashReceipt(
-                        invoiceId: saleInvoiceSaved.id,
                         cartItems: saleInvoiceSaved.items,
                         subtotal: saleInvoiceSaved.totalAmount,
                         discountAmount: saleInvoiceSaved.discount,
@@ -633,6 +632,7 @@ class _CashierScreenState extends State<CashierScreen> {
                         settingsProvider: settings,
                         loc: loc,
                         cashierName: userProvider.currentUser?.name,
+                        soldAt: saleInvoiceSaved.date,
                       )
                     : await PdfInvoiceHelper.generateInvoice(
                         invoiceId: saleInvoiceSaved.id,
@@ -930,7 +930,6 @@ class _CashierScreenState extends State<CashierScreen> {
         final thermal = settings.cashierReceiptThermal;
         final pdfBytes = thermal
             ? await ThermalReceiptPdfHelper.generateDebtReceipt(
-                invoiceId: newInvoiceId,
                 cartItems: newSaleInvoice.items,
                 subtotal: newSaleInvoice.totalAmount,
                 discountAmount: newSaleInvoice.discount,
@@ -940,6 +939,7 @@ class _CashierScreenState extends State<CashierScreen> {
                 cashierName: userProvider.currentUser?.name,
                 customerName: customer.name,
                 customerPhone: customer.phone,
+                soldAt: newSaleInvoice.date,
               )
             : await DebtInvoiceHelper.generateDebtInvoice(
                 invoiceId: newInvoiceId,
