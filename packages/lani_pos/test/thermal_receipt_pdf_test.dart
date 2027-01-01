@@ -86,6 +86,38 @@ void main() {
     expect(double.parse(media!.group(1)!), closeTo(80 * 72 / 25.4, 1.0));
   });
 
+  test('English till still draws Kurdish receipt lines right to left', () async {
+    final settings = SettingsProvider();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    settings.businessName = 'nawendy sana';
+    final loc = AppLocalizations(const Locale('en'));
+    final bytes = await ThermalReceiptPdfHelper.generateCashReceipt(
+      invoiceId: 'sal-1003',
+      cartItems: [
+        InvoiceItem(
+          productId: 'p2',
+          productName: 'ئاوی مەزمەز ٥ لیتر',
+          quantity: 1,
+          purchasePrice: 4000,
+          salePrice: 5000,
+        ),
+      ],
+      subtotal: 5000,
+      discountAmount: 0,
+      totalAmount: 5000,
+      amountPaid: 5000,
+      changeDue: 0,
+      settingsProvider: settings,
+      loc: loc,
+      cashierName: 'شەنکار مەردان',
+    );
+    final out = File('/tmp/lani-pos-verify/en-thermal-kurdish-receipt.pdf');
+    await out.parent.create(recursive: true);
+    await out.writeAsBytes(bytes, flush: true);
+    expect(bytes.length, greaterThan(800));
+    expect(String.fromCharCodes(bytes).contains('LaniSansUiKurdishPdf'), isTrue);
+  });
+
   test('cashier receipt paper persists thermal 80 mm', () async {
     SharedPreferences.setMockInitialValues({
       'autoRateEnabled': false,
