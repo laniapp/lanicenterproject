@@ -33,7 +33,7 @@ void main() {
     final loc = AppLocalizations(const Locale('ckb'));
     final bytes = await ThermalReceiptPdfHelper.generateCashReceipt(
       cartItems: [item()],
-      soldAt: DateTime(2027, 1, 1, 18, 32, 45),
+      soldAt: DateTime(2027, 1, 1, 18, 32, 45, 123),
       subtotal: 3000,
       discountAmount: 0,
       totalAmount: 3000,
@@ -109,7 +109,7 @@ void main() {
       settingsProvider: settings,
       loc: loc,
       cashierName: 'شەنکار مەردان',
-      soldAt: DateTime(2027, 1, 1, 18, 32, 45),
+      soldAt: DateTime(2027, 1, 1, 18, 32, 45, 123),
     );
     final out = File('/tmp/lani-pos-verify/en-thermal-kurdish-receipt.pdf');
     await out.parent.create(recursive: true);
@@ -119,8 +119,10 @@ void main() {
     expect(asText.contains('LaniSansUiKurdishPdf'), isTrue);
     expect(asText.contains('64a390c8-5335-42ae-9543-488114057be4'), isFalse);
     expect(
-      ThermalReceiptPdfHelper.shortReceiptNumber(DateTime(2027, 1, 1, 18, 32, 45)),
-      '010127-183245',
+      ThermalReceiptPdfHelper.shortReceiptNumber(
+        DateTime(2027, 1, 1, 18, 32, 45, 123),
+      ),
+      '450132180127123',
     );
   });
 

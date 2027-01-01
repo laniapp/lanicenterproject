@@ -90,11 +90,12 @@ class ThermalReceiptPdfHelper {
     );
   }
 
-  /// Short slip number from the sale clock, unique to the second.
+  /// Slip number: seconds, day, minute, then hour, month, year, milliseconds.
   static String shortReceiptNumber(DateTime at) {
     String two(int n) => n.toString().padLeft(2, '0');
     final yy = (at.year % 100).toString().padLeft(2, '0');
-    return '${two(at.day)}${two(at.month)}$yy-${two(at.hour)}${two(at.minute)}${two(at.second)}';
+    final ms = at.millisecond.toString().padLeft(3, '0');
+    return '${two(at.second)}${two(at.day)}${two(at.minute)}${two(at.hour)}${two(at.month)}$yy$ms';
   }
 
   static Future<Uint8List> _build({
