@@ -400,12 +400,11 @@ class ThermalReceiptPdfHelper {
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              _text(qtyPrice, style(size: 9), pageRtl: false, forceLtr: true),
-              _text(
+              _moneyLabel(qtyPrice, style(size: 9), pageRtl: pageRtl),
+              _moneyLabel(
                 _formatUnitAmount(item, line, loc),
                 style(size: 9, heavy: true),
                 pageRtl: pageRtl,
-                forceLtr: true,
               ),
             ],
           ),
@@ -426,9 +425,23 @@ class ThermalReceiptPdfHelper {
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Expanded(child: _text(label, style, pageRtl: pageRtl)),
-          _text(value, style, pageRtl: pageRtl, forceLtr: true),
+          _moneyLabel(value, style, pageRtl: pageRtl),
         ],
       ),
+    );
+  }
+
+  /// Keep the digits left-to-right and draw دینار right-to-left beside them.
+  static pw.Widget _moneyLabel(
+    String value,
+    pw.TextStyle style, {
+    required bool pageRtl,
+  }) {
+    return _text(
+      value,
+      style,
+      pageRtl: pageRtl,
+      forceLtr: !_hasArabic(value),
     );
   }
 
