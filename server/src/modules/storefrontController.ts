@@ -3943,13 +3943,18 @@ export class StorefrontController {
       }
       const { holdLinesFromMeta, unpaidOnlineHold } = await import('../services/payments/unpaidHold.js');
       const lines = holdLinesFromMeta(meta);
+      const closingCodHold =
+        String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+        codStockHeld(meta) &&
+        String(order.status || '').toUpperCase() !== 'DELIVERED';
       const nextMeta = appendTimeline(
         {
           ...meta,
           cancelledAt: new Date().toISOString(),
           cancelledBy: 'buyer',
           cancelReason: reason || null,
-          sellerAlert: 'buyer_cancelled'
+          sellerAlert: 'buyer_cancelled',
+          ...(closingCodHold ? { stockClosedAt: new Date().toISOString() } : {})
         },
         'CANCELLED',
         { by: 'buyer', note: reason || 'Cancelled by customer' }

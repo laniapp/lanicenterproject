@@ -134,9 +134,25 @@ export async function restockSold(lines: ReserveLine[]) {
   }
 }
 
+async function claimStockClosed(orderId: string) {
+  const claimed = await prisma.$executeRaw`
+    UPDATE orders
+    SET "paymentMeta" = jsonb_set(
+      COALESCE("paymentMeta", '{}'::jsonb),
+      '{stockClosedAt}',
+      to_jsonb(${new Date().toISOString()}::text),
+      true
+    )
+    WHERE id = ${orderId}
+      AND COALESCE("paymentMeta"->>'stockClosedAt', '') = ''
+  `;
+  return Boolean(claimed && Number(claimed) >= 1);
+}
+
 /**
- * Close inventory for a failed or returned order once.
+ * Close inventory for a failed, cancelled, or returned order once.
  * Paid: restock on-hand. Unpaid online: claim PENDING then release the hold.
+ * COD: release an undelivered hold, or restock after a delivered return.
  */
 export async function applyOrderStockClose(orderId: string) {
   const order = await (prisma as any).order.findUnique({
@@ -150,6 +166,11 @@ export async function applyOrderStockClose(orderId: string) {
   if (!lines.length) return { ok: true as const, action: 'none' as const };
 
   if (action === 'release') {
+    if (String(order.paymentMethod || '').toUpperCase() === 'COD') {
+      if (!(await claimStockClosed(orderId))) return { ok: true as const, action, already: true };
+      await releaseStock(lines);
+      return { ok: true as const, action };
+    }
     const claimed = await (prisma as any).order.updateMany({
       where: { id: orderId, paymentStatus: 'PENDING' },
       data: { paymentStatus: 'FAILED', reservedUntil: null }
@@ -159,18 +180,7 @@ export async function applyOrderStockClose(orderId: string) {
     return { ok: true as const, action };
   }
 
-  const claimed = await prisma.$executeRaw`
-    UPDATE orders
-    SET "paymentMeta" = jsonb_set(
-      COALESCE("paymentMeta", '{}'::jsonb),
-      '{stockClosedAt}',
-      to_jsonb(${new Date().toISOString()}::text),
-      true
-    )
-    WHERE id = ${orderId}
-      AND COALESCE("paymentMeta"->>'stockClosedAt', '') = ''
-  `;
-  if (!claimed || Number(claimed) < 1) return { ok: true as const, action, already: true };
+  if (!(await claimStockClosed(orderId))) return { ok: true as const, action, already: true };
   await restockSold(lines);
   return { ok: true as const, action };
 }
