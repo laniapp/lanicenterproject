@@ -34,6 +34,8 @@ import '../models/return_invoice.dart';
 import '../models/debt_transaction.dart';
 import '../helpers/cash_sell_pdf_invoice_helper.dart';
 import '../helpers/debt_invoice_helper.dart';
+import '../helpers/thermal_receipt_pdf_helper.dart';
+import 'package:printing/printing.dart';
 import '../helpers/currency_helper.dart';
 import '../providers/accountant_close_provider.dart';
 import '../providers/return_invoice_provider.dart';
@@ -56,7 +58,6 @@ enum _CashierPriceMode {
 }
 
 class _CashierScreenState extends State<CashierScreen> {
-  bool _autoOpenPdf = false;
   final Map<String, List<model_cart.CartItem>> _heldCarts = {};
 
   /// Returns invoices subfolder under app storage (works on Windows + mobile).
@@ -64,18 +65,28 @@ class _CashierScreenState extends State<CashierScreen> {
     return AppPaths.invoicesSubfolder(subfolder);
   }
 
-  /// Save PDF and optionally open with the system viewer.
-  Future<void> _savePdfAndOpen(Uint8List pdfBytes, String filename, String subfolder) async {
+  /// Save the receipt, then open A4 or send the 80 mm slip to the printer.
+  Future<void> _savePdfAndDeliver(
+    Uint8List pdfBytes,
+    String filename,
+    String subfolder, {
+    required bool thermal,
+  }) async {
     try {
       final folder = await _getInvoicesSubfolder(subfolder);
       final filePath = p.join(folder, filename);
       final file = File(filePath);
       await file.writeAsBytes(pdfBytes);
-      if (_autoOpenPdf) {
+      if (thermal) {
+        await Printing.layoutPdf(
+          name: filename,
+          onLayout: (_) async => pdfBytes,
+        );
+      } else {
         await AppPaths.openFile(filePath);
       }
     } catch (e) {
-      debugPrint('Error saving or opening PDF: $e');
+      debugPrint('Error saving or printing receipt: $e');
     }
   }
   // --- STUB FIELDS FOR RETURN/KEYBOARD/STATE ---
@@ -609,24 +620,40 @@ class _CashierScreenState extends State<CashierScreen> {
                 final settings = Provider.of<SettingsProvider>(context, listen: false);
                 final loc = AppLocalizations.of(context)!;
 
-                final pdfBytes = await PdfInvoiceHelper.generateInvoice(
-                  invoiceId: saleInvoiceSaved.id,
-                  cartItems: saleInvoiceSaved.items,
-                  subtotal: saleInvoiceSaved.totalAmount,
-                  discountAmount: saleInvoiceSaved.discount,
-                  totalAmount: saleInvoiceSaved.totalAmount - saleInvoiceSaved.discount,
-                  amountPaid: saleInvoiceSaved.amountPaid,
-                  changeDue: saleInvoiceSaved.changeDue,
-                  settingsProvider: settings,
-                  loc: loc,
-                  cashierName: userProvider.currentUser?.name,
-                );
+                final thermal = settings.cashierReceiptThermal;
+                final pdfBytes = thermal
+                    ? await ThermalReceiptPdfHelper.generateCashReceipt(
+                        invoiceId: saleInvoiceSaved.id,
+                        cartItems: saleInvoiceSaved.items,
+                        subtotal: saleInvoiceSaved.totalAmount,
+                        discountAmount: saleInvoiceSaved.discount,
+                        totalAmount: saleInvoiceSaved.totalAmount - saleInvoiceSaved.discount,
+                        amountPaid: saleInvoiceSaved.amountPaid,
+                        changeDue: saleInvoiceSaved.changeDue,
+                        settingsProvider: settings,
+                        loc: loc,
+                        cashierName: userProvider.currentUser?.name,
+                      )
+                    : await PdfInvoiceHelper.generateInvoice(
+                        invoiceId: saleInvoiceSaved.id,
+                        cartItems: saleInvoiceSaved.items,
+                        subtotal: saleInvoiceSaved.totalAmount,
+                        discountAmount: saleInvoiceSaved.discount,
+                        totalAmount: saleInvoiceSaved.totalAmount - saleInvoiceSaved.discount,
+                        amountPaid: saleInvoiceSaved.amountPaid,
+                        changeDue: saleInvoiceSaved.changeDue,
+                        settingsProvider: settings,
+                        loc: loc,
+                        cashierName: userProvider.currentUser?.name,
+                      );
 
-                // Save PDF to organized folder structure and open it
-                await _savePdfAndOpen(
+                await _savePdfAndDeliver(
                   pdfBytes,
-                  'cash_invoice_${saleInvoiceSaved.id}.pdf',
-                  'cash sells'
+                  thermal
+                      ? 'cash_receipt_${saleInvoiceSaved.id}.pdf'
+                      : 'cash_invoice_${saleInvoiceSaved.id}.pdf',
+                  'cash sells',
+                  thermal: thermal,
                 );
 
                 // Trigger auto-backup on activity if configured
@@ -900,26 +927,40 @@ class _CashierScreenState extends State<CashierScreen> {
         final loc = AppLocalizations.of(context)!;
 
         // Use the DB-returned invoice id for PDF and filename
-        final pdfBytes = await DebtInvoiceHelper.generateDebtInvoice(
-          invoiceId: newInvoiceId,
-          cartItems: newSaleInvoice.items,
-          subtotal: newSaleInvoice.totalAmount,
-          discountAmount: newSaleInvoice.discount,
-          totalAmount: newSaleInvoice.totalAmount - newSaleInvoice.discount,
-          amountPaid: 0, // Debt sale - no payment yet
-          changeDue: 0,
-          settingsProvider: settings,
-          loc: loc,
-          cashierName: userProvider.currentUser?.name,
-          customerName: customer.name,
-          customerPhone: customer.phone,
-        );
+        final thermal = settings.cashierReceiptThermal;
+        final pdfBytes = thermal
+            ? await ThermalReceiptPdfHelper.generateDebtReceipt(
+                invoiceId: newInvoiceId,
+                cartItems: newSaleInvoice.items,
+                subtotal: newSaleInvoice.totalAmount,
+                discountAmount: newSaleInvoice.discount,
+                totalAmount: newSaleInvoice.totalAmount - newSaleInvoice.discount,
+                settingsProvider: settings,
+                loc: loc,
+                cashierName: userProvider.currentUser?.name,
+                customerName: customer.name,
+                customerPhone: customer.phone,
+              )
+            : await DebtInvoiceHelper.generateDebtInvoice(
+                invoiceId: newInvoiceId,
+                cartItems: newSaleInvoice.items,
+                subtotal: newSaleInvoice.totalAmount,
+                discountAmount: newSaleInvoice.discount,
+                totalAmount: newSaleInvoice.totalAmount - newSaleInvoice.discount,
+                amountPaid: 0, // Debt sale - no payment yet
+                changeDue: 0,
+                settingsProvider: settings,
+                loc: loc,
+                cashierName: userProvider.currentUser?.name,
+                customerName: customer.name,
+                customerPhone: customer.phone,
+              );
 
-        // Save PDF to organized folder structure and open it
-        await _savePdfAndOpen(
-          pdfBytes, 
-          'debt_invoice_$newInvoiceId.pdf',
-          'debt sells'
+        await _savePdfAndDeliver(
+          pdfBytes,
+          thermal ? 'debt_receipt_$newInvoiceId.pdf' : 'debt_invoice_$newInvoiceId.pdf',
+          'debt sells',
+          thermal: thermal,
         );
 
         // Trigger auto-backup on activity if configured
@@ -1987,6 +2028,7 @@ class _CashierScreenState extends State<CashierScreen> {
   Widget _buildTopBar() {
     final loc = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final settings = Provider.of<SettingsProvider>(context);
     final fieldRow = Row(
       children: [
         const Icon(Icons.barcode_reader, color: Colors.grey),
@@ -2048,14 +2090,22 @@ class _CashierScreenState extends State<CashierScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(loc?.translate('auto_open_pdf') ?? 'Auto Open PDF', style: const TextStyle(fontSize: 13)),
-                  Switch(
-                    value: _autoOpenPdf,
-                    onChanged: (val) {
-                      setState(() {
-                        _autoOpenPdf = val;
-                      });
-                    },
+                  Text(loc?.translate('receipt_paper') ?? 'Print paper', style: const TextStyle(fontSize: 13)),
+                  const SizedBox(width: 8),
+                  LaniFilterChip(
+                    label: loc?.translate('receipt_paper_a4') ?? 'A4',
+                    selected: !settings.cashierReceiptThermal,
+                    onSelected: (_) => settings.setCashierReceiptPaper(
+                      SettingsProvider.cashierReceiptPaperA4,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  LaniFilterChip(
+                    label: loc?.translate('receipt_paper_thermal') ?? '80 mm receipt',
+                    selected: settings.cashierReceiptThermal,
+                    onSelected: (_) => settings.setCashierReceiptPaper(
+                      SettingsProvider.cashierReceiptPaperThermal80,
+                    ),
                   ),
                 ],
               ),

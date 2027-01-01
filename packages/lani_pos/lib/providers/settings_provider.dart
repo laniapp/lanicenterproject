@@ -355,6 +355,10 @@ class SettingsProvider with ChangeNotifier {
 
   // Printer settings
   String? _selectedPrinterName;
+  /// Cashier checkout paper: `a4` or `thermal80`.
+  String _cashierReceiptPaper = cashierReceiptPaperA4;
+  static const String cashierReceiptPaperA4 = 'a4';
+  static const String cashierReceiptPaperThermal80 = 'thermal80';
   double _labelWidthMm = 40.0; // default label width in mm
   double _labelHeightMm = 25.0; // default label height in mm
   // Show product name on printed labels (default false = price-only labels)
@@ -415,6 +419,9 @@ class SettingsProvider with ChangeNotifier {
   String get cloudPassword => _cloudPassword;
   // Printer getters
   String? get selectedPrinterName => _selectedPrinterName;
+  String get cashierReceiptPaper => _cashierReceiptPaper;
+  bool get cashierReceiptThermal =>
+      _cashierReceiptPaper == cashierReceiptPaperThermal80;
   double get labelWidthMm => _labelWidthMm;
   double get labelHeightMm => _labelHeightMm;
   bool get showProductNameOnLabel => _showProductNameOnLabel;
@@ -634,6 +641,10 @@ class SettingsProvider with ChangeNotifier {
     _posLocalLocked = prefs.getBool('posLocalLocked') ?? false;
   // Load printer settings
   _selectedPrinterName = prefs.getString('selectedPrinterName');
+  final savedReceiptPaper = prefs.getString('cashierReceiptPaper');
+  _cashierReceiptPaper = savedReceiptPaper == cashierReceiptPaperThermal80
+      ? cashierReceiptPaperThermal80
+      : cashierReceiptPaperA4;
   _labelWidthMm = prefs.getDouble('labelWidthMm') ?? _labelWidthMm;
   _labelHeightMm = prefs.getDouble('labelHeightMm') ?? _labelHeightMm;
     
@@ -911,6 +922,16 @@ class SettingsProvider with ChangeNotifier {
   void setSelectedPrinterName(String? name) {
     _selectedPrinterName = name;
     _saveSetting('selectedPrinterName', name);
+    notifyListeners();
+  }
+
+  void setCashierReceiptPaper(String paper) {
+    final next = paper == cashierReceiptPaperThermal80
+        ? cashierReceiptPaperThermal80
+        : cashierReceiptPaperA4;
+    if (_cashierReceiptPaper == next) return;
+    _cashierReceiptPaper = next;
+    _saveSetting('cashierReceiptPaper', next);
     notifyListeners();
   }
 
