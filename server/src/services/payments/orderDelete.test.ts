@@ -53,10 +53,37 @@ describe('decideOrderDelete', () => {
     assert.deepEqual(decision, { action: 'refuse', reason: 'settlement' });
   });
 
-  it('deletes an unpaid cash order without touching stock', () => {
+  it('deletes an unpaid cash order without a hold and leaves stock alone', () => {
     const decision = decideOrderDelete({
       paymentStatus: 'NOT_REQUIRED',
       paymentMethod: 'COD',
+      hasSettlement: false,
+      lines: [{ productId: 'p1', quantity: 3, variantId: 'v1' }]
+    });
+    assert.deepEqual(decision, { action: 'delete', release: [] });
+  });
+
+  it('releases a reserved COD hold when the unpaid cash order is deleted', () => {
+    const decision = decideOrderDelete({
+      paymentStatus: 'NOT_REQUIRED',
+      paymentMethod: 'COD',
+      status: 'PENDING',
+      paymentMeta: { codStockHeld: true },
+      hasSettlement: false,
+      lines: [{ productId: 'p1', quantity: 3, variantId: 'v1' }]
+    });
+    assert.deepEqual(decision, {
+      action: 'delete',
+      release: [{ productId: 'p1', quantity: 3, variantId: 'v1' }]
+    });
+  });
+
+  it('does not release a COD hold that cancel already closed', () => {
+    const decision = decideOrderDelete({
+      paymentStatus: 'NOT_REQUIRED',
+      paymentMethod: 'COD',
+      status: 'CANCELLED',
+      paymentMeta: { codStockHeld: true, stockClosedAt: '2026-12-30T00:00:00.000Z' },
       hasSettlement: false,
       lines: [{ productId: 'p1', quantity: 3, variantId: 'v1' }]
     });

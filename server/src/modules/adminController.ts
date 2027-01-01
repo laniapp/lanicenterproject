@@ -3361,6 +3361,8 @@ export class AdminController {
         const decision = decideOrderDelete({
           paymentStatus: fresh.paymentStatus,
           paymentMethod: fresh.paymentMethod,
+          status: fresh.status,
+          paymentMeta: fresh.paymentMeta,
           hasSettlement: Boolean(fresh.settlement),
           lines: linesForOrderDelete(fresh)
         });
@@ -3446,7 +3448,7 @@ export class AdminController {
         }
       }
       if (method === 'COD' && prevStatus !== status) {
-        const { finalizeStock, deductOnHandStock, releaseStock } = await import(
+        const { finalizeStock, deductOnHandStock } = await import(
           '../services/payments/stock.js'
         );
         const { stockLinesFromMeta, codStockHeld } = await import('../services/payments/stockMeta.js');
@@ -3454,13 +3456,6 @@ export class AdminController {
         if (status === 'DELIVERED' && prevStatus !== 'DELIVERED' && heldLines.length) {
           if (codStockHeld(meta)) await finalizeStock(heldLines);
           else await deductOnHandStock(heldLines);
-        } else if (
-          status === 'FAILED' &&
-          prevStatus !== 'DELIVERED' &&
-          codStockHeld(meta) &&
-          heldLines.length
-        ) {
-          await releaseStock(heldLines);
         }
       }
 

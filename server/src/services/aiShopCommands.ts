@@ -503,6 +503,11 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
       productIds: [],
     };
   }
+  const { stockLinesFromMeta, codStockHeld } = await import('./payments/stockMeta.js');
+  const closingCodHold =
+    String(order.paymentMethod || '').toUpperCase() === 'COD' &&
+    codStockHeld(order.paymentMeta) &&
+    String(order.status || '').toUpperCase() !== 'DELIVERED';
   const meta = appendTimeline(order.paymentMeta, 'CANCELLED', { by: 'buyer', note: 'Cancelled in assistant' });
   const claimed = await prisma.order.updateMany({
     where: {
@@ -513,7 +518,12 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
       status: 'CANCELLED',
       paymentStatus: order.paymentStatus === 'PENDING' ? 'CANCELLED' : order.paymentStatus,
       reservedUntil: null,
-      paymentMeta: { ...meta, cancelledAt: new Date().toISOString(), cancelledBy: 'buyer' },
+      paymentMeta: {
+        ...meta,
+        cancelledAt: new Date().toISOString(),
+        cancelledBy: 'buyer',
+        ...(closingCodHold ? { stockClosedAt: new Date().toISOString() } : {}),
+      },
     },
   });
   if (!claimed.count) {
@@ -532,6 +542,10 @@ async function cancelOrder(buyerId: string, locale: UiLocale, orderId: string | 
   const lines = holdLinesFromMeta(order.paymentMeta);
   if (lines.length && order.paymentStatus === 'PENDING') {
     await releaseStock(lines).catch(() => undefined);
+  }
+  if (closingCodHold) {
+    const held = stockLinesFromMeta(order.paymentMeta);
+    if (held.length) await releaseStock(held).catch(() => undefined);
   }
   return {
     reply: say(locale, {
@@ -579,6 +593,20 @@ async function returnOrder(
       productIds: [],
     };
   }
+  const { refundPaidWalletOrder } = await import('./laniBank.js');
+  const refunded = await refundPaidWalletOrder(order);
+  if (!refunded.ok) {
+    return {
+      reply: say(locale, {
+        ckb: 'جزدانەکە نەگەڕایەوە. دووبارە هەوڵ بدەرەوە.',
+        bad: 'جزدان نەزڤڕی. جارەکا دی هەول بدە.',
+        en: 'The wallet refund did not go through. Try again.',
+      }),
+      cards: [],
+      actions: [{ type: 'open_orders' }],
+      productIds: [],
+    };
+  }
   const meta = appendTimeline(order.paymentMeta, 'RETURNED', { by: 'buyer', note: reason });
   await prisma.order.update({
     where: { id: order.id },
@@ -587,6 +615,8 @@ async function returnOrder(
       paymentMeta: { ...meta, returnRequestedAt: new Date().toISOString(), returnReason: reason, returnBy: 'buyer' },
     },
   });
+  const { applyOrderStockClose } = await import('./payments/stock.js');
+  await applyOrderStockClose(order.id).catch(() => undefined);
   return {
     reply: say(locale, {
       ckb: 'داواکاری گەڕاندنەوە تۆمار کرا.',

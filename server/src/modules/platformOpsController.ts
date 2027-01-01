@@ -247,9 +247,25 @@ export class PlatformOpsController {
         ) {
           const { stockLinesFromMeta, codStockHeld } = await import('../services/payments/stockMeta.js');
           const meta = (order as any).paymentMeta;
-          if (codStockHeld(meta)) {
-            const held = stockLinesFromMeta(meta);
-            if (held.length) await releaseStock(held);
+          const alreadyClosed = Boolean(
+            meta && typeof meta === 'object' && String((meta as { stockClosedAt?: unknown }).stockClosedAt || '').trim()
+          );
+          if (codStockHeld(meta) && !alreadyClosed) {
+            const claimed = await prisma.$executeRaw`
+              UPDATE orders
+              SET "paymentMeta" = jsonb_set(
+                COALESCE("paymentMeta", '{}'::jsonb),
+                '{stockClosedAt}',
+                to_jsonb(${new Date().toISOString()}::text),
+                true
+              )
+              WHERE id = ${id}
+                AND COALESCE("paymentMeta"->>'stockClosedAt', '') = ''
+            `;
+            if (claimed && Number(claimed) >= 1) {
+              const held = stockLinesFromMeta(meta);
+              if (held.length) await releaseStock(held);
+            }
           }
         }
         await writePlatformAudit(req, 'order.force_cancel', 'Order', id, { note });
@@ -274,7 +290,17 @@ export class PlatformOpsController {
         if (!refunded.ok) {
           return res.status(500).json({ error: 'Wallet refund failed.', errorKey: 'err_wallet_refund' });
         }
-        await prisma.order.update({ where: { id }, data: { status: 'RETURNED' } });
+        const { appendTimeline } = await import('../services/orderTracking.js');
+        const prevStatus = String(order.status || '').toUpperCase();
+        let nextMeta: any = (order as any).paymentMeta || {};
+        if (prevStatus === 'DELIVERED') {
+          nextMeta = appendTimeline(nextMeta, 'DELIVERED', { by: 'platform' });
+        }
+        nextMeta = appendTimeline(nextMeta, 'RETURNED', { by: 'platform', note });
+        await prisma.order.update({
+          where: { id },
+          data: { status: 'RETURNED', paymentMeta: nextMeta }
+        });
         const { applyOrderStockClose } = await import('../services/payments/stock.js');
         await applyOrderStockClose(id);
         await writePlatformAudit(req, 'order.mark_return', 'Order', id, { note });
@@ -295,6 +321,13 @@ export class PlatformOpsController {
             const lines = holdLinesFromMeta(order.paymentMeta);
             if (lines.length) await releaseStock(lines);
           }
+        } else if (String(order.paymentMethod || '').toUpperCase() === 'COD') {
+          const { applyOrderStockClose } = await import('../services/payments/stock.js');
+          await prisma.order.update({
+            where: { id },
+            data: { status: String(order.status || '').toUpperCase() === 'DELIVERED' ? order.status : 'CANCELLED' }
+          });
+          await applyOrderStockClose(id);
         }
         await prisma.$transaction(async (tx) => {
           await tx.setting.deleteMany({ where: { key: `platform:orderNote:${id}` } });

@@ -1,5 +1,7 @@
 // File: server/src/services/payments/orderDelete.ts
 import type { ReserveLine } from './stock.js';
+import { codStockHeld } from './stockMeta.js';
+import { codWasDelivered } from './stockClose.js';
 
 function holdsReservedStock(method: string): boolean {
   return (
@@ -62,6 +64,8 @@ export function linesForOrderDelete(order: {
 export function decideOrderDelete(order: {
   paymentStatus?: string | null;
   paymentMethod?: string | null;
+  status?: string | null;
+  paymentMeta?: unknown;
   hasSettlement: boolean;
   lines: DeleteLine[];
 }): OrderDeleteDecision {
@@ -70,7 +74,16 @@ export function decideOrderDelete(order: {
   if (order.hasSettlement) return { action: 'refuse', reason: 'settlement' };
 
   const method = String(order.paymentMethod || '').toUpperCase();
-  const holdsStock = paymentStatus === 'PENDING' && holdsReservedStock(method);
+  const closedAt =
+    order.paymentMeta && typeof order.paymentMeta === 'object'
+      ? String((order.paymentMeta as { stockClosedAt?: unknown }).stockClosedAt || '').trim()
+      : '';
+  const holdsCodStock =
+    method === 'COD' &&
+    !closedAt &&
+    !codWasDelivered(order) &&
+    codStockHeld(order.paymentMeta);
+  const holdsStock = (paymentStatus === 'PENDING' && holdsReservedStock(method)) || holdsCodStock;
   if (!holdsStock) return { action: 'delete', release: [] };
 
   const release: ReserveLine[] = [];

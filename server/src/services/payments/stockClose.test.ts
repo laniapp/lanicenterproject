@@ -8,10 +8,60 @@ describe('stockCloseAction', () => {
     assert.equal(stockCloseAction({ paymentMethod: 'WALLET', paymentStatus: 'PAID' }), 'restock');
   });
 
-  it('releases an unpaid online hold and leaves cash-on-delivery alone', () => {
+  it('releases an unpaid online hold and leaves an open cash-on-delivery order alone', () => {
     assert.equal(stockCloseAction({ paymentMethod: 'QI', paymentStatus: 'PENDING' }), 'release');
     assert.equal(stockCloseAction({ paymentMethod: 'COD', paymentStatus: 'NOT_REQUIRED' }), 'none');
-    assert.equal(stockCloseAction({ paymentMethod: 'COD', paymentStatus: 'PAID' }), 'none');
+    assert.equal(
+      stockCloseAction({
+        paymentMethod: 'COD',
+        paymentStatus: 'NOT_REQUIRED',
+        status: 'PENDING',
+        paymentMeta: { codStockHeld: true }
+      }),
+      'none'
+    );
+  });
+
+  it('releases an undelivered COD hold and restocks a delivered COD return', () => {
+    assert.equal(
+      stockCloseAction({
+        paymentMethod: 'COD',
+        paymentStatus: 'NOT_REQUIRED',
+        status: 'FAILED',
+        paymentMeta: { codStockHeld: true }
+      }),
+      'release'
+    );
+    assert.equal(
+      stockCloseAction({
+        paymentMethod: 'COD',
+        paymentStatus: 'NOT_REQUIRED',
+        status: 'CANCELLED',
+        paymentMeta: { codStockHeld: true }
+      }),
+      'release'
+    );
+    assert.equal(
+      stockCloseAction({
+        paymentMethod: 'COD',
+        paymentStatus: 'NOT_REQUIRED',
+        status: 'RETURNED',
+        paymentMeta: {
+          codStockHeld: true,
+          timeline: [{ status: 'DELIVERED' }, { status: 'RETURNED' }]
+        }
+      }),
+      'restock'
+    );
+    assert.equal(
+      stockCloseAction({
+        paymentMethod: 'COD',
+        paymentStatus: 'NOT_REQUIRED',
+        status: 'RETURNED',
+        paymentMeta: { codStockHeld: true, stockClosedAt: '2026-12-30T00:00:00.000Z' }
+      }),
+      'none'
+    );
   });
 });
 
