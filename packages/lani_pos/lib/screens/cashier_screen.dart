@@ -117,6 +117,25 @@ class _CashierScreenState extends State<CashierScreen> {
   final FocusNode _barcodeFocusNode = FocusNode();
   String? _selectedCartItemId;
   final _uuid = Uuid();
+  bool _saleLoaderOpen = false;
+
+  void _showSaleLoader() {
+    if (_saleLoaderOpen || !mounted) return;
+    _saleLoaderOpen = true;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => const Center(child: CircularProgressIndicator()),
+    );
+  }
+
+  void _hideSaleLoader() {
+    if (!_saleLoaderOpen) return;
+    _saleLoaderOpen = false;
+    if (mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   void dispose() {
@@ -494,11 +513,7 @@ class _CashierScreenState extends State<CashierScreen> {
         onPaymentSuccess: (amountPaid, changeDue) async {
           Navigator.of(ctx).pop();
 
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (c) => const Center(child: CircularProgressIndicator()),
-          );
+          _showSaleLoader();
 
           try {
             // Capture UI strings before any await (BuildContext safety).
@@ -533,7 +548,10 @@ class _CashierScreenState extends State<CashierScreen> {
                     '${ci.title}: $outOfStockMsg ($available $stockWord)',
                   );
                 }
-                if (!mounted) return;
+                if (!mounted) {
+                  _hideSaleLoader();
+                  return;
+                }
                 final override = await showDialog<bool>(
                   context: context,
                   builder: (dCtx) {
@@ -558,7 +576,8 @@ class _CashierScreenState extends State<CashierScreen> {
                   },
                 );
                 if (override != true) {
-                  throw Exception('Sale cancelled');
+                  _hideSaleLoader();
+                  return;
                 }
               }
             }
@@ -610,9 +629,7 @@ class _CashierScreenState extends State<CashierScreen> {
             cart.clear();
 
             // Close blocking loader as soon as the sale is committed.
-            if (mounted) {
-              Navigator.of(context).pop();
-            }
+            _hideSaleLoader();
 
             // Generate and save PDF invoice (non-blocking for checkout UX)
             if (mounted) {
@@ -680,6 +697,7 @@ class _CashierScreenState extends State<CashierScreen> {
             }
           } catch (e) {
             debugPrint('Cash sale failed: $e');
+            _hideSaleLoader();
             if (mounted) {
               await showDialog(
                 context: context,
@@ -690,7 +708,9 @@ class _CashierScreenState extends State<CashierScreen> {
                 ),
               );
             }
-          } finally {}
+          } finally {
+            _hideSaleLoader();
+          }
         },
       ),
     );
@@ -855,12 +875,7 @@ class _CashierScreenState extends State<CashierScreen> {
       return;
     }
 
-    // Show a loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) => const Center(child: CircularProgressIndicator()),
-    );
+    _showSaleLoader();
 
     try {
       // 2. Create the new SaleInvoice object with a unique ID
@@ -910,15 +925,16 @@ class _CashierScreenState extends State<CashierScreen> {
         'Sale #$newInvoiceId',
         exchangeRate
       );
-      if (!mounted) return;
+      if (!mounted) {
+        _hideSaleLoader();
+        return;
+      }
 
       // 5. Clear the cart *after* all operations are successful
       cart.clear();
 
       // Close blocking loader as soon as the debt sale is committed.
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
+      _hideSaleLoader();
 
       // 6. Generate and show PDF invoice for the newly created sale (non-blocking for checkout UX)
       if (!mounted) return;
@@ -983,6 +999,7 @@ class _CashierScreenState extends State<CashierScreen> {
         backgroundColor: LaniOcean.success,
       ));
     } catch (e) {
+      _hideSaleLoader();
       if (!mounted) return;
       await showDialog(
         context: context,
@@ -993,7 +1010,7 @@ class _CashierScreenState extends State<CashierScreen> {
         ),
       );
     } finally {
-      // Loader is already closed immediately after successful commit.
+      _hideSaleLoader();
     }
   }
 
